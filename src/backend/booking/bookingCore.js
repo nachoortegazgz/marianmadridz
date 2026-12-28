@@ -26,7 +26,7 @@ FIXES HEREDADOS v5013: CORE-30..CORE-38.
 =============================================================================
 */
 
-import { bookings } from "@wix/bookings";
+import { bookings, extendedBookings } from "@wix/bookings";
 import { cartV2 } from "@wix/ecom";
 import { auth } from "@wix/essentials";
 import {
@@ -83,6 +83,8 @@ import {
 const log = logger;
 const STAFF_RESOURCE_TYPE_ID = API.STAFF_RESOURCE_TYPE_ID;
 
+const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
+
 const elevatedInsert = dalInsert;
 const elevatedUpdate = dalUpdate;
 const elevatedGet = function (collection, id) {
@@ -96,6 +98,44 @@ function elevatedQueryFind(collection, queryFn) {
     return Promise.resolve(queryFn(dalQuery(collection))).then(function (q) {
         return q.find({ consistencyMode: "strong" });
     });
+}
+
+/**
+ * Read the native Bookings V2 record through the documented Reader V2 API.
+ * The legacy bookings.getBooking path can fail before returning a revision
+ * in compensation flows; never attempt cancellation without this fresh read.
+ */
+export async function _getNativeBookingById(bookingId, traceId, timeoutLabel = "queryNativeBookingById") {
+    const id = _safeTrim(bookingId);
+    if (!_looksLikeGuid(id)) {
+        const error = new TypeError("NATIVE_BOOKING_ID_INVALID");
+        error.code = "NATIVE_BOOKING_ID_INVALID";
+        throw error;
+    }
+    const response = await withTimeout(
+        () => queryExtendedBookingsElevated({
+            filter: { "booking.id": id },
+            cursorPaging: { limit: 2 },
+        }),
+        SDK_CONFIG.TIMEOUTS.API_MS,
+        _safeTrim(timeoutLabel) || "queryNativeBookingById"
+    );
+    const rows = Array.isArray(response?.extendedBookings) ? response.extendedBookings : [];
+    if (rows.length !== 1) {
+        const error = new Error(rows.length > 1 ? "NATIVE_BOOKING_AMBIGUOUS" : "NATIVE_BOOKING_NOT_FOUND");
+        error.code = rows.length > 1 ? "NATIVE_BOOKING_AMBIGUOUS" : "NATIVE_BOOKING_NOT_FOUND";
+        error.traceId = _safeTrim(traceId);
+        throw error;
+    }
+    const booking = rows[0]?.booking;
+    const returnedId = _safeTrim(booking?.id || booking?._id);
+    if (!booking || returnedId !== id) {
+        const error = new Error("NATIVE_BOOKING_IDENTITY_MISMATCH");
+        error.code = "NATIVE_BOOKING_IDENTITY_MISMATCH";
+        error.traceId = _safeTrim(traceId);
+        throw error;
+    }
+    return booking;
 }
 
 // =============================================================================
@@ -130,6 +170,7 @@ export const ERROR_CODES = Object.freeze({
     TRANSACTION_WRITE_CONFLICT: "TRANSACTION_WRITE_CONFLICT",
     PAIR_TOKEN_PAYLOAD_MISMATCH: "PAIR_TOKEN_PAYLOAD_MISMATCH",
     TRANSACTION_PREVIOUSLY_FAILED: "TRANSACTION_PREVIOUSLY_FAILED",
+    TRANSACTION_REPAIR_REQUIRED: "TRANSACTION_REPAIR_REQUIRED",
     INVALID_SLOT_RECHECK: "INVALID_SLOT_RECHECK",
     DATABASE_ERROR: "DATABASE_ERROR",
     INVALID_DATES: "INVALID_DATES",
@@ -1424,6 +1465,13 @@ function _evaluatePendingTransaction(current, payloadHash) {
     if (current.status === "COMPLETED") {
         return { success: true, isNew: false, existing: current };
     }
+    if (current.status === "REPAIR_REQUIRED") {
+        return {
+            success: false,
+            error: ERROR_CODES.TRANSACTION_REPAIR_REQUIRED,
+            existing: current,
+        };
+    }
     if (
         current.status === "FAILED" ||
         current.status === "FAILED_RETRYABLE" ||
@@ -1448,6 +1496,12 @@ export async function _inspectTransactionReplay(pairToken, payloadHash) {
     }
     if (current.status === "COMPLETED") {
         return { state: "COMPLETED", result: current.result || null };
+    }
+    if (current.status === "REPAIR_REQUIRED") {
+        return { state: "REPAIR_REQUIRED", error: current.error || null };
+    }
+    if (current.status === "COMPENSATED") {
+        return { state: "COMPENSATED", compensatedAt: current.doc?.compensatedAt || null };
     }
     if (["FAILED", "FAILED_RETRYABLE", "FAILED_FINAL"].includes(current.status)) {
         return { state: "FAILED", error: current.error || null };
@@ -1490,6 +1544,38 @@ export async function _initTransaction(
             log.error("_initTransaction: insert failed", {
                 pairToken: id,
                 error: error && error.message,
+            });
+            return { success: false, error: ERROR_CODES.DATABASE_ERROR };
+        }
+    }
+    const duplicateDoc = await _getTransactionById(id);
+    const duplicateState = _readTransaction(duplicateDoc);
+    if (duplicateState?.status === "COMPENSATED") {
+        if (duplicateState.payloadHash !== String(payloadHash || "")) {
+            return {
+                success: false,
+                error: ERROR_CODES.PAIR_TOKEN_PAYLOAD_MISMATCH,
+                existing: duplicateState,
+            };
+        }
+        try {
+            await _writeTransaction(
+                id,
+                {
+                    ...state,
+                    attempts: duplicateState.attempts + 1,
+                    reopenedAfterCompensationAt: new Date().toISOString(),
+                },
+                duplicateDoc
+            );
+            return { success: true, isNew: true, reopened: true };
+        } catch (reopenError) {
+            if (_isRevisionConflictError(reopenError)) {
+                return { success: false, error: ERROR_CODES.TOKEN_BUSY, existing: duplicateState };
+            }
+            log.error("_initTransaction: compensated transaction reopen failed", {
+                pairToken: id,
+                error: reopenError?.message || String(reopenError),
             });
             return { success: false, error: ERROR_CODES.DATABASE_ERROR };
         }
@@ -1668,6 +1754,174 @@ export async function _completeTransaction(pairToken, result, traceId) {
             error: (err && err.message) || "COMPLETE_FAILED",
         };
     }
+}
+
+export async function _markTransactionRepairRequired(pairToken, errorMessage, recovery, traceId) {
+    const id = _safeTrim(pairToken);
+    if (!id) return { ok: false, error: "INVALID_PAIR_TOKEN" };
+    const current = _readTransaction(await _getTransactionById(id));
+    if (!current) return { ok: false, error: ERROR_CODES.TRANSACTION_NOT_INITIALIZED };
+    if (current.status === "COMPLETED") return { ok: false, error: "TX_ALREADY_COMPLETED" };
+    try {
+        await _writeTransaction(
+            id,
+            {
+                status: "REPAIR_REQUIRED",
+                serviceId: current.serviceId,
+                payloadHash: current.payloadHash,
+                ownerTraceId: _safeTrim(traceId) || current.ownerTraceId,
+                error: String(errorMessage || ERROR_CODES.TRANSACTION_REPAIR_REQUIRED),
+                writerIntent: current.writerIntent || null,
+                recovery: recovery && typeof recovery === "object" ? recovery : null,
+                manualReconciliationRequired: true,
+                repairRequiredAt: new Date().toISOString(),
+            },
+            current.doc
+        );
+        return { ok: true };
+    } catch (error) {
+        log.error("mark transaction repair required failed", {
+            pairToken: id,
+            traceId: _safeTrim(traceId),
+            error: error?.message || String(error),
+        });
+        return { ok: false, error: error?.message || "REPAIR_STATE_WRITE_FAILED" };
+    }
+}
+
+export async function _markTransactionCompensatedIfSafe(pairToken, traceId) {
+    const id = _safeTrim(pairToken);
+    if (!id) return { ok: false, reason: "INVALID_PAIR_TOKEN" };
+    const current = _readTransaction(await _getTransactionById(id));
+    if (!current) return { ok: false, reason: ERROR_CODES.TRANSACTION_NOT_INITIALIZED };
+    if (current.status === "COMPLETED") return { ok: false, reason: "TX_ALREADY_COMPLETED" };
+    if (current.status === "COMPENSATED") return { ok: true, alreadyCompensated: true };
+
+    const phases = current.writerIntent?.phases;
+    if (!phases || typeof phases !== "object" || Array.isArray(phases)) {
+        return { ok: false, reason: "WRITER_INTENT_PHASES_MISSING" };
+    }
+    const phaseRows = Object.entries(phases).filter(([phase]) => ["F1", "F2"].includes(phase));
+    const allSafe = phaseRows.length > 0 && phaseRows.every(([, phase]) =>
+        ["COMPENSATED", "NOT_CREATED"].includes(_safeTrim(phase?.status).toUpperCase())
+    );
+    if (!allSafe) {
+        return {
+            ok: false,
+            reason: "PHASE_RECONCILIATION_PENDING",
+            phases: Object.fromEntries(phaseRows.map(([phase, value]) => [phase, _safeTrim(value?.status).toUpperCase() || "UNKNOWN"])),
+        };
+    }
+
+    try {
+        await _writeTransaction(
+            id,
+            {
+                status: "COMPENSATED",
+                serviceId: current.serviceId,
+                payloadHash: current.payloadHash,
+                ownerTraceId: _safeTrim(traceId) || current.ownerTraceId,
+                writerIntent: current.writerIntent,
+                error: null,
+                manualReconciliationRequired: false,
+                compensatedAt: new Date().toISOString(),
+                expiresAt: null,
+                heartbeatAt: new Date(),
+            },
+            current.doc
+        );
+        return { ok: true, transactionCompensated: true };
+    } catch (error) {
+        log.error("mark transaction compensated failed", {
+            pairToken: id,
+            traceId: _safeTrim(traceId),
+            error: error?.message || String(error),
+        });
+        return { ok: false, reason: error?.message || "COMPENSATED_STATE_WRITE_FAILED" };
+    }
+}
+
+export async function _reconcileBookingCompensationByBookingId(bookingId, traceId, metadata = {}) {
+    const id = _safeTrim(bookingId);
+    if (!_looksLikeGuid(id)) return { ok: false, reason: "INVALID_BOOKING_ID" };
+    const explicitPairToken = _safeTrim(metadata?.pairToken);
+    const explicitPhase = _safeTrim(metadata?.phase).toUpperCase();
+    let match = explicitPairToken && ["F1", "F2"].includes(explicitPhase)
+        ? { pairToken: explicitPairToken, phase: explicitPhase }
+        : null;
+    const pageSize = 100;
+    const maxPages = 21;
+    const matches = [];
+    let scanned = 0;
+    let completeScan = Boolean(match);
+
+    for (let page = 0; !match && page < maxPages; page++) {
+        const response = await dalQuery(TRANSACTIONS_COL)
+            .eq("controlType", CONTROL_TYPE.IDEMPOTENCY)
+            .ascending("_createdDate")
+            .skip(page * pageSize)
+            .limit(pageSize)
+            .find({ consistencyMode: "strong" });
+        const rows = Array.isArray(response?.items) ? response.items : [];
+        scanned += rows.length;
+        for (const row of rows) {
+            const payload = _readControlPayload(row);
+            const phases = payload?.writerIntent?.phases || {};
+            for (const [phase, value] of Object.entries(phases)) {
+                if (["F1", "F2"].includes(phase) && _safeTrim(value?.bookingId) === id) {
+                    matches.push({ pairToken: _safeTrim(row?._id), phase });
+                }
+            }
+        }
+        if (rows.length < pageSize) {
+            completeScan = true;
+            break;
+        }
+    }
+    if (!completeScan) return { ok: false, reason: "TRANSACTION_SCAN_INCOMPLETE", scanned };
+    if (!match && matches.length !== 1) {
+        return { ok: false, reason: matches.length ? "BOOKING_TRANSACTION_AMBIGUOUS" : "BOOKING_TRANSACTION_NOT_FOUND", matches: matches.length };
+    }
+    if (!match) match = matches[0];
+    const matchedTransaction = _readTransaction(await _getTransactionById(match.pairToken));
+    const matchedPhase = matchedTransaction?.writerIntent?.phases?.[match.phase];
+    if (_safeTrim(matchedPhase?.bookingId) !== id) {
+        return { ok: false, reason: "BOOKING_TRANSACTION_PHASE_IDENTITY_MISMATCH" };
+    }
+    const intent = await updateBookingWriterIntent(
+        match.pairToken,
+        match.phase,
+        "COMPENSATED",
+        {
+            bookingId: id,
+            compensatedAt: new Date().toISOString(),
+            nativeStatus: "CANCELED",
+            compensationVerifiedAt: new Date().toISOString(),
+        },
+        traceId
+    );
+    if (!intent?.ok) return { ok: false, reason: intent?.reason || "WRITER_INTENT_RECONCILIATION_FAILED" };
+
+    const completed = await _markTransactionCompensatedIfSafe(match.pairToken, traceId);
+    if (completed.ok) return { ok: true, pairToken: match.pairToken, phase: match.phase, transactionCompensated: true };
+
+    if (completed.reason !== "PHASE_RECONCILIATION_PENDING") {
+        return { ok: false, reason: completed.reason || "TRANSACTION_RECONCILIATION_FAILED", pairToken: match.pairToken };
+    }
+    const repair = await _markTransactionRepairRequired(
+        match.pairToken,
+        "BOOKING_COMPENSATED_OTHER_PHASE_REQUIRES_RECONCILIATION",
+        { bookingId: id, compensatedPhase: match.phase, unresolvedPhases: completed.phases || {}, ...metadata },
+        traceId
+    );
+    return {
+        ok: repair.ok === true,
+        pairToken: match.pairToken,
+        phase: match.phase,
+        transactionCompensated: false,
+        reason: "OTHER_PHASE_REQUIRES_RECONCILIATION",
+        repairStatePersisted: repair.ok === true,
+    };
 }
 
 export async function _failTransaction(pairToken, errorMessage, retryable) {

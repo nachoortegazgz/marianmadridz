@@ -50,7 +50,7 @@ test('COMPENSATION-QUEUE-01 producer matches cron query and lifecycle contract',
   assert.match(producer, /attempts:\s*0/);
   assert.match(producer, /revision:\s*revisionForQueue/);
   assert.doesNotMatch(producer, /hasValidRevision/);
-  assert.match(source, /getBookingForCompensationElevated/);
+  assert.match(source, /_getNativeBookingById\(String\(bookingId\), traceId, "getBookingForCompensation"\)/);
   assert.match(source, /currentRevision\s*=\s*Number\(nativeBooking\?\.revision\)/);
 
   const jobStart = cron.indexOf('export async function runPendingCompensationsJob()');
@@ -64,7 +64,7 @@ test('COMPENSATION-QUEUE-01 producer matches cron query and lifecycle contract',
   assert.match(job, /status:\s*payload\.status/);
   assert.match(job, /attempts,/);
   assert.match(cron, /CANCEL_BOOKING current native revision unavailable/);
-  assert.match(cron, /getBookingElevated\(bookingId\)/);
+  assert.match(cron, /_getNativeBookingById\(bookingId, traceId, "cron:getBookingForCompensation"\)/);
   assert.match(cron, /revision:\s*String\(currentRevision\)/);
   assert.doesNotMatch(cron, /Number\(payload\.revision\s*\|\|\s*comp\?\.revision\)/);
 });
@@ -79,4 +79,52 @@ test("COMPENSATION-QUEUE-02 transaction intent failure cannot bypass durable que
   assert.ok(intentUpdate > compensationCatch);
   assert.ok(intentCatch > intentUpdate, "writer-intent persistence must be isolated as best-effort");
   assert.ok(queueInsert > intentCatch, "durable compensation queue must still be attempted after intent update failure");
+});
+
+test("COMPENSATION-QUEUE-03 pending compensation escalates transaction to REPAIR_REQUIRED", () => {
+  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8');
+  assert.match(source, /const failures = \[\];/);
+  assert.match(source, /failures\.push\(\{ phase: booking\.phase \|\| "UNKNOWN", bookingId: String\(bookingId\), queuePersisted: true \}\)/);
+  assert.match(source, /error\.recoveryRequired = true/);
+  assert.match(source, /_markTransactionRepairRequired\(/);
+  assert.match(core, /status: "REPAIR_REQUIRED"/);
+  assert.match(core, /TRANSACTION_REPAIR_REQUIRED/);
+  assert.match(source, /replay\.state === "REPAIR_REQUIRED"/);
+  assert.match(source, /if \(!retainSlotLocksForRepair\)/);
+  assert.match(source, /retaining slot locks until lease expiry/);
+});
+
+test("COMPENSATION-QUEUE-04 compensation reads native revision through Bookings Reader V2", () => {
+  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8');
+  const cron = readFileSync(join(here, '..', 'crons.js'), 'utf8');
+  assert.match(core, /extendedBookings\.queryExtendedBookings/);
+  assert.match(core, /filter:\s*\{\s*"booking\.id":\s*id\s*\}/);
+  assert.match(core, /cursorPaging:\s*\{\s*limit:\s*2\s*\}/);
+  assert.match(source, /_getNativeBookingById\(String\(bookingId\), traceId, "getBookingForCompensation"\)/);
+  assert.match(cron, /_getNativeBookingById\(bookingId, traceId, "cron:getBookingForCompensation"\)/);
+  assert.doesNotMatch(source, /bookings\.getBooking/);
+  assert.match(cron, /const getBookingElevated = auth\.elevate\(bookings\.getBooking\)/);
+  const compensationStart = cron.indexOf('if (kind === "CANCEL_BOOKING")');
+  const compensationEnd = cron.indexOf('if (kind === "FISCAL_LEDGER" || kind === "RESYNC_LEDGER_ACCOUNTING")', compensationStart);
+  assert.ok(compensationStart >= 0 && compensationEnd > compensationStart);
+  const compensation = cron.slice(compensationStart, compensationEnd);
+  assert.match(compensation, /_getNativeBookingById\(bookingId, traceId, "cron:getBookingForCompensation"\)/);
+  assert.doesNotMatch(compensation, /getBookingElevated/);
+});
+
+
+test("COMPENSATION-QUEUE-05 transaction remains blocked until every phase is compensated or definitively not created", () => {
+  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8');
+  const cron = readFileSync(join(here, '..', 'crons.js'), 'utf8');
+  assert.match(core, /_markTransactionCompensatedIfSafe/);
+  assert.match(core, /_safeTrim\(matchedPhase\?\.bookingId\) !== id/);
+  assert.match(core, /\["COMPENSATED", "NOT_CREATED"\]/);
+  assert.match(core, /status: "COMPENSATED"/);
+  assert.match(core, /duplicateState\?\.status === "COMPENSATED"/);
+  assert.match(core, /reopenedAfterCompensationAt/);
+  assert.match(source, /_markPhaseNotCreatedForSlotUnavailable\(pairToken, "F2", timeoutErr, traceId\)/);
+  assert.match(source, /writerErrorCode: code/);
+  assert.match(source, /pairToken: _safeTrim\(pairToken\)/);
+  assert.match(source, /replayAfterCompensation\?\.state === "COMPENSATED"/);
+  assert.match(cron, /_reconcileBookingCompensationByBookingId\(/);
 });

@@ -1078,3 +1078,64 @@ test("BOOKING-AMOUNT-02 rejects hexadecimal and exponent strings before persiste
   }
   assert.equal((wixDataMock._store.get(CITAS) || []).length, 0);
 });
+
+
+test('BCORE-TX-17 compensation repair state blocks replay without converting to FAILED', async () => {
+  wixDataMock._reset();
+  await BC._initTransaction('pt-repair-required', 'hash-repair-required', 'tr-repair-init', SVC);
+  const marked = await BC._markTransactionRepairRequired(
+    'pt-repair-required',
+    'synthetic cancellation failure',
+    { failedCompensations: [{ phase: 'F1', bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }] },
+    'tr-repair'
+  );
+  assert.equal(marked.ok, true);
+  const replay = await BC._inspectTransactionReplay('pt-repair-required', 'hash-repair-required');
+  assert.equal(replay.state, 'REPAIR_REQUIRED');
+  const retry = await BC._initTransaction('pt-repair-required', 'hash-repair-required', 'tr-retry', SVC);
+  assert.equal(retry.success, false);
+  assert.equal(retry.error, BC.ERROR_CODES.TRANSACTION_REPAIR_REQUIRED);
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-repair-required');
+  assert.equal(row.payload.status, 'REPAIR_REQUIRED');
+  assert.equal(row.payload.manualReconciliationRequired, true);
+  assert.equal(row.payload.error, 'synthetic cancellation failure');
+});
+
+
+test('BCORE-TX-18 only fully compensated phases can reopen the same idempotency key', async () => {
+  wixDataMock._reset();
+  const pairToken = 'pt-compensated';
+  const bookingId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const initialIntent = {
+    phases: {
+      F1: { status: 'COMPENSATED', bookingId },
+      F2: { status: 'NOT_CREATED', writerErrorCode: 'SLOT_NOT_AVAILABLE' },
+    },
+  };
+  await BC._initTransaction(pairToken, 'hash-compensated', 'tr-compensated-init', SVC, 'owner-1', initialIntent);
+  const completed = await BC._markTransactionCompensatedIfSafe(pairToken, 'tr-compensated');
+  assert.equal(completed.ok, true);
+  assert.equal(completed.transactionCompensated, true);
+  const replay = await BC._inspectTransactionReplay(pairToken, 'hash-compensated');
+  assert.equal(replay.state, 'COMPENSATED');
+  const reopened = await BC._initTransaction(pairToken, 'hash-compensated', 'tr-compensated-retry', SVC, 'owner-2', {
+    phases: { F1: { status: 'INTENT' }, F2: { status: 'INTENT' } },
+  });
+  assert.equal(reopened.success, true);
+  assert.equal(reopened.reopened, true);
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === pairToken);
+  assert.equal(row.payload.status, 'IN_PROGRESS');
+  assert.equal(row.payload.attempts, 2);
+  assert.equal(row.payload.ownerTraceId, 'tr-compensated-retry');
+
+  const noCreateToken = 'pt-no-create';
+  await BC._initTransaction(noCreateToken, 'hash-no-create', 'tr-no-create-init', SVC, 'owner-1', {
+    phases: {
+      F1: { status: 'NOT_CREATED', writerErrorCode: 'SLOT_NOT_AVAILABLE' },
+      F2: { status: 'NOT_CREATED', writerErrorCode: 'SLOT_NOT_AVAILABLE' },
+    },
+  });
+  const noCreateCompleted = await BC._markTransactionCompensatedIfSafe(noCreateToken, 'tr-no-create');
+  assert.equal(noCreateCompleted.ok, true);
+  assert.equal(noCreateCompleted.transactionCompensated, true);
+});

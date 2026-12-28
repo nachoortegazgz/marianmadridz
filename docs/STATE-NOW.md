@@ -1,3 +1,92 @@
+# Addendum de validación — simple/dual online (2026-12-28)
+
+## SHA y CI
+
+- SHA de código probado: `e89cbd3e6ea28f38d549c888f7bb64844150d924`; los addenda documentales posteriores forman parte del mismo PR y quedan sujetos a sus workflows de validación antes de integrar.
+- PR #1840 abierta, no integrada.
+- Wix platform guards: SUCCESS (run 928).
+- Documentation quality: SUCCESS (run 4184).
+- Backend offline quality gates: SUCCESS (run 10944).
+- Layer 1: 61 suites, 786 passed, 0 failed.
+- Layer 2: 44 suites, 420 passed, 0 failed.
+- `qa.simple-booking.writer.offline.test.mjs`: 3/3 PASS, incluyendo reserva simple online con Cart V2.
+- `qa.dual-booking.writer.offline.test.mjs`: 9/9 PASS, incluyendo dual online con checkout F1-only, F2 OFFLINE/sin cargo, no confirmación manual antes del pago y F2 interno `bookable=false` con `bookOnlineDisabled=true`.
+- QA-DUAL-BOOKING-08: el JSON real anidado `details.applicationError.code=SLOT_NOT_AVAILABLE` deja F2 `NOT_CREATED`, compensa F1 y permite estado `COMPENSATED` solo tras verificación.
+- Changed P0 tests, Wix eCommerce SDK checks y ESLint: SUCCESS.
+- CI/offline no equivale a Runtime Wix ni a E2E con escrituras.
+
+## Pendiente Runtime y despliegue
+
+- Wix sigue `Published`; no se ha desplegado el SHA anterior ni modificado el sitio.
+- Booking `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`: estado nativo `CREATED`, revision 1, payment `UNDEFINED`; compensación `RETRYING` attempts 1, revision null; transacción F1 `COMPENSATION_PENDING` y F2 `INTENT`. Última relectura consistente sin cambios desde 00:31.
+- Reader V2 consultó F2 con los filtros oficiales por serviceId, start/end exactos, recurso, contactId y createdDate desde `2026-12-28T00:23:07.956Z`: cero reservas coincidentes. Unido al rechazo explícito `SLOT_NOT_AVAILABLE` y `resultUncertain:false`, evidencia fuerte de que F2 no se creó. La transacción sigue sin modificarse; la compensación F1 continúa pendiente.
+- `runPendingCompensationsJob` figura programado en `jobs.config` cada hora en el minuto 30, máximo 3 intentos; no se ha ejecutado manualmente. El estado de la configuración cron cargada en Runtime no se ha verificado.
+- Escrituras Runtime siguen bloqueadas: `?rc=test-site` comparte CMS LIVE y el aislamiento de notificaciones no está acreditado. El booking afectado no tiene marcador `PRUEBA`; no cancelar ni reintentar como si fuera QA.
+- No hay merge, deploy, publish, cancelación, booking write, cobro ni notificación ejecutados.
+
+---
+
+# Addendum operativo — reserva dual 9fd6 y disponibilidad nativa (2026-12-28)
+
+## Evidencia tenant de solo lectura
+
+- Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: `GetSiteContext` devolvió `Published` en esta intervención. No se ha publicado ni desplegado código.
+- Booking nativo `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`: `CREATED`, revision `1`, paymentStatus `UNDEFINED`, selectedPaymentOption `OFFLINE`; servicio F1 Balayage Signature; profesional `07f7344f-e7e4-4c53-854b-47fd82ac8d40`; 2026-12-29 14:30–15:10 Europe/Madrid. No se ha cancelado ni modificado.
+- Transacción `d374b87d19d63970` (pairToken): `FAILED_RETRYABLE`; F1 `COMPENSATION_PENDING` con bookingId anterior y revision 1; F2 `INTENT`, sin bookingId ni error persistido. El log de Wix sí registra `SLOT_NOT_AVAILABLE` para CreateBookings, pero el código publicado no dejó ese código en el intent F2.
+- Compensación `c23ec3aa-d416-4d5e-b312-54c217b0068d`: `RETRYING`, attempts 1, revision `null`, último error `Cannot read properties of undefined (reading '__type')`.
+- Existe una proyección `CitasF2` con bookingId F1 y pairToken vacío; no se ha modificado ni se presume que represente una pareja completa.
+- No se ha ejecutado cron manual, cancelación, escritura CMS, creación de booking, cobro ni notificación.
+
+## Disponibilidad nativa consultada
+
+- Corte Clásico: 2026-12-29 09:00–09:30, bookable `true`, recurso Andrea.
+- Balayage F1: 2026-12-29 14:30–15:10, bookable `true`, recurso Andrea.
+- Balayage F2: 2026-12-29 15:50–16:40, bookable `false` únicamente por `bookOnlineDisabled=true`, recurso Andrea.
+- F1 termina 15:10; F2 empieza 15:50: exposición de 40 minutos. Ambos slots coinciden en el mismo recurso.
+- El método Get Availability Time Slot devuelve `SLOT_NOT_FOUND` para el slot oculto F2; List Availability Time Slots sí lo devuelve con la violación explícita `bookOnlineDisabled=true`. El código actual de reservas contempla correctamente esta excepción solo para `internalPhase=true`.
+- Consulta del 2027-01-05 devolvió cero slots para estos tres servicios en la ventana solicitada; no se ha cambiado agenda ni inferido una causa.
+
+## Hallazgo de parser y corrección
+
+El error de Wix observado en logs serializa `details.applicationError.code` dentro de `Error.message` como JSON. El helper anterior solo leía `details.code`, `details.errorCode` o un mensaje que empezara por `SLOT_NOT_AVAILABLE:`; por tanto no reconocía este caso real. La rama PR #1840 amplía el parser para leer la estructura JSON anidada y añade QA-DUAL-BOOKING-08. Solo clasifica `NOT_CREATED` cuando el código explícito está presente; los timeouts y errores ambiguos continúan requiriendo reconciliación.
+
+## Jobs y límites
+
+- `src/backend/jobs.config` programa `runPendingCompensationsJob` cada hora en el minuto 30, con máximo configurado de 3 intentos. El tenant muestra attempts 1 a las 00:31; no se ha comprobado el estado de despliegue de esa configuración ni ejecutado el job manualmente.
+- La batería de escritura E2E sigue deshabilitada fail-closed por la política del proyecto: CMS LIVE compartido, `rc=test-site` no aísla datos y no está verificado el aislamiento de notificaciones. La autorización general de desarrollo no convierte una reserva con datos/contactId no clasificados como `PRUEBA` en fixture seguro.
+- No declarar éxito E2E ni reintentar el pairToken. Se requiere completar CI, integrar en PR bajo autorización de merge, desplegar bajo autorización separada y disponer de entorno Preview aislado y fixture QA explícito para pruebas de escritura.
+
+---
+
+# Addendum vigente — compensación de reservas duales (2026-12-28)
+
+Este addendum prevalece sobre snapshots anteriores cuando exista contradicción. PR #1840: [fix(bookings): reconcile partial dual-booking compensation](https://github.com/nachoortegazgz/marianmadridz/pull/1840). Rama `fix/booking-compensation-repair-required-20261228`.
+
+## Wix — estado vivo y registro afectado
+
+- `GetSiteContext` del Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` devolvió **Published** en esta consulta. Los snapshots previos que indican Draft quedan supersedidos para el estado actual. No se ha cambiado publicación ni se ha desplegado.
+- Booking `02235a5c-7405-4046-ab4e-4d97b66d9f39`: estado nativo `CREATED`, revision `1`, `doubleBooked=false`, pago `UNDEFINED`; slot `2026-12-30T09:45:00Z–10:25:00Z`.
+- Compensación `38ee6b4f-8c97-4668-88bb-a3a022776f04`: `PENDING`, intentos `0`, revisión en cola `null`, error `Cannot read properties of undefined (reading '__type')`.
+- Transacción `9b3e5154f857f827`: `FAILED_RETRYABLE`; F1 `COMPENSATION_PENDING` con bookingId anterior; F2 `INTENT`, sin bookingId, error ni finalización persistida.
+- Consultas Wix Bookings y CMS realizadas en modo read-only. No se ha cancelado la reserva ni modificado ControlOperativo/CitasF2.
+
+## Código y corrección
+
+- La revisión de la reserva no llegó a asignarse antes del error; el fallo sucede en la lectura `bookings.getBooking`, antes de invocar `cancelBooking`. La saga y el cron cambian a Bookings Reader V2 `extendedBookings.queryExtendedBookings`, verificando identidad y unicidad.
+- PR #1840 añade estado durable `REPAIR_REQUIRED`, propagación de fallos compensatorios, registro de `NOT_CREATED` solo para error explícito `SLOT_NOT_AVAILABLE`, y transición a `COMPENSATED` únicamente si todas las fases están `COMPENSATED` o `NOT_CREATED`.
+- Una nueva petición solo puede reabrir el mismo pairToken desde `COMPENSATED`; no se elude idempotencia con un token nuevo.
+- El worker, tras verificar la cancelación nativa, reconcilia el estado transaccional. Si F2 sigue `INTENT`, mantiene `REPAIR_REQUIRED`.
+
+## Verificación y límites
+
+- PR #1840 está abierta y lista para revisión, sin integrar. En el SHA de implementación inicial `3c51c08043a94f9fe4cab63e6ca25a658a3dcd8c`, Documentation y Wix platform guards finalizaron SUCCESS; Backend offline quedó cancelado al avanzar el HEAD. En el SHA de código `c254845cc5166dd11868b7e360de992a886f5de0`, Backend offline y Documentation estaban IN_PROGRESS y Wix platform guards en cola; el cambio documental posterior exige confirmar checks sobre el HEAD final.
+- Estado combinado de commit: sin statuses publicados en la consulta realizada.
+- Tests offline, Runtime Wix, cron de compensación, cancelación nativa, actualización CMS y E2E: no declarados PASS/no ejecutados en este corte.
+- F2 antiguo no conserva `SLOT_NOT_AVAILABLE` ni `resultUncertain`; no se puede clasificar automáticamente como `NOT_CREATED`. Tras la cancelación de F1, debe verificarse F2 antes de cerrar la transacción o permitir reintento.
+- Sin escrituras CMS, cancelaciones, ejecución manual del cron, pagos, notificaciones, automatizaciones, despliegue, publicación o remisión AEAT. RELEASE permanece NO-GO.
+
+---
+
 # Actualización SharePoint — 2026-12-26 11:34 Europe/Madrid
 
 Esta actualización prevalece sobre la descripción anterior de bloqueos SharePoint; no sustituye preflight app-only desde Wix ni aceptación E2E.

@@ -19,8 +19,9 @@ const F2_END = '2026-11-10T10:40:00';
 const writerCalls = [];
 const confirmationCalls = [];
 const cancellationCalls = [];
+const cartCalls = [];
 let failGetBookingForId = null;
-const slotsState = { calls: [], failAt: null };
+const slotsState = { calls: [], failAt: null, failureError: null };
 
 const staffMember = {
   _id: '22222222-2222-4222-8222-222222222222',
@@ -54,6 +55,12 @@ const slotF2 = {
   localStartDate: F2_START,
   localEndDate: F2_END,
   serviceId: F2_SERVICE_ID,
+  bookable: false,
+  bookingPolicyViolations: {
+    bookOnlineDisabled: true,
+    tooEarlyToBook: false,
+    tooLateToBook: false,
+  },
 };
 
 mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::listAvailabilityTimeSlots',
@@ -75,11 +82,31 @@ mocks.sdk['bookings::staffMembers'] = {
   }),
 };
 
+mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings',
+  async ({ filter }) => {
+    const bookingFilter = filter?.["booking.id"] ?? filter?.id;
+    const bookingId = typeof bookingFilter === "string"
+      ? bookingFilter
+      : bookingFilter?.$eq ?? bookingFilter?.eq;
+    if (failGetBookingForId === bookingId) {
+      throw new Error('synthetic native booking read failure');
+    }
+    return {
+      extendedBookings: [{
+        booking: {
+          id: bookingId,
+          revision: 2,
+          status: cancellationCalls.some((call) => call.bookingId === bookingId) ? 'CANCELED' : 'CREATED',
+        },
+      }],
+    };
+  });
+
 mocks.sdk['@wix/bookings::bookings'] = {
   createBooking: async (booking, options) => {
     writerCalls.push({ booking, options });
     if (slotsState.failAt === writerCalls.length) {
-      throw new Error('synthetic F2 Writer failure');
+      throw slotsState.failureError || new Error('synthetic F2 Writer failure');
     }
     const bookingId = writerCalls.length === 1 ? BOOKING_F1_ID : BOOKING_F2_ID;
     return {
@@ -158,9 +185,11 @@ function seedCatalog() {
   writerCalls.length = 0;
   confirmationCalls.length = 0;
   cancellationCalls.length = 0;
+  cartCalls.length = 0;
   failGetBookingForId = null;
   slotsState.calls.length = 0;
   slotsState.failAt = null;
+  slotsState.failureError = null;
   nativeServiceLookups.length = 0;
 
   wixDataMock._seed('ServiciosCatalogo', [
@@ -290,6 +319,83 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(cancellationCalls.length, 0);
 });
 
+test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates internal F2 without manual confirmation', async () => {
+  seedCatalog();
+  const cartId = '99999999-9999-4999-8999-999999999999';
+  mocks.sdk['@wix/ecom::cartV2'] = {
+    createCart: async (payload) => {
+      cartCalls.push({ method: 'createCart', payload });
+      return {
+        _id: cartId,
+        customerInfo: {
+          memberId: '33333333-3333-4333-8333-333333333333',
+          contactId: '44444444-4444-4444-8444-444444444444',
+          openAccess: false,
+        },
+      };
+    },
+    calculateCart: async (requestedCartId, options) => {
+      cartCalls.push({ method: 'calculateCart', cartId: requestedCartId, options });
+      return {
+        cart: {
+          _id: requestedCartId,
+          lineItems: [{
+            source: {
+              catalogReference: {
+                appId: IC.WIX_CATALOG_APP_IDS.BOOKINGS,
+                catalogItemId: BOOKING_F1_ID,
+              },
+            },
+            status: 'IN_STOCK',
+          }],
+          businessInfo: { currencyCode: 'EUR' },
+        },
+        summary: {
+          priceSummary: { total: { amount: '80.00' } },
+          violations: [],
+        },
+      };
+    },
+    getCheckoutUrl: async (requestedCartId) => {
+      cartCalls.push({ method: 'getCheckoutUrl', cartId: requestedCartId });
+      return { checkoutUrl: 'https://checkout.example.test/' + requestedCartId };
+    },
+    deleteCart: async (requestedCartId) => {
+      cartCalls.push({ method: 'deleteCart', cartId: requestedCartId });
+      return { deleted: true };
+    },
+  };
+
+  const payload = bookingPayload('trace-qa-dual-online-success-001');
+  payload.channelType = IC.CHANNEL_TYPE.ONLINE;
+  const result = await executeBookingSaga(payload);
+
+  assert.equal(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.equal(result.data.isDual, true);
+  assert.equal(result.data.requiresPayment, true);
+  assert.deepEqual(result.data.bookingIds, [BOOKING_F1_ID, BOOKING_F2_ID]);
+  assert.match(result.data.checkoutUrl, /^https:\/\/checkout\.example\.test\//);
+  assert.equal(writerCalls.length, 2);
+  assert.equal(writerCalls[0].booking.selectedPaymentOption, 'ONLINE');
+  assert.equal(writerCalls[1].booking.selectedPaymentOption, 'OFFLINE',
+    'F2 is internal and must not create a second payable item');
+  assert.equal(confirmationCalls.length, 0,
+    'Cart V2 owns the online payment/status transition; the saga must not manually confirm either phase');
+  assert.deepEqual(cartCalls.map((call) => call.method), ['createCart', 'calculateCart', 'getCheckoutUrl']);
+  assert.equal(cartCalls[0].payload.catalogItems.length, 1);
+  assert.equal(cartCalls[0].payload.catalogItems[0].catalogReference.catalogItemId, BOOKING_F1_ID,
+    'the only checkout item must be the customer-visible F1 booking');
+  const citas = wixDataMock._store.get('CitasF2') || [];
+  const citaF1 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F1);
+  const citaF2 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F2);
+  assert.ok(citaF1 && citaF2);
+  assert.equal(citaF1.totalAmount, 80);
+  assert.equal(citaF2.totalAmount, 0);
+  assert.equal(citaF1.pairToken, citaF2.pairToken);
+  assert.notEqual(citaF1.paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
+  assert.notEqual(citaF2.paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
+});
+
 test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 booking', async () => {
   seedCatalog();
   slotsState.failAt = 2;
@@ -308,13 +414,13 @@ test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 bo
   const locks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
   assert.equal(locks.length, 2, 'both F1 and F2 slot locks must have been acquired');
   assert.ok(locks.every((row) =>
-    row.payload?.lockStatus === 'RELEASED' && row.expiresAt instanceof Date && row.expiresAt.getTime() === 0
-  ), 'both slot locks must be released with the epoch expiry sentinel');
+    row.payload?.lockStatus === 'ACTIVE' && row.expiresAt instanceof Date && row.expiresAt.getTime() > Date.now()
+  ), 'slot locks must remain leased while the transaction requires reconciliation');
 
   const transactions = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
   assert.equal(transactions.length, 1, 'one durable transaction claim must be retained');
   const transaction = transactions[0];
-  assert.equal(transaction.payload?.status, 'FAILED_RETRYABLE');
+  assert.equal(transaction.payload?.status, 'REPAIR_REQUIRED');
   assert.equal(transaction.payload?.ownerTraceId, 'trace-qa-dual-f2-failure-001');
   assert.equal(transaction.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATED');
   assert.equal(transaction.payload?.writerIntent?.phases?.F2?.status, 'INTENT');
@@ -365,17 +471,13 @@ test('QA-DUAL-BOOKING-03 partial CitasF2 persistence marks the written projectio
 test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without masking the original F2 Writer failure', async () => {
   seedCatalog();
   slotsState.failAt = 2;
-  const bookingsSdk = mocks.sdk['@wix/bookings::bookings'];
-  const originalGetBooking = bookingsSdk.getBooking;
-  bookingsSdk.getBooking = async () => {
-    throw new Error('synthetic compensation read failure');
-  };
+  failGetBookingForId = BOOKING_F1_ID;
 
   let result;
   try {
     result = await executeBookingSaga(bookingPayload('trace-qa-dual-compensation-pending-001'));
   } finally {
-    bookingsSdk.getBooking = originalGetBooking;
+    failGetBookingForId = null;
   }
 
   assert.equal(result.status, 'ERROR');
@@ -395,19 +497,51 @@ test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without mask
   );
   assert.ok(queued, 'failed compensation must be durably queued for recovery');
   assert.equal(queued.status, 'PENDING');
-  assert.match(queued.payload?.lastError || '', /synthetic compensation read failure/);
+  assert.match(queued.payload?.lastError || '', /synthetic native booking read failure/);
 
   const transaction = controls.find((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
-  assert.equal(transaction?.payload?.status, 'FAILED_RETRYABLE',
-    'the transaction must be terminal for replay while compensation is separately recoverable');
+  assert.equal(transaction?.payload?.status, 'REPAIR_REQUIRED',
+    'the transaction must block replay until native compensation and all phases are reconciled');
   assert.equal(transaction?.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATION_PENDING',
     'writer intent must expose the unresolved F1 compensation');
   const locks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
   assert.equal(locks.length, 2);
-  assert.ok(locks.every((row) => row.payload?.lockStatus === 'RELEASED'),
-    'slot locks must be released even when native compensation needs recovery');
+  assert.ok(locks.every((row) =>
+    row.payload?.lockStatus === 'ACTIVE' && row.expiresAt instanceof Date && row.expiresAt.getTime() > Date.now()
+  ), 'slot locks must remain leased while native compensation needs recovery');
 });
 
+
+test('QA-DUAL-BOOKING-08 nested Wix SLOT_NOT_AVAILABLE marks F2 NOT_CREATED and permits safe compensation', async () => {
+  seedCatalog();
+  slotsState.failAt = 2;
+  slotsState.failureError = new Error(JSON.stringify({
+    message: 'No available slot',
+    details: {
+      applicationError: {
+        code: 'SLOT_NOT_AVAILABLE',
+        description: 'No available slot',
+        data: {}
+      }
+    }
+  }));
+
+  const result = await executeBookingSaga(bookingPayload('trace-qa-dual-slot-not-available-008'));
+
+  assert.equal(result.status, 'ERROR');
+  assert.equal(writerCalls.length, 2);
+  assert.equal(cancellationCalls.length, 1, 'created F1 must be compensated');
+  assert.equal(cancellationCalls[0].bookingId, BOOKING_F1_ID);
+  assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0);
+
+  const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
+  const transaction = controls.find((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
+  assert.equal(transaction?.payload?.status, 'COMPENSATED');
+  assert.equal(transaction?.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATED');
+  assert.equal(transaction?.payload?.writerIntent?.phases?.F2?.status, 'NOT_CREATED');
+  assert.equal(transaction?.payload?.writerIntent?.phases?.F2?.writerErrorCode, 'SLOT_NOT_AVAILABLE');
+  assert.equal(controls.filter((row) => row.controlType === IC.CONTROL_TYPE.COMPENSATION).length, 0);
+});
 
 test('QA-DUAL-BOOKING-05 derives the internal F2 slot from F1 end plus exposureDuration when the client supplies only F1', async () => {
   seedCatalog();
