@@ -192,6 +192,33 @@ function projectPayment(record) {
     };
 }
 
+function projectInventoryItem(record) {
+    const result = pick(record, [
+        "variantId", "productId", "locationId", "quantity", "trackQuantity",
+        "inTransitQuantity", "availabilityStatus", "createdDate", "updatedDate", "revision",
+    ]) || {};
+    const preorderInfo = pick(record.preorderInfo, ["enabled"]);
+    if (preorderInfo) result.preorderInfo = preorderInfo;
+    const product = record.product;
+    if (product && typeof product === "object") {
+        const projectedProduct = pick(product, [
+            "name", "directCategoryIds", "variantName", "variantSku", "variantVisible",
+        ]) || {};
+        const brand = pick(product.brand, ["id", "name"]);
+        if (brand) projectedProduct.brand = brand;
+        if (Object.keys(projectedProduct).length) result.product = projectedProduct;
+    }
+    return {
+        payload: result,
+        sourceMetadata: pick(record, ["createdDate", "updatedDate", "_createdDate", "_updatedDate", "revision", "_revision"]) || {},
+        privacyReview: {
+            status: "MAPPED_NONPERSONAL_FIELDS_ONLY",
+            excludedFieldNames: [],
+            policyVersion: "mmlast-data-minimization/1",
+        },
+    };
+}
+
 function projectRefund(record) {
     const result = {};
     const summary = projectPriceGroup(record.summary, [
@@ -244,6 +271,9 @@ export function projectNativeWixSourceRecord(source, record) {
             break;
         case NATIVE_SOURCE.REFUND:
             projected = projectRefund(record);
+            break;
+        case "WIX_STORES_INVENTORY_ITEM":
+            projected = projectInventoryItem(record);
             break;
         default: {
             const error = new Error("SHAREPOINT_SYNC_NATIVE_SOURCE_PROJECTION_UNAVAILABLE");
