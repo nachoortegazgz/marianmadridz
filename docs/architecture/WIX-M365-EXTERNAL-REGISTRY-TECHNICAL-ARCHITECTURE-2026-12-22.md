@@ -225,9 +225,9 @@ El inventario de esquema del 2026-12-17 registra 45 colecciones, 16 NATIVE y 29 
 
 `MovimientosCaja/TransaccionesTPV/Wix Orders → mapeo PGC aprobado por gestoría → (sin writer activo) → LibroAsientosContablesDetalle`
 
-- writer contable retirado exige líneas balanceadas y proporciona lock/idempotencia/hash-chain.
-- No se ha encontrado caller de negocio ni catálogo de cuentas aprobado.
-- No conectar automáticamente ventas/pagos/devoluciones a asientos hasta aprobar plan de cuentas, reglas de contrapartida, periodificación y libros aplicables.
+- No existe writer contable activo: `accountingLedger.js` se retiró en PR #2098 por ausencia de callers.
+- `LibroAsientosContablesDetalle` y sus hooks CMS se conservan; no hay posting PGC automático ni catálogo de cuentas aprobado.
+- No conectar ventas/pagos/devoluciones a asientos hasta aprobar plan de cuentas, reglas de contrapartida, periodificación y un consumidor de negocio real.
 - Diferenciar libros fiscales IRPF/IVA de contabilidad por partida doble/PGC; no asumir que toda persona física requiere un diario PGC generado por el proyecto.
 
 **PASS:** caller identificado, plan aprobado, asientos balanceados, read-back y conciliación; si no aplica, documentar que la gestoría genera el derivado fuera del MVP.
