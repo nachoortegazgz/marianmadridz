@@ -712,8 +712,8 @@
       function renderCoachOverview(data) {
         const current = data?.current || {};
         if (data?.status !== 'AVAILABLE' ||
-            !Number.isSafeInteger(Number(current.grossSalesMinor)) ||
-            !Number.isSafeInteger(Number(current.ticketCount))) {
+            !Number.isSafeInteger(current.grossSalesMinor) ||
+            !Number.isSafeInteger(current.ticketCount)) {
           coachRevenueValue.textContent = 'No disponible';
           coachTicketsValue.textContent = '—';
           coachAverageValue.textContent = '—';
