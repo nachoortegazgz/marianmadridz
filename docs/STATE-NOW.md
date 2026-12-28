@@ -1,4 +1,35 @@
-# Estado vigente — auditoría TPV y capa externa (2026-12-28 08:24 Europe/Madrid)
+# Estado vigente — revisión GitHub 2026-12-28 09:36 Europe/Madrid
+
+**Baseline GitHub:** `main` @ `7bff2569b67f4470b8bd91ecbd80ce39807d0bfc` (commit `docs(state): record post-merge CI for booking balance widget`, 2026-12-28 08:36:41 UTC). Este corte sustituye cualquier SHA, PR abierta o estado de CI de snapshots inferiores.
+
+## Integración y CI comprobados
+
+- **PR #1891 MERGED:** conecta al widget TPV la consulta de reservas con saldo pendiente y la liquidación presencial sobre el pedido Wix Bookings original. El flujo requiere sesión de caja abierta, confirmación explícita, `paymentIntentId` idempotente y método de pago admitido; no crea una orden POS huérfana.
+- **PR #1893 MERGED / PR #1894 MERGED:** documentación de la auditoría de diez puntos y evidencia CI post-merge. El último commit documental dejó `main` en el SHA indicado arriba.
+- **PR #1883 MERGED:** proyecta depósitos online parciales aprobados en CitasF2, conserva el pedido original y trata F2 como EXEMPT; no ejecuta escrituras fiscales en esa rama parcial.
+- **PR #1885 MERGED:** el cierre Z bloquea si una intención de liquidación de saldo de reserva no tiene resultado TPV verificado.
+- **PR #1881 MERGED:** exportación CSV mensual de cierres Z. **PR #1887 MERGED:** separación de la ruta documental de cierres Z. **PR #1888 MERGED:** incorpora particiones mensuales al provisioner, pero la ejecución Apply/creación en tenant sigue sin acreditarse en el último estado documentado.
+- **Única PR abierta observada:** [#1892](https://github.com/nachoortegazgz/marianmadridz/pull/1892), cambios de código de Capa 0. No está integrada. Su descripción declara CI SUCCESS en su head para Backend offline, Wix platform guards y Documentation quality; no trasladar esos checks a `main`.
+- **CI de main en el SHA actual:** [Backend offline quality gates #11223](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52258140314) SUCCESS y [Documentation quality #4319](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52258140406) SUCCESS. No se encontró un Wix platform guards run sobre este SHA exacto. Ninguno de estos resultados acredita Wix Runtime.
+
+## Decisiones y restricciones actuales
+
+- La colección `RawSourceOutbox` fue retirada por decisión del propietario el 2026-12-22. No recrear, aprovisionar ni reactivar. PR #1892 añade una regresión para impedir que vuelva a entrar en listas de escritura del DAL.
+- No relajar la validación de `TransaccionesTPV`: mientras no exista pedido nativo, `orderId: null`, `PENDING_PAYMENT` y `requiresReconciliation: true` siguen siendo estados explícitos de reconciliación, no evidencia de cobro.
+- La corrección append-only de MovimientosCaja en PR #1892 compara claves presentes en `previous` y `next` para detectar updates parciales que omitan campos económicos/fiscales. Sigue en PR abierta; no forma parte de main.
+- El inventario de crons documentado en PR #1892 distingue 17 entradas operativas y `syncSharePointRegistryJob` deshabilitado por `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; esa corrección también sigue sin integrar.
+- La última evidencia Wix recogida en el dossier del repositorio es GetSiteContext Published a las 05:29 Europe/Madrid del 2026-12-28. No se volvió a consultar Wix Runtime en esta revisión; Published no acredita sincronización de código, permisos efectivos ni E2E.
+- Test Site `?rc=test-site` comparte CMS LIVE. El modo Payments TEST es una declaración previa del propietario, no una verificación actual del proveedor. No realizar escrituras E2E, cobros, notificaciones ni activar automatizaciones sin los gates y autorización aplicables.
+
+## Bloqueos de aceptación
+
+Siguen abiertas, entre otras, las incidencias P0/P1 relevantes: [#1640](https://github.com/nachoortegazgz/marianmadridz/issues/1640) backlog de release; [#520](https://github.com/nachoortegazgz/marianmadridz/issues/520) automatizaciones Wix; [#525](https://github.com/nachoortegazgz/marianmadridz/issues/525) concurrencia/CAS CajaActual; [#416](https://github.com/nachoortegazgz/marianmadridz/issues/416) conciliación operativa/fiscal; [#1204](https://github.com/nachoortegazgz/marianmadridz/issues/1204) expiración y pago tardío Cart V2; [#1210](https://github.com/nachoortegazgz/marianmadridz/issues/1210) ciclo nativo F2; [#1212](https://github.com/nachoortegazgz/marianmadridz/issues/1212) entorno no productivo Bookings; [#1616](https://github.com/nachoortegazgz/marianmadridz/issues/1616) autorización TPV Runtime; [#173](https://github.com/nachoortegazgz/marianmadridz/issues/173) ACL/read-back Graph.
+
+**Wix Runtime autenticado y E2E: NOT RUN en esta revisión. RELEASE: NO-GO.** No inferir aceptación por PR merged, tests offline, CI de main ni CI de una PR abierta.
+
+---
+
+# Snapshot histórico — auditoría TPV y capa externa (2026-12-28 08:24 Europe/Madrid)
 
 **HEAD funcional de `main` antes de esta actualización documental:** `0cc33b42497867b02d380ea7ea276fd86ad2da81`.  
 **PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo), #1887 (separación del dominio de cierres Z y ruta Graph `03_Cierres_Z_Diarios`), #1888 (provisión de particiones mensuales Z), #1884 (liquidación de saldo de reservas, hilo paralelo), #1885 (bloqueo de cierre Z con pagos de reserva pendientes, hilo paralelo).  
