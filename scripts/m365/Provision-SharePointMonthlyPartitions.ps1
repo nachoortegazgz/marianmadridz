@@ -4,6 +4,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Audit', 'Apply')][string]$Mode,
     [Parameter(Mandatory)][string]$TenantId,
+    [Parameter(Mandatory)][string]$ExpectedAccount,
     [string]$SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba',
     [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
     [string[]]$Periods = @('2026/12', '2027/01'),
@@ -21,6 +22,7 @@ $AllowedRoots = @(
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos',
+    '03_Cierres_Z_Diarios',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos',
@@ -66,10 +68,15 @@ if (-not $GraphScopes -or $GraphScopes.Count -eq 0) {
 if ($GraphScopes -contains 'Sites.ReadWrite.All' -and -not $AllowBroadSiteWriteScope) {
     throw 'Sites.ReadWrite.All requiere el opt-in explícito -AllowBroadSiteWriteScope.'
 }
+if (-not $AllowBroadSiteWriteScope -and $GraphScopes -notcontains 'Sites.Selected') {
+    throw 'Sites.Selected es obligatorio salvo opt-in explícito del permiso amplio.'
+}
 
 Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
 $context = Get-MgContext
-if (-not $context -or -not $context.Account) { throw 'No se pudo confirmar la sesion Microsoft Graph.' }
+if (-not $context -or $context.Account -cne $ExpectedAccount) {
+    throw 'La cuenta Microsoft Graph no coincide con la identidad operadora esperada.'
+}
 
 function Invoke-Graph {
     param([string]$Method, [string]$Uri, [object]$Body)
