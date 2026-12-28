@@ -805,41 +805,37 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     }
 
     if (identity.subjectType === "USER") {
-        // USER identifies a Wix user, not an authorization grant. Wix documents
-        // getRoles() as the server-side source for owner/contributor Admin and
-        // member roles; if lookup fails or no approved role is present, deny.
-        let memberRole;
+        // USER is a Wix user identity, not an authorization grant. Prefer an
+        // approved Site Member role when available; Editor/Dashboard USER
+        // sessions may not have a Site Member context, so fall back to the
+        // exact CONNECTED Bookings Staff identity mapping.
+        let memberRole = null;
         try {
             memberRole = resolveTpvMemberRole(await currentMember.getRoles());
         } catch (cause) {
-            const error = new Error("TPV_USER_ROLE_LOOKUP_FAILED");
-            error.code = "TPV_USER_ROLE_LOOKUP_FAILED";
-            error.traceId = traceId || null;
-            error.causeCode = String(cause?.code || "WIX_USER_ROLES_UNAVAILABLE");
-            log.warn("TPV Wix USER role lookup failed closed", {
+            log.warn("TPV Wix USER member-role lookup unavailable; checking connected Bookings Staff identity", {
                 traceId: traceId || null,
-                errorCode: error.causeCode,
-            });
-            throw error;
-        }
-        const authorized = isTpvMemberAuthorizedRole(memberRole);
-        if (!authorized) {
-            return Object.freeze({
-                authenticated: true,
-                authorized: false,
-                identityType: "USER",
-                subjectId: identity.subjectId,
-                wixUserId: identity.subjectId,
-                memberId: null,
-                contactId: null,
-                memberRole: null,
-                roleWebsite: null,
-                staffMemberId: null,
-                resourceId: null,
-                displayName: null,
+                errorCode: String(cause?.code || "WIX_USER_ROLES_UNAVAILABLE"),
             });
         }
-        if (memberRole === "ADMIN") {
+
+        if (isTpvMemberAuthorizedRole(memberRole)) {
+            if (memberRole === "ADMIN") {
+                return Object.freeze({
+                    authenticated: true,
+                    authorized: true,
+                    identityType: "USER",
+                    subjectId: identity.subjectId,
+                    wixUserId: identity.subjectId,
+                    memberId: null,
+                    contactId: identity.contactId || null,
+                    memberRole,
+                    roleWebsite: ROL_WEBSITE.ADMIN,
+                    staffMemberId: null,
+                    resourceId: null,
+                    displayName: "Wix Admin",
+                });
+            }
             return Object.freeze({
                 authenticated: true,
                 authorized: true,
@@ -849,36 +845,45 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
                 memberId: null,
                 contactId: identity.contactId || null,
                 memberRole,
-                roleWebsite: "ADMIN",
+                roleWebsite: "WIX_COLLABORATOR",
                 staffMemberId: null,
                 resourceId: null,
-                displayName: "Wix Admin",
+                displayName: "Wix collaborator",
             });
         }
+
         let staff = null;
         try {
-            // Optional attribution only. Missing/failed Bookings mapping never
-            // changes the authorization decision for a verified Wix USER.
             staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
         } catch (cause) {
-            log.warn("Optional TPV collaborator staff attribution unavailable", {
+            // The mapping is an authorization source in this fallback path.
+            // Provider failure therefore denies access rather than granting it.
+            log.warn("TPV USER connected Bookings Staff authorization lookup failed closed", {
                 traceId: traceId || null,
-                errorCode: String(cause?.code || "STAFF_ATTRIBUTION_UNAVAILABLE"),
+                errorCode: String(cause?.code || "STAFF_IDENTITY_LOOKUP_UNAVAILABLE"),
             });
         }
+        const roleWebsite = staff?.roleWebsite || ROL_WEBSITE.ESTILISTA;
+        const authorized = Boolean(
+            staff &&
+            staff.identityStatus === "CONNECTED" &&
+            staff.wixUserId === identity.subjectId &&
+            staff.resourceId &&
+            ALLOWED_STAFF_ROLES.includes(roleWebsite)
+        );
         return Object.freeze({
             authenticated: true,
-            authorized: true,
+            authorized,
             identityType: "USER",
             subjectId: identity.subjectId,
             wixUserId: identity.subjectId,
             memberId: null,
-            contactId: staff?.contactId || identity.contactId || null,
-            resourceId: staff?.resourceId || null,
-            staffMemberId: staff?.staffMemberId || null,
-            displayName: staff?.displayName || "Wix collaborator",
-            roleWebsite: "WIX_COLLABORATOR",
+            contactId: authorized ? staff.contactId || identity.contactId || null : null,
             memberRole: null,
+            roleWebsite: authorized ? roleWebsite : null,
+            staffMemberId: authorized ? staff.staffMemberId : null,
+            resourceId: authorized ? staff.resourceId : null,
+            displayName: authorized ? staff.displayName : null,
         });
     }
 
