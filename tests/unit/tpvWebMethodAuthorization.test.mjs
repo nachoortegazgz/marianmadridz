@@ -19,10 +19,10 @@ const tpvFiles = [
     "src/backend/tpv/tpvUtils.web.js",
 ];
 
-const AUTHORIZATION_GATE = /(?:await\\s+)?(?:requireTpvStaffCollaboratorAccess|resolveTpvContext|requireTpvMarianManager)\\s*\\(/;
+const AUTHORIZATION_GATE = /(?:await\s+)?(?:requireTpvStaffCollaboratorAccess|resolveTpvContext|requireTpvMarianManager)\s*\(/;
 
 function readMethodBlocks(source, file) {
-    const declarations = [...source.matchAll(/export const (\\w+)\\s*=\\s*webMethod\\s*\\(/g)];
+    const declarations = [...source.matchAll(/export const (\w+)\s*=\s*webMethod\s*\(/g)];
     return declarations.map((declaration, index) => {
         const start = declaration.index;
         const end = declarations[index + 1]?.index ?? source.length;
@@ -42,7 +42,7 @@ test("every exported TPV webMethod enforces the backend staff/manager authorizat
     assert.ok(exposedMethods.length >= 30, "The authorization inventory must cover the current TPV web surface");
     const missingGates = exposedMethods
         .filter(({ name, block }) => name === "registrarVenta"
-            ? !/registrarVentaCore\\s*\\(/.test(block)
+            ? !/registrarVentaCore\s*\(/.test(block)
             : !AUTHORIZATION_GATE.test(block))
         .map(({ file, name }) => `${file}#${name}`);
 
@@ -60,10 +60,10 @@ test("sale registration core derives the operator from authenticated Wix identit
     );
     const coreStart = source.indexOf("export async function registrarVentaCore");
     assert.notEqual(coreStart, -1, "registrarVentaCore must exist");
-    const core = source.slice(coreStart, source.indexOf("\\nexport const registrarVenta", coreStart));
-    assert.match(core, /await\\s+requireTpvStaffCollaboratorAccess\\s*\\(/);
-    assert.match(core, /staffAccess\\.identityType/);
-    assert.match(core, /staffAccess\\.subjectId/);
+    const core = source.slice(coreStart, source.indexOf("\nexport const registrarVenta", coreStart));
+    assert.match(core, /await\s+requireTpvStaffCollaboratorAccess\s*\(/);
+    assert.match(core, /staffAccess\.identityType/);
+    assert.match(core, /staffAccess\.subjectId/);
 });
 
 test("manager-only TPV exports and migrations retain their manager guard", () => {
@@ -81,7 +81,7 @@ test("manager-only TPV exports and migrations retain their manager guard", () =>
         for (const name of names) {
             const method = blocks.find((entry) => entry.name === name);
             assert.ok(method, `Missing manager-only method ${relativePath}#${name}`);
-            assert.match(method.block, /await\\s+requireTpvMarianManager\\s*\\(/,
+            assert.match(method.block, /await\s+requireTpvMarianManager\s*\(/,
                 `${relativePath}#${name} must enforce the manager role in backend`);
         }
     }
