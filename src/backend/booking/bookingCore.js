@@ -1500,6 +1500,9 @@ export async function _inspectTransactionReplay(pairToken, payloadHash) {
     if (current.status === "REPAIR_REQUIRED") {
         return { state: "REPAIR_REQUIRED", error: current.error || null };
     }
+    if (current.status === "COMPENSATED") {
+        return { state: "COMPENSATED", compensatedAt: current.doc?.compensatedAt || null };
+    }
     if (["FAILED", "FAILED_RETRYABLE", "FAILED_FINAL"].includes(current.status)) {
         return { state: "FAILED", error: current.error || null };
     }
