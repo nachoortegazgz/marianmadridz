@@ -2,7 +2,7 @@
 
 **HEAD de código validado en `main`:** `c636392bbe1b6bc07d41fab87b032e19527e4c37`.  
 **PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo).  
-**PR abierta al corte:** #1884 (liquidación de saldo de reservas; fuera del alcance de este hilo y con Backend CI fallido en su SHA consultado). #1880 está cerrada sin merge. **Issues abiertas:** 29; 10 con prioridad P0 (incluida #1640 etiquetada `priority:P0`).  
+**PR abierta al corte:** #1884 (liquidación de saldo de reservas; fuera del alcance de este hilo). Head `37db4f9a4c78dcfa16da9ff3847be0818fcb1b3e`: Wix guards SUCCESS, Backend offline quality gates IN_PROGRESS. #1880 está cerrada sin merge. **Issues abiertas:** 29; 10 con prioridad P0 (incluida #1640 etiquetada `priority:P0`).  
 **RELEASE: NO-GO.** CI verde no acredita aceptación Runtime, tenant ni E2E publicado.
 
 ## Capa externa — estado y límites verificados
