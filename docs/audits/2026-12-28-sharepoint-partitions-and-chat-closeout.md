@@ -1,3 +1,24 @@
+# Suplemento de cierre — merges finales y correcciones de navegación/reintento (2026-12-28)
+
+**Main actual:** `8908a08ae02ce070b55d425f8226ee9d0f0f1393` (firma verificada). Este suplemento supersede el estado de PRs descrito en las secciones históricas de este informe.
+
+## PRs integradas después del primer corte
+
+- #2008 integrada: guard TPV USER ligado a Bookings Staff CONNECTED, wixUserId exacto y rol funcional explícito. Checks Backend quality gates y Wix platform guards SUCCESS.
+- #2010 integrada: parser/retry Graph respeta el valor completo de Retry-After, hasta 24 h, sin truncarlo al backoff exponencial. Checks de PR SUCCESS.
+- #2012 integrada: no duerme dentro de un WebMethod cuando Retry-After excede el presupuesto síncrono; devuelve el 429 original y no reintenta antes. La invocación actual falla cerrada; una invocación posterior puede volver a intentar. Checks de PR SUCCESS.
+- #2013 integrada: helper `buildTpvPageUrl` preserva `rc=test-site` al construir `/tpv`, Published permanece limpio y el runner valida que el marcador sobreviva a redirecciones. Checks de PR SUCCESS.
+
+## PRs antiguas cerradas sin merge
+
+- #1996: divergida/Draft, reemplazada por #2008.
+- #2007: Backend quality gates falló porque un test contractual seguía exigiendo el antiguo `tpvUrl.searchParams.set`; corrección reaplicada y test actualizado en #2013.
+- #2009: rama documental basada en main antiguo; contenido actualizado y fusionado en #2011.
+
+Los cambios no ejecutaron Runtime Wix, escrituras CMS/SharePoint, pagos, automatizaciones ni AEAT. El fix `rc=test-site` corrige un defecto de navegación demostrable, pero no demuestra por sí solo la causa del 403 anterior. La aceptación Runtime sigue abierta. Los hallazgos físicos de particiones RAW y Cierres Z no cambian: 20/20 particiones RAW presentes; Cierres Z 0/2; no se crearon carpetas por falta de un create-folder dirigido al Drive ID exacto.
+
+---
+
 # Auditoría de cierre — SharePoint, TPV y GitHub (2026-12-28)
 
 **Corte:** 2026-12-28, 15:45 Europe/Madrid.  
