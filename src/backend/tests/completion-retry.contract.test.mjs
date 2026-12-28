@@ -32,11 +32,14 @@ test("COMPLETION-RETRY-02 finalizes the idempotent transaction before resolving 
   const crons = readBackend("crons.js");
   const consumerStart = crons.indexOf("export async function retryCompletionRequired()");
   const consumer = crons.slice(consumerStart);
-  const completionCall = consumer.indexOf("claimTransaction(pairToken, traceId, traceId)");
+  const claimCall = consumer.indexOf("claimTransaction(pairToken, traceId, traceId)");
+  const completionCall = consumer.indexOf("_completeTransaction(", claimCall);
   const queueResolution = consumer.indexOf('status: "COMPLETED"', completionCall);
 
-  assert.notEqual(completionCall, -1,
-    "the cron must invoke the canonical transaction finalizer");
+  assert.notEqual(claimCall, -1, "the cron must acquire a fresh transaction lease");
+  assert.ok(completionCall > claimCall, "completion must follow a successful lease claim");
+  assert.match(consumer.slice(completionCall, queueResolution), /claim\\.transaction\\.ownerLeaseId/,
+    "the cron must pass the newly claimed fencing token to the finalizer");
   assert.ok(queueResolution > completionCall,
     "the auxiliary queue item must not be marked COMPLETED before transaction finalization");
   assert.match(consumer, /if \(!completion \|\| !completion\.ok\)/,
