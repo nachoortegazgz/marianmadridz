@@ -713,7 +713,6 @@ export const DATA_ACCESS_WRITE_POLICY = Object.freeze({
   removeCollections: Object.freeze([
     BUSINESS_COLLECTIONS.CONTROL_OPERATIVO,
   ]),
-  bulkRemoveCollections: Object.freeze([]),
   mutableControlTypes: Object.freeze([
     CONTROL_TYPE.ALERT,
     CONTROL_TYPE.COMPENSATION,
