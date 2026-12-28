@@ -1168,12 +1168,22 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - Detalle y matriz de 14 hallazgos: [auditoría de correcciones P0](audits/2026-12-28-auditoria-correcciones-p0-bookings-sharepoint.md).
 
 
+## Actualización — reconciliación de pedidos con líneas personalizadas (2026-12-28)
+
+- PR [#1939](https://github.com/nachoortegazgz/marianmadridz/pull/1939) integrada en `48cf715a411c9bc7c598c5d6ed3d3272951085c3`.
+- `reconcileUnmarkedOrderCreatedEvents()` acepta líneas sin `catalogReference` únicamente cuando Wix marca explícitamente `customLineItem === true`; las líneas de catálogo incompletas y las custom con referencia parcial siguen en revisión manual.
+- Las líneas custom no se incluyen en `catalogAppIds`; no se añaden escrituras de stock, caja, ledger ni pagos.
+- CI de PR sobre SHA `05b8733e121f23a5177e4ecee30435159d5b4271`: Backend quality gates SUCCESS (run [52270929865](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270929865)); platform guards SUCCESS (run [52270929801](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270929801)).
+- [EJECUTADO EN CI — SHA main exacto] Post-merge Backend offline quality gates run [52271197868](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52271197868): SUCCESS; Wix platform guards [52271197944](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52271197944): SUCCESS. SHA: `48cf715a411c9bc7c598c5d6ed3d3272951085c3`.
+- No se ejecutó read-back del pedido existente en Wix ni se cerró ninguna alerta productiva. La corrección es código + pruebas offline; la reconciliación real sigue pendiente.
+
+
 ## 2026-12-28 — Reservas: grupos nativos de complementos y limpieza QA
-- Baseline de `main`: `ca95b4e9f9c9b7f4dfa3547205acf7507187c47f`; rama aislada: `fix/bookings-addons-cleanup-20261228-r3`.
+- Baseline de `main`: `a5f35723aaacf24b821bd3e4a0d2ee691c680eac`; rama aislada: `fix/bookings-addons-cleanup-20261228-r3`.
 - Se adapta la lectura de complementos a `services.listAddOnGroupsByServiceId` y se preservan en el DTO público grupo, prompt, límite, precio, moneda, tipo, cantidad y duración.
 - El Writer V2 se corrige a `bookedAddOns: [{ _id, groupId, quantity? }]`; `quantity` se omite para complementos de duración.
-- El importe auxiliar aplica precio × cantidad; no inventa tarifas por hora/día. Los add-ons de duración también se permiten en servicios duales: `customerChoices.addOnIds` llega a `listAvailabilityTimeSlots`, Wix calcula la duración total y el cálculo de F2 parte del fin de F1 devuelto más `exposureDuration`.
+- El importe auxiliar aplica precio × cantidad; no inventa tarifas por hora/día. La disponibilidad nativa recibe `customerChoices.addOnIds`; Wix calcula la duración total y el cálculo de F2 parte del fin de F1 devuelto más `exposureDuration`.
 - Se elimina el probe QA de concurrencia de webhooks y sus tests/harness dedicados. Se conservan marcadores `PRUEBA` y tests offline que validan lógica productiva.
-- No se ha modificado el catálogo Wix ni se han creado grupos, precios o servicios. No se ha ejecutado Runtime/E2E ni se ha probado depósito/payNow/payLater con complementos reales.
+- No se modifica el catálogo Wix ni se han creado grupos, precios o servicios. No se ha ejecutado Runtime/E2E ni se ha probado depósito/payNow/payLater con complementos reales.
 - CI del SHA final pendiente. No publicar, cobrar, notificar, activar jobs/writers ni remitir AEAT.
 - Estado del lote: implementación aislada en PR pendiente de CI y revisión; no declarar capa de reservas GO.
