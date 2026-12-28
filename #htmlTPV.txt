@@ -1078,7 +1078,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 
   function updateRecordMarkerPresentation() {
     const raw = String($("recordMarker")?.value || "").trim().toUpperCase();
-    const simulated = /^QA-\\d{8}-[A-Z0-9]{7}$/.test(raw);
+    const simulated = /^QA-\d{8}-[A-Z0-9]{7}$/.test(raw);
     const notice = $("paymentNotice");
     if (notice) {
       notice.textContent = simulated
@@ -3026,15 +3026,25 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   $("saveSale").onclick = () => {
     if (state.payments.length === 1) {
       const payment = state.payments[0];
+      const simulationMarker = currentRecordMarker();
       if (payment.method === "EFECTIVO") {
-        openModal("Confirmar cobro en efectivo", `
+        openModal(simulationMarker ? "Confirmar simulación en efectivo" : "Confirmar cobro en efectivo", simulationMarker ? `
+          <p>SIMULACRO QA ${esc(simulationMarker)}: se registrará un pago offline sintético en Wix, sin recibir ni entregar efectivo real.</p>
+          <p>Importe simulado: <strong>${money(payment.amountMinor / 100)}</strong>.</p>
+          <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
+          <p>El registro queda marcado como sintético y no mueve dinero.</p>
+        ` : `
           <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
           <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
           <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
           <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
         `, () => runOperation(persistSale));
       } else {
-        openModal("Confirmar cobro externo", `
+        openModal(simulationMarker ? "Confirmar pago externo simulado" : "Confirmar cobro externo", simulationMarker ? `
+          <p>SIMULACRO QA ${esc(simulationMarker)}: se registrará un pago offline sintético de <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong>.</p>
+          <p>Referencia sintética: <strong>${esc(payment.externalReference)}</strong></p>
+          <p>No se llama al datáfono, Bizum ni a ninguna pasarela. No se mueve dinero real.</p>
+        ` : `
           <p>Confirma que la operación <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong> aparece aprobada y completada en el terminal externo.</p>
           <p>Referencia externa: <strong>${esc(payment.externalReference)}</strong></p>
           <p>El TPV registrará un pago offline en Wix. No autoriza ni ejecuta el cobro externo.</p>
