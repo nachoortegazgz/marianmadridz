@@ -22,6 +22,7 @@ if ($ParentPath -cne $ExpectedPath) { throw 'Canary path is outside the approved
 $tempJson = $null
 $tempReadback = $null
 $canaryId = $null
+$canaryETag = $null
 $connected = $false
 try {
     Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
@@ -64,6 +65,7 @@ try {
     $contentRange = 'bytes 0-' + ($payloadBytes - 1) + '/' + $payloadBytes
     $uploadedItem = Invoke-RestMethod -Method PUT -Uri $uploadSession.uploadUrl -InFile $tempJson -ContentType 'application/octet-stream' -Headers @{ 'Content-Range' = $contentRange }
     if ($uploadedItem.id) { $canaryId = [string]$uploadedItem.id }
+    if ($uploadedItem.eTag) { $canaryETag = [string]$uploadedItem.eTag }
     $itemPath = "$ParentPath/$fileName"
     $itemPathEncoded = (($itemPath -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
     if (-not $canaryId) {
@@ -77,6 +79,7 @@ try {
         $item.parentReference.id -cne $parent.id -or [string]::IsNullOrWhiteSpace([string]$item.eTag)) {
         throw 'Uploaded canary item identity, parent folder or eTag did not match the exact upload target.'
     }
+    $canaryETag = [string]$item.eTag
     $downloadUrl = [string]$item.'@microsoft.graph.downloadUrl'
     if ([string]::IsNullOrWhiteSpace($downloadUrl)) { throw 'Graph did not provide a read-back download URL.' }
     Invoke-WebRequest -Uri $downloadUrl -OutFile $tempReadback -UseBasicParsing | Out-Null
@@ -101,8 +104,17 @@ try {
 }
 finally {
     if ($null -ne $canaryId) {
-        try { Invoke-MgGraphRequest -Method DELETE -Uri "$GraphRoot/drives/$DriveId/items/$canaryId" | Out-Null }
-        catch { Write-Warning 'Canary cleanup failed; inspect and remove the exact QA-CANARY item manually.' }
+        if ([string]::IsNullOrWhiteSpace($canaryETag)) {
+            Write-Warning "Canary cleanup was not attempted because no exact eTag is available. DriveId=$DriveId ItemId=$canaryId FileName=$fileName"
+        }
+        else {
+            try {
+                Invoke-MgGraphRequest -Method DELETE -Uri "$GraphRoot/drives/$DriveId/items/$canaryId" -Headers @{ 'If-Match' = $canaryETag } | Out-Null
+            }
+            catch {
+                Write-Warning "Canary cleanup failed. DriveId=$DriveId ItemId=$canaryId ETag=$canaryETag FileName=$fileName. Use Remove-ExactSharePointCanary.ps1 for exact recovery."
+            }
+        }
     }
     if ($null -ne $tempJson -and (Test-Path -LiteralPath $tempJson)) { Remove-Item -LiteralPath $tempJson -Force }
     if ($null -ne $tempReadback -and (Test-Path -LiteralPath $tempReadback)) { Remove-Item -LiteralPath $tempReadback -Force }
