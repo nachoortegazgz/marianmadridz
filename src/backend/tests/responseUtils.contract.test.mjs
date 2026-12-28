@@ -131,3 +131,11 @@ test("booking core error envelope does not return provider message", () => {
         message: "Error interno. Inténtalo más tarde.",
     });
 });
+
+test("errorResponse preserves explicitly authored string copy", () => {
+    const response = errorResponse("CUSTOM_PUBLIC_ERROR", "Mensaje público controlado.");
+    assert.deepEqual(response.error, {
+        code: "CUSTOM_PUBLIC_ERROR",
+        message: "Mensaje público controlado.",
+    });
+});
