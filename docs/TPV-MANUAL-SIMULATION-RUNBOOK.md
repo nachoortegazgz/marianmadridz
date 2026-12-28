@@ -70,3 +70,12 @@ Una operación solo pasa si:
 No borrar ni modificar registros históricos. El reset de los datos sintéticos se realizará solo después de inventario exacto, conciliación y autorización del propietario; nunca mediante borrado masivo ni limpieza automática.
 
 **Estado final actual:** NO-GO para ejecución Runtime hasta merge, sincronización/publicación autorizada y verificación del código efectivo en Wix. No se ha ejecutado ninguna operación TPV desde esta sesión.
+
+
+## Actualización de estado posterior a PR #1911 — 2026-12-28
+
+La PR [#1911](https://github.com/nachoortegazgz/marianmadridz/pull/1911) ya está integrada en GitHub. El merge commit es `7fe4e86147f38d41759eda227f56762bd2fa1f7f`; la rama main verificada posteriormente está en `4d8de67b7483e2fc858d7e3203963a29bb04ec22`. Los workflows post-merge Backend offline quality gates (run [52264327498](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52264327498)) y Documentation quality (run [52264327641](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52264327641)) terminaron SUCCESS sobre ese SHA de main.
+
+**Esto no autoriza ni acredita sincronización/publicación Wix.** La campaña sigue PREPARED, no ejecutada: aún no hay Runtime, WebMethods, escritura de prueba ni read-back. Antes de ejecutar la secuencia de este runbook, el código efectivo debe estar sincronizado/publicado en Wix mediante autorización separada y debe comprobarse la sesión autenticada, permisos, baseline de caja y ausencia de side effects. Mantener todos los límites y exclusiones de este runbook. La devolución en efectivo y liquidación de reservas siguen excluidas.
+
+**Estado actual:** Git integrado + CI post-merge PASS; Runtime TPV NOT RUN; release NO-GO.
