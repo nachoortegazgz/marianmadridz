@@ -23,6 +23,7 @@ import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarCli
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
 import { createExecutionTrace } from "backend/executionTraces.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
+import { obtenerReservasConSaldoTPV, registrarCobroSaldoReservaTPV } from "backend/tpv/tpvReservas.web";
 
 const REQUEST_TYPES = Object.freeze([
     "CASHIER_STATE",
@@ -47,6 +48,8 @@ const REQUEST_TYPES = Object.freeze([
     "CASH_MOVEMENTS_EXPORT",
     "AUDIT_EXPORT",
     "EXECUTION_TRACE_CREATE",
+    "BOOKING_BALANCES_LIST",
+    "BOOKING_BALANCE_SETTLE",
 ]);
 const activeBridges = new WeakMap();
 const CONTROLLER_BUILD = "TPV_BRIDGE_SESSION_OPEN_BOOTSTRAP_2026-12-06";
@@ -1107,6 +1110,25 @@ async function dispatch(message) {
                     allowZero: false,
                 }),
                 reason: optionalString(payload.reason, 500) || "",
+            });
+        }
+        case "BOOKING_BALANCES_LIST":
+            return obtenerReservasConSaldoTPV();
+        case "BOOKING_BALANCE_SETTLE": {
+            const sessionId = optionalString(payload.sessionId, 160);
+            if (!sessionId) throw new Error("TPV_SESSION_REQUIRED");
+            const paymentIntentId = saleUuidV4Key(payload.paymentIntentId);
+            const method = optionalString(payload.method, 32);
+            if (!method) throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
+            return registrarCobroSaldoReservaTPV({
+                bookingId: optionalString(payload.bookingId, 80),
+                sessionId,
+                paymentIntentId,
+                method: method.toUpperCase(),
+                amount: numeric(payload.amount, "BOOKING_BALANCE_AMOUNT", { allowZero: false }),
+                externalReference: optionalString(payload.externalReference, 100) || "",
+                cashReceivedConfirmed: payload.cashReceivedConfirmed === true,
+                externalPaymentConfirmed: payload.externalPaymentConfirmed === true,
             });
         }
         case "REFUND_OPTIONS":

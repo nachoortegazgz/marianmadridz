@@ -1,4 +1,4 @@
-# Estado vigente — auditoría TPV y capa externa (2026-12-28)
+# Estado vigente — auditoría TPV y capa externa (2026-12-28 08:24 Europe/Madrid)
 
 ## Addendum — auditoría Capa 0 transversal (28-12-2026)
 
@@ -19,6 +19,7 @@
 - La primera ejecución Backend falló porque `tpv-pre-e2e-contract.test.mjs` exigía el patrón antiguo `Object.keys(next)`. Se actualizó el contrato para comprobar la comparación bidireccional; la segunda ejecución pasó.
 - **Runtime Wix, tenant, CMS LIVE y E2E: NOT RUN.** CI offline no acredita comportamiento Runtime ni persistencia real.
 - Sin cambios en `main`; sin merge, publicación, despliegue, escrituras CMS, activación de jobs/writers, pagos, notificaciones ni remisiones AEAT. RELEASE continúa NO-GO.
+
 
 ---
 
@@ -779,3 +780,50 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - [EJECUTADO EN CI / Runtime bloqueado] Run `52182482078` falló en el preflight TPV porque recibió el Test Site público como URL del job Editor Preview. Diagnóstico literal: `PREVIEW_RUNTIME_BLOCKED: TPV must use the canonical Wix Editor external_preview host and document route.` El workflow requiere el URL canónico `external_preview/document/...`; no se alcanzó Playwright ni la validación del secreto.
 - [Pendiente operador] Relanzar `wix-preview-readonly-battery.yml` con `expected_site_state=draft`, `tpv_preview_url` igual al URL completo Wix Editor `external_preview/document/...` y `booking_preview_root_url=https://www.marianmadrid.es/?rc=test-site`. No usar el Test Site público como `tpv_preview_url`.
 - RELEASE: NO-GO. Sin escrituras de negocio, sin publicación y AEAT aislada.
+
+
+---
+
+## Continuidad operativa — 2026-12-28 08:27 Europe/Madrid
+
+### Código TPV — liquidación de saldos Bookings
+- [Verificado en GitHub] Base antes del cambio: `main@b4156f0cf317fd5d920e6e582e0a592bb45b4d74`.
+- [Verificado en GitHub] PR #1891 MERGED mediante squash en `7183d0f00f4c54448e633d0eb0989c18cb54986c`. Añade el puente `tpvPageController.js` y el panel `#htmlTPV` para consultar reservas con saldo pendiente y registrar el pago presencial sobre el pedido Wix original.
+- [Verificado en CI — SHA de PR] Backend offline quality gates SUCCESS (run `52256638585`) y Wix platform guards SUCCESS (run `52256638578`) sobre el head `1f24eb969f5aa41f02d4d0931fa26e8755145ed0`. La primera ejecución del gate de backend falló por el test nuevo resolviendo `#htmlTPV.txt` como fragmento URL (`EISDIR`); el helper se corrigió para resolver el nombre literal y la nueva ejecución terminó SUCCESS.
+- [Pendiente CI post-merge] La integración GitHub no ha devuelto todavía runs `push` ni combined status para el merge SHA `7183d0f00f4c54448e633d0eb0989c18cb54986c`. No declarar CI post-merge PASS hasta obtener esa evidencia.
+- [No comprobado en Runtime] No se ha sincronizado el código al Wix Editor ni ejecutado el panel con una sesión Staff real. No se han registrado pagos ni invocado escrituras Wix durante esta intervención.
+- [Contrato] El UI no crea órdenes POS. La liquidación usa el pedido Wix original, exige sesión de caja abierta y confirmación explícita de efectivo recibido o pago externo aprobado. Un resultado `PAID_AWAITING_SYNC` se muestra como pendiente de conciliación y bloquea un segundo cobro. El backend mantiene autorización Staff, lock, intent idempotente, validación de pedido/booking y ledger append-only.
+- [Pendiente] Aceptación Runtime: listado, saldo parcial, saldo completo, retry del mismo intent, read-back de pedido Wix, CitasF2 y MovimientosCaja; probar negativos F2, importe superior al saldo, método externo sin confirmación y sesión cerrada.
+
+### Reconciliación de las diez correcciones del prompt de 08:xx
+1. Runbook 404: referencias rectoras ya usan `PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md`; no se halló el enlace obsoleto.
+2. Workflows: `secret-scan.yml` no existe; seis workflows relevantes se verificaron individualmente, pero no se obtuvo un árbol completo de `.github/workflows`, por lo que no se certifica el recuento total.
+3. Particiones SharePoint: script usa DriveId explícito, `Sites.Selected` y `-Mode Audit|Apply`; admite `-Periods @('2027/01')`. Apply tenant no ejecutado.
+4. `RawSourceOutbox`: retirada por decisión del propietario; CMS confirmó DELETE 200 y GET 404 WDE0025. No recrear.
+5. Saldo Bookings: backend #1884 y UI #1891 integrados; Runtime pendiente.
+6. Wix Automations: siete automatizaciones nativas activas constan en auditoría previa. Un guard Velo no intercepta sus acciones internas; no desactivar ni disparar sin mecanismo soportado y verificado.
+7. CAS: locks distribuidos y operaciones condicionales existentes; configuración fiscal TTL 600000 ms, espera 3000 ms. La concurrencia real de todos los escritores y CajaActual singleton/read-back siguen sin probarse en Runtime.
+8. RBAC: `security.js` usa identidad Bookings Staff conectada; email y MapaStaff no son autoridades de identidad. MapaStaff permanece para otros dominios; no eliminar globalmente.
+9. Graph App-Only: preflight en código valida rol único `Sites.Selected`, scopes vacíos y sonda GET. No hay ejecución tenant actual que acredite grant y lectura.
+10. Fiscalidad: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `PRODUCTION_APPROVED=false`. `softwareId=QA` y digest aportado no se han certificado; producción fiscal bloqueada.
+
+### Estado de release
+- Main merge SHA: `7183d0f00f4c54448e633d0eb0989c18cb54986c`.
+- PR #1891: MERGED; checks de PR PASS sobre SHA exacto anterior al merge.
+- Runtime Wix, conciliación tenant SharePoint, RBAC efectivo, automatizaciones y E2E: pendientes.
+- No se ejecutaron cobros, notificaciones, automatizaciones, escritores Graph/SharePoint, operaciones CMS ni cambios de permisos.
+- RELEASE: NO-GO.
+
+
+### Corrección de Site Context Wix — 2026-12-28 08:29 Europe/Madrid
+- [VERIFICADO EN API Wix — GetSiteContext] Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: estado **Published**, Editor clásico, Velo habilitado, moneda EUR y timezone Europe/Madrid. Apps Bookings, Payments, Members Area y Stores Catalog V3 instaladas.
+- Esta lectura actual corrige cualquier afirmación del corte anterior que presente el sitio como Draft. Los resultados históricos de workflows que omitieron pasos por Draft describen únicamente esos runs y no deben extrapolarse al estado actual.
+- [NO COMPROBADO] La lectura de Site Context no demuestra que el código de GitHub `7183d0f00f4c54448e633d0eb0989c18cb54986c` esté sincronizado en Wix Editor ni que el widget TPV o los WebMethods se hayan ejecutado en Runtime. No se ha publicado ni sincronizado código desde este agente.
+
+
+### Revalidación actual de Wix Automations — 2026-12-28 08:31 Europe/Madrid
+- [VERIFICADO EN API Wix — Automations V2] Query Automations devolvió 162 registros en dos páginas; Get Automation se completó para los 162 IDs únicos (0 lecturas fallidas). Estado: **10 ACTIVE / 152 INACTIVE**; los 10 ACTIVE son PREINSTALLED. Esta lectura sustituye la cifra histórica de siete ACTIVE del 17-12.
+- Los diez ACTIVE son: `Notify customer when you save their card details`, `Notify me when a new visitor arrives on my site`, `Send an email to proceed with a task`, `Aria Assistant send wix notification`, `Send email confirmation to site members`, `Send subscription confirmation email`, `AI needs you to reply notification`, `cms items limit warning email`, `Notify me when someone submits a contact form` y `Send site members a reset password email`.
+- Seis ACTIVE declaran `disableStatusChange=true`; dos declaran `readonly=true` (Aria Assistant y CMS items limit warning). No se cambió estado/configuración ni se disparó ningún trigger.
+- Ninguno de los diez triggers ACTIVE es de Bookings, order payment o checkout. Los triggers de reservas consultados están INACTIVE en esta lectura. Persisten posibles side effects de miembros, formularios, chat y CMS si se producen sus propios triggers.
+- No se implementa un guard Velo para interceptar acciones internas Wix Automations: no existe evidencia de que `events.js` pueda suprimirlas ni filtrar el destinatario. QA debe evitar los triggers activos o usar una contención soportada y verificada por Wix. Sin notificaciones ejecutadas.
