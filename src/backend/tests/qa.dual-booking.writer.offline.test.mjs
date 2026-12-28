@@ -159,9 +159,14 @@ mocks.sdk['@wix/bookings::services'] = {
       .find((row) => String(row.serviceId) === String(serviceId));
     const duration = Number(catalogRow?.phase1Duration);
     const nativeDuration = Number.isInteger(duration) && duration > 0 ? duration : 60;
+    const isF1 = serviceId === F1_SERVICE_ID;
+    const nativePrice = Number.isFinite(Number(catalogRow?.price)) ? Number(catalogRow.price) : (isF1 ? 80 : 0);
+    const online = catalogRow?.onlinePayment === true;
+    const inPerson = catalogRow?.inPersonPayment === true;
+    const requiresDeposit = isF1 && nativePrice > 100 && online && !inPerson;
     return {
       _id: serviceId,
-      name: serviceId === F1_SERVICE_ID ? "QA Servicio Dual" : "QA Servicio Dual F2",
+      name: isF1 ? "QA Servicio Dual" : "QA Servicio Dual F2",
       schedule: {
         availabilityConstraints: {
           durations: [{ minutes: nativeDuration }],
@@ -169,18 +174,25 @@ mocks.sdk['@wix/bookings::services'] = {
         },
       },
       payment: {
-        rateType: "FIXED",
-        fixed: { price: { value: serviceId === F1_SERVICE_ID ? "80" : "0", currency: "EUR" } },
-        options: { online: serviceId === F1_SERVICE_ID, inPerson: true },
+        rateType: isF1 ? "FIXED" : "NO_FEE",
+        fixed: {
+          ...(isF1 ? { price: { value: String(nativePrice), currency: "EUR" } } : {}),
+          ...(requiresDeposit ? {
+            deposit: { value: (Math.round(nativePrice * 30) / 100).toFixed(2), currency: "EUR" },
+            depositDetails: { percentage: "30" },
+            fullUpfrontPaymentAllowed: false,
+          } : {}),
+        },
+        options: { online, inPerson, ...(requiresDeposit ? { deposit: true, pricingPlan: false } : {}) },
       },
-      onlineBooking: { enabled: serviceId === F1_SERVICE_ID },
+      onlineBooking: { enabled: isF1 },
     };
   },
 };
 
 const { executeBookingSaga } = await import('backend/booking/bookingSaga.js');
 
-function seedCatalog() {
+function seedCatalog({ price = 80, onlinePayment = false, inPersonPayment = true } = {}) {
   wixDataMock._reset();
   writerCalls.length = 0;
   confirmationCalls.length = 0;
@@ -199,7 +211,7 @@ function seedCatalog() {
       slug: 'qa-servicio-dual',
       title: 'QA Servicio Dual',
       serviceType: 'APPOINTMENT',
-      price: 80,
+      price,
       currency: 'EUR',
       location: 'QA Salon',
       locationId: LOCATION_ID,
@@ -211,8 +223,8 @@ function seedCatalog() {
       linkedPhases: F2_SERVICE_ID,
       clientHidden: false,
       addOnOptions: [],
-      onlinePayment: true,
-      inPersonPayment: true,
+      onlinePayment,
+      inPersonPayment,
     },
     {
       _id: F2_SERVICE_ID,
@@ -310,7 +322,7 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(citaF2.pairToken, result.data.pairToken);
   assert.equal(citaF1.resourceId, RESOURCE_ID);
   assert.equal(citaF2.resourceId, RESOURCE_ID);
-  assert.equal(citaF1.totalAmount, 80);
+  assert.equal(citaF1.totalAmount, 115);
   assert.equal(citaF2.totalAmount, 0);
   assert.match(citaF1.meta.appointmentNote, /Nota dual conservada en CMS QA/);
   assert.match(citaF2.meta.appointmentNote, /Nota dual conservada en CMS QA/);
@@ -320,7 +332,7 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
 });
 
 test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates internal F2 without manual confirmation', async () => {
-  seedCatalog();
+  seedCatalog({ price: 115, onlinePayment: true, inPersonPayment: false });
   const cartId = '99999999-9999-4999-8999-999999999999';
   mocks.sdk['@wix/ecom::cartV2'] = {
     createCart: async (payload) => {
@@ -351,7 +363,7 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
           businessInfo: { currencyCode: 'EUR' },
         },
         summary: {
-          priceSummary: { total: { amount: '80.00' } },
+          priceSummary: { total: { amount: '115.00' } },
           violations: [],
         },
       };
