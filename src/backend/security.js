@@ -744,10 +744,10 @@ export async function getTpvIdentityContext(traceId = null) {
  * TPV-only authorization context. This is intentionally separate from the
  * legacy member-only staff guard used by non-TPV WebMethods.
  *
- * MEMBER and USER: the active Wix identity must pass server-side role lookup.
- * STAFF is matched by its configured role ID; PROPIETARIO and system Admin
- * are accepted according to the shared role contract. A USER token alone is
- * never authorization. Bookings Staff mapping is optional attribution only.
+ * MEMBER: the active Site Member identity and approved Wix role are required.
+ * USER: an approved Wix role is preferred; otherwise an exact CONNECTED Bookings
+ * Staff record matching wixUserId and carrying an allowlisted website role is
+ * required. A USER token alone is never authorization.
  * Manager-only operations additionally require PROPIETARIO or Admin.
  */
 export async function getTpvStaffCollaboratorAccessContext(traceId = null) {

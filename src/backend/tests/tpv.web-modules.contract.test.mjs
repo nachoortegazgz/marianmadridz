@@ -1386,7 +1386,7 @@ test("TPV controller classifies global ledger contention as retryable and uncert
 test("TPV UI has no manual cash reconciliation control; automatic state refresh remains wired", async () => {
     const [controller, html, cashier] = await Promise.all([
         readFile(new URL("../../public/tpvPageController.js", import.meta.url), "utf8"),
-        readFile(new URL("../../../#htmlTPV.txt", import.meta.url), "utf8"),
+        readFile(new URL("../../../%23htmlTPV.txt", import.meta.url), "utf8"),
         source("tpv/tpvCaja.web.js"),
     ]);
     assert.doesNotMatch(html, /reconcileCash|SESSION_RECONCILE|Regularizar caja inicial|Actualizar caja/);
