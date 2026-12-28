@@ -1038,6 +1038,137 @@ async function _markCitasPaidByBookingIds(
     };
 }
 
+async function _markCitasPartiallyPaidByBookingIds(
+    bookingIds,
+    orderId,
+    traceId,
+    paidAmountMinor,
+    balanceDueMinor
+) {
+    const { allIds: ids } = await _expandBookingIdsWithPair(bookingIds);
+    const results = await Promise.allSettled(
+        ids.map((bookingId) =>
+            _updateCitaSafe(
+                bookingId,
+                (cita) => {
+                    const legacyMeta = cita.meta || {};
+                    const meta = _withoutCanonicalCitaMeta(legacyMeta);
+                    const isFreeDualF2 = normalizeBookingType(cita.bookingType) === BOOKING_TYPE.DUAL_F2;
+                    const existingOrderId = _safeTrim(
+                        cita?.[BOOKING_FIELDS.ORDER_ID] || legacyMeta.orderId || ""
+                    );
+                    const currentPaymentStatus = _safeTrim(
+                        cita?.[BOOKING_FIELDS.PAYMENT_STATUS] || legacyMeta.paymentStatus || ""
+                    ).toUpperCase();
+
+                    if (existingOrderId && existingOrderId !== orderId) {
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_ORDER_CONFLICT");
+                    }
+                    if ([PAYMENT_STATUS.REFUNDED, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(currentPaymentStatus)) {
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_TERMINAL_STATE_CONFLICT");
+                    }
+
+                    if (isFreeDualF2) {
+                        if (currentPaymentStatus === PAYMENT_STATUS.PAID) {
+                            if (existingOrderId === orderId) return null;
+                            throw new Error("BOOKING_PARTIAL_PAYMENT_PAID_ORDER_CONFLICT");
+                        }
+                        if (currentPaymentStatus === PAYMENT_STATUS.EXEMPT && existingOrderId === orderId) return null;
+                        return {
+                            ...cita,
+                            [BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.EXEMPT,
+                            [BOOKING_FIELDS.ORDER_ID]: orderId,
+                        };
+                    }
+
+                    // Webhook delivery may be out of order. Never downgrade a
+                    // booking already verified as fully paid for this order.
+                    if (currentPaymentStatus === PAYMENT_STATUS.PAID) {
+                        if (existingOrderId === orderId) return null;
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_PAID_ORDER_CONFLICT");
+                    }
+                    if (currentPaymentStatus === PAYMENT_STATUS.EXEMPT) {
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_UNEXPECTED_EXEMPT_STATE");
+                    }
+
+                    // Keep the canonical Citas service amount unchanged.
+                    // Wix Order totals (used for the balance) may include tax.
+                    return {
+                        ...cita,
+                        [BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PARTIALLY_PAID,
+                        [BOOKING_FIELDS.ORDER_ID]: orderId,
+                        meta: {
+                            ...meta,
+                            partialPayment: {
+                                amountPaidMinor: paidAmountMinor,
+                                balanceDueMinor,
+                                currency: SDK_CONFIG.CURRENCY_CODE,
+                                updatedAt: new Date(),
+                            },
+                        },
+                    };
+                },
+                traceId,
+                "events_markPartiallyPaid"
+            )
+        )
+    );
+
+    const failures = results.filter((result) => result.status === "rejected");
+    if (failures.length > 0) {
+        log.warn("Some citas failed to update partial payment status", {
+            traceId,
+            orderId,
+            totalIds: ids.length,
+            failedCount: failures.length,
+        });
+    }
+    return {
+        totalIds: ids.length,
+        updatedCount: ids.length - failures.length,
+        failedCount: failures.length,
+    };
+}
+
+async function _readApprovedOrderPaymentTotals(orderId, totalMinor, traceId) {
+    const response = await withTimeout(
+        listTransactionsForSingleOrderElevated(orderId),
+        API_TIMEOUT_MS,
+        "readPartialOrderPayments"
+    );
+    const transactions = response?.orderTransactions || response?.data?.orderTransactions || response;
+    const payments = Array.isArray(transactions?.payments) ? transactions.payments : [];
+    if (!payments.length) throw new Error("BOOKING_PARTIAL_PAYMENT_TRANSACTIONS_MISSING");
+
+    let paidAmountMinor = 0;
+    let approvedCount = 0;
+    for (const payment of payments) {
+        const status = _safeTrim(payment?.status || payment?.regularPaymentDetails?.status).toUpperCase();
+        if (["DECLINED", "CANCELED", "VOIDED"].includes(status)) continue;
+        if (status !== "APPROVED") {
+            throw new Error("BOOKING_PARTIAL_PAYMENT_TRANSACTION_NOT_FINAL");
+        }
+        const details = payment?.regularPaymentDetails;
+        if (!details || typeof details.offlinePayment !== "boolean") {
+            throw new Error("BOOKING_PARTIAL_PAYMENT_METHOD_UNSUPPORTED");
+        }
+        const amountValue = payment?.amount?.amount ?? payment?.amount;
+        const amountMinor = toMinorUnitsExact(amountValue, 2, true);
+        if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+            throw new Error("BOOKING_PARTIAL_PAYMENT_AMOUNT_INVALID");
+        }
+        paidAmountMinor += amountMinor;
+        approvedCount += 1;
+        if (!Number.isSafeInteger(paidAmountMinor) || paidAmountMinor > totalMinor) {
+            throw new Error("BOOKING_PARTIAL_PAYMENT_TOTAL_MISMATCH");
+        }
+    }
+    if (approvedCount === 0 || paidAmountMinor <= 0 || paidAmountMinor >= totalMinor) {
+        throw new Error("BOOKING_PARTIAL_PAYMENT_BALANCE_INVALID");
+    }
+    return { approvedCount, paidAmountMinor, balanceDueMinor: totalMinor - paidAmountMinor };
+}
+
 /**
  * Repairs only the CitasF2 payment projection after verifying the paid Wix
  * order and its single existing ORDER ledger movement. Never creates a second
@@ -2158,7 +2289,7 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
             ...orderSource,
             _id: orderSource?._id || orderSource?.id || orderId,
         };
-        const paymentStatus = String(order?.paymentStatus || "").toUpperCase();
+        let paymentStatus = String(order?.paymentStatus || "").toUpperCase();
         if (eventId && await isEventProcessed(eventId, "ORDER_PAYMENT_STATUS_UPDATED")) {
             // A prior attempt may have completed the fiscal ledger but failed
             // to reserve the refund's RAW snapshot. Re-read Wix transactions on
@@ -2193,6 +2324,7 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
 
         const channelResolution = await _resolveVerifiedOrderChannel(order, orderId, traceId);
         order = channelResolution.order;
+        paymentStatus = String(order?.paymentStatus || "").toUpperCase();
         const sourceChannelType = channelResolution.channelType;
         if (sourceChannelType !== "WEB") {
             return await _routeNonWebOrderToManualReview({
@@ -2214,6 +2346,70 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
             "PARTIALLY_REFUNDED",
             "FULLY_REFUNDED",
         ].includes(paymentStatus);
+        if (paymentStatus === "PARTIALLY_PAID") {
+            const partialLineItems = Array.isArray(order.lineItems) ? order.lineItems : [];
+            const partialBookingIds = _normalizeBookingIds(
+                partialLineItems
+                    .filter((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS)
+                    .map((item) => item?.catalogReference?.catalogItemId)
+            );
+            const bookingOnlyOrder = partialBookingIds.length > 0 &&
+                partialLineItems.length > 0 &&
+                partialLineItems.every((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS);
+
+            if (partialBookingIds.length > 0 && !bookingOnlyOrder) {
+                throw new Error("BOOKING_PARTIAL_PAYMENT_MIXED_ORDER_UNSUPPORTED");
+            }
+            if (bookingOnlyOrder) {
+                if (_safeTrim(order.status).toUpperCase() !== "APPROVED") {
+                    log.info("BOOKING_PARTIAL_PAYMENT_NOT_APPROVED_IGNORED", {
+                        orderId,
+                        orderStatus: _safeTrim(order.status).toUpperCase() || "UNKNOWN",
+                        traceId,
+                    });
+                } else {
+                    if (_safeTrim(order.currency).toUpperCase() !== SDK_CONFIG.CURRENCY_CODE) {
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_CURRENCY_MISMATCH");
+                    }
+                    const totalAmount = resolveOrderLedgerAmount(order);
+                    const totalMinor = toMinorUnitsExact(totalAmount, 2, true);
+                    if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_ORDER_TOTAL_INVALID");
+                    }
+                    const paymentTotals = await _readApprovedOrderPaymentTotals(orderId, totalMinor, traceId);
+                    const sync = await _executeWithRetry(async () => {
+                        return _markCitasPartiallyPaidByBookingIds(
+                            partialBookingIds,
+                            orderId,
+                            traceId,
+                            paymentTotals.paidAmountMinor,
+                            paymentTotals.balanceDueMinor
+                        );
+                    }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("PARTIAL_PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
+                    log.info("BOOKING_PARTIAL_PAYMENT_PROJECTED", {
+                        orderId,
+                        bookingIds: partialBookingIds,
+                        paidAmountMinor: paymentTotals.paidAmountMinor,
+                        balanceDueMinor: paymentTotals.balanceDueMinor,
+                        approvedPaymentCount: paymentTotals.approvedCount,
+                        traceId,
+                    });
+                }
+            }
+
+            if (eventId) {
+                await markEventAsProcessed(eventId, "ORDER_PAYMENT_STATUS_UPDATED", traceId, {
+                    orderId,
+                    paymentStatus: "PARTIALLY_PAID",
+                    bookingCount: partialBookingIds.length,
+                });
+            }
+            return { status: "OK", orderId, paymentStatus: "PARTIALLY_PAID" };
+        }
+
         if (isRefundedStatus) {
             const refundLineItems = Array.isArray(order.lineItems) ? order.lineItems : [];
             const refundBookingIds = _normalizeBookingIds(
