@@ -515,18 +515,20 @@ export async function _getServiceBySlugOrIdInternal(slugOrId, externalTraceId = 
         return { status: "SUCCESS", data: mapped, error: null };
     } catch (e) {
         log.error("Error in getServiceBySlugOrId", { error: e?.message, traceId });
+        const catalogErrorCodes = [
+            "INVALID_EXPOSURE_DURATION",
+            "INVALID_ALLOW_COMBINE",
+            "INVALID_SERVICE_DURATION",
+            "INVALID_LINKED_PHASES",
+        ];
+        const fallbackCode = catalogErrorCodes.includes(e?.code)
+            ? e.code
+            : "DATABASE_ERROR";
         return {
-            status: "ERROR", data: null,
+            status: "ERROR",
+            data: null,
             error: {
-                code: [
-                    "INVALID_EXPOSURE_DURATION",
-                    "INVALID_ALLOW_COMBINE",
-                    "INVALID_SERVICE_DURATION",
-                    "INVALID_LINKED_PHASES",
-                ].includes(e?.code)
-                    ? e.code
-                    : "DATABASE_ERROR",
-                message: e?.message || "Error al consultar la base de datos.",
+                ..._toPublicError(e, fallbackCode, "No se pudo consultar la configuración del servicio."),
                 traceId,
             },
         };
@@ -2031,14 +2033,15 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
         const catalogErrorCode = catalogErrorCodes.includes(serviceRes?.error?.code)
             ? serviceRes.error.code
             : null;
+        const publicError = _toPublicError(
+            serviceRes?.error,
+            catalogErrorCode || "SERVICE_NOT_FOUND",
+            "No se pudo consultar el catálogo de servicios."
+        );
         return {
             status: "ERROR",
             data: null,
-            error: {
-                code: catalogErrorCode || "SERVICE_NOT_FOUND",
-                message: catalogErrorCode ? serviceRes.error.message : "Service catalog missing",
-                traceId,
-            },
+            error: { ...publicError, traceId },
         };
     }
     const service = serviceRes.data;
