@@ -26,7 +26,7 @@
 - Excepción: `03_Cierres_Z_Diarios/2026` solo contiene `10`; faltan `2026/12` y `2027/01`, y no existe `2027`.
 - No se crearon carpetas porque la acción de creación disponible no fija el Drive ID canónico. No arriesgar escritura en una biblioteca predeterminada.
 - Issue #173 permanece abierto para aprovisionamiento dirigido al Drive ID, ACL/grant app-only y upload/read-back desde Wix.
-- Issue #210 permanece abierto: GET branch protection devuelve 403 `Resource not accessible by integration`; no se certifica el estado de protección y no existe acción de escritura de rulesets.
+- Issue #210 permanece abierto: la lectura actual de `GET /repos/{owner}/{repo}/branches/main` devuelve `protected=false`, `protection.enabled=false` y `required_status_checks.enforcement_level=off` (sin checks obligatorios). La rama `main` está actualmente desprotegida; la integración disponible no expone una acción de escritura de rulesets/branch protection.
 
 Detalle: [auditoría física SharePoint, TPV y cierre](audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md).
 
