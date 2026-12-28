@@ -1513,11 +1513,12 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 
 
 test("TPV runtime E2E bridge persists execution traces in the permanent CMS collection", async () => {
-    const [controller, writer, runner, core] = await Promise.all([
+    const [controller, writer, runner, core, config] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         source("executionTraces.web.js"),
         readFile(new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url), "utf8"),
         source("executionTraceCore.js"),
+        source("executionTracesConfig.js"),
     ]);
     assert.ok(controller.includes('import { createExecutionTrace } from "backend/executionTraces.web"'));
     assert.ok(controller.includes('"EXECUTION_TRACE_CREATE"'));
@@ -1537,6 +1538,7 @@ test("TPV runtime E2E bridge persists execution traces in the permanent CMS coll
     assert.ok(runner.includes('report.result === "BLOCKED" ? "BLOCKED" : "FAIL"'));
     assert.ok(runner.includes('collection: "TrazabilidadEjecuciones"'));
     assert.ok(core.includes('EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"'));
+    assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
 });
 
 test("deployment lint recognizes the ES2021 globals used by exact arithmetic and secure widget crypto", async () => {
