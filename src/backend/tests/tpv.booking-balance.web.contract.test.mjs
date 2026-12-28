@@ -56,3 +56,20 @@ test("TPV-BOOKING-04 the balance payment cannot exceed the native Wix order rema
     assert.match(source, /paymentStatus === PAYMENT_STATUS\.PAID/);
     assert.match(source, /status: "PAID_AWAITING_SYNC"/);
 });
+
+test("TPV-BOOKING-05 unresolved balance intents are returned from the current session for deterministic retry", async () => {
+    const [backend, repository] = await Promise.all([
+        readFile(new URL("../tpv/tpvReservas.web.js", import.meta.url), "utf8"),
+        readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8"),
+    ]);
+    assert.match(backend, /getPendingTpvBookingBalanceIntents\(openSession\.sessionId\)/);
+    assert.match(backend, /pendingByOrder\.get\(orderId\)/);
+    assert.match(backend, /pendingPaymentIntent/);
+    assert.match(backend, /TPV_BOOKING_BALANCE_MULTIPLE_OR_INVALID_PENDING_INTENTS/);
+    assert.match(repository, /export async function getPendingTpvBookingBalanceIntents\(sessionId\)/);
+    assert.match(repository, /paymentIntentId: String\(payload\.paymentIntentId \|\| ""\)/);
+    assert.match(repository, /actorId: String\(payload\.actorId \|\| ""\)/);
+    assert.match(backend, /safeText\(intent\.actorId, 180\) !== safeText\(operatorId, 180\)/);
+    assert.match(repository, /externalReference: String\(payload\.externalReference \|\| ""\)/);
+    assert.match(repository, /!completed\.has\(key\)/);
+});

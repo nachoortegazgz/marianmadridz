@@ -2364,7 +2364,7 @@ async function queryTpvBookingBalanceAuditEvents(sessionId, eventType) {
     return records;
 }
 
-async function getPendingTpvBookingBalanceIntents(sessionId) {
+export async function getPendingTpvBookingBalanceIntents(sessionId) {
     const [intents, results] = await Promise.all([
         queryTpvBookingBalanceAuditEvents(sessionId, "TPV_BOOKING_BALANCE_INTENT"),
         queryTpvBookingBalanceAuditEvents(sessionId, "TPV_BOOKING_BALANCE_RESULT"),
@@ -2387,8 +2387,14 @@ async function getPendingTpvBookingBalanceIntents(sessionId) {
                 bookingId: String(payload.bookingId || ""),
                 orderId: String(payload.orderId || ""),
                 sessionId,
+                paymentIntentId: String(payload.paymentIntentId || ""),
+                actorId: String(payload.actorId || ""),
                 amountMinor: Number(payload.amountMinor) || 0,
                 totalMinor: Number(payload.amountMinor) || 0,
+                method: String(payload.method || ""),
+                externalReference: String(payload.externalReference || ""),
+                cashReceivedConfirmed: payload.cashReceivedConfirmed === true,
+                externalPaymentConfirmed: payload.externalPaymentConfirmed === true,
                 status: "PENDING_PAYMENT",
                 requiresReconciliation: true,
                 sourceType: "BOOKING_BALANCE",

@@ -52,6 +52,12 @@ test("TPV booking balance UI requires explicit cash or external payment confirma
     assert.match(html, /cashReceivedConfirmed: !external/);
     assert.match(html, /externalPaymentConfirmed: external/);
     assert.match(html, /confirmation\.checked !== true/);
-    assert.match(html, /amountMinor > item\.pendingBalanceMinor/);
+    assert.match(html, /amountMinor > maximumAmountMinor/);
+    assert.match(html, /pendingIntent && amountMinor !== pendingIntent\.amountMinor/);
+    assert.match(html, /pendingIntent\?\.paymentIntentId \|\| bookingBalanceIntentId\(\)/);
+    assert.match(html, /amount\.disabled = Boolean\(pendingIntent\)/);
+    assert.match(html, /method\.disabled = Boolean\(pendingIntent\)/);
+    assert.match(html, /reference\.disabled = Boolean\(pendingIntent\)/);
+    assert.match(html, /Recuperar operación pendiente/);
     assert.match(html, /syncBookingBalanceControls\(isOpen\)/);
 });
