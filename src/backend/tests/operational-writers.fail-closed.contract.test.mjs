@@ -11,17 +11,16 @@ async function read(name) {
   return readFile(resolve(backend, name), "utf8");
 }
 
-test("P0-FISCAL-01 active writers use domain validation; retired caja writer has no persistence path", async () => {
-  const [config, cajas, eventLog, accounting, crons, tpvCierres] = await Promise.all([
+test("P0-FISCAL-01 active writers use domain validation; orphan PGC writer is retired", async () => {
+  const [config, cajas, eventLog, crons, tpvCierres] = await Promise.all([
     read("internalConfig.js"),
     read("cajas.web.js"),
     read("eventLog.js"),
-    read("accountingLedger.js"),
     read("crons.js"),
     read("tpv/tpvCierres.web.js"),
   ]);
 
-  for (const [name, source] of Object.entries({ config, cajas, eventLog, accounting, crons })) {
+  for (const [name, source] of Object.entries({ config, cajas, eventLog, crons })) {
     assert.doesNotMatch(source, /FISCAL_RUNTIME_POLICY|FISCAL_LEDGER_WRITES_DISABLED|ACCOUNTING_LEDGER_WRITES_DISABLED|TEST_DATA_NOT_ALLOWED_IN_PRODUCTION/,
       name + " must not depend on global fiscal/synthetic writer switches");
   }
@@ -40,10 +39,8 @@ test("P0-FISCAL-01 active writers use domain validation; retired caja writer has
   assert.match(eventLog, /acquireFiscalLedgerLock\(traceId\)/);
   assert.match(eventLog, /dalInsert\(MOVIMIENTOS_CAJA_COL/);
 
-  assert.match(accounting, /_normalizeEntry\(input, traceId\)/);
-  assert.match(accounting, /ACCOUNTING_LEDGER_LOCK_CONFIG/);
-  assert.match(accounting, /totalDebit/);
-  assert.match(accounting, /totalCredit/);
+  assert.doesNotMatch(config, /ACCOUNTING_LEDGER_LOCK_CONFIG/);
+  await assert.rejects(read("accountingLedger.js"), { code: "ENOENT" });
 
   const recoveryStart = crons.indexOf("export async function runPendingCompensationsJob");
   const recovery = crons.slice(recoveryStart);
