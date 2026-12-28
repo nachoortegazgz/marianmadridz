@@ -23,9 +23,9 @@
 
 ---
 
-# Addendum de estado vigente — Capa 0 después de PR #1910 (2026-12-28)
+## Snapshot histórico — Capa 0 después de PR #1910 (28-12-2026)
 
-**Este bloque prevalece sobre snapshots anteriores.** El SHA de código verificado antes de este cambio documental es 4e2a034867fa90416ef20b6cc758ebf5624c7129. Esta PR solo actualiza documentación; no modifica código de aplicación.
+**Histórico:** este bloque documenta el estado inmediatamente posterior a PR #1910. El primer addendum del documento es la única referencia vigente para HEAD, CI y estado Capa 0.
 
 ## Integración y CI exacto
 
@@ -56,7 +56,7 @@ Issue #261 permanece abierta hasta probar en Wix Runtime que los escritores back
 ## Pendientes que impiden declarar Capa 0 completa
 
 - **B0-02/B0-02b:** corregidos en main por PR #1926/#1928 para las fronteras WebMethod revisadas; CI post-merge SUCCESS. Runtime/tenant pendiente.
-- **B0-03 — identidad USER/MEMBER:** security.web.js conserva Permissions.SiteMember. No está demostrado que ZONA MARIAN deba aceptar colaboradores USER. No abrir a Anyone sin autorización equivalente de servidor.
+- **B0-03 — cerrado por alcance:** security.web.js conserva Permissions.SiteMember. No se amplía a colaboradores USER ni a Anyone sin requisito y autorización server-side equivalentes.
 - **B0-14 — alertas y auditoría:** contratos offline correctos; falta concurrencia, persistencia y read-back en CMS Runtime.
 - **B0-15 / issue #290 (P0):** claims deterministas, lease, versionado y CAS/fencing implementados en ocho handlers. Falta validar entregas/replays y recuperación entre instancias en Runtime.
 - **Issue #525 (P0):** CajaActual ya comparte lock fiscal y CAS; falta concurrencia real, read-back y recuperación Runtime.
