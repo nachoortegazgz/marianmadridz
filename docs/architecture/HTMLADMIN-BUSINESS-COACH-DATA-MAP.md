@@ -255,7 +255,7 @@ Feeds conectados desde backend mediante Wix Fetch:
 
 | Fuente | Endpoint | Uso |
 |---|---|---|
-| BOE | `https://www.boe.es/rss/boe.php?s=1` | RSS oficial del Diario BOE, sección I |
+| BOE · Sección I | `https://www.boe.es/rss/boe.php?s=1` | Disposiciones generales y legislación |\n| BOE · Sección III | `https://www.boe.es/rss/boe.php?s=3` | Otras disposiciones, incluidos convenios y anuncios normativos |
 | AEAT | `https://sede.agenciatributaria.gob.es/Sede/todas-noticias.xml` | RSS oficial de novedades destacadas |
 
 Los endpoints se enlazan desde las páginas oficiales de sus respectivos canales RSS. El lector limita cada descarga a 9 segundos y 1 MB de XML, procesa un máximo de 20 entradas por feed, valida HTTPS y dominio de destino, elimina HTML, trunca títulos/resúmenes y filtra por términos de relevancia comercial/normativa con normalización de acentos. Un feed descargado correctamente con cero coincidencias se distingue de un feed no disponible. No persiste los titulares ni ejecuta scraping.
