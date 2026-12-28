@@ -790,12 +790,12 @@ input[type="checkbox"], input[type="radio"] {
       <!-- Catálogo -->
       <section class="panel">
         <h2>Catálogo</h2>
-        <div class="tabs">
-          <button id="tabServicios" class="btn active">Servicios</button>
-          <button id="tabProductos" class="btn">Productos</button>
-          <button id="tabPersonalizada" class="btn" disabled title="Pendiente de clasificación fiscal y autorización de descuentos">Tarifa personalizada</button>
+        <div class="tabs" role="group" aria-label="Tipo de catálogo">
+          <button id="tabServicios" class="btn active" type="button" aria-pressed="true">Servicios</button>
+          <button id="tabProductos" class="btn" type="button" aria-pressed="false">Productos</button>
+          <button id="tabPersonalizada" class="btn" type="button" disabled title="Pendiente de clasificación fiscal y autorización de descuentos">Tarifa personalizada</button>
         </div>
-        <div id="catalogList" class="catalog-list">
+        <div id="catalogList" class="catalog-list" role="group" aria-label="Artículos del catálogo" aria-live="polite" aria-busy="false">
           <p>Esperando catálogo…</p>
         </div>
       </section>
@@ -2282,10 +2282,21 @@ input[type="checkbox"], input[type="radio"] {
 
   async function loadCatalog(kind) {
     state.catalogKind = kind === "PRODUCTS" ? "PRODUCTS" : "SERVICES";
-    const type = kind === "PRODUCTS" ? "CATALOG_PRODUCTS" : "CATALOG_SERVICES";
+    const isProducts = state.catalogKind === "PRODUCTS";
+    $("tabServicios").classList.toggle("active", !isProducts);
+    $("tabServicios").setAttribute("aria-pressed", String(!isProducts));
+    $("tabProductos").classList.toggle("active", isProducts);
+    $("tabProductos").setAttribute("aria-pressed", String(isProducts));
+    const list = $("catalogList");
+    list.setAttribute("aria-busy", "true");
+    const type = isProducts ? "CATALOG_PRODUCTS" : "CATALOG_SERVICES";
     const responseType = type + "_RES";
-    const result = await call(type, { limit: 100 }, responseType);
-    renderCatalog(result?.items || []);
+    try {
+      const result = await call(type, { limit: 100 }, responseType);
+      renderCatalog(result?.items || []);
+    } finally {
+      list.setAttribute("aria-busy", "false");
+    }
   }
 
   $("tabServicios").onclick = () => loadCatalog("SERVICES").catch((e) => error(e));
