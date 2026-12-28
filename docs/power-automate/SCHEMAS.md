@@ -139,6 +139,10 @@ Example payload:
 
 For `DEADLETTER_OPENED`, set `alertType` accordingly, use `severity: ERROR`, and populate `errorCode`, `retryCount`, `flowRunId`, and `traceId`; keep `observationKey`, `itemId`, and `relativePath` only when available. The Teams card should show the alert type, severity, flow, run ID, result/error code, and timestamp. Never render raw exception messages or personal data.
 
+### Microsoft Graph path and canary handling
+
+When constructing Graph path-based URLs, URI-encode each path segment independently and preserve `/` as the segment separator. Resolve the destination through the exact document-library `driveId` and parent folder item ID; never fall back to the site's default drive. The canary run must retain its created `driveId` and `itemId`, read back that exact item, compare SHA-256, and delete only that same item in `finally`. A canary that cannot be deleted is an incomplete run and must be reported for manual cleanup.
+
 ### Fase 3 readiness gates
 
 - SharePoint sync in Wix remains disabled; this webhook is an alert-only destination and does not enable a Wix writer.
