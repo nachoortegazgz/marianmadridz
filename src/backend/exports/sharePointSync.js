@@ -506,8 +506,12 @@ async function processNativeInventory(deps, window, state, cursor) {
     return true;
 }
 async function processEcom(deps, domain, window, state, cursor) {
-    const search = deps.searchOrders || searchOrdersElevated;
-    const transactions = deps.listTransactionsForSingleOrder || listTransactionsElevated;
+    const search = Object.prototype.hasOwnProperty.call(deps, "searchOrders")
+        ? deps.searchOrders
+        : searchOrdersElevated;
+    const transactions = Object.prototype.hasOwnProperty.call(deps, "listTransactionsForSingleOrder")
+        ? deps.listTransactionsForSingleOrder
+        : listTransactionsElevated;
     if (typeof search !== "function") throw fail("SHAREPOINT_SYNC_ECOM_READER_UNAVAILABLE");
     if (domain !== "orders" && typeof transactions !== "function") throw fail("SHAREPOINT_SYNC_ECOM_TRANSACTIONS_READER_UNAVAILABLE");
     let pageCursor = null;
