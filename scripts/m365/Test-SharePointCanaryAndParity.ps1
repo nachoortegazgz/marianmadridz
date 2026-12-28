@@ -9,11 +9,11 @@ param(
     [Parameter(Mandatory = $true)][string]$ExpectedAccount,
     [string[]]$GraphScopes = @('Files.ReadWrite')
 )
-# Microsoft Graph driveItem:createUploadSession uses Files.ReadWrite as its least-privileged delegated permission.
+# Microsoft Graph DriveItem upload and delete use delegated Files.ReadWrite as their documented least-privileged permission.
 $ErrorActionPreference = 'Stop'
 $GraphRoot = 'https://graph.microsoft.com/v1.0'
 if ([string]::IsNullOrWhiteSpace($DriveId)) { throw 'DriveId is required.' }
-if ($GraphScopes.Count -ne 1 -or $GraphScopes[0] -ne 'Sites.Selected') {
+if ($GraphScopes.Count -ne 1 -or $GraphScopes[0] -ne 'Files.ReadWrite') {
     throw 'Only the delegated Sites.Selected scope is permitted for the SharePoint canary.'
 }
 $ExpectedPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12'
