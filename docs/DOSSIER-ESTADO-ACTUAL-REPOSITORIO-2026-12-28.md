@@ -1,3 +1,5 @@
+> **AVISO — SNAPSHOT HISTÓRICO:** este dossier conserva la fotografía de las 05:29 Europe/Madrid del 2026-12-28 y sus snapshots anteriores. Ha quedado supersedido por commits posteriores del mismo día, incluidos PR #1883, #1885, #1891, #1893 y #1894. No usar sus SHA, métricas, lista de PR ni estados de CI como actuales. La única fuente de estado vigente es [STATE-NOW](STATE-NOW.md); para reglas de dominio usar los contratos enlazados desde [INDEX](INDEX.md). Se conserva por trazabilidad, no como punto de entrada operativo.
+
 # Dossier consolidado — estado actual del repositorio Marian Madrid
 
 **Actualización vigente:** 2026-12-28 05:29 Europe/Madrid. La sección inicial de este dossier es la fuente del corte actual; el snapshot de las 02:08 que sigue se conserva como histórico.
