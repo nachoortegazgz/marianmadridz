@@ -72,6 +72,8 @@
 
 ## Auditorías y evidencias fechadas
 
+- [Consolidación GitHub (2026-12-28)](audits/2026-12-28-github-consolidation.md) — clasificación de PR #1994–#1997, CI del main, issues abiertas y decisión de no-go.
+
 - [Corrección entorno Test Site / CMS LIVE / Payments TEST (2026-12-24)](audits/2026-12-24-wix-test-site-live-safe-mode.md) — directiva del propietario y límites de verificación.
 - [Errores de validación Wix deployment (2026-12-24)](audits/2026-12-24-wix-deployment-undefined-globals.md) — globals ES2021 y referencias no definidas en reservas/TPV.
 - [Globals locales para Wix deployment lint (2026-12-24)](audits/2026-12-24-wix-deployment-file-scoped-globals.md) — corrección file-scoped para BigInt/globalThis tras reproducirse no-undef.
