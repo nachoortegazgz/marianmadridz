@@ -53,6 +53,7 @@ test("approved online deposit and offline TPV payments are reconciled as prior o
             fail: (code) => { throw new Error(code); },
             paymentAmountMinor: (payment) => payment.amountMinor,
             paymentMethod: (payment) => payment.method || "",
+            TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
         }
     );
 
@@ -98,6 +99,7 @@ test("terminal declined attempts are ignored while approved online and offline o
             fail: (code) => { throw new Error(code); },
             paymentAmountMinor: (payment) => payment.amountMinor,
             paymentMethod: (payment) => payment.method || "",
+            TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
         }
     );
 
