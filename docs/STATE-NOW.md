@@ -1270,7 +1270,8 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 ## 2026-12-28 — Capa reservas: contrato público de complementos
 
 - Auditoría estática detectó que `_toPublicService` eliminaba del DTO público los metadatos de Add-On Groups requeridos por `#html1` (`groupId`, prompt/límite, unidad, duración y cantidad). El widget descartaba opciones sin `groupId`; por tanto, el flujo de complementos no funcionaba aunque el catálogo tuviera grupos.
-- PR #1971 (`fix/bookings-addon-public-dto-20261228`): amplía el allowlist con validación estricta y regresiones backend/widget. Mantiene solo `chargeUnit=ONCE`; no introduce prorrateos no verificados.
+- PR #1971 integrada en `main`, squash SHA `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`: amplía el allowlist con validación estricta y regresiones backend/widget. Mantiene solo `chargeUnit=ONCE`; no introduce prorrateos no verificados.
 - Read-only Wix Bookings Services V2: 94 servicios, ninguno con `addOnGroups` ni `addOnDetails`. La interfaz debe mostrar el estado vacío «Este servicio no tiene complementos configurados» mientras el propietario no configure grupos reales.
-- No se crearon ni editaron servicios, grupos, complementos, precios, políticas o reservas. CI y Runtime pendientes sobre el SHA de esta PR.
+- CI post-merge SUCCESS sobre `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`: Layer 1 62 suites / 828 PASS; Layer 2 43 suites / 419 PASS; suite completa 198 suites / 1.676 PASS / 0 FAIL; npm audit, SDK checks, ESLint, Documentation quality y Wix platform guards SUCCESS. Run: `https://github.com/nachoortegazgz/marianmadridz/actions/runs/52284907939`.
+- No se crearon ni editaron servicios, grupos, complementos, precios, políticas o reservas. Runtime, grupo real, checkout, persistencia y read-back siguen pendientes.
 - El release de reservas continúa **NO-GO** por el bloqueo independiente del checkout Bookings de prueba y la validación Runtime F1/F2.
