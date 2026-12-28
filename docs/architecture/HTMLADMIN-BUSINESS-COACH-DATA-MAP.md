@@ -262,7 +262,7 @@ Los endpoints se enlazan desde las páginas oficiales de sus respectivos canales
 
 Fuentes profesionales enlazadas para consulta directa, sin extracción automatizada en esta versión: BeautyMarket Peluquería y Estética, Professional Beauty, Cosmetics Business y Salon Today. Sus páginas de actualidad están disponibles como enlaces; no se ha verificado un feed RSS reutilizable para cada una y no se presume que exista.
 
-La UI muestra los titulares oficiales como **titulares de fuente original** (`SOURCE_FEED`), con atribución, fecha y enlace canónico. No los presenta como análisis editorial de Marian. Las noticias destacadas, resúmenes propios y recomendaciones editoriales futuras requerirán revisión humana.
+La UI muestra únicamente los titulares oficiales como **titulares de fuente original** (`SOURCE_FEED`), con atribución, fecha y enlace canónico; no republica extractos ni los presenta como análisis editorial de Marian. La AEAT exige citar la fuente, indicar la fecha disponible y no desnaturalizar el contenido; la UI remite siempre a la publicación original. Las noticias destacadas, resúmenes propios y recomendaciones editoriales futuras requerirán revisión humana.
 
 El buscador abre una consulta de noticias de Google en una pestaña nueva. No existe API key, cuenta de proveedor ni scraping de resultados.
 
