@@ -184,11 +184,11 @@ test("TPV USER role lookup failure fails closed without Bookings authorization f
         reset();
     }
 });
-test("TPV USER without an approved Wix role is denied even with connected Bookings Staff", async () => {
+test("TPV USER Wix role lookup failure denies access even with connected Bookings Staff", async () => {
     const userId = "22222222-2222-4222-8222-222222222222";
     mocks.members._current = null;
     mocks.memberRoles._roles = [];
-    mocks.memberRoles._error = null;
+    mocks.memberRoles._error = new Error("Wix role lookup unavailable for non-admin collaborator");
     mocks.sdk["bookings::staffMembers"] = {
         queryStaffMembers: async () => ({
             staffMembers: [{
@@ -206,16 +206,13 @@ test("TPV USER without an approved Wix role is denied even with connected Bookin
     };
     mocks.auth._tokenInfo = { active: true, subjectType: "USER", subjectId: userId };
     try {
-        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-empty-roles-denied");
-        assert.equal(context.authenticated, true);
-        assert.equal(context.authorized, false);
-        assert.equal(context.memberRole, null);
-        assert.equal(context.roleWebsite, null);
-        assert.equal(context.resourceId, null);
-        assert.equal(context.staffMemberId, null);
+        await assert.rejects(
+            () => getTpvStaffCollaboratorAccessContext("tpv-user-empty-roles-denied"),
+            { code: "TPV_MEMBER_ROLE_LOOKUP_FAILED" },
+        );
         await assert.rejects(
             () => requireTpvStaffCollaboratorAccess("tpv-user-empty-roles-guard"),
-            { code: "FORBIDDEN" },
+            { code: "TPV_MEMBER_ROLE_LOOKUP_FAILED" },
         );
     } finally {
         delete mocks.sdk["bookings::staffMembers"];
@@ -227,6 +224,7 @@ test("TPV USER owner role is authorized for staff and manager operations", async
     mocks.memberRoles._roles = [
         { _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" },
         { title: "ROL MIEMBROS PROPIETARIO" },
+        { name: "Admin" },
     ];
     mocks.memberRoles._error = null;
     mocks.auth._tokenInfo = {
