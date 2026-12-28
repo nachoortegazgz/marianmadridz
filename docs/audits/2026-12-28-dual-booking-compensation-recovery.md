@@ -79,3 +79,27 @@ Ejecución de tests offline y CI: pendiente de ejecutar sobre el SHA final de la
 ## Límites
 
 Sin cobros, notificaciones, escritura de reserva, cancelación, cambio de CMS, ejecución manual del cron, modificación de automatizaciones, despliegue o publicación. La PR queda separada de `main` y requiere CI PASS y revisión antes de integración.
+
+## Incidencia adicional — transacción sintética ff02de8a68a3c0ed (28-12-2026)
+
+### Evidencia Runtime / tenant
+- ControlOperativo _id=ff02de8a68a3c0ed: FAILED_RETRYABLE; F1 COMPENSATION_PENDING, booking 029b64eb-a850-40d1-97fe-a5d1db92a7e5, Writer CREATED; F2 INTENT, sin bookingId.
+- Cola ControlOperativo _id=475fed2c-d511-4574-af71-7a92e6b88a8a: CANCEL_BOOKING/PENDING, attempts 0, lastError Cannot read properties of undefined (reading '__type').
+- Bookings Reader V2 confirmó F1 CREATED, revisión 1. La consulta F2 se ejecutó con campos de filtro documentados (bookedEntity.item.slot.serviceId, recurso, startDate, endDate, contactDetails.contactId y createdDate) y devolvió cero resultados.
+- Se canceló selectivamente F1 por Bookings Writer V2 con revisión 1, notifyParticipants=false y sin withRefund. Respuesta Wix: CANCELED, revisión 2. Read-back Reader V2 confirmó CANCELED.
+- Proyección CitasF2 del booking F1 se actualizó por evento Wix a CANCELED. La fila es una proyección webhook SIMPLE con pairToken vacío; no se usa como fuente de relación dual.
+- Tras cancelar, la cola CANCEL_BOOKING seguía PENDING y la transacción seguía FAILED_RETRYABLE. No se ejecutó cron ni se modificó manualmente CMS. La reconciliación transaccional queda pendiente del consumidor de compensaciones / recuperación controlada.
+- F1 tenía selectedPaymentOption=OFFLINE y paymentStatus=UNDEFINED. No se observó checkout, order ni pago. channelType=PRESENCIAL identifica el canal de pago registrado; la reserva se envió desde la web, pero no se acreditó selección de pago online.
+- Servicio F2 (Get Service): hidden=true, onlineBooking.enabled=false, payment.options={online:false,inPerson:true}, schedule d8d17baf-b310-4a9b-bac7-6427ee4a540c, revision 20.
+- Servicio F1: hidden=false, onlineBooking.enabled=true, payment options online/inPerson true, schedule 7f084e8a-c237-454b-8780-f3d10bbf5478, revision 142.
+- La disponibilidad F2 expuso el slot y el recurso Andrea, pero bookable=false por bookOnlineDisabled=true. El Writer F2 devolvió SLOT_NOT_AVAILABLE.
+
+### Diagnóstico actualizado
+La configuración nativa de F2 es la diferencia relevante más fuerte: servicio oculto y reserva online deshabilitada. La disponibilidad interna personalizada admite únicamente la violación bookOnlineDisabled, pero el Writer nativo sigue rechazando la creación. Esto apunta con alta probabilidad a que el Writer aplica la política nativa de reserva online; no se afirma que sea la única causa porque no se dispone del payload de Writer observado en Runtime ni de una prueba controlada con configuración alternativa.
+
+El canal PRESENCIAL/OFFLINE no demuestra un defecto de transporte de la reserva: el HTML del widget tiene el selector de pago presencial marcado por defecto. La etiqueta del operador «reserva online» describe la reserva hecha desde la web, no necesariamente el medio de pago.
+
+### Límites y decisión
+- No se habilitó onlineBooking para F2 ni se alteró su política. Aunque hidden=true impide mostrar el servicio en las páginas de reserva, activar onlineBooking podría abrir una vía de reserva directa y contradice el contrato vigente de F2; requiere evaluación y autorización específica.
+- No se usó skipAvailabilityValidation, no se creó otra reserva, no se inició checkout, no hubo pagos, notificaciones, AEAT, ejecución de jobs ni escrituras CMS manuales.
+- Siguiente prueba necesaria: aislar en un entorno Wix de prueba el comportamiento de Bookings Writer con F2 oculto y onlineBooking.enabled=true, comprobar que el cliente no puede reservar por URL directa y verificar que el backend puede crear F2. Hasta entonces, F2 Writer Runtime permanece BLOCKED.
