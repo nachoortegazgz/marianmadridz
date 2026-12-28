@@ -1,3 +1,33 @@
+# Reconciliación vigente de Capa Externa — 2026-12-28
+
+**Baseline GitHub:** `main@8908a08ae02ce070b55d425f8226ee9d0f0f1393` (lectura directa de `branches/main`).  
+**Dossier de negocio y plan:** [CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28](architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md).  
+**Fase:** Fase 1 con evidencias parciales/históricas; Fase 2 pendiente; Fase 3 bloqueada.  
+**Release:** `NO-GO`.
+
+## Decisiones vinculantes incorporadas
+- Wix CMS/Wix Apps conservan la autoridad de los registros originales; SharePoint recibe copias documentales fieles y derivados aprobados, sin write-back.
+- `RawSourceOutbox`, dispatchers y flujos asociados permanecen retirados. No reconstruirlos.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron y writer normal cerrados. No se activan automatizaciones por esta actualización documental.
+- Writer externo único previsto: backend Wix → Microsoft Graph app-only. Power Automate queda limitado a observación, alertas y conciliación auxiliar; no extrae Wix ni escribe archivos/libros.
+- Se incorpora como objetivo aprobado la separación entre bóveda técnica RAW y biblioteca documental de gestoría. La biblioteca `02_Documentacion_Gestoria` no se considera creada: faltan IDs, ACL, propietario, retención y read-back. El Drive ID abreviado del dossier se resuelve al Drive ID completo de `MarianMadrid_RegistroFiscal`; no debe reutilizarse como ID de una biblioteca nueva.
+- Se mantienen las ACL protegidas ya definidas y no se amplían permisos de `Integrantes` en bloque. `08_Auditoria_y_Trazabilidad` permanece read-only; 05 y 07 conservan sus restricciones.
+- CSV/XLSX son artefactos derivados, no ledgers ni libros fiscales certificados; mapping y aceptación profesional son gates.
+
+## Estado de código relevante para Fase 2
+- `src/backend/exports/csvGenerators.js` ya implementa `generateInvoiceRegisterCsv`, `generateZClosuresCsv` y `selectMonthlyZClosures`; existe test de cabecera/escape/formatos y test contractual de cierres mensuales.
+- `src/backend/fiscalAggregator.web.js` importa `generateInvoiceRegisterCsv`.
+- `src/backend/tpv/tpvExport.web.js` contiene `getMonthlyZClosuresCsv`, manager-only y read-only, con filtro mensual y cierres confirmados. El límite actual es 1.000 registros; al superarlo falla cerrado. La cabecera Z actual difiere de la propuesta de negocio.
+- Por tanto, Fase 2 no parte de cero: quedan mapping fuente→columna, semántica contable, aceptación de gestoría, validación de fuentes CMS, paginación/volumen y alineación de cabecera Z.
+- El dossier propone `LibroAsientosContablesDetalle`; el nombre exacto de la colección debe contrastarse con el esquema CMS antes de mapearla. No se asume que ese nombre o sus campos estén ya disponibles.
+
+## Topología / tenant
+- Destino actualmente identificado: sitio `MarianMadridCumplimiento`, biblioteca existente `MarianMadrid_RegistroFiscal`, Drive ID completo `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- El router de código actual usa rutas funcionales bajo la biblioteca canónica, con excepciones para Cierres Z, Inventario y Laboral; no se ha cambiado para crear ocho raíces nuevas en la raíz del Drive.
+- La topología de dos bóvedas se documenta como destino de diseño; la segunda biblioteca requiere creación y lectura tenant posterior, con ID propio.
+- No se ejecutó hardening, Apply PnP, creación de biblioteca, cambio ACL, exportación, canario nuevo, upload, read-back ni activación de sync en esta actualización.
+- La rama `main` fue leída con `protected=false`, `protection.enabled=false` y required checks `off`; resolver la protección GitHub sigue siendo un gate de gobernanza separado.
+
 # Estado operativo actualizado — 2026-12-28 15:45 Europe/Madrid
 
 > Este corte supersede los snapshots históricos que aparecen más abajo. Main y la evidencia Runtime más reciente son la autoridad.
