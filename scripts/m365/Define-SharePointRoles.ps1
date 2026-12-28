@@ -17,12 +17,19 @@ $GroupName = 'Integrantes de la Marian Madrid - Archivo de Cumplimiento'
 # handled separately through the site-level Sites.Selected grant and backend contract.
 $TargetRoots = @(
     '',
-    '01_Facturacion_Emitida',
-    '02_Facturacion_Recibida_Proveedores',
-    '03_Cierres_Z_Diarios',
-    '04_Libros_Registro_AEAT',
     '06_Inventario_y_Stock',
-    '08_Auditoria_y_Trazabilidad'
+    '06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente',
+    '08_Auditoria_y_Trazabilidad',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos',
+    '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones'
 )
 # These roots must have unique ACLs before removing the group's direct assignment.
 $RestrictedRoots = @(
