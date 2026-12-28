@@ -1,10 +1,11 @@
 /*
  * Read-only external news sources for Marian Madrid Business Coach.
- * Only the Marian owner identity can request these feeds. No CMS writes,
+ * Only Marian's exact owner identity and the allowlisted Wix developer can
+ * request these reads. No CMS writes,
  * external publication, customer data, or third-party AI processing.
  */
 import { Permissions, webMethod } from "wix-web-module";
-import { requireMarianManagerIdentity } from "backend/security";
+import { requireAdminPortalAccess } from "backend/security";
 import { aggregateConfirmedTpvSales, parseRssFeed } from "backend/businessCoachCore";
 import { queryTpvRecords } from "backend/tpv/tpvRepository";
 import { TPV_COLLECTIONS } from "backend/internalConfig";
@@ -91,11 +92,11 @@ async function readFeed(source) {
 }
 
 export const getBusinessCoachNews = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async () => {
         const traceId = makeTraceId("coach-news");
         try {
-            await requireMarianManagerIdentity(traceId);
+            await requireAdminPortalAccess(traceId);
             const results = await Promise.all(FEED_SOURCES.map(readFeed));
             const items = results
                 .flatMap((result) => result.items)
@@ -126,11 +127,11 @@ export const getBusinessCoachNews = webMethod(
 
 
 export const getBusinessCoachOverview = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async () => {
         const traceId = makeTraceId("coach-overview");
         try {
-            await requireMarianManagerIdentity(traceId);
+            await requireAdminPortalAccess(traceId);
             const periodEnd = new Date();
             const currentStart = new Date(periodEnd.getTime() - 30 * 24 * 60 * 60 * 1000);
             const previousStart = new Date(currentStart.getTime() - 30 * 24 * 60 * 60 * 1000);
