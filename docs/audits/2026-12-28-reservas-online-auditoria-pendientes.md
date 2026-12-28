@@ -73,3 +73,33 @@ Los puntos siguientes se incorporan al backlog. “Pendiente” significa que fa
 - Pruebas ejecutadas: lectura estática focalizada de código. No se ejecutaron pruebas unitarias, Preview, Runtime ni E2E en este lote.
 - SHA/PR: pendiente de CI y revisión documental.
 - Riesgos/pendientes: baseline `02e52b6...` no reconciliado con HEAD actual; tenant y Runtime no verificados.
+
+
+## RES-15–RES-28 — reconciliación contra main (2026-12-28)
+
+**Baseline:** main en 285468f257bbe51a44a6c3afdeee0f2156cbe17e. El snapshot /user-code/audit-marian no está disponible en este entorno; la evaluación se hizo contra los archivos de GitHub, no contra ese snapshot. Los hallazgos se clasifican por evidencia del código y no se presume que todos sean defectos reproducidos.
+
+| ID | Estado en el código reconciliado | Acción |
+|---|---|---|
+| RES-15 | Corregido parcialmente en esta PR: los tres métodos públicos de disponibilidad/resolución rechazan fechas fuera de la ventana del calendario y se bloquean servicios Bookings con onlineBooking.enabled distinto de true sin ocultar Pricing Plans, que son otro tipo de catálogo. Se mantiene rate limit. El rate limit anónimo sigue compartiendo identidad global cuando no hay memberId/IP disponible. | Tests de ventana y servicio desactivado añadidos; pendiente CI y revisar señal de visitante/IP soportada oficialmente por Wix. |
+| RES-16 | Parcial: la resolución reconsulta slots reales y el servicio oculto se rechaza; el endpoint público acepta un resourceId solicitado y la respuesta/contrato frontend requiere revisión para evitar enumeración de recursos. | Pendiente: revisar consumidores y diseñar DTO público sin IDs internos antes de cambiar contrato. |
+| RES-17 | Parcial: token generado con UUID, persistido como hash, expiración y límite de intentos; la credencial anónima se reutiliza como token de visualización. No se ha verificado el transporte frontend ni exposición en URL/logs. | Pendiente: inspección completa de URL, analytics, logs y cancelación/invalidez de reserva. |
+| RES-18 | Corregido previamente: removeById retira lógicamente DISPLAY_TOKEN mediante bulkPatchItems con condición atómica sobre controlType y expiresAt, exige updatedItemIds y hace read-back. | Mantener; añadir prueba de concurrencia de 20 consumidores en el módulo de tokens cuando se exponga un seam de prueba sin mocks engañosos. |
+| RES-19 | Parcial: createBookingCartCheckout intenta borrar el carrito en error; si la eliminación falla solo deja log. cartId se proyecta en F1 después de obtener URL, por lo que un error previo puede dejar un carrito sin referencia durable. | Pendiente: estado durable de checkout y reconciliación de carritos huérfanos; no crear job ni activarlo sin autorización. |
+| RES-20 | Parcial: se comprueba una sola línea Bookings, EUR, precisión de céntimos, depósito esperado y total = payNow + payLater. No se compara explícitamente el total con el importe total nativo/configurado de la reserva. | Pendiente: definir el total esperado incluyendo complementos e impuestos antes de endurecer comparación. |
+| RES-21 | Pendiente: refreshCart no acredita por sí solo revalidación explícita de reserva nativa, estado, participante, fecha y revisión antes de emitir URL. | Pendiente: revalidación nativa documentada y prueba de cancelación/cambio entre pasos. |
+| RES-22 | Parcial: el método exige token para anónimo y solo responde a reserva confirmada; el DTO incluye bookingId y totalAmount. | Pendiente: revisar consumidor de confirmación y sustituir identificador nativo/importe solo si el contrato comercial permite no mostrarlos. |
+| RES-23 | Pendiente: getCartV2CheckoutUrl se ejecuta con dos reintentos; no hay persistencia de la primera URL ni clave de sesión idempotente visible en el flujo. | Pendiente: validar semántica oficial Wix y elegir entre no reintentar o persistir sesión estable. |
+| RES-24 | Parcial: locks usan token de fencing, versión CAS, heartbeat y expiración; liberación best-effort solo registra error y se conservan locks para reparación en ciertos fallos. | Pendiente: medir/conciliar locks activos y expirados con un mecanismo ya autorizado; no añadir jobs activos. |
+| RES-25 | Parcial: la saga registra writerCallStartedAt antes de invocar Wix y comprueba heartbeat antes de iniciar la escritura; falta demostrar fencing/reconciliación de una respuesta remota tardía tras pérdida de lease. | Pendiente: prueba de respuesta tardía y recuperación por pairToken/writer intent. |
+| RES-26 | Corregido en esta PR: la actualización exige revision explícita; la revisión almacenada debe ser entero seguro positivo; se eliminan los fallbacks Number(revision) || 1 en la comparación. | Tests de regresión añadidos; pendiente CI del SHA final. |
+| RES-27 | Pendiente: se validan enums por separado, pero no existe matriz explícita de compatibilidad reserva/pago. Los enums incluyen estados adicionales (PENDING_LEDGER, EXEMPT, UNDEFINED, REFUNDED, NO_SHOW) no cubiertos por la tabla inicial. | No inventar transiciones; derivar matriz desde contratos y eventos nativos antes de rechazar combinaciones. |
+| RES-28 | Corregido en esta PR: merge por campo; null, vacío y objetos anidados incompletos no borran contacto ni metadatos ya conocidos. | Tests de regresión añadidos; cualquier borrado intencional requerirá operación explícita y allowlist. |
+
+### Correcciones aplicadas en este lote
+
+- bookingCore.js: validación estricta de revisión existente y merge conservador de campos/nested DTOs.
+- reservas.web.js: aplica la ventana de fechas del calendario a getAvailableSlots, getCertifiedDualSlots y resolveStaffForSlot; rechaza servicios Bookings cuyo Wix Bookings onlineBooking.enabled no sea true y conserva la ruta de Pricing Plans; la revalidación interna de slots permanece separada.
+- booking.core.concurrency.test.mjs: pruebas RES-26 y RES-28.
+- No se ha cambiado el contrato público de reservas, la política de pagos, los locks, los tokens, los jobs ni el writer Wix.
+- No se ha ejecutado Runtime, Preview, tenant E2E, pago ni mutación productiva.

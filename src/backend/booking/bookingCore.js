@@ -2537,8 +2537,27 @@ export async function _persistBooking(params, traceId) {
             return { created: false, item: existingDoc, existing: true, reconciled: false };
         }
 
-        const incomingRevision = Number(doc[BOOKING_FIELDS.REVISION]) || 1;
-        const currentRevision = Number(existingDoc[BOOKING_FIELDS.REVISION]) || 1;
+        if (p.revision === undefined || p.revision === null) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "revision is required when updating an existing booking projection",
+                { traceId: traceIdClean, bookingId, field: "revision" }
+            );
+        }
+        const incomingRevision = doc[BOOKING_FIELDS.REVISION];
+        const currentRevision = existingDoc[BOOKING_FIELDS.REVISION];
+        if (!Number.isSafeInteger(currentRevision) || currentRevision < 1) {
+            throw createBookingError(
+                ERROR_CODES.DATABASE_ERROR,
+                "Stored booking revision is invalid; projection update refused",
+                {
+                    bookingId,
+                    currentRevision,
+                    incomingRevision,
+                    traceId: traceIdClean,
+                }
+            );
+        }
         if (incomingRevision < currentRevision) {
             throw createBookingError(
                 ERROR_CODES.DATABASE_ERROR,
@@ -2552,7 +2571,48 @@ export async function _persistBooking(params, traceId) {
             );
         }
 
-        const updated = Object.assign({}, existingDoc, doc);
+        // Merge only meaningful incoming values. A sparse webhook/projection
+        // must not erase known contact or checkout metadata with null, empty
+        // strings, or an incomplete nested object.
+        const updated = { ...existingDoc };
+        for (const [field, incomingValue] of Object.entries(doc)) {
+            if (
+                incomingValue === undefined ||
+                incomingValue === null ||
+                (typeof incomingValue === "string" && incomingValue.trim() === "")
+            ) {
+                continue;
+            }
+            if (
+                field === BOOKING_FIELDS.CONTACT_DETAILS ||
+                field === BOOKING_FIELDS.META
+            ) {
+                const previousNested = existingDoc[field] &&
+                    typeof existingDoc[field] === "object" &&
+                    !Array.isArray(existingDoc[field])
+                    ? existingDoc[field]
+                    : {};
+                const incomingNested = incomingValue &&
+                    typeof incomingValue === "object" &&
+                    !Array.isArray(incomingValue)
+                    ? incomingValue
+                    : {};
+                const mergedNested = { ...previousNested };
+                for (const [nestedField, nestedValue] of Object.entries(incomingNested)) {
+                    if (
+                        nestedValue === undefined ||
+                        nestedValue === null ||
+                        (typeof nestedValue === "string" && nestedValue.trim() === "")
+                    ) {
+                        continue;
+                    }
+                    mergedNested[nestedField] = nestedValue;
+                }
+                updated[field] = mergedNested;
+                continue;
+            }
+            updated[field] = incomingValue;
+        }
         const existingStatus = _safeTrim(existingDoc?.[BOOKING_FIELDS.STATUS] || "").toUpperCase();
         const incomingStatus = _safeTrim(doc?.[BOOKING_FIELDS.STATUS] || "").toUpperCase();
         if (

@@ -189,6 +189,13 @@ mocks.sdk['services::listAddOnGroupsByServiceId'] = async (serviceId) => {
 
 const RW = await import('backend/reservas.web.js');
 
+function addMadridDays(days) {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+  const [year, month, day] = today.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days, 12, 0, 0))
+    .toLocaleDateString('sv-SE', { timeZone: 'UTC' });
+}
+
 function resetState() {
   wixDataMock._reset();
   slotsState.responses.clear();
@@ -1386,28 +1393,30 @@ test('RES-DUAL-04B customer availability returns only visible slots and persists
     exposureDuration: 10,
     phase2Duration: 30,
   });
+  const publicDate = addMadridDays(1);
+  const at = (time) => publicDate + "T" + time;
   seedService(row);
   seedService(baseServiceRow({ serviceId: f2, clientHidden: true, phase1Duration: 30, totalDuration: 30 }));
   seedStaffApi([{ resourceId: st1, name: 'Ana', role: 'STYLIST' }]);
 
   slotsState.responses.set(row.serviceId, [
-    availSlot('2026-10-20T09:00:00', '2026-10-20T10:00:00', [st1]),
-    availSlot('2026-10-20T09:15:00', '2026-10-20T10:15:00', [st1]),
-    availSlot('2026-10-20T09:30:00', '2026-10-20T10:30:00', [st1]),
-    availSlot('2026-10-20T10:00:00', '2026-10-20T11:00:00', [st1]),
+    availSlot(at('09:00:00'), at('10:00:00'), [st1]),
+    availSlot(at('09:15:00'), at('10:15:00'), [st1]),
+    availSlot(at('09:30:00'), at('10:30:00'), [st1]),
+    availSlot(at('10:00:00'), at('11:00:00'), [st1]),
   ]);
   slotsState.responses.set(f2, [
-    availSlot('2026-10-20T10:10:00', '2026-10-20T10:40:00', [st1]),
-    availSlot('2026-10-20T10:25:00', '2026-10-20T10:55:00', [st1]),
-    availSlot('2026-10-20T10:40:00', '2026-10-20T11:10:00', [st1]),
-    availSlot('2026-10-20T11:10:00', '2026-10-20T11:40:00', [st1]),
+    availSlot(at('10:10:00'), at('10:40:00'), [st1]),
+    availSlot(at('10:25:00'), at('10:55:00'), [st1]),
+    availSlot(at('10:40:00'), at('11:10:00'), [st1]),
+    availSlot(at('11:10:00'), at('11:40:00'), [st1]),
   ]);
 
-  const result = await RW.getCertifiedDualSlots(row.serviceId, '', '2026-10-20');
+  const result = await RW.getCertifiedDualSlots(row.serviceId, '', publicDate);
   assert.strictEqual(result.status, 'SUCCESS');
   assert.deepStrictEqual(
     result.data.map((pair) => pair.slotF1.localStartDate),
-    ['2026-10-20T09:00:00', '2026-10-20T09:30:00', '2026-10-20T10:00:00'],
+    [at('09:00:00'), at('09:30:00'), at('10:00:00')],
     'the customer receives the 30-minute spaced subset only'
   );
   const slotCacheRows = (wixDataMock._store.get(CONTROL_COL) || [])
@@ -1506,9 +1515,12 @@ test('RES-DUAL-08 getAvailableSlots (RES-13) delegates single-service branch', a
   await invalidateStaffCache();
   const st1 = guid();
   const row = baseServiceRow({ });
+  const publicDate = addMadridDays(1);
+  const slotStart = publicDate + 'T11:00:00';
+  const slotEnd = publicDate + 'T12:00:00';
   seedService(row);
-  slotsState.responses.set(row.serviceId, [availSlot('2026-10-21T11:00:00', '2026-10-21T12:00:00', [st1])]);
-  const res = await RW.getAvailableSlots(row.serviceId, '', '2026-10-21');
+  slotsState.responses.set(row.serviceId, [availSlot(slotStart, slotEnd, [st1])]);
+  const res = await RW.getAvailableSlots(row.serviceId, '', publicDate);
   assert.strictEqual(res.status, 'SUCCESS');
   assert.strictEqual(res.data.length, 1);
   assert.strictEqual(res.data[0].slotF2, null);
@@ -2772,4 +2784,43 @@ test('RES-RANK-03 completed appointments count toward daily load balancing', asy
 
   assert.strictEqual(res.status, 'SUCCESS');
   assert.strictEqual(res.data.resourceId, freeStaff, 'already completed work still counts toward today\'s load');
+});
+
+
+test("RES-15 public date window rejects today and dates beyond the customer calendar", async () => {
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+  const addDays = (value, days) => {
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day + days, 12, 0, 0));
+    return date.toLocaleDateString("sv-SE", { timeZone: "UTC" });
+  };
+  assert.equal(RW._isPublicBookingDateAllowed(today), false);
+  assert.equal(RW._isPublicBookingDateAllowed(addDays(today, 1)), true);
+  assert.equal(RW._isPublicBookingDateAllowed(addDays(today, 15)), true);
+  assert.equal(RW._isPublicBookingDateAllowed(addDays(today, 16)), false);
+  assert.equal(RW._isPublicBookingDateAllowed("not-a-date"), false);
+  assert.equal(RW._isPublicBookingDateAllowed("2026-02-30"), false);
+});
+
+
+test("RES-15 public availability refuses services with native online booking disabled", async () => {
+  resetState();
+  const row = baseServiceRow();
+  seedService(row, { onlineBooking: { enabled: false } });
+
+  const slots = await RW._getCertifiedDualSlotsInternal(
+    row.serviceId,
+    "",
+    "2026-10-20"
+  );
+  assert.equal(slots.status, "ERROR");
+  assert.equal(slots.error.code, "SERVICE_NOT_AVAILABLE");
+
+  const staff = await RW._resolveStaffForSlotInternal({
+    serviceId: row.serviceId,
+    f1Start: "2026-10-20T09:00:00",
+    requirePublicOnlineBooking: true,
+  });
+  assert.equal(staff.status, "ERROR");
+  assert.equal(staff.error.code, "SERVICE_NOT_AVAILABLE");
 });
