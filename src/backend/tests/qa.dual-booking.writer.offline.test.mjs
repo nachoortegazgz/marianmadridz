@@ -55,6 +55,12 @@ const slotF2 = {
   localStartDate: F2_START,
   localEndDate: F2_END,
   serviceId: F2_SERVICE_ID,
+  bookable: false,
+  bookingPolicyViolations: {
+    bookOnlineDisabled: true,
+    tooEarlyToBook: false,
+    tooLateToBook: false,
+  },
 };
 
 mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::listAvailabilityTimeSlots',
