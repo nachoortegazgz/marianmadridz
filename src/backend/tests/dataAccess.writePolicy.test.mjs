@@ -10,8 +10,6 @@ import { insertItem } from "backend/dataAccess";
 import { assertTransaccionesTPVRecord } from "backend/validation";
 import {
     BUSINESS_COLLECTIONS as C,
-    OPERATIONAL_COLLECTIONS as O,
-    CONTROL_TYPE as T,
     RECORD_TYPE,
     DATA_ACCESS_WRITE_POLICY,
     BOOKING_TYPE,
