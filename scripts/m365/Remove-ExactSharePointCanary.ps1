@@ -33,8 +33,8 @@ try {
     if (-not ([string]$item.parentReference.path).EndsWith($expectedParentSuffix, [System.StringComparison]::Ordinal)) {
         throw 'Canary parent path did not match the approved QA folder. Nothing was deleted.'
     }
-    if (-not $item.'@microsoft.graph.downloadUrl') {
-        throw 'Graph did not return a download URL for exact canary content.'
+    if (-not $item.'@microsoft.graph.downloadUrl' -or [string]::IsNullOrWhiteSpace([string]$item.eTag)) {
+        throw 'Graph did not return the exact canary download URL and eTag.'
     }
 
     Invoke-WebRequest -Uri $item.'@microsoft.graph.downloadUrl' -OutFile $tempReadback -UseBasicParsing | Out-Null
@@ -46,7 +46,7 @@ try {
     }
 
     if ($PSCmdlet.ShouldProcess("$DriveId/$ItemId ($ExpectedFileName)", 'Delete exact verified synthetic canary')) {
-        Invoke-MgGraphRequest -Method DELETE -Uri $itemUri | Out-Null
+        Invoke-MgGraphRequest -Method DELETE -Uri $itemUri -Headers @{ 'If-Match' = [string]$item.eTag } | Out-Null
         $deleted = $false
         try {
             $remaining = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
