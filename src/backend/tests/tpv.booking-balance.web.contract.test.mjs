@@ -20,6 +20,7 @@ test("TPV-BOOKING-02 settlement requires staff, an open session and explicit ext
     assert.match(source, /enforceTpvRateLimit\(operatorId, traceId\)/);
     assert.match(source, /latestOpenTpvSession\(\)/);
     assert.match(source, /withTpvSessionLock\(sessionId, traceId/);
+    assert.match(source, /const lockedOpenSession = await latestOpenTpvSession\(\)/);
     assert.match(source, /isValidTpvSessionId\(sessionId\)/);
     assert.match(source, /cashReceivedConfirmed !== true/);
     assert.match(source, /externalPaymentConfirmed !== true/);
@@ -37,6 +38,8 @@ test("TPV-BOOKING-03 retries recover the same Wix payment and never create a sec
     const ledgerIndex = settlement.indexOf("insertTpvEvent(");
     assert.ok(intentIndex >= 0 && paymentIndex > intentIndex && ledgerIndex > paymentIndex);
     assert.match(settlement, /TPV_BOOKING_BALANCE_INTENT_/);
+    assert.match(source, /function paymentIntentPayload\(paymentIntentId, bookingId, orderId/);
+    assert.match(source, /paymentIntentPayload\(paymentIntentId, bookingId, orderId, sessionId/);
     assert.match(settlement, /paymentIntentId/);
     assert.match(settlement, /intent\?\.item\?\._createdDate/);
     assert.match(settlement, /findExistingIntentPayment\(/);
