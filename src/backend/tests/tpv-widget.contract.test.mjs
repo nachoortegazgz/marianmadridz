@@ -381,7 +381,7 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         const moduleName = path.split("/").pop().replace(".js", "");
         assert.ok(controller.includes('from "backend/tpv/' + moduleName + '"'), "controller must import " + moduleName);
         for (const name of names) {
-            assert.match(content, new RegExp("export const " + name + " = webMethod\("), path + " must export " + name);
+            assert.ok(content.includes("export const " + name + " = webMethod("), path + " must export " + name);
             assert.ok(controller.includes(name), "controller must consume " + name);
         }
     }
@@ -437,7 +437,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /toMinorUnitsExact\(amount, 2, true\)/);
 });
 
-test("TPV widget actions are not gated by a static role-capability endpoint", async () => {
+test("TPV widget hides manager-only actions using server-resolved access context", async () => {
     const html = await source("#htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
@@ -452,8 +452,14 @@ test("TPV widget actions are not gated by a static role-capability endpoint", as
     assert.doesNotMatch(html, /PERMANENTLY_DISABLED|data-requires-tpv-write/);
     assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
+    assert.match(controller, /getTpvAccessContext/);
+    assert.match(controller, /access: accessResult/);
+    assert.match(html, /MANAGER_ONLY_CONTROLS/);
+    assert.match(html, /state\.access\?\.authorized === true/);
+    assert.match(html, /state\.access\?\.isManager === true/);
+    assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
     assert.match(html, /closePendingAction = id === "ticketZ" && isClosePending/);
-    assert.match(html, /element\.disabled = state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
+    assert.match(html, /element\.disabled = !hasAccess \|\| state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
