@@ -38,7 +38,7 @@ test("COMPLETION-RETRY-02 finalizes the idempotent transaction before resolving 
 
   assert.notEqual(claimCall, -1, "the cron must acquire a fresh transaction lease");
   assert.ok(completionCall > claimCall, "completion must follow a successful lease claim");
-  assert.match(consumer.slice(completionCall, queueResolution), /claim\\.transaction\\.ownerLeaseId/,
+  assert.match(consumer.slice(completionCall, queueResolution), /claim\.transaction\.ownerLeaseId/,
     "the cron must pass the newly claimed fencing token to the finalizer");
   assert.ok(queueResolution > completionCall,
     "the auxiliary queue item must not be marked COMPLETED before transaction finalization");
