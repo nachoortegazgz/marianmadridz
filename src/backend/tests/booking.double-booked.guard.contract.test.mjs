@@ -110,6 +110,7 @@ test("COMPENSATION-QUEUE-05 transaction remains blocked until every phase is com
   const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8');
   const cron = readFileSync(join(here, '..', 'crons.js'), 'utf8');
   assert.match(core, /_markTransactionCompensatedIfSafe/);
+  assert.match(core, /_safeTrim\(matchedPhase\?\.bookingId\) !== id/);
   assert.match(core, /\["COMPENSATED", "NOT_CREATED"\]/);
   assert.match(core, /status: "COMPENSATED"/);
   assert.match(core, /duplicateState\?\.status === "COMPENSATED"/);
