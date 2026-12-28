@@ -20,6 +20,12 @@ const FEED_SOURCES = Object.freeze([
         category: "Normativa",
         url: "https://www.boe.es/rss/boe.php?s=1",
         allowedHosts: ["boe.es"],
+        relevanceTerms: [
+            "peluqueria", "estetica", "cosmetica", "imagen personal", "salon de belleza",
+            "convenio colectivo", "trabajo", "empleo", "seguridad social", "autonomos",
+            "consumo", "proteccion de datos", "productos cosmeticos", "sanidad",
+            "iva", "irpf", "factura electronica", "verifactu",
+        ],
     },
     {
         id: "aeat-news",
@@ -27,6 +33,11 @@ const FEED_SOURCES = Object.freeze([
         category: "Fiscalidad · consulta oficial",
         url: "https://sede.agenciatributaria.gob.es/Sede/todas-noticias.xml",
         allowedHosts: ["agenciatributaria.gob.es"],
+        relevanceTerms: [
+            "iva", "irpf", "autonomos", "factura", "facturacion", "retenciones",
+            "modelo 303", "modelo 130", "modelo 111", "modelo 190", "modelo 036",
+            "modelo 037", "modelo 347", "verifactu", "sistema de facturacion",
+        ],
     },
 ]);
 
@@ -50,7 +61,7 @@ async function readFeed(source) {
             sourceId: source.id,
             publisher: source.publisher,
             category: source.category,
-            status: items.length ? "AVAILABLE" : "EMPTY",
+            status: "AVAILABLE",
             itemCount: items.length,
             items,
         };
