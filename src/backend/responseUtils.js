@@ -179,8 +179,9 @@ function _extractErrorValues(code, message) {
     }
 
     if (typeof code === "string" && typeof message === "string") {
-        const publicError = _toPublicError({ code }, code, DEFAULT_ERROR_MESSAGE);
-        return publicError;
+        // Explicit string pairs are authored public copy. Error objects must
+        // pass through _toPublicError so provider messages are never trusted.
+        return { code, message };
     }
 
     return {
