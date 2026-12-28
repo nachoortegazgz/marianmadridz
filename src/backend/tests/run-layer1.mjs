@@ -27,6 +27,7 @@ const suites = [
   "tpv.qa.persistence.policy.test.mjs",
   "tpv-widget.contract.test.mjs",
   "tpv.initializer.schema.contract.test.mjs",
+  "aeatHash.contract.test.mjs",
   "aeatQr.contract.test.mjs",
   "aeatEnvironment.contract.test.mjs",
   "aeatOfficialIntegrity.contract.test.mjs",
