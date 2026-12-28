@@ -193,6 +193,31 @@ export async function listTpvNativeOrderPayments(orderId) {
     return extractPayments(response);
 }
 
+export function summarizeTpvNativeOrderPayments(payments) {
+    if (!Array.isArray(payments)) fail("TPV_WIX_ORDER_PAYMENTS_INVALID");
+    let totalMinor = 0;
+    const normalized = payments.map((payment) => {
+        if (!payment?.regularPaymentDetails ||
+            typeof payment.regularPaymentDetails.offlinePayment !== "boolean" ||
+            String(payment.status || "").toUpperCase() !== "APPROVED") {
+            fail("TPV_WIX_ORDER_PAYMENT_NOT_RECONCILED");
+        }
+        const amountMinor = paymentAmountMinor(payment);
+        if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+            fail("TPV_WIX_ORDER_PAYMENT_AMOUNT_INVALID");
+        }
+        totalMinor += amountMinor;
+        if (!Number.isSafeInteger(totalMinor)) fail("TPV_WIX_ORDER_PAYMENT_TOTAL_INVALID");
+        return {
+            paymentId: String(payment.id || payment._id || ""),
+            amountMinor,
+            offlinePayment: payment.regularPaymentDetails.offlinePayment,
+            paymentMethod: paymentMethod(payment),
+        };
+    });
+    return { count: normalized.length, totalMinor, payments: normalized };
+}
+
 /**
  * Records cash already physically received by the cashier.
  * Wix Add Payments records the tender; it does not collect the cash.
@@ -317,15 +342,11 @@ export async function addTpvNativeOfflinePayment(
     if (priorPayments.length !== expectedPriorPaymentCount) {
         fail("TPV_WIX_ORDER_PAYMENT_COUNT_MISMATCH");
     }
-    let priorReadbackMinor = 0;
-    for (const prior of priorPayments) {
-        if (prior?.regularPaymentDetails?.offlinePayment !== true ||
-            String(prior.status || "").toUpperCase() !== "APPROVED") {
-            fail("TPV_WIX_ORDER_PAYMENT_NOT_RECONCILED");
-        }
-        priorReadbackMinor += paymentAmountMinor(prior);
+    const priorSummary = summarizeTpvNativeOrderPayments(priorPayments);
+    if (priorSummary.count !== expectedPriorPaymentCount) {
+        fail("TPV_WIX_ORDER_PAYMENT_COUNT_MISMATCH");
     }
-    if (priorReadbackMinor !== expectedPriorAmountMinor) {
+    if (priorSummary.totalMinor !== expectedPriorAmountMinor) {
         fail("TPV_WIX_ORDER_PAYMENT_TOTAL_MISMATCH");
     }
 
