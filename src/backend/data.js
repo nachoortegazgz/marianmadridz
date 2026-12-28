@@ -518,21 +518,31 @@ function _sameLedgerValue(left, right) {
             left.length === right.length && left.every((value, index) => _sameLedgerValue(value, right[index]));
     }
     if (left && right && typeof left === "object" && typeof right === "object") {
-        const leftKeys = Object.keys(left).sort();
-        const rightKeys = Object.keys(right).sort();
-        return leftKeys.length === rightKeys.length &&
-            leftKeys.every((key, index) => key === rightKeys[index] && _sameLedgerValue(left[key], right[key]));
+        const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+        for (const key of keys) {
+            // A missing property and an explicit undefined both serialize as absent.
+            // null remains distinct because it can be meaningful business/fiscal data.
+            if (!_sameLedgerValue(left[key], right[key])) return false;
+        }
+        return true;
     }
     return false;
 }
+
+const EVENT_LOG_PROJECTION_IGNORED_FIELDS = new Set([
+    "projectionStatus",
+    "_id",
+    "_updatedDate",
+    "_revision",
+]);
 
 function _isEventLogProjectionCompletion(previous, next) {
     if (!previous || !next || previous._id !== next._id ||
         previous.projectionStatus !== PROJECTION_STATUS.PENDIENTE ||
         next.projectionStatus !== PROJECTION_STATUS.OK) return false;
-    const keys = Object.keys(next);
+    const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
     for (const key of keys) {
-        if (key === "projectionStatus" || key === "_updatedDate" || key === "_revision") continue;
+        if (EVENT_LOG_PROJECTION_IGNORED_FIELDS.has(key)) continue;
         if (!_sameLedgerValue(previous[key], next[key])) return false;
     }
     return true;
