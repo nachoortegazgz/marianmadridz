@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import {
     CONTROL_TYPE,
@@ -15,6 +15,7 @@ import {
     queryTpvExportRecordsPage,
 } from "backend/tpv/tpvRepository";
 import { fromMinorUnits } from "backend/tpv/tpvUtils";
+import { generateZClosuresCsv } from "backend/exports/csvGenerators";
 
 const ACTIVE_EXPORT_PAGE_SIZE = 250;
 const MOVEMENT_EXPORT_COLLECTIONS = Object.freeze([
@@ -318,6 +319,33 @@ export const exportarAuditoriaTPV = webMethod(
             }, traceId);
         } catch (error) {
             return exportFailure(error, "TPV_AUDIT_EXPORT_FAILED", traceId);
+        }
+    }
+);
+
+export const exportarCierresZCsv = webMethod(
+    Permissions.Anyone,
+    async (input = {}) => {
+        const traceId = makeTraceId("tpv-z-closures-csv");
+        try {
+            await requireTpvStaffCollaboratorAccess(traceId);
+            await requireTpvMarianManager(traceId);
+            const operator = await getTpvIdentityContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
+            assertTpvLedgerTypeSupported("physical");
+            const sessionId = sessionIdFromInput(input);
+            const page = await queryTpvExportRecordsPage(TPV_COLLECTIONS.TICKET_Z, sessionId, null, 1000);
+            if (page.hasNext) throw new Error("TPV_Z_EXPORT_PAGE_LIMIT_EXCEEDED");
+            const closures = page.records.filter((record) => record.closed === true);
+            return exportSuccess({
+                filename: "cierres-z-" + sessionId + ".csv",
+                contentType: "text/csv; charset=utf-8",
+                csv: generateZClosuresCsv(closures.map(mapMovementExportRecord).filter(Boolean)),
+                count: closures.length,
+                sessionId,
+            }, traceId);
+        } catch (error) {
+            return exportFailure(error, "TPV_Z_CLOSURES_EXPORT_FAILED", traceId);
         }
     }
 );
