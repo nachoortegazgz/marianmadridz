@@ -590,7 +590,7 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
             const domainState = { synced: 0, read: 0, preflighted: 0, skipped: 0, routes: new Map() };
             let complete = true;
             for (const [, collection] of sources) {
-                const cursorKey = domain === "cash" ? "cash_movimientos" : domain === "closures" ? "cash_cierres" : domain === "inventory" ? "inventory_native" : domain;
+                const cursorKey = domain === "cash" ? "cash_movimientos" : domain === "closures" ? "cash_cierres" : domain === "inventory" ? "inventory_native" : domain === "bookings" ? "bookings_native" : domain;
                 const cursor = await readCursor(deps, cursorKey);
                 const window = syncWindow(cursor, now);
                 const state = {
@@ -599,12 +599,11 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                 };
                 try {
                     if (domain === "bookings") {
-                        const nativeCursor = await readCursor(deps, "bookings_native");
                         const nativeState = {
                             traceId, synced: 0, read: 0, preflighted: 0, skipped: 0, routes: domainState.routes,
                             dryRun, last: null, elapsed, cursorConflict: false,
                         };
-                        complete = await processNativeBookings(deps, syncWindow(nativeCursor, now), nativeState, nativeCursor);
+                        complete = await processNativeBookings(deps, window, nativeState, cursor);
                         domainState.synced += nativeState.synced;
                         domainState.read += nativeState.read;
                         domainState.preflighted += nativeState.preflighted;
