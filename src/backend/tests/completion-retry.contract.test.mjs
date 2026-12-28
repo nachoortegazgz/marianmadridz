@@ -32,7 +32,7 @@ test("COMPLETION-RETRY-02 finalizes the idempotent transaction before resolving 
   const crons = readBackend("crons.js");
   const consumerStart = crons.indexOf("export async function retryCompletionRequired()");
   const consumer = crons.slice(consumerStart);
-  const completionCall = consumer.indexOf("_completeTransaction(pairToken, payload.result, traceId)");
+  const completionCall = consumer.indexOf("claimTransaction(pairToken, traceId, traceId)");
   const queueResolution = consumer.indexOf('status: "COMPLETED"', completionCall);
 
   assert.notEqual(completionCall, -1,
