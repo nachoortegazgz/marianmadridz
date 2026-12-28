@@ -1349,7 +1349,7 @@ test("EVENT-PAYMENT-10 a failed strong ledger preflight read fails closed and ne
 
 test("EVENT-PAYMENT-11 pending and failed PSP outcomes never create fiscal movements", async () => {
   const orderId = "22222222-2222-4222-8222-222222222222";
-  const outcomes = ["PENDING", "NOT_PAID", "FAILED", "CANCELED", "PARTIALLY_PAID"];
+  const outcomes = ["PENDING", "NOT_PAID", "FAILED", "CANCELED"];
 
   for (const [index, paymentStatus] of outcomes.entries()) {
     wixDataMock._reset();
@@ -1360,6 +1360,7 @@ test("EVENT-PAYMENT-11 pending and failed PSP outcomes never create fiscal movem
     })]);
     const order = {
       _id: orderId,
+      status: "PENDING",
       paymentStatus,
       currency: "EUR",
       priceSummary: { total: { amount: "45.50" } },
@@ -1387,6 +1388,78 @@ test("EVENT-PAYMENT-11 pending and failed PSP outcomes never create fiscal movem
     assert.equal(cita.paymentStatus, "PENDING_PAYMENT", paymentStatus + " must not mark the booking paid");
   }
 });
+
+
+test("EVENT-PAYMENT-12 approved online deposit projects partial F1 balance and exempt F2 without fiscal writes", async () => {
+  wixDataMock._reset();
+  wixDataMock._seed("CitasF2", [
+    seedCita({
+      bookingStatus: "PENDING",
+      paymentStatus: "PENDING_PAYMENT",
+      meta: { pairToken: PAIR_TOKEN, customSaga: true, paymentStatus: "PENDING_PAYMENT" },
+    }),
+    seedCita({
+      _id: "cita-row-f2",
+      bookingId: F2_BOOKING_ID,
+      bookingType: "DUAL_F2",
+      bookingStatus: "PENDING",
+      paymentStatus: "EXEMPT",
+      meta: { pairToken: PAIR_TOKEN, customSaga: true, linkedF1BookingId: BOOKING_ID },
+    }),
+  ]);
+
+  const orderId = "22222222-2222-4222-8222-222222222223";
+  const order = {
+    _id: orderId,
+    status: "APPROVED",
+    paymentStatus: "PARTIALLY_PAID",
+    currency: "EUR",
+    priceSummary: { total: { amount: "45.50" } },
+    lineItems: [{
+      catalogReference: {
+        appId: IC.WIX_CATALOG_APP_IDS.BOOKINGS,
+        catalogItemId: BOOKING_ID,
+      },
+      quantity: 1,
+      price: { amount: "45.50" },
+      totalPriceAfterTax: { amount: "45.50" },
+    }],
+  };
+  activeOrder = order;
+  activeOrderTransactions = {
+    orderId,
+    payments: [{
+      id: "approved-online-deposit",
+      status: "APPROVED",
+      amount: { amount: "13.65" },
+      regularPaymentDetails: { offlinePayment: false },
+    }],
+    refunds: [],
+  };
+
+  const result = await events.wixEcom_onOrderPaymentStatusUpdated({
+    metadata: { id: "partial-deposit-event-12" },
+    data: { order, previousPaymentStatus: "NOT_PAID" },
+  });
+
+  assert.equal(result.status, "OK");
+  assert.equal(result.paymentStatus, "PARTIALLY_PAID");
+  const rows = wixDataMock._store.get("CitasF2") || [];
+  const f1 = rows.find(row => row.bookingId === BOOKING_ID);
+  const f2 = rows.find(row => row.bookingId === F2_BOOKING_ID);
+  assert.ok(f1);
+  assert.ok(f2);
+  assert.equal(f1.paymentStatus, "PARTIALLY_PAID");
+  assert.equal(f1[IC.BOOKING_FIELDS.ORDER_ID], orderId);
+  assert.equal(f1.meta.partialPayment.amountPaidMinor, 1365);
+  assert.equal(f1.meta.partialPayment.balanceDueMinor, 3185);
+  assert.equal(f1.totalAmount, 42, "the canonical booking service amount remains unchanged; the order total includes tax");
+  assert.equal(f2.paymentStatus, "EXEMPT");
+  assert.equal(f2[IC.BOOKING_FIELDS.ORDER_ID], orderId);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0,
+    "partial deposit projection must not write a fiscal/TPV sale movement");
+});
+
 
 
 test("FISCAL-P0-POS-01 POS paid and refunded orders never reach online fiscal writers", async () => {
