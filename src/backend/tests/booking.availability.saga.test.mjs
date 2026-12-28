@@ -150,21 +150,21 @@ test('BUTIL-RES-03 flat single-resource slot requires the SDK _id field', () => 
 // ---------------------------------------------------------------------------
 
 test('BUTIL-ADDON-01 normalizeCatalogAddOn canonical projection + fail-closed', () => {
-  const n = BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Cepillado', price: 15 });
+  const n = BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Cepillado', price: 15, maxQuantity: 1 });
   assert.equal(n.addOnId, GUID_1);
   assert.equal(n.addonId, GUID_1);
   assert.equal(n.groupId, null);
   assert.equal(n.maxQuantity, 1);
-  assert.equal(BU.normalizeCatalogAddOn({ _id: GUID_1, addonId: GUID_2, name: 'Cepillado', price: 15 }), null);
-  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: '', price: 15 }), null);
-  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'X', price: -1 }), null);
-  assert.equal(BU.normalizeCatalogAddOn({ id: 'not-guid', name: 'X', price: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ _id: GUID_1, addonId: GUID_2, name: 'Cepillado', price: 15, maxQuantity: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: '', price: 15, maxQuantity: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'X', price: -1, maxQuantity: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: 'not-guid', name: 'X', price: 1, maxQuantity: 1 }), null);
 });
 
 test('BUTIL-ADDON-02 resolveAddOnIds filters foreign ids, dedupes, caps limit', () => {
   const catalog = [
-    { addOnId: GUID_1, name: 'A', price: 1 },
-    { addOnId: GUID_2, name: 'B', price: 2 },
+    { addOnId: GUID_1, name: 'A', price: 1, maxQuantity: 1 },
+    { addOnId: GUID_2, name: 'B', price: 2, maxQuantity: 1 },
   ];
   const res = BU.resolveAddOnIds(catalog, [GUID_1, GUID_1, GUID_3, GUID_2], 5);
   assert.deepStrictEqual(res.addOnIds, [GUID_1, GUID_2]);
@@ -181,7 +181,7 @@ test('BUTIL-ADDONGROUP-01 normalizes Wix group prompt, selection cap, quantity a
     maxNumberOfAddOns: 1,
     addOns: [
       { addOnId: GUID_2, name: 'Producto', price: { value: '4', currency: 'EUR' }, maxQuantity: 3 },
-      { addOnId: GUID_3, name: 'Extra tiempo', price: { value: '10', currency: 'EUR' } durationInMinutes: 15 },
+      { addOnId: GUID_3, name: 'Extra tiempo', price: { value: '10', currency: 'EUR' }, durationInMinutes: 15 },
     ],
   });
   assert.equal(group.groupId, GUID_1);
@@ -223,8 +223,8 @@ test('BUTIL-AMOUNT-02 selected add-on prices are included exactly once', () => {
   const result = BU.calculateBookingAmount({
     price: 42,
     addOnOptions: [
-      { addonId: GUID_1, name: 'Tratamiento', price: 5 },
-      { addonId: GUID_2, name: 'Extra', price: 15 },
+      { addonId: GUID_1, name: 'Tratamiento', price: 5, maxQuantity: 1 },
+      { addonId: GUID_2, name: 'Extra', price: 15, maxQuantity: 1 },
     ],
   }, [GUID_1, GUID_2, GUID_1]);
   assert.equal(result.totalAmount, 62);
@@ -254,7 +254,7 @@ test('BUTIL-AMOUNT-05 add-on quantities and duration add-ons are priced using th
     phase1Duration: 90,
     addOnOptions: [
       { addOnId: GUID_2, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Producto', price: 4, maxQuantity: 3 },
-      { addOnId: GUID_3, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Tiempo extra', price: 10, chargeUnit: 'ONCE', durationInMinutes: 15 },
+      { addOnId: GUID_3, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Tiempo extra', price: 10, durationInMinutes: 15 },
     ],
   }, [
     { addOnId: GUID_2, groupId: GUID_1, quantity: 2 },
