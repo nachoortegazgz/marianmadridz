@@ -3,7 +3,7 @@
 > **Mapa vigente de rutas mensuales — 2026-12-27:** las ocho raíces siguen siendo las únicas raíces de primer nivel. El writer Graph canónico puede crear bajo demanda los segmentos de año/mes que falten, únicamente en el drive `MarianMadrid_RegistroFiscal` fijado en configuración, para una ruta producida por el resolver allowlisted. Esto no activa el sync, no habilita escrituras de negocio ni modifica el aislamiento AEAT.
 
 
-> **Estado vigente — 2026-12-18, base 6bf1a51c02f5b1d514218177544d2e7a7584455f.** `sharePointGraph.js::isAllowedRawFolderPath` valida directamente las diez rutas canónicas descritas en esta página. El router RAW no antepone una carpeta QA ni utiliza un árbol sintético. Las particiones `2026/12` existen y están vacías; las diez particiones `2027/01` quedan pendientes de aprovisionamiento y read-back. No inferir que el árbol mensual está completo por la existencia de las raíces.
+> **Estado vigente — actualización 2026-12-28.** `sharePointGraph.js::isAllowedRawFolderPath` valida las rutas de dominio canónicas del resolver `rawSharePointRouting.js`. El resolver actual expone doce dominios: ocho RAW operativos, cierres Z, trazas de ejecución, inventario y laboral. El router RAW no antepone una carpeta QA ni utiliza un árbol sintético. Las particiones `2026/12` existen y están vacías; las diez particiones `2027/01` quedan pendientes de aprovisionamiento y read-back. No inferir que el árbol mensual está completo por la existencia de las raíces.
 
 | Grupo | Dominios | Ruta canónica |
 |---|---|---|
@@ -11,7 +11,7 @@
 | Inventario | inventory | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM` |
 | Laboral | labor | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` |
 
-Los diez dominios son los que devuelve `getRawSourceRouteDomains()` en `src/backend/exports/rawSharePointRouting.js`. Los productores de `inventory` y `documents` están diferidos; su presencia en el router/allowlist no acredita productor operativo. El endpoint de reconciliación `get_rawSourceReconcile` no se localiza en la rama verificada el 2026-12-24; este mapa de rutas no acredita su implementación ni autoriza provisionar un token.
+Los doce dominios que devuelve `getRawSourceRouteDomains()` en `src/backend/exports/rawSharePointRouting.js` son: `bookings`, `orders`, `payments`, `tpv`, `cash`, `closures`, `invoices`, `refunds`, `inventory`, `labor`, `documents` y `executionTraces`. Las ocho rutas RAW operativas se complementan con la ruta de cierres Z (`03_Cierres_Z_Diarios`) y la subruta de trazas (`08_Documentos/Ejecuciones`); inventario y laboral permanecen bajo sus raíces físicas 06 y 07. Por tanto, las ocho raíces físicas no deben confundirse con el número de rutas de dominio mensuales. Los productores de `inventory` y `documents` están diferidos; su presencia en el router/allowlist no acredita productor operativo. El endpoint de reconciliación `get_rawSourceReconcile` no se localiza en la rama verificada el 2026-12-24; este mapa de rutas no acredita su implementación ni autoriza provisionar un token.
 
 ---
 
@@ -28,7 +28,7 @@ Biblioteca: `MarianMadrid_RegistroFiscal`, sitio `MarianMadridCumplimiento`. Deb
 7. `07_Laboral_RD8_2019`
 8. `08_Auditoria_y_Trazabilidad`
 
-No añadir una novena raíz. Las diez rutas mensuales oficiales se componen de ocho rutas RAW operativas bajo 08, una de Inventario bajo 06 y una de Laboral bajo 07. El router calcula rutas usando la fecha de ocurrencia del documento/registro en `Europe/Madrid`; el transporte valida la identidad del sitio y drive canónicos y crea, solo al procesar un artefacto autorizado, los segmentos de año/mes que falten. La creación usa conflicto `fail`; si otro proceso crea la misma carpeta simultáneamente, el writer vuelve a leerla y solo continúa si confirma una carpeta real con el nombre exacto. No crea carpetas vacías por calendario ni árboles QA.
+No añadir una novena raíz. Las rutas mensuales de dominio se componen de ocho rutas RAW operativas bajo 08, una ruta de cierres bajo 03, una subruta de trazas bajo 08, una ruta de Inventario bajo 06 y una ruta de Laboral bajo 07 (doce dominios en total). El router calcula rutas usando la fecha de ocurrencia del documento/registro en `Europe/Madrid`; el transporte valida la identidad del sitio y drive canónicos y crea, solo al procesar un artefacto autorizado, los segmentos de año/mes que falten. La creación usa conflicto `fail`; si otro proceso crea la misma carpeta simultáneamente, el writer vuelve a leerla y solo continúa si confirma una carpeta real con el nombre exacto. No crea carpetas vacías por calendario ni árboles QA.
 
 ## Preservación RAW
 
