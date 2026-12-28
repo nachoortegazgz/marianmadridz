@@ -25,7 +25,7 @@ body {
   padding: 16px;
   background: var(--bg);
   color: var(--ink);
-  font: 14px Arial, sans-serif;
+  font: 16.667px Arial, sans-serif;
 }
 .shell { max-width: 1500px; margin: auto; }
 .top, .bar, .panel {
@@ -48,7 +48,7 @@ body {
   background: var(--brand); color: #fff;
   display: grid; place-items: center; font-weight: 700;
 }
-.status { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.status { display: flex; align-items: center; gap: 8px; font-size: 14.667px; }
 .dot {
   width: 10px; height: 10px; border-radius: 50%;
   background: var(--muted);
@@ -103,7 +103,7 @@ body {
 .panel { padding: 18px; }
 .panel h2 {
   margin: 0 0 12px;
-  font-size: 16px;
+  font-size: 18.667px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -139,7 +139,7 @@ body {
 .ticket-line .qty button {
   width: 32px; height: 32px; border-radius: 50%;
   border: 1px solid var(--line); background: #fff;
-  cursor: pointer; font-size: 18px; line-height: 1;
+  cursor: pointer; font-size: 20.667px; line-height: 1;
 }
 .totals {
   border-top: 2px solid var(--line);
@@ -150,7 +150,7 @@ body {
   display: flex; justify-content: space-between;
 }
 .totals .total {
-  font-size: 20px; font-weight: 700;
+  font-size: 22.667px; font-weight: 700;
 }
 .payment-methods {
   display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;
@@ -200,7 +200,7 @@ body {
   display: flex; justify-content: space-between; align-items: center;
   margin-bottom: 16px;
 }
-.modal .head h2 { margin: 0; font-size: 18px; }
+.modal .head h2 { margin: 0; font-size: 20.667px; }
 .modal .body { display: flex; flex-direction: column; gap: 12px; }
 .modal .actions {
   display: flex; justify-content: flex-end; gap: 8px;
@@ -219,7 +219,7 @@ body {
   border-radius: 12px;
   background: #fff0ee;
   color: #842b24;
-  font-size: 13px;
+  font-size: 15.667px;
 }
 .cash-sync-banner[hidden] { display: none; }
 .cash-sync-banner .btn { min-height: 40px; padding: 8px 12px; }
@@ -259,7 +259,7 @@ body {
 .toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
   background: var(--ink); color: #fff; padding: 12px 20px;
-  border-radius: 8px; font-size: 13px; z-index: 200;
+  border-radius: 8px; font-size: 15.667px; z-index: 200;
   display: flex; align-items: flex-start; gap: 12px;
   max-width: min(90vw, 720px);
   opacity: 0; transition: opacity .25s; pointer-events: none;
@@ -273,7 +273,7 @@ body {
   .ticket-receipt {
     width: 100%; max-width: 430px; margin: 0 auto; padding: 18px;
     border: 1px dashed var(--line); color: var(--ink);
-    font: 13px/1.45 "Courier New", monospace;
+    font: 15.667px/1.45 "Courier New", monospace;
   }
   .ticket-receipt h3, .ticket-receipt p { margin: 4px 0; }
   .ticket-receipt .ticket-divider { border-top: 1px dashed var(--line); margin: 10px 0; }
@@ -311,7 +311,7 @@ body {
     radial-gradient(ellipse at 92% 0%, rgba(185,154,98,.12), transparent 34rem),
     var(--bg);
   color: var(--ink);
-  font: 14px/1.5 Inter, "Segoe UI", Arial, sans-serif;
+  font: 16.667px/1.5 Inter, "Segoe UI", Arial, sans-serif;
   letter-spacing: .005em;
 }
 .shell { max-width: 1680px; }
@@ -328,7 +328,7 @@ body {
 .top .brand strong {
   display: block;
   color: #fff;
-  font: 600 18px/1.2 Georgia, "Times New Roman", serif;
+  font: 600 20.667px/1.2 Georgia, "Times New Roman", serif;
   letter-spacing: .02em;
 }
 .top .status { color: #d7d0c5; }
@@ -338,7 +338,7 @@ body {
   border: 1px solid rgba(232,208,158,.45);
   background: linear-gradient(145deg, #d0b77f, #9b7944);
   color: #171512;
-  font: 700 14px Georgia, serif;
+  font: 700 16.667px Georgia, serif;
   letter-spacing: .04em;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
 }
@@ -350,8 +350,8 @@ body {
   box-shadow: 0 5px 18px rgba(23,21,18,.045);
 }
 .session-bar { gap: 10px 16px; }
-.session-bar > span:first-child { font-size: 13px; color: var(--muted); }
-.session-bar > span:first-child strong { color: var(--ink); font-size: 14px; }
+.session-bar > span:first-child { font-size: 15.667px; color: var(--muted); }
+.session-bar > span:first-child strong { color: var(--ink); font-size: 16.667px; }
 .session-bar .field { min-width: 170px; }
 .field {
   min-height: 44px;
@@ -420,11 +420,11 @@ body {
 .panel h2 {
   margin-bottom: 16px;
   color: #252019;
-  font: 600 19px/1.25 Georgia, "Times New Roman", serif;
+  font: 600 21.667px/1.25 Georgia, "Times New Roman", serif;
   letter-spacing: .005em;
 }
 .tabs { gap: 7px; }
-.tabs .btn { min-height: 42px; padding: 9px 11px; font-size: 12px; }
+.tabs .btn { min-height: 42px; padding: 9px 11px; font-size: 14.667px; }
 .tabs .btn.active, .payment-methods .btn.active {
   background: #211d17;
   border-color: #b99a62;
@@ -479,7 +479,7 @@ body {
   padding-top: 12px;
   border-top: 1px solid #eee7de;
   color: #171512;
-  font: 700 27px/1.2 Georgia, "Times New Roman", serif;
+  font: 700 29.667px/1.2 Georgia, "Times New Roman", serif;
 }
 .payment-methods { gap: 8px; }
 .payment-methods .btn { min-height: 46px; }
@@ -495,7 +495,7 @@ body {
   border-radius: 18px;
   box-shadow: 0 24px 80px rgba(0,0,0,.28);
 }
-.modal .head h2 { font: 600 21px Georgia, "Times New Roman", serif; }
+.modal .head h2 { font: 600 23.667px Georgia, "Times New Roman", serif; }
 .toast {
   bottom: 26px;
   border: 1px solid rgba(185,154,98,.35);
@@ -511,7 +511,7 @@ body {
 @media (max-width: 640px) {
   body { padding: 8px; }
   .top { align-items: flex-start; padding: 15px; border-radius: 14px; }
-  .top .brand strong { font-size: 16px; }
+  .top .brand strong { font-size: 18.667px; }
   .top > .status { width: 100%; }
   .bar { padding: 12px; border-radius: 13px; }
   .session-bar { align-items: stretch; }
@@ -519,12 +519,12 @@ body {
   .session-bar label { width: 100%; }
   .session-bar #openCash { width: 100%; }
   .panel { padding: 14px; border-radius: 13px; }
-  .panel h2 { font-size: 18px; }
+  .panel h2 { font-size: 20.667px; }
   .tabs { flex-wrap: wrap; }
   .tabs .btn { flex: 1 1 42%; }
   .payment-methods .btn { flex: 1 1 30%; }
   .operations-grid { grid-template-columns: 1fr 1fr; }
-  .operations-grid .btn { min-height: 48px; padding: 9px 8px; font-size: 12px; }
+  .operations-grid .btn { min-height: 48px; padding: 9px 8px; font-size: 14.667px; }
   .bottom-bar { flex-direction: column; }
   .bottom-bar .btn { width: 100%; }
   .modal { padding: 16px; }
@@ -588,7 +588,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   .shell { max-width: none; }
   .top { gap: 10px; padding: 14px; }
   .top .brand { min-width: 0; }
-  .top .brand strong { font-size: 16px; }
+  .top .brand strong { font-size: 18.667px; }
   .top > .status { flex: 1 1 100%; }
   .bar { padding: 11px; }
   .session-bar { align-items: stretch; gap: 9px; }
@@ -618,8 +618,8 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 @media (max-width: 380px) {
   .operations-grid, .payment-methods { grid-template-columns: minmax(0, 1fr); }
   .tabs .btn { flex-basis: 100%; }
-  .top .brand strong { font-size: 15px; }
-  .totals .total { font-size: 23px; }
+  .top .brand strong { font-size: 17.667px; }
+  .totals .total { font-size: 25.667px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .top { min-height: 0; }
@@ -639,7 +639,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     img, video, iframe, svg { max-width: 100%; }
     input, select, textarea { max-width: 100%; }
     @media (max-width: 480px) {
-      input, select, textarea { font-size: 16px; }
+      input, select, textarea { font-size: 18.667px; }
     }
   </style>
 
@@ -695,6 +695,48 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     .modal .actions .btn { width:100%; }
   }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
+
+/* Accessible presentation layer — 2pt larger typography, Avenir Light, uppercase. */
+body {
+  font-family: "Avenir Light", Avenir, "Segoe UI", sans-serif !important;
+  font-weight: 300;
+  text-transform: uppercase;
+}
+body :not(.ticket-receipt):not(.ticket-receipt *) {
+  font-family: "Avenir Light", Avenir, "Segoe UI", sans-serif !important;
+}
+.catalog-item {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+}
+button, input, select, textarea, [tabindex]:not([tabindex="-1"]) {
+  scroll-margin-block: 12px;
+}
+:where(button, input, select, textarea, a, [role="button"], [tabindex]):focus-visible {
+  outline: 3px solid #70521f !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 2px #fff !important;
+}
+button, .btn, input, select, textarea {
+  min-height: 44px;
+}
+input[type="checkbox"], input[type="radio"] {
+  min-height: 20px;
+  min-width: 20px;
+}
+.status, small, .muted, .subtitle {
+  color: #5d554b;
+}
+@media (forced-colors: active) {
+  :where(button, input, select, textarea, a, [role="button"], [tabindex]):focus-visible {
+    outline: 3px solid Highlight !important;
+    box-shadow: none !important;
+  }
+}
 </style>
 
 </head>
@@ -707,14 +749,14 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       <div class="logo">MM</div>
       <div>
         <strong>Marian Madrid</strong>
-        <div class="status">
-          <span id="connStatus" class="dot"></span>
+        <div class="status" role="status" aria-live="polite" aria-atomic="true" aria-label="Conexión con Wix">
+          <span id="connStatus" class="dot" aria-hidden="true"></span>
           <span id="connLabel">Conectando…</span>
         </div>
       </div>
     </div>
-    <div class="status">
-      <span id="cashStatus" class="dot"></span>
+    <div class="status" role="status" aria-live="polite" aria-atomic="true" aria-label="Estado de caja">
+      <span id="cashStatus" class="dot" aria-hidden="true"></span>
       <span id="cashLabel">Caja no consultada</span>
     </div>
   </header>
@@ -749,7 +791,6 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           <button id="tabServicios" class="btn active">Servicios</button>
           <button id="tabProductos" class="btn">Productos</button>
           <button id="tabPersonalizada" class="btn" disabled title="Pendiente de clasificación fiscal y autorización de descuentos">Tarifa personalizada</button>
-          <button id="refreshCatalog" class="btn">Actualizar catálogo</button>
         </div>
         <div id="catalogList" class="catalog-list">
           <p>Esperando catálogo…</p>
@@ -829,11 +870,11 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
         </div>
 
         <div class="payment-input">
-          <input id="paymentAmount" class="field" type="text" inputmode="decimal" placeholder="Importe recibido (ej. 12,50)" disabled>
+          <input id="paymentAmount" class="field" type="text" inputmode="decimal" aria-label="Importe recibido" placeholder="Importe recibido (ej. 12,50)" disabled>
           <button id="addPayment" class="btn" disabled>Añadir pago</button>
         </div>
         <div id="externalPaymentDetails" style="display:none;margin-top:10px;">
-          <input id="externalPaymentReference" class="field" type="text" maxlength="100" placeholder="Referencia de operación (mín. 4 caracteres)" disabled>
+          <input id="externalPaymentReference" class="field" type="text" maxlength="100" aria-label="Referencia de operación externa" placeholder="Referencia de operación (mín. 4 caracteres)" disabled>
           <label style="display:flex;align-items:flex-start;gap:8px;margin-top:8px;">
             <input id="externalPaymentConfirmed" type="checkbox" disabled>
             <span id="externalPaymentConfirmationText">Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.</span>
@@ -1200,7 +1241,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 
   const TPV_CONTROL_IDS = Object.freeze([
     "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary",
-    "audit", "exportMovements", "exportAudit", "refreshCatalog",
+    "audit", "exportMovements", "exportAudit",
     "tabServicios", "tabProductos", "selectClient", "printLast",
   ]);
   const SESSION_REQUIRED_CONTROLS = new Set([
@@ -2213,7 +2254,8 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       const priceLabel = item.requiereSeleccionVariante === true
         ? "Seleccionar variante"
         : (Number.isSafeInteger(priceMinor) ? money(priceMinor / 100) : "Precio no configurado");
-      const element = document.createElement("div");
+      const element = document.createElement("button");
+      element.type = "button";
       element.className = "catalog-item";
       element.dataset.index = String(index);
       const name = document.createElement("span");
@@ -2221,6 +2263,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       const price = document.createElement("span");
       price.className = "price";
       price.textContent = priceLabel;
+      element.setAttribute("aria-label", String(item.concepto || "Artículo") + " · " + priceLabel);
       element.append(name, price);
       list.appendChild(element);
     });
@@ -2242,7 +2285,6 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     renderCatalog(result?.items || []);
   }
 
-  $("refreshCatalog").onclick = () => loadCatalog(state.catalogKind || "SERVICES").catch((e) => error(e));
   $("tabServicios").onclick = () => loadCatalog("SERVICES").catch((e) => error(e));
   $("tabProductos").onclick = () => loadCatalog("PRODUCTS").catch((e) => error(e));
 
@@ -4251,6 +4293,37 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       sendHandshake();
     }, delayMs);
   }
+
+  let lastContextRefreshAt = 0;
+  function refreshContextOnReturn() {
+    if (!widgetInitialized || document.visibilityState === "hidden") return;
+    const now = Date.now();
+    if (now - lastContextRefreshAt < 5000) return;
+    lastContextRefreshAt = now;
+    try {
+      postToParent({
+        type: "MM_READY",
+        version: BRIDGE_PROTOCOL_VERSION,
+        bridgeId: BRIDGE_ID,
+        payload: {
+          component: "htmlTPV",
+          protocolVersion: BRIDGE_PROTOCOL_VERSION,
+          nonce: HANDSHAKE_NONCE,
+          bridgeId: BRIDGE_ID,
+          refresh: true
+        },
+        nonce: HANDSHAKE_NONCE,
+        messageId: "tpv-refresh-" + randomToken()
+      });
+    } catch (refreshError) {
+      error(refreshError);
+    }
+  }
+
+  window.addEventListener("focus", refreshContextOnReturn);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshContextOnReturn();
+  });
 
   // El contexto MM_CONTEXT actualiza datos de sesión y catálogo; Wix controla el acceso.
   function applyNativeWixContext(context) {
