@@ -1,12 +1,14 @@
 # Reconciliación final del lote de serialización pública — 2026-12-28
 
-**Main:** `de12d79945998252103274f29424b89748b4bad0`. PR #1926 y #1928 integradas. Los workflows post-merge de Backend offline quality, Wix platform guards y Documentation quality están SUCCESS. Suite backend consolidada: 197 suites, 1.660 pruebas PASS, 0 FAIL.
+**Main actual:** `a5f35723aaacf24b821bd3e4a0d2ee691c680eac`; último commit de código `48cf715a411c9bc7c598c5d6ed3d3272951085c3`. PR #1924, #1926, #1927, #1928, #1930, #1933 y #1939 integradas. Backend offline post-merge SUCCESS en main@48cf7: 198 suites, 1.664 pruebas PASS, 0 FAIL; Wix platform guards SUCCESS. PR #1938/#1942 documentales superaron backend y documentación en sus SHA probados.
 
 | Hallazgo | Estado | Evidencia |
 |---|---|---|
 | B0-02 | **INTEGRADO** | PR #1926; serializador compartido, mensajes públicos estables y filtrado de errores de proveedor en los principales WebMethods. |
 | B0-02b | **INTEGRADO** | PR #1928; se elimina el último reenvío detectado de `svcRes.error.message` en la rama de configuración de `reservas.web`. Se mantiene el código de dominio `SERVICE_NOT_FOUND` cuando el catálogo no contiene el servicio. |
 | B0-03 | **CERRADO POR ALCANCE** | `Permissions.SiteMember` para el endpoint de miembros; no se amplía a `Anyone` ni a USER collaborators. |
+| B0-16 | **RESUELTO EN REPOSITORIO / EDITOR PENDIENTE** | PR #1924 elimina logging de DTO/payload/error crudos en el widget; falta sincronizar a Wix Editor y validar Runtime. |
+| B0-17 | **P1 ABIERTO** | TPV saldo Bookings: `events.js` atribuye WIX_PAYMENTS sin leer la composición de pagos; intent no durable entre renders. Seguimiento #1918. |
 
 **Obsolescencia:** no hay `.jsw` activos ni imports de `wix-data` en módulos de aplicación. No se eliminan módulos por antigüedad aparente. `wix-web-module` y `.web.js` son la superficie correcta documentada para Wix Editor clásico; los hooks Velo de `data.js` siguen siendo hooks, no módulos SDK alternativos.
 
@@ -114,7 +116,7 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 
 ### B0-17 — settlement de saldo Bookings desde TPV: medio de pago y writer fiscal
 
-**Estado: P1 / bloqueante de aceptación del flujo; código no modificado.** Revisión estática de `main@4d8de67b7483e2fc858d7e3203963a29bb04ec22` y contraste con documentación oficial Wix.
+**Estado: P1 / bloqueante de aceptación del flujo; código no modificado.** Revisión estática del flujo en `main@48cf715a411c9bc7c598c5d6ed3d3272951085c3` y contraste con documentación oficial Wix.
 
 **Cadena observada:**
 1. `tpvReservas.web.js::registrarCobroSaldoReservaTPV` exige staff, sesión abierta, lock de sesión, confirmación de efectivo o pago externo y `paymentIntentId`; crea intent idempotente, añade el pago nativo al pedido y persiste `TPV_COLLECTIONS.PAGOS` con `paymentMethod`, importe, referencia y `saleId=bookingId`.
@@ -137,16 +139,18 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 - Garantizar que un retry no duplique el pago Wix, el ledger TPV ni el movimiento fiscal; validar persistencia y read-back de cada etapa.
 - Añadir pruebas offline de depósito online + saldo TPV offline (parcial, final y mixto), incluida recarga/refresh entre write y read-back.
 
+**Fuentes oficiales Wix para B0-17:** [Add Payments REST/SDK](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/add-payments), [Order Transactions y desglose por medio](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/introduction?apiView=SDK), [List Transactions For Single Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/list-transactions-for-single-order?apiView=SDK), [onOrderPaymentStatusUpdated](https://dev.wix.com/docs/velo/events-service-plugins/e-commerce/events/on-order-payment-status-updated), [API Velo homónima wix-ecom-backend (Developer Preview; no usada por este código)](https://dev.wix.com/docs/velo/apis/wix-ecom-backend/order-transactions/add-payments).
+
 **Grafo estático de los módulos de mayor tamaño (consumidores directos detectados en código; excluye docs y tests):**
 
 | Módulo | Caracteres / líneas | Consumidores directos detectados |
 |---|---:|---|
 | `events.js` | 174.562 / 3.984 | `crons.js`, `bookingSaga.js`, `citasManager.web.js` y probe QA `webhookClaimConcurrencyProbe.web.js` |
 | `reservas.web.js` | 131.589 / 2.959 | `citasManager.web.js`, `bookingSaga.js`, páginas Calendario de reservas 2, Página de servicio 2 y Confirmación de reserva |
-| `crons.js` | 130.431 / 3.098 | Invocado por las 17 definiciones de `jobs.config`; no se ha localizado importador de código de producción |
-| `bookingSaga.js` | 115.888 / 2.727 | `citasManager.web.js` |
-| `tpvRepository.js` | 107.125 / 2.412 | `tpvAuditoria.web.js`, `tpvAdminMigrations.web.js`, `tpvExport.web.js`, `tpvCierresCore.js`, `tpvCaja.web.js`, `tpvRefunds.web.js`, `tpvCierres.web.js`, `tpvVentas.web.js`, `tpvMovimientos.web.js` |
-| `bookingCore.js` | 104.553 / 2.696 | `events.js`, `crons.js`, `bookingSaga.js`, `citasManager.web.js` |
+| `crons.js` | 131.591 / 3.129 | Invocado por las 17 definiciones de `jobs.config`; no se ha localizado importador de código de producción |
+| `bookingSaga.js` | 116.227 / 2.734 | `citasManager.web.js` |
+| `tpvRepository.js` | 107.155 / 2.412 | `tpvAuditoria.web.js`, `tpvAdminMigrations.web.js`, `tpvExport.web.js`, `tpvCierresCore.js`, `tpvCaja.web.js`, `tpvRefunds.web.js`, `tpvCierres.web.js`, `tpvVentas.web.js`, `tpvMovimientos.web.js` |
+| `bookingCore.js` | 105.420 / 2.714 | `events.js`, `crons.js`, `bookingSaga.js`, `citasManager.web.js` |
 
 El mapa muestra consumidores concentrados y dependencias de alto impacto, pero no prueba por sí solo acoplamiento defectuoso. No se recomienda extracción masiva: primero separar contratos de lectura/escritura y tests de cada flujo, y extraer solo límites cohesivos con consumidores y ciclo de vida claros.
 
