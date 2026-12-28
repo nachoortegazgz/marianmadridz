@@ -20,7 +20,7 @@
 
 **Wix tenant — lectura actual:** GetSiteContext devuelve Published, Wix Editor clásico, Velo habilitado, zona horaria Europe/Madrid, moneda EUR y Wix Bookings instalado. Invoices es V1 y Stores es V3. Esta lectura de metadatos no demuestra sincronización de main con Editor ni ejecución Runtime.
 
-**Pendientes críticos:** B0-14/B0-15 (concurrencia, persistencia y recuperación webhook en CMS Runtime); B0-17 (#1918); SDK drift (#1931); sincronización manual del widget y smoke Wix Runtime/tenant/E2E.
+**Pendientes críticos:** issue #261 (ACL CMS y prueba de writers/denegación CMS_EDITOR); issue #290 / B0-15 (P0, claims webhook y efectos idempotentes en Runtime); issue #291 (P1, removeById condicional en Runtime); B0-14 (persistencia/concurrencia de auditoría); B0-17 (#1918, tender e intent TPV); SDK drift (#1931); sincronización manual del widget y smoke Wix Runtime/tenant/E2E.
 
 **Release: NO-GO.** No publicar, activar pagos/capturas reales, notificaciones, automatizaciones, jobs, writers externos ni remisiones AEAT por el hecho de que CI offline esté verde.
 
