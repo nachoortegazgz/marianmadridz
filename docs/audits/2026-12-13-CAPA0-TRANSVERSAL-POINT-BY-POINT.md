@@ -70,6 +70,14 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 | B0-14 | **PARCIALMENTE CERRADO; RUNTIME PENDIENTE** | _persistAuditRecord registra el fallo y propaga AUDIT_PERSISTENCE_FAILED; ya no es correcto el hallazgo histórico de que oculta el error. notifyOperationalAlert usa ID determinista, lectura previa, insert y relectura tras error. Se añaden pruebas offline para fallo de persistencia y entrega concurrente con la misma clave. El mock reproduce IDs duplicados con WDE0023; esto no sustituye una prueba de concurrencia en el CMS real. |
 | B0-15 | **ABIERTO / CONDICIONAL** | Claims usan lease de 10 minutos, versión y CAS/fencing al completar o liberar. No hay evidencia Runtime de solapamiento ni prueba exhaustiva de idempotencia de cada efecto de cada handler tras expirar el lease. No ampliar lease ni añadir heartbeat sin revisar límites de ejecución y todos los consumidores. |
 
+### Hallazgo adicional B0-16 — logging de diagnóstico en widget publicado
+
+**Estado: P2 / CORRECCIÓN RECOMENDADA.** La revisión del HTML `#htmlWidgetCustomService.txt` encontró trazas de navegador fuera de `logger.js` y `suiteRunner.mjs`: `renderService` registra identificadores y metadatos del servicio; el handler `MM_CONTEXT` registra `message.payload` completo; `MM_BOOK` registra el objeto `error`. Esto corrige la afirmación de que el logging de aplicación está concentrado únicamente en el logger backend.
+
+No se ha demostrado que esos objetos contengan PII de clientes; el contexto inspeccionado corresponde al DTO de servicio. El riesgo confirmado es la exposición innecesaria de payloads y mensajes internos en la consola del navegador, además de ruido diagnóstico en producción.
+
+**Acción recomendada:** retirar los logs de objetos completos o sustituirlos por trazas allowlisted (tipo de mensaje, identificador de correlación y código técnico estable), sin valores de servicio, payloads ni errores crudos. Mantener los mensajes funcionales de error visibles al usuario. Añadir contrato estático que impida reintroducir logs de payload/error completos.
+
 ### Revalidación de frontera CMS y APIs Wix
 
 - Búsqueda actual del código: las operaciones items.get/query/insert/update/remove/bulkPatch aparecen implementadas en src/backend/dataAccess.js; no se localizaron consumidores activos que ejecuten CRUD CMS directo fuera del DAL. src/backend/data.js conserva los hooks Velo requeridos por el sitio; no se sustituyen por un supuesto módulo SDK inexistente.
