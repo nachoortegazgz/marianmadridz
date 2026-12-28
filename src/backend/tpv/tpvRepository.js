@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { getPruebaMarker, hasPruebaMarker, isQaMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
+import { getPruebaMarker, hasPruebaMarker, isPruebaRecordMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
 import {
@@ -1727,7 +1727,7 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,
     };
     const recordMarker = resolveQaRecordMarker(
-        record.recordMarker || (isQaMarker(markerCandidate) ? markerCandidate : undefined),
+        record.recordMarker || (isPruebaRecordMarker(markerCandidate) ? markerCandidate : undefined),
         { enabled: QA_RECORD_MARKERS_ENABLED, ...markerOptions }
     );
     if (recordMarker) record.recordMarker = recordMarker;
@@ -2135,7 +2135,7 @@ export async function appendTpvAudit({
         occurredAt: payload.occurredAt || payload.createdAt,
     };
     const recordMarker = resolveQaRecordMarker(
-        payload.recordMarker || (isQaMarker(markerCandidate) ? markerCandidate : undefined),
+        payload.recordMarker || (isPruebaRecordMarker(markerCandidate) ? markerCandidate : undefined),
         { enabled: QA_RECORD_MARKERS_ENABLED, ...markerOptions }
     );
     const markedPayload = recordMarker ? { ...payload, recordMarker } : { ...payload };
