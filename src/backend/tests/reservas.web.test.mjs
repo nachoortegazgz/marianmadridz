@@ -346,7 +346,7 @@ test('RES-MAP-SSOT-03 native Bookings add-on price overrides duplicate CMS price
   assert.deepStrictEqual(mapped.addOnOptions, [{
     addOnId: addonId, addonId, id: addonId, groupId: nativeServices.get(row.serviceId).addOnGroups[0].groupId,
     groupName: "Complementos", groupPrompt: null, groupMaxNumberOfAddOns: null,
-    name: "Tratamiento extra", price: 15.5, currency: "EUR", durationInMinutes: null, maxQuantity: 1,
+    name: "Tratamiento extra", price: 15.5, currency: "EUR", chargeUnit: "ONCE", durationInMinutes: null, maxQuantity: 1,
     serviceSetupMismatch: false,
   }]);
 });
@@ -1165,8 +1165,8 @@ test('RES-ADDON-01 accepts valid native group selections and fails closed on unk
   const a1 = guid();
   const a2 = guid();
   const service = { addOnOptions: [
-    { addOnId: a1, groupId, groupMaxNumberOfAddOns: 1, name: 'A1', price: 10, maxQuantity: 2 },
-    { addOnId: a2, groupId, groupMaxNumberOfAddOns: 1, name: 'A2', price: 12, maxQuantity: 1 },
+    { addOnId: a1, groupId, groupMaxNumberOfAddOns: 1, name: 'A1', price: 10, currency: 'EUR', maxQuantity: 2, chargeUnit: 'ONCE' },
+    { addOnId: a2, groupId, groupMaxNumberOfAddOns: 1, name: 'A2', price: 12, currency: 'EUR', maxQuantity: 1, chargeUnit: 'ONCE' },
   ] };
   const ctx = await RW._resolveAddonContextPublic(service, [{ addOnId: a1, groupId, quantity: 2 }]);
   assert.ok(ctx, 'context returned');
