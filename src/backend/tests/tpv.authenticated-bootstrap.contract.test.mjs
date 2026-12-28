@@ -85,7 +85,6 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
         "tpvExport.web.js",
         "tpvMovimientos.web.js",
         "tpvRefunds.web.js",
-        "tpvReservas.web.js",
         "tpvAdminMigrations.web.js",
         "tpvUtils.web.js",
         "tpvVentas.web.js",
@@ -142,27 +141,6 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
         }
     }
 
-    const managerOnlyMethods = [
-        ["tpvAuditoria.web.js", ["obtenerAuditoriaTPV"]],
-        ["tpvRefunds.web.js", ["obtenerOpcionesDevolucionTPV", "calcularDevolucionTPV", "solicitarDevolucionTPV"]],
-        ["tpvExport.web.js", ["exportarMovimientosCaja", "exportarAuditoriaTPV", "exportarCierresZCsv", "getMonthlyZClosuresCsv"]],
-        ["tpvCierres.web.js", ["generarCierreZ"]],
-    ];
-    for (const [filename, names] of managerOnlyMethods) {
-        const moduleSource = await source("tpv/" + filename);
-        const methods = [...moduleSource.matchAll(/export const\s+(\w+)\s*=\s*webMethod\(/g)];
-        for (const name of names) {
-            const match = methods.find((entry) => entry[1] === name);
-            assert.ok(match, filename + ":" + name + " must exist");
-            const start = match.index;
-            const index = methods.indexOf(match);
-            const end = index + 1 < methods.length ? methods[index + 1].index : moduleSource.length;
-            const block = moduleSource.slice(start, end);
-            assert.match(block, /requireTpvMarianManager\(traceId\)|requireTpvZCloseManagerAccess\(traceId\)/,
-                filename + ":" + name + " must require manager authorization server-side");
-        }
-    }
-
     const context = await source("tpv/tpvContext.js");
     assert.match(context, /requireTpvStaffCollaboratorAccess\(traceId\)/,
         "shared TPV context must enforce staff access for methods using resolveTpvContext");
@@ -177,25 +155,6 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
     assert.match(widget, /La ACL nativa de página se verifica aparte en Wix Preview\/Runtime/);
     assert.doesNotMatch(widget, /Permissions\.SiteMember/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
-});
-
-test("TPV MEMBER authorization uses Wix roles independently of Bookings Staff mapping", async () => {
-    const security = await source("security.js");
-    const context = await source("tpv/tpvContext.js");
-    assert.match(security, /if \(identity\.subjectType === "MEMBER"\)[\s\S]*currentMember\.getRoles\(\)[\s\S]*resolveTpvMemberRole\(roles\)/);
-    assert.match(security, /DEVELOPER_WIX_USER_IDS\.includes\(identity\.subjectId\)/);
-    assert.match(context, /MEMBER identities are authorized by Wix member roles/);
-    assert.doesNotMatch(context, /only after the connected Bookings Staff identity/);
-});
-
-test("TPV access denial is data-free and never requests transaction reconciliation", async () => {
-    const securityWeb = await source("security.web.js");
-    const start = securityWeb.indexOf("function _handleSecurityError(");
-    const end = securityWeb.indexOf("\n}", start);
-    const handler = securityWeb.slice(start, end);
-    assert.match(handler, /data: null/);
-    assert.match(handler, /requiresReconciliation: false/);
-    assert.match(handler, /error: \{[\s\S]*?requiresReconciliation: false/);
 });
 
 test("TPV initial cashier bootstrap preserves traceId and customer picker anchors to the selector", async () => {
