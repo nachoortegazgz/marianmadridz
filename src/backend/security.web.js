@@ -7,11 +7,8 @@ CONSUMER: src/pages/ZONA MARIAN.gn7mx.js
 =============================================================================
 */
 import { webMethod, Permissions } from "wix-web-module";
-import { members } from "@wix/members";
 import { makeTraceId } from "public/mmUtils";
 import {
-    isAdmin,
-    isCajero,
     getStaffCollaboratorAccessContext,
 } from "backend/security";
 import { findMarianStaff } from "backend/staff";
@@ -51,36 +48,20 @@ function _handleSecurityError(error, fallbackCode, traceId) {
 // =============================================================================
 
 /* La identidad de Marian se resuelve en backend/staff.js. */
-async function _isMarianManagerIdentity(traceId) {
-    let member;
-    try {
-        member = await members.getCurrentMember();
-    } catch (cause) {
-        const error = new Error("MEMBER_IDENTITY_PROVIDER_UNAVAILABLE");
-        error.code = "MEMBER_IDENTITY_PROVIDER_UNAVAILABLE";
-        error.traceId = traceId;
-        error.cause = cause;
-        throw error;
-    }
-    if (member?.status === "ERROR") {
-        const error = new Error("MEMBER_IDENTITY_RESPONSE_INVALID");
-        error.code = "MEMBER_IDENTITY_RESPONSE_INVALID";
-        error.traceId = traceId;
-        throw error;
-    }
-    const memberId = String(member?._id || member?.id || member?.memberId || "").trim();
-    const contactId = String(member?.contactId || "").trim();
+async function _isMarianManagerIdentity(access, traceId) {
+    // Reuse the exact identity already resolved by the shared staff context.
+    // Never perform a second current-member lookup for the same request.
+    const memberId = String(access?.memberId || "").trim();
+    const contactId = String(access?.contactId || "").trim();
     if (!memberId || !contactId) return false;
 
     const marian = await findMarianStaff(traceId);
     if (!marian) return false;
-    const marianMemberId = String(marian.memberId || "").trim();
-    const marianContactId = String(marian.contactId || "").trim();
     return Boolean(
-        marianMemberId &&
-        marianMemberId === memberId &&
-        marianContactId &&
-        marianContactId === contactId
+        marian.memberId &&
+        marian.memberId === memberId &&
+        marian.contactId &&
+        marian.contactId === contactId
     );
 }
 
@@ -92,11 +73,12 @@ export const checkStaffCollaboratorAccess = webMethod(
         try {
             const access = await getStaffCollaboratorAccessContext(traceId);
             const collaborator = access.authorized === true;
-            const [admin, cashier] = collaborator
-                ? await Promise.all([isAdmin(traceId), isCajero(traceId)])
-                : [false, false];
+            // Role flags are derived from the same authenticated identity and
+            // Bookings Staff record; no parallel role-resolution calls.
+            const admin = collaborator && access.isAdmin === true;
+            const cashier = collaborator && access.isCajero === true;
             const marianManager = collaborator
-                ? await _isMarianManagerIdentity(traceId)
+                ? await _isMarianManagerIdentity(access, traceId)
                 : false;
 
             return successResponse({

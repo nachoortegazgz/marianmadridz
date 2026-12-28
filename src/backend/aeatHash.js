@@ -28,6 +28,40 @@ function _requiredText(value, fieldName) {
     return normalized;
 }
 
+function _normalizeAeatDate(value, fieldName) {
+    const raw = _requiredText(value, fieldName);
+    let year;
+    let month;
+    let day;
+    let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+
+    if (match) {
+        year = Number(match[1]);
+        month = Number(match[2]);
+        day = Number(match[3]);
+    } else {
+        match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(raw);
+        if (!match) throw new TypeError("AEAT_HASH_DATE_INVALID:" + fieldName);
+        day = Number(match[1]);
+        month = Number(match[2]);
+        year = Number(match[3]);
+    }
+
+    const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const daysInMonth = [
+        31, leapYear ? 29 : 28, 31, 30, 31, 30,
+        31, 31, 30, 31, 30, 31,
+    ];
+    if (year < 1 || year > 9999 || month < 1 || month > 12 ||
+        day < 1 || day > daysInMonth[month - 1]) {
+        throw new TypeError("AEAT_HASH_DATE_INVALID:" + fieldName);
+    }
+
+    return String(day).padStart(2, "0") + "-" +
+        String(month).padStart(2, "0") + "-" +
+        String(year).padStart(4, "0");
+}
+
 function _normalizeAmount(value, fieldName) {
     if (value === null || value === undefined || value === "") {
         throw new TypeError("AEAT_HASH_FIELD_REQUIRED:" + fieldName);
@@ -88,7 +122,7 @@ export function buildAeatAltaHashInput({
     return [
         "IDEmisorFactura=" + _requiredText(issuerTaxId, "issuerTaxId"),
         "NumSerieFactura=" + _requiredText(invoiceNumber, "invoiceNumber"),
-        "FechaExpedicionFactura=" + _requiredText(issueDate, "issueDate"),
+        "FechaExpedicionFactura=" + _normalizeAeatDate(issueDate, "issueDate"),
         "TipoFactura=" + _requiredText(invoiceType, "invoiceType"),
         "CuotaTotal=" + _normalizeAmount(totalTax, "totalTax"),
         "ImporteTotal=" + _normalizeAmount(totalAmount, "totalAmount"),
@@ -116,7 +150,7 @@ export function buildAeatAnulacionHashInput({
     return [
         "IDEmisorFacturaAnulada=" + _requiredText(issuerTaxId, "issuerTaxId"),
         "NumSerieFacturaAnulada=" + _requiredText(canceledInvoiceNumber, "canceledInvoiceNumber"),
-        "FechaExpedicionFacturaAnulada=" + _requiredText(canceledIssueDate, "canceledIssueDate"),
+        "FechaExpedicionFacturaAnulada=" + _normalizeAeatDate(canceledIssueDate, "canceledIssueDate"),
         "Huella=" + huella,
         "FechaHoraHusoGenRegistro=" + _requiredText(generatedAt, "generatedAt"),
     ].join("&");

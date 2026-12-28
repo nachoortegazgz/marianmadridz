@@ -165,3 +165,64 @@ test("AEAT-HASH-07 requires exactly one system identity NIF or IDOtro/ID", async
         }),
     );
 });
+
+test("AEAT-HASH-08 normalizes ISO issue dates to the official DD-MM-YYYY hash input", () => {
+    const alta = {
+        issuerTaxId: "89890001K",
+        invoiceNumber: "MM-2026-001",
+        issueDate: "2026-12-28",
+        invoiceType: "F1",
+        totalTax: "0",
+        totalAmount: "0",
+        previousHash: "",
+        isFirstRecord: true,
+        generatedAt: "2026-12-28T09:00:00+01:00",
+    };
+    assert.match(
+        buildAeatAltaHashInput(alta),
+        /FechaExpedicionFactura=28-12-2026/
+    );
+    assert.equal(
+        computeAeatAltaHash(alta),
+        computeAeatAltaHash({ ...alta, issueDate: "28-12-2026" })
+    );
+
+    const anulacion = {
+        issuerTaxId: "89890001K",
+        canceledInvoiceNumber: "MM-2026-001",
+        canceledIssueDate: "2026-12-28",
+        previousHash: "",
+        isFirstRecord: true,
+        generatedAt: "2026-12-28T09:00:00+01:00",
+    };
+    assert.match(
+        buildAeatAnulacionHashInput(anulacion),
+        /FechaExpedicionFacturaAnulada=28-12-2026/
+    );
+    assert.equal(
+        computeAeatAnulacionHash(anulacion),
+        computeAeatAnulacionHash({ ...anulacion, canceledIssueDate: "28-12-2026" })
+    );
+});
+
+test("AEAT-HASH-09 rejects impossible dates and unsupported date formats", () => {
+    const alta = {
+        issuerTaxId: "89890001K",
+        invoiceNumber: "MM-2026-001",
+        issueDate: "2026-02-29",
+        invoiceType: "F1",
+        totalTax: "0",
+        totalAmount: "0",
+        previousHash: "",
+        isFirstRecord: true,
+        generatedAt: "2026-12-28T09:00:00+01:00",
+    };
+    assert.throws(() => buildAeatAltaHashInput(alta), /AEAT_HASH_DATE_INVALID:issueDate/);
+    assert.throws(
+        () => buildAeatAltaHashInput({ ...alta, issueDate: "2026/12/28" }),
+        /AEAT_HASH_DATE_INVALID:issueDate/
+    );
+    assert.doesNotThrow(() =>
+        buildAeatAltaHashInput({ ...alta, issueDate: "2024-02-29" })
+    );
+});

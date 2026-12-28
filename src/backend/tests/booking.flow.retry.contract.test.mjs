@@ -52,7 +52,7 @@ test("BOOK-FLOW-TIMING-01 module deadlines fit the configured widget watchdogs",
   assert.match(serviceSource, /handshakeTimeoutMs:\s*60000/);
   assert.match(serviceSource, /contextTimeoutMs:\s*120000/);
   assert.match(serviceSource, /contextAttemptTimeoutMs:\s*45000/);
-  assert.match(calendarSource, /processDualBooking\(requestPayload\)[\s\S]{0,100}180000/);
+  assert.match(calendarSource, /processDualBooking\(requestPayload\)[\s\S]{0,100}55000/);
   assert.match(calendarWidgetSource, /bookingTimeoutMs:210000/);
 });
 
@@ -291,9 +291,9 @@ test("BOOK-FLOW-TIMEOUT-03 withTimeout invokes a factory asynchronously and time
   assert.equal(completed, true, "timeout rejects the waiter but does not cancel the remote operation");
 });
 
-test("BOOK-FLOW-TIMEOUT-04 widget watchdog follows the Velo watchdog and locks uncertain outcomes", () => {
+test("BOOK-FLOW-TIMEOUT-04 widget watchdog allows the Velo uncertain outcome to return first and locks uncertain outcomes", () => {
   assert.match(calendarWidgetSource, /bookingTimeoutMs:210000/);
-  assert.match(calendarSource, /180000,\s*"processDualBooking"/);
+  assert.match(calendarSource, /55000,\s*"processDualBooking"/);
   assert.match(calendarWidgetSource, /bookingUncertain:false/);
   assert.match(calendarWidgetSource, /!state\.bookingUncertain/);
   assert.match(calendarWidgetSource, /state\.bookingUncertain=true/);

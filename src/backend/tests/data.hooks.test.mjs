@@ -469,26 +469,74 @@ test('HOOK-CMS-DATETIME-05 normalizes MovimientosCaja DateTime fields only', asy
   }), /DATETIME/);
 });
 
-test('HOOK-CAJA-03A allows only the pending-to-OK projection metadata transition after a strong read', async () => {
+test('HOOK-CAJA-03A allows only a full, value-equivalent pending-to-OK projection completion', async () => {
   wixDataMock._reset();
   const previous = {
     _id: 'cash-projection-status-only',
+    _updatedDate: new Date('2026-11-20T10:00:00.000Z'),
+    _revision: 1,
     movementType: 'VENTA',
     recordSource: 'INTERNAL',
     traceId: 'trace-projection',
     sequenceNumber: 1,
     projectionStatus: IC.PROJECTION_STATUS.PENDIENTE,
     totalAmount: 35,
+    payloadFiscal: {
+      sourceType: "TPV",
+      details: { schemaVersion: 1, amountMinor: 3500, optionalTaxCode: null },
+    },
+    lineItems: [{ itemId: "service-1", amountMinor: 3500 }],
   };
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [previous]);
-  const promoted = { ...previous, projectionStatus: IC.PROJECTION_STATUS.OK };
+  const equivalentPayload = Object.assign(Object.create(null), {
+    details: Object.assign(Object.create(null), {
+      optionalMemo: undefined,
+      optionalTaxCode: null,
+      amountMinor: 3500,
+      schemaVersion: 1,
+    }),
+    sourceType: "TPV",
+  });
+  const promoted = {
+    ...previous,
+    _updatedDate: new Date('2026-11-20T10:05:00.000Z'),
+    _revision: 2,
+    projectionStatus: IC.PROJECTION_STATUS.OK,
+    payloadFiscal: equivalentPayload,
+    lineItems: [Object.assign(Object.create(null), { amountMinor: 3500, itemId: "service-1" })],
+  };
   assert.equal(await H.MovimientosCaja_beforeUpdate(promoted, {}), promoted);
+
   const partialPromotion = { _id: previous._id, projectionStatus: IC.PROJECTION_STATUS.OK };
-  assert.equal(await H.MovimientosCaja_beforeUpdate(partialPromotion, {}), partialPromotion);
+  await assert.rejects(
+    () => H.MovimientosCaja_beforeUpdate(partialPromotion, {}),
+    (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
+  );
   await assert.rejects(
     () => H.MovimientosCaja_beforeUpdate({ ...promoted, totalAmount: 99 }, {}),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
   );
+  await assert.rejects(
+    () => H.MovimientosCaja_beforeUpdate({
+      ...promoted,
+      payloadFiscal: {
+        ...equivalentPayload,
+        details: { ...equivalentPayload.details, amountMinor: 3501 },
+      },
+    }, {}),
+    (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
+  );
+  await assert.rejects(
+    () => H.MovimientosCaja_beforeUpdate({
+      ...promoted,
+      payloadFiscal: {
+        ...equivalentPayload,
+        details: { ...equivalentPayload.details, optionalTaxCode: undefined },
+      },
+    }, {}),
+    (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
+  );
+
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
     ...previous, projectionStatus: IC.PROJECTION_STATUS.ERROR,
   }]);

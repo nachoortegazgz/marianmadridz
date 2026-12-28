@@ -153,6 +153,7 @@ test('SECWEB-MEMBER-01 manager identity matches canonical Wix contactId and fail
     assert.equal(result.status, 'SUCCESS');
     assert.equal(result.data.isMarianManager, true);
     assert.equal(result.data.isAdmin, true);
+    assert.equal(result.data.isCajero, true);
 
     staff.invalidateStaffCache();
     mocks.members._current = { _id: '99999999-9999-4999-8999-999999999999', contactId };
