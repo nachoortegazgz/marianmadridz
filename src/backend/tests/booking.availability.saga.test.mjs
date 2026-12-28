@@ -249,19 +249,19 @@ test('BUTIL-AMOUNT-04 missing base price is flagged for reconciliation', () => {
   assert.equal(result.amountReconciliationRequired, true);
 });
 
-test('BUTIL-AMOUNT-05 add-on quantities and per-hour charge units are included once', () => {
+test('BUTIL-AMOUNT-05 add-on quantities and duration add-ons are priced using the Wix model', () => {
   const result = BU.calculateBookingAmount({
     price: 42,
     phase1Duration: 90,
     addOnOptions: [
-      { addOnId: GUID_2, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Producto', price: 4, chargeUnit: 'PER_HOUR', maxQuantity: 3 },
+      { addOnId: GUID_2, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Producto', price: 4, maxQuantity: 3 },
       { addOnId: GUID_3, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Tiempo extra', price: 10, chargeUnit: 'ONCE', durationInMinutes: 15 },
     ],
   }, [
     { addOnId: GUID_2, groupId: GUID_1, quantity: 2 },
     { addOnId: GUID_3, groupId: GUID_1 },
   ]);
-  assert.equal(result.totalAmount, 64);
+  assert.equal(result.totalAmount, 60);
   assert.equal(result.amountSource, 'WIX_BOOKINGS_ADDON_GROUPS');
   assert.equal(result.amountReconciliationRequired, false);
   assert.deepStrictEqual(result.missingAddonIds, []);
