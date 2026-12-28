@@ -1422,3 +1422,26 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - CI post-merge SUCCESS sobre `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`: Layer 1 62 suites / 828 PASS; Layer 2 43 suites / 419 PASS; suite completa 198 suites / 1.676 PASS / 0 FAIL; npm audit, SDK checks, ESLint, Documentation quality y Wix platform guards SUCCESS. Run: `https://github.com/nachoortegazgz/marianmadridz/actions/runs/52284907939`.
 - No se crearon ni editaron servicios, grupos, complementos, precios, políticas o reservas. Runtime, grupo real, checkout, persistencia y read-back siguen pendientes.
 - El release de reservas continúa **NO-GO** por el bloqueo independiente del checkout Bookings de prueba y la validación Runtime F1/F2.
+
+
+# Addendum — decisión de cutover y límites de purga (2026-12-28)
+
+**Main de referencia:** `dc8bb468bb0ce3c382852dc4c3cc2352ed156a22`. PR [#2005](https://github.com/nachoortegazgz/marianmadridz/pull/2005) integrada mediante squash; workflows `SharePoint PowerShell syntax` (run `52313576784`) y `Backend offline quality gates` (run `52313576831`) completados SUCCESS.
+
+**Decisión de release: NO-GO — cutover no aprobado por evidencia técnica.** La orden de preparar GO no sustituye los gates de aceptación Runtime documentados en este archivo. Siguen sin acreditarse sincronización del SHA a Wix Editor, acceso TPV autenticado, persistencia/read-back y conciliación transaccional, matriz Runtime de identidad/roles, aceptación de Bookings F1/F2 y validación efectiva de la integración SharePoint app-only/ACL. No se debe declarar un MVP productivo certificado mientras permanezcan abiertos estos criterios.
+
+## Banderas de seguridad
+
+- `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true` se conserva.
+- `AEAT_TPV_FISCAL_WRITES_ENABLED = false` se conserva.
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false` se conserva; el único entorno permitido continúa siendo `TEST_EXTERNAL`.
+- `CMS_DRAFT_MAINTENANCE_ENABLED` no existe en el código vigente. El mantenimiento Draft anterior fue retirado; no recrear el interruptor ni habilitar un bypass de hooks como parte del cutover.
+- No se cambia `internalConfig.js`, no se publica Wix y no se habilitan writers externos, notificaciones, automatizaciones ni pagos reales.
+
+## Purga de datos QA — límites de contrato
+
+No se añade una purga directa para `TransaccionesTPV` ni `CitasF2`: las políticas y hooks vigentes deniegan REMOVE en esas colecciones. No se debe eludir esa protección mediante scripts con acceso elevado. La colección `TrazabilidadEjecuciones` es append-only salvo la vía ya existente `cleanupSyntheticExecutionTraces`, que exige rol manager y valida conjuntamente `executionId`, `sourceMarker`, `recordNature=SYNTHETIC_TEST`, `environment=RUNTIME` e identidad determinista del registro. Las trazas operativas y legacy no son elegibles.
+
+No se ha ejecutado ni se ha preparado una eliminación de registros CMS. `CAJA_PRINCIPAL`, `CajaActual` y los catálogos comerciales permanecen intactos. Una futura herramienta de mantenimiento debe invocar exclusivamente las vías de dominio autorizadas; no debe implementar `bulkRemove`, `removeById` genérico ni bypass de hooks.
+
+**Resultado de esta PR:** documentación de la decisión y de los límites; no activa producción ni realiza escrituras o eliminaciones.
