@@ -8,7 +8,10 @@ let activeOrder = null;
 let activeOrderTransactions = { orderId: "", payments: [], refunds: [] };
 mocks.sdk["@wix/ecom::orderTransactions"] = {
   listTransactionsForSingleOrder: async (orderId) => ({
-    orderTransactions: { ...activeOrderTransactions, orderId },
+    orderTransactions: {
+      ...activeOrderTransactions,
+      orderId: activeOrderTransactions.orderId || orderId,
+    },
   }),
 };
 // The production handler resolves channelInfo from the authoritative native order
@@ -1393,7 +1396,7 @@ test("EVENT-PAYMENT-14 mixed online deposit and offline Bizum balance require re
   const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
   assert.ok(controls.some(row => row.eventType === "ECOM_ORDER_TENDER_FISCAL_REVIEW_REQUIRED"));
   const marker = controls.find(row => row.eventId === "evt-mixed-bizum-tender-014");
-  assert.equal(marker.payload?.metadata?.automaticFiscalWrite, false);
+  assert.equal(marker.payload?.automaticFiscalWrite, false);
 });
 
 test("EVENT-PAYMENT-15 transaction snapshot order identity mismatch fails closed", async () => {
