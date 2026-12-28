@@ -1,3 +1,15 @@
+# Consolidación de TPV y estado de PR (2026-12-28)
+
+- PR #2038 (estado documental de portal privado) y PR #2039 (TPV developer access, tipografía y accesibilidad) están fusionadas en `main`.
+- PR #2039: SHA final de PR `d89f1440e1ff2cc5ccd9906f029c6f112fd22702`; squash merge `e60e56b3fe4758515694b2011796f07a9e2f712b`.
+- CI sobre SHA final de PR: Wix platform guards PASS; Documentation quality PASS; Backend offline quality gates PASS. Layer 1 PASS, Layer 2 PASS, suite completa 197 suites / 1.679 tests / 0 fallos, tests P0 modificados PASS, SDK eCommerce cart/transactions/TPV PASS y ESLint PASS.
+- `#htmlTPV`: sin botón `refreshCatalog`; bootstrap Wix inicial de configuración, CajaActual, servicios y productos; refresh MM_READY/MM_CONTEXT al recuperar foco/visibilidad con throttle de 5 s; Avenir Light, mayúsculas, +2 pt, foco visible, labels/live regions, botones explícitos `type=button` y selección de catálogo accesible por teclado.
+- TPV developer: Wix USER ID exacto allowlisted + token activo + siteId exacto; acceso a guards staff y manager. Los demás USER mantienen la vinculación Bookings Staff CONNECTED y rol explícito. MEMBER mantiene roles Wix STAFF/PROPIETARIO/Admin por IDs/contratos existentes. Cierre Z/migraciones mantienen el guard de gerencia.
+- No se ha publicado ni sincronizado código con Wix. No se han cambiado roles ni permisos nativos de la página TPV en el tenant; su acceso efectivo para USER colaborador y MEMBER autorizado necesita verificación autenticada en Wix Preview/Runtime. No se han probado cobros ni operaciones reales.
+- PR #2040 (retención/refresh del Radar #htmlAdmin) y PR #2041 (metadatos de origen SharePoint) siguen fuera de esta consolidación. No se declaran integradas ni se mezclan sus cambios con el TPV.
+
+---
+
 # TPV — acceso, tipografía y sincronización automática (2026-12-28)
 
 - Se elimina el botón manual `Actualizar catálogo`; el catálogo se obtiene en el bootstrap inicial autenticado de Wix.
