@@ -1,3 +1,14 @@
+> **Reconciliación 2026-12-28:** el estado actual y evidencias se mantienen en [STATE-NOW](STATE-NOW.md). PR #1891 integra liquidación TPV del saldo de reservas sobre el pedido Bookings original; PR #1883 integra proyección de depósitos parciales y PR #1885 protege Cierre Z ante intents no resueltos. Estos avances son código integrado, no aceptación Runtime.
+>
+> **Secuencia priorizada vigente:**
+> 1. Resolver gates P0 de checkout Cart V2/expiración/pago tardío (#1204), ciclo nativo F2 (#1210), entorno no productivo Bookings (#1212), automatizaciones Wix (#520), CAS/concurrencia de CajaActual (#525) y conciliación operativa (#416).
+> 2. Ejecutar validación Runtime autenticada de autorización TPV (#1616), flujo de saldo Bookings, idempotencia, persistencia/read-back y bloqueo Cierre Z. No hacer cargos reales ni escrituras sobre CMS LIVE compartido.
+> 3. Completar preflight Graph/SharePoint, permisos y limpieza exacta del canario (#173); los scripts con CI PASS no prueban ejecución tenant.
+> 4. Revisar PR #1892 por separado: guard append-only de MovimientosCaja, regresión de RawSourceOutbox y crons. No considerar su código integrado mientras siga abierta.
+> 5. Mantener AEAT/Veri*Factu, automatizaciones externas y cualquier writer de Fase 2 deshabilitados hasta autorización y aceptación específica.
+>
+> El sitio figura Published en la última lectura documentada de las 05:29 del 2026-12-28; sincronización GitHub→Wix y Runtime no están acreditados. No tratar Wix Draft como precondición actual ni Published como prueba de despliegue.
+>
 # Plan de cierre — Marian Madrid
 
 **Estado y evidencia:** [STATE-NOW](STATE-NOW.md).  
@@ -16,7 +27,7 @@ Este documento define el orden de cierre; no replica métricas CI, inventarios C
 
 ## G1 — Wix y despliegue
 
-- Verificar la sincronización de código entre GitHub y Wix Draft.
+- Verificar la sincronización del código versionado con la revisión realmente cargada en Wix; la última lectura documentada indica Published, pero no acredita qué SHA está desplegado.
 - Publicar únicamente con autorización del propietario.
 - Ejecutar smoke HTTPS público read-only; no confundirlo con pruebas autenticadas.
 
@@ -48,3 +59,4 @@ Este documento define el orden de cierre; no replica métricas CI, inventarios C
 - Actualizar [STATE-NOW](STATE-NOW.md) y [RELEASE-READINESS](RELEASE-READINESS.md).
 - Obtener aprobación operativa y fiscal de los responsables.
 - Declarar GO solo tras superar los gates aplicables; hasta entonces, NO-GO.
+
