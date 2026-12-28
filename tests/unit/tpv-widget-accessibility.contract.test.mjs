@@ -22,6 +22,8 @@ test("TPV catalog choices are keyboard-operable native buttons", () => {
     assert.match(widget, /const element = document\.createElement\("button"\)/);
     assert.match(widget, /element\.type = "button"/);
     assert.match(widget, /element\.setAttribute\("aria-label"/);
+    assert.match(widget, /aria-label="Artículos del catálogo"/);
+    assert.match(widget, /setAttribute\("aria-pressed", String\(!isProducts\)\)/);
 });
 
 test("TPV presentation uses Avenir Light, uppercase and a 2pt font increase", () => {
