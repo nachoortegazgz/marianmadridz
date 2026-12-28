@@ -14,6 +14,8 @@
 
 ## Estado consolidado actual
 
+- [Auditoría de cierre SharePoint, TPV y GitHub (2026-12-28)](audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md) — evidencia histórica y límites de tenant; el addendum superior de STATE-NOW prevalece para el estado actual.
+
 - [Dossier de estado del repositorio (2026-12-28)](DOSSIER-ESTADO-ACTUAL-REPOSITORIO-2026-12-28.md) — snapshot histórico de las 05:29 Europe/Madrid; no usar como baseline vigente. [STATE-NOW](STATE-NOW.md) prevalece para estado, SHA, PR, CI y bloqueos.
 
 ## Gobierno y contratos
