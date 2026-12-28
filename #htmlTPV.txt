@@ -4474,13 +4474,48 @@ input[type="checkbox"], input[type="radio"] {
   });
 
   // MM_CONTEXT carries minimal server-resolved role capabilities; backend guards remain authoritative.
+  function clearUnauthorizedUiState() {
+    state.session = null;
+    state.bootstrap = null;
+    state.items = [];
+    state.payments = [];
+    state.lastSale = null;
+    state.saleQuote = null;
+    state.quoteLoading = false;
+    state.quoteError = null;
+    state.quoteSequence += 1;
+    state.customerIdentityId = null;
+    state.customerLabel = null;
+    state.cashStateSyncStatus = "UNKNOWN";
+    state.cashStateSyncError = null;
+    modalReturnFocus = null;
+    closeModal();
+    $("modalBody").replaceChildren();
+    $("modalTitle").textContent = "";
+    $("modalConfirm").onclick = closeModal;
+    $("modalCancel").onclick = closeModal;
+    $("customerResults")?.replaceChildren();
+    const customerSearch = $("customerSearch");
+    if (customerSearch) customerSearch.value = "";
+    try {
+      sessionStorage.removeItem("tpv_last_sale");
+      sessionStorage.removeItem("tpv_last_receipt");
+    } catch (storageError) {
+      console.warn("TPV_LOCAL_CACHE_CLEAR_FAILED");
+    }
+    renderTicket();
+    renderSelectedCustomer();
+  }
+
   function applyNativeWixContext(context) {
     const data = context?.payload || context?.data || context || {};
+    const hadAccess = state.access?.authorized === true;
     const accessResult = data.bootstrap?.access;
     state.access = Object.freeze({
       authorized: accessResult?.status === "SUCCESS" && accessResult?.data?.authorized === true,
       isManager: accessResult?.status === "SUCCESS" && accessResult?.data?.isManager === true,
     });
+    if (hadAccess && !state.access.authorized) clearUnauthorizedUiState();
     renderPaymentSummary();
     updateControlAvailability();
   }
