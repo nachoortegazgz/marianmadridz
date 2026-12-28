@@ -1,3 +1,17 @@
+# Addendum — B0-02 y permisos Web Module (2026-12-28)
+
+**Código base:** 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación está preparada en rama aislada fix/capa0-safe-public-errors-20261228, último SHA de esta iteración b9649a3ed3312209df600f8cfe3a31bb446f0054. CI y merge pendientes; no declarar cerrado hasta validarlos.
+
+- B0-02: responseUtils centraliza serialización pública segura; ActionableError conserva userMessage; los errores Wix/proveedor no reconocidos reciben fallback estable. bookingCore, citasManager, security.web, horario.web y reservas.web usan el serializador común. exportService.web y fiscalAggregator.web ya lo utilizaban. Tests unitarios y contractuales añadidos.
+- B0-03: resuelto por alcance. ZONA MARIAN requiere roles de miembro del sitio; se mantiene Permissions.SiteMember. La documentación Velo distingue SiteMember (miembros autenticados) de Admin (propietario y colaboradores). No se amplía a Anyone ni a colaboradores USER.
+- Wix Editor clásico: wix-web-module y .web.js son la superficie Velo documentada; .jsw está deprecated. No migrar automáticamente a @wix/web-methods, que es otra superficie del SDK.
+- El cambio solo altera envelopes de error y documentación; no cambia permisos, roles, APIs de reserva/pago, CMS, datos ni configuración Wix.
+- Runtime/tenant/E2E siguen pendientes; la sanitización offline no demuestra el mensaje observado por el usuario en el sitio publicado.
+
+Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+
+---
+
 # Addendum de estado vigente — Capa 0 después de PR #1910 (2026-12-28)
 
 **Este bloque prevalece sobre snapshots anteriores.** El SHA de código verificado antes de este cambio documental es 4e2a034867fa90416ef20b6cc758ebf5624c7129. Esta PR solo actualiza documentación; no modifica código de aplicación.
@@ -1041,7 +1055,7 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 
 ## Addendum TPV manual LIVE — 2026-12-28
 
-**Baseline main verificada para esta corrección:** `b8ee2b87d386510e9a44cffb5e0068ab52898ace`. **Rama aislada:** `fix/tpv-prueba-marker-canonical-20261228-v3`. PR en preparación; no integrada ni desplegada.
+**Baseline main verificada para esta corrección:** `a4d4e79ae3bd20e85ade521960a6bdd40294b680`. **Rama aislada:** `fix/tpv-prueba-marker-canonical-20261228-v3`. PR #1927 en revisión; no integrada ni desplegada.
 
 ### Autorización y límites
 
@@ -1106,4 +1120,5 @@ No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X 
 - El widget TPV acepta `PRUEBA-` como entrada nueva; `QA_RECORD_MARKERS_ENABLED=false` sigue desactivando la generación automática.
 - Los pagos continúan siendo confirmación manual offline; no hay PSP, captura real ni movimiento de fondos.
 - La raíz de SharePoint `MarianMadrid_RegistroFiscal` y el subárbol RAW 06 presentan ACL P0 (Visitantes=read e Integrantes=write). No modificar ACL ni habilitar writers sin autorización y read-back.
+- Issue #1918 sigue P1: el settlement de saldo Bookings desde TPV puede atribuir incorrectamente pagos offline a WIX_PAYMENTS y pierde la clave idempotente al reconstruir la UI; además depende de `orderTransactions.addPayments` Developer Preview. No aceptar en producción hasta resolverlo y validar Runtime.
 - Release sigue NO-GO: sin Wix Runtime autenticado, pruebas de persistencia/read-back, conciliación E2E y writer app-only verificado.
