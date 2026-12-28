@@ -6,9 +6,9 @@ function retryAfterMs(response, now = Date.now()) {
     const value = response?.headers?.get?.("Retry-After");
     if (typeof value !== "string" || !value.trim()) return null;
     const seconds = Number(value);
-    if (Number.isFinite(seconds) && seconds >= 0) return Math.min(30000, seconds * 1000);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.min(86400000, seconds * 1000);
     const date = Date.parse(value);
-    return Number.isFinite(date) ? Math.min(30000, Math.max(0, date - now)) : null;
+    return Number.isFinite(date) ? Math.min(86400000, Math.max(0, date - now)) : null;
 }
 
 export async function fetchGraphWithRetry(url, options = {}, {
@@ -58,7 +58,7 @@ export async function fetchGraphWithRetry(url, options = {}, {
             if (attempt + 1 >= maxAttempts) return response;
             const serverDelay = response.status === 429 ? retryAfterMs(response) : null;
             const exponential = Math.min(maxDelayMs, baseDelayMs * (2 ** attempt));
-            await sleepFn(serverDelay === null ? exponential : Math.min(maxDelayMs, serverDelay));
+            await sleepFn(serverDelay === null ? exponential : serverDelay);
             continue;
         }
         if (attempt + 1 < maxAttempts) {
