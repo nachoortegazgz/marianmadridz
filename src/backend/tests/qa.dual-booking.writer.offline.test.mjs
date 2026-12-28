@@ -102,7 +102,7 @@ mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBooki
       extendedBookings: [{
         booking: {
           id: bookingId,
-          revision: "1",
+          revision: "2",
           status: cancellationCalls.some((call) => call.bookingId === bookingId) ? 'CANCELED' : 'CREATED',
           paymentStatus: "NOT_PAID",
           selectedPaymentOption: "ONLINE",
