@@ -503,6 +503,9 @@ async function runCase(browser, testCase) {
             result: "FAIL",
             route: safeRoute(page.url()),
             error: safeError(error),
+            diagnostics: error?.diagnostics && typeof error.diagnostics === "object"
+                ? error.diagnostics
+                : null,
             bookingSubmissionAttempted: blockedBookingMessages > 0,
             bookingWebModuleSubmitMessagesBlocked: blockedBookingMessages,
         });
