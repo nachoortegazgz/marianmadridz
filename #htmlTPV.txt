@@ -714,6 +714,10 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       <!-- Operaciones de caja -->
       <section class="panel operations-panel">
         <h2>Operaciones de caja</h2>
+        <label class="status" style="display:block;margin-bottom:12px;">Referencia de auditoría / simulacro (opcional)
+          <input id="recordMarker" class="field" type="text" maxlength="19" placeholder="QA-AAAAMMDD-XXXXXXX" autocomplete="off">
+          <small>Solo para simulaciones autorizadas. Déjalo vacío en la operativa real. No activa un modo alternativo ni modifica la lógica de negocio.</small>
+        </label>
         <div class="operations-grid">
           <button id="cashIn" class="btn">Entrada de efectivo</button>
           <button id="cashOut" class="btn">Salida de efectivo</button>
@@ -774,7 +778,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           <input id="externalPaymentReference" class="field" type="text" maxlength="100" placeholder="Referencia de operación (mín. 4 caracteres)" disabled>
           <label style="display:flex;align-items:flex-start;gap:8px;margin-top:8px;">
             <input id="externalPaymentConfirmed" type="checkbox" disabled>
-            <span>Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.</span>
+            <span id="externalPaymentConfirmationText">Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.</span>
           </label>
           <small class="status">Introduce solo la referencia de operación. No introduzcas número de tarjeta, caducidad ni CVV.</small>
         </div>
@@ -1056,6 +1060,43 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   // [FIX-4] Guarda NaN: evita pintar "NaN €" si llega un importe no interpretable.
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
+
+  function currentRecordMarker() {
+    const value = String($("recordMarker")?.value || "").trim().toUpperCase();
+    if (!value) return "";
+    if (!/^QA-\d{8}-[A-Z0-9]{7}$/.test(value)) {
+      throw new Error("QA_RECORD_MARKER_INVALID");
+    }
+    return value;
+  }
+
+  function annotateReason(reason, maxLength = 500) {
+    const clean = String(reason || "").trim();
+    const marker = currentRecordMarker();
+    const value = marker ? marker + " " + clean : clean;
+    if (value.length > maxLength) throw new Error("TPV_REASON_TOO_LONG");
+    return value;
+  }
+
+  function updateRecordMarkerPresentation() {
+    const raw = String($("recordMarker")?.value || "").trim().toUpperCase();
+    const simulated = /^QA-\d{8}-[A-Z0-9]{7}$/.test(raw);
+    const notice = $("paymentNotice");
+    if (notice) {
+      notice.textContent = simulated
+        ? "SIMULACRO QA: efectivo, tarjeta y Bizum se registran como pagos offline sintéticos en Wix. No se llama a ninguna pasarela ni se mueve dinero real. No liquides reservas reales."
+        : "Efectivo, tarjeta con datáfono externo o Bizum. Un solo medio de pago por envío. Las devoluciones desde el TPV son solo en efectivo; los reembolsos de tarjeta o Bizum se gestionan manualmente fuera del TPV. Los pagos externos solo se registran después de confirmarlos en su proveedor.";
+    }
+    const confirmationText = $("externalPaymentConfirmationText");
+    if (confirmationText) {
+      confirmationText.textContent = simulated
+        ? "Confirmo que este pago externo es un SIMULACRO QA; no se ha ejecutado pasarela ni transferido dinero."
+        : "Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.";
+    }
+  }
+
+  $("recordMarker")?.addEventListener("input", updateRecordMarkerPresentation);
+  updateRecordMarkerPresentation();
 
   // Wix native page visibility controls access. The widget contains no
   // role, token, identity or permission gate.
@@ -2111,6 +2152,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   async function requestSaleQuote(payments = []) {
     return call("SALE_VALIDATE", {
       lineItems: saleLineRequests(),
+      recordMarker: currentRecordMarker(),
       payments: payments.map((payment) => ({
         method: payment.method,
         amount: payment.amountMinor / 100,
@@ -2263,11 +2305,11 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       </label>
       <label id="pendingExternalConfirmationField" class="status">
         <input id="pendingExternalConfirmation" type="checkbox">
-        Confirmo que el cobro externo ya aparece aprobado y completado.
+        ${currentRecordMarker() ? "Confirmo que este pago externo es un SIMULACRO QA; no se ha ejecutado pasarela ni transferido dinero." : "Confirmo que el cobro externo ya aparece aprobado y completado."}
       </label>
       <label id="pendingCashConfirmationField" class="status">
         <input id="pendingCashConfirmation" type="checkbox">
-        Confirmo que he recibido físicamente el efectivo indicado.
+        ${currentRecordMarker() ? "Confirmo que este pago en efectivo es un SIMULACRO QA; no se recibe ni entrega efectivo real." : "Confirmo que he recibido físicamente el efectivo indicado."}
       </label>
     `;
     openModal(
@@ -2933,6 +2975,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
         cantidad: item.qty,
       })),
       payments: selectedPayments,
+      recordMarker: currentRecordMarker(),
     };
     let result;
     try {
@@ -2985,15 +3028,25 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   $("saveSale").onclick = () => {
     if (state.payments.length === 1) {
       const payment = state.payments[0];
+      const simulationMarker = currentRecordMarker();
       if (payment.method === "EFECTIVO") {
-        openModal("Confirmar cobro en efectivo", `
+        openModal(simulationMarker ? "Confirmar simulación en efectivo" : "Confirmar cobro en efectivo", simulationMarker ? `
+          <p>SIMULACRO QA ${esc(simulationMarker)}: se registrará un pago offline sintético en Wix, sin recibir ni entregar efectivo real.</p>
+          <p>Importe simulado: <strong>${money(payment.amountMinor / 100)}</strong>.</p>
+          <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
+          <p>El registro queda marcado como sintético y no mueve dinero.</p>
+        ` : `
           <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
           <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
           <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
           <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
         `, () => runOperation(persistSale));
       } else {
-        openModal("Confirmar cobro externo", `
+        openModal(simulationMarker ? "Confirmar pago externo simulado" : "Confirmar cobro externo", simulationMarker ? `
+          <p>SIMULACRO QA ${esc(simulationMarker)}: se registrará un pago offline sintético de <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong>.</p>
+          <p>Referencia sintética: <strong>${esc(payment.externalReference)}</strong></p>
+          <p>No se llama al datáfono, Bizum ni a ninguna pasarela. No se mueve dinero real.</p>
+        ` : `
           <p>Confirma que la operación <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong> aparece aprobada y completada en el terminal externo.</p>
           <p>Referencia externa: <strong>${esc(payment.externalReference)}</strong></p>
           <p>El TPV registrará un pago offline en Wix. No autoriza ni ejecuta el cobro externo.</p>
@@ -3115,7 +3168,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           const opened = await keyedAction("SESSION_OPEN", "SESSION_OPEN", {
             expectedSessionId,
             openingCash,
-            reason: openingConcept,
+            reason: annotateReason(openingConcept, 200),
             terminalId: "TPV",
           }, "SESSION_OPEN_RES", { retainUntilVerified: true });
           openedSessionId = opened?.sessionId;
@@ -3205,7 +3258,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           movementType: type,
           paymentMethod: "EFECTIVO",
           amount,
-          reason,
+          reason: annotateReason(reason),
           }, "CASH_MOVEMENT_RES");
         if (movement?.persisted !== true || !movement?.movementId ||
             movement?.sessionId !== state.session?.sessionId ||
@@ -3259,7 +3312,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       const result = await keyedAction("REFUND_" + saleId, "REFUND", {
         saleId,
         sessionId: state.session?.sessionId,
-        reason,
+        reason: annotateReason(reason),
         lineItems: refundQuote.lineItems,
         expectedAmountMinor: refundQuote.amountMinor,
         cashReturnedConfirmed: true,
@@ -3895,6 +3948,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           cashWithdrawn: form.cashWithdrawn,
           countAttempt,
           differenceReason: form.differenceReason,
+          recordMarker: currentRecordMarker(),
         }, "TICKET_Z_RES");
         if (result?.recountRequired === true && countAttempt === 1) {
           openModal("Segundo conteo obligatorio", zFirstCountSummaryHtml(result) +
@@ -3909,6 +3963,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
                 cashWithdrawn: second.cashWithdrawn,
                 countAttempt: 2,
                 differenceReason: second.differenceReason,
+                recordMarker: currentRecordMarker(),
               }, "TICKET_Z_RES");
               await completeZClose(closed, second.differenceReason, sessionId);
               return { keepOpen: true };
