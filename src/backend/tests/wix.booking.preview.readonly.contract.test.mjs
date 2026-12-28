@@ -23,7 +23,7 @@ test("Booking availability Runtime workflow is manual-only and remains least-pri
     assert.match(workflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: published/);
     assert.match(workflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*published/);
     assert.match(workflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*preview_root_url.*test-site/);
-    assert.match(workflow, /WIX_BOOKING_SIMPLE_URL:.*simple_booking_url.*booking-calendar\/corte-clásico\?rc=test-site/);
+    assert.match(workflow, /WIX_BOOKING_SIMPLE_URL:.*simple_booking_url.*booking-calendar\/corte-de-autor-styling\?rc=test-site/);
     assert.match(workflow, /WIX_BOOKING_DUAL_URL:.*dual_booking_url.*booking-calendar\/balayage-signature-degradado-natural\?rc=test-site/);
     assert.match(workflow, /preview_root_url:\n\s+description:.*\n\s+required: true\n\s+type: string\n\s+default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /permissions:\n  contents: read/);
