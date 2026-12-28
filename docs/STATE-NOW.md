@@ -13,7 +13,7 @@
 ---
 
 - **GitHub main**: PR #2062 y #2064 integradas por squash. La PR #2064 actualiza el plan de cuarentena: el filtro explícito `filterQaSyntheticDispositions` está implementado y probado offline; sigue pendiente el read-back actual de los tres controles y la persistencia de disposiciones por el WebMethod admin canónico.
-- **Wix tenant**: lectura directa GetSiteContext del 2026-12-28 devuelve **Draft**, Editor clásico, Velo enabled, locale ES, timezone Europe/Madrid y moneda EUR. Wix Bookings, Payments, Stores V3 y Members Area están instalados. Esta lectura prevalece sobre cualquier snapshot histórico que diga Published; no acredita sincronización del SHA de GitHub con Wix.
+- **Wix tenant**: GetSiteContext consultado directamente el 2026-12-28 devuelve **Published**, Editor clásico, Velo enabled, locale ES, timezone Europe/Madrid y moneda EUR. Wix Bookings, Payments, Stores V3 y Members Area están instalados. Esta lectura de metadatos no acredita sincronización del SHA de GitHub con Wix ni aceptación Runtime.
 - **Automations**: el inventario de 11 ACTIVE descrito en la PR #2052 procede de una lectura previa y no está revalidado contra esta lectura actual del tenant. No asumir que siga vigente. No disparar triggers, tareas Agent Maker ni jobs; obtener inventario read-only actualizado antes de QA.
 - **Compensaciones QA**: no ejecutar el cron ni reintentar compensaciones antes de verificar los tres controles y registrar las disposiciones explícitas mediante el WebMethod admin canónico.
 - **Release**: NO-GO. Sin checkout Bookings de prueba oficialmente soportado no se aceptan F1/F2, expiración/late payment ni lifecycle F2. Runtime Wix, roles efectivos, concurrencia CajaActual, webhooks y SharePoint Graph no se declaran aceptados por CI offline.
@@ -1883,3 +1883,15 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - El PR #2079 era una duplicación creada durante la actualización de la rama; se cerró como supersedido. Ningún cambio de #2079 fue integrado.
 - La integración conserva como padre el commit anterior de main `a1969f8e1ce10d25ba2e451771c78ca22b5d6416`, que incluía las actualizaciones de documentación de SharePoint. No se sobrescribió ese cambio.
 - CI del head de PR #2077 `d8717583e761aba0f941b6ecd990fc3a67bd47fb`: Layer 1 62/849, Layer 2 42/417, suite 197/1.696/0; Wix platform guards y Documentation quality PASS. No se afirma que el merge commit haya sido ejecutado de nuevo por CI.
+
+
+## Reconciliación documental Wix → SharePoint y tenant (2026-12-28)
+
+- **Tenant Wix:** GetSiteContext directo devuelve Marian Madrid **Published**, Wix Editor clásico, Velo habilitado, EUR y Europe/Madrid. La observación corrige el snapshot Draft del encabezado; no prueba que el SHA de GitHub esté sincronizado con Wix ni que se haya publicado código nuevo.
+- **Autoridad:** Wix Bookings/eCommerce/Stores y CMS propio conservan la autoridad transaccional. SharePoint es destino documental/evidencial derivado; nunca confirma ni revierte operaciones Wix.
+- **Diseño externo:** el repositorio contiene el runner incremental Wix → Microsoft Graph, writer con creación sin sobrescritura, read-back/hash, minimización allowlisted, lock/CAS y cron horario configurado en código. Esto acredita implementación versionada, no activación ni ejecución efectiva en el tenant.
+- **Aceptación externa NOT RUN:** no se acredita grant app-only `Sites.Selected: write`, upload desde Velo Runtime, read-back SHA-256 desde Graph, conciliación de watermark ni recuperación/replay E2E. No activar ni ejecutar el job/cron, writers Graph o sincronización general sin gate y autorización.
+- **QA:** no crear bibliotecas, colecciones ni árboles QA paralelos. Cualquier canario futuro debe usar la biblioteca canónica, identificarse explícitamente como `PRUEBA` y permitir cleanup exacto verificado.
+- **Power Automate:** limitar a alertas y conciliación auxiliar; no convertirlo en writer de artefactos fuente ni autoridad transaccional.
+- **Fiscalidad:** no modificar módulos AEAT/Veri*Factu ni habilitar producción fiscal; conservar aislamiento `TEST_EXTERNAL`.
+- **Decisión:** la capa externa está implementada parcialmente en código/documentación, pero su aceptación Runtime/tenant/E2E permanece **NOT RUN**. RELEASE global continúa **NO-GO** por los gates de reservas, TPV, persistencia, permisos y conciliación descritos en este documento.
