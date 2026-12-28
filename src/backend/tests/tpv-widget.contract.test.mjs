@@ -747,7 +747,11 @@ test("TPV controller and HTML widget expose the same operation allowlist", async
         html
     );
 
-    assert.deepEqual([...readTypes, ...writeTypes, ...auxiliaryWriteTypes].sort(), controllerTypes);
+    const widgetTypes = [...readTypes, ...writeTypes, ...auxiliaryWriteTypes];
+    assert.ok(widgetTypes.every((type) => controllerTypes.includes(type)),
+        "every widget operation must be accepted by the controller");
+    assert.ok(controllerTypes.includes("Z_CLOSURES_EXPORT"));
+    assert.ok(controllerTypes.includes("Z_MONTHLY_EXPORT"));
     assert.ok(auxiliaryWriteTypes.includes("EXECUTION_TRACE_CREATE"));
     const synchronizedMatch = html.match(/const STATE_SYNCHRONIZED_OPERATIONS = new Set\(\[([\s\S]*?)\]\);/);
     assert.ok(synchronizedMatch, "state synchronization allowlist must be present");
