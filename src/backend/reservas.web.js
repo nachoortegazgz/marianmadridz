@@ -1698,14 +1698,15 @@ export async function _resolveStaffForSlotInternal(params) {
             const catalogErrorCode = catalogErrorCodes.includes(svcRes?.error?.code)
                 ? svcRes.error.code
                 : null;
+            const publicError = _toPublicError(
+                catalogErrorCode ? svcRes?.error : null,
+                catalogErrorCode || "SERVICE_CONFIG_MISSING",
+                "No se pudo validar la configuración del servicio."
+            );
             return {
                 status: "ERROR",
                 data: null,
-                error: {
-                    code: catalogErrorCode || "SERVICE_CONFIG_MISSING",
-                    message: catalogErrorCode ? svcRes.error.message : "Service not in catalog",
-                    traceId,
-                },
+                error: { ...publicError, traceId },
             };
         }
         if (serviceCfg.clientHidden === true) {
