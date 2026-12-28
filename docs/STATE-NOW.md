@@ -1,11 +1,11 @@
 # Corte de consolidación GitHub — 2026-12-28 21:20 Europe/Madrid
 
 - HEAD vigente observado: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a` (`docs(state): supersede historical SharePoint latch references`).
-- PR abiertas: 2 — [#2088](https://github.com/nachoortegazgz/marianmadridz/pull/2088), restauración del gate fail-closed de trazas; y [#2089](https://github.com/nachoortegazgz/marianmadridz/pull/2089), actualización documental de este corte.
-- PR #2085, #2086 y #2087 cerradas sin merge por sustitución/obsolescencia; PR #2088 es la rama vigente de restauración.
+- PR abiertas: 2 — [#2090](https://github.com/nachoortegazgz/marianmadridz/pull/2090), restauración del gate fail-closed de trazas; y [#2089](https://github.com/nachoortegazgz/marianmadridz/pull/2089), actualización documental de este corte.
+- PR #2085, #2086, #2087 y #2088 cerradas sin merge por sustitución/obsolescencia; PR #2090 es la rama vigente de restauración.
 - Issues abiertas: 32.
 - Checks de HEAD `f9be93f`: Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura.
-- Checks de PR #2088: el HEAD vigente es `946b3fbb0c600b24f2028524a26145f1db11f83a`; los runs correspondientes aún no aparecen en la consulta. El SHA anterior `c9fc732...` quedó supersedido. La rama incluye el guard para cualquier ejecución que contenga `executionTraces` y override solo de test; no fusionar hasta CI SUCCESS sobre el HEAD final.
+- Checks de PR #2090: HEAD vigente `c6390e100f1978ded9df31f69f1ac8e4d8cf6507`; CI en cola tras corregir el override de test del dominio mixto. La rama incluye el guard para cualquier ejecución que contenga `executionTraces`; no fusionar hasta CI SUCCESS sobre el HEAD final.
 - `main` devuelve `protected=false` en la lectura de branch; issue #210 sigue abierta. No se ha modificado la protección porque requiere cambio administrativo sensible y verificación de required checks.
 - Wix GetSiteContext confirma Published, Editor clásico y Velo enabled. No acredita que el HEAD esté sincronizado ni aceptación Runtime.
 - **Decisión: RELEASE NO-GO; proyecto no cerrado.** No cerrar issues de aceptación técnica sin evidencia Runtime/tenant/fiscal. No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros o notificaciones para satisfacer este corte.
