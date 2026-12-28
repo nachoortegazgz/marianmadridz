@@ -1727,4 +1727,4 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - El Radar oficial de `#htmlAdmin` actualiza al abrir y cada 60 minutos mientras el widget está visible; al volver a primer plano consulta si el intervalo venció.
 - Las noticias ordinarias caducan a los 14 días (7 días si carecen de fecha fiable). Las marcadas como importantes se conservan hasta marcarlas como vistas.
 - Estado local en `localStorage`, por navegador/dispositivo; no se sincroniza entre miembros. No hay job ni refresco cuando el widget está cerrado.
-- Implementación y pruebas en PR #2044; sin cambios de Runtime Wix, CMS ni publicación.
+- Implementación y pruebas en PR #2045; sin cambios de Runtime Wix, CMS ni publicación.
