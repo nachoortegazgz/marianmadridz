@@ -348,3 +348,56 @@ export const exportarCierresZCsv = webMethod(
         }
     }
 );
+
+
+export const getMonthlyZClosuresCsv = webMethod(
+    Permissions.Anyone,
+    async (input = {}) => {
+        const traceId = makeTraceId("tpv-monthly-z-closures-csv");
+        try {
+            await requireTpvMarianManager(traceId);
+            const operator = await getTpvIdentityContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
+            assertTpvLedgerTypeSupported("physical");
+
+            const year = Number(input.year);
+            const month = Number(input.month);
+            if (!Number.isSafeInteger(year) || year < 2000 || year > 2100 ||
+                !Number.isSafeInteger(month) || month < 1 || month > 12) {
+                throw new Error("TPV_Z_EXPORT_PERIOD_INVALID");
+            }
+            const monthKey = String(year) + "-" + String(month).padStart(2, "0");
+            const periodStart = monthKey + "-01";
+            const nextYear = month === 12 ? year + 1 : year;
+            const nextMonth = month === 12 ? 1 : month + 1;
+            const periodEnd = String(nextYear) + "-" + String(nextMonth).padStart(2, "0") + "-01";
+
+            // The logical TICKET_Z projection is physically stored in MovimientosCaja.
+            // Read through the canonical TPV repository so ledger integrity checks,
+            // virtual-record mapping and complete pagination remain centralized.
+            const closures = await queryTpvRecords(
+                TPV_COLLECTIONS.TICKET_Z,
+                wql.and(
+                    wql.gte("operationDate", periodStart),
+                    wql.lt("operationDate", periodEnd)
+                ),
+                { limit: 1000, maxRecords: 10000, sort: ["generatedAt ASC"] }
+            );
+            const closedRecords = closures.filter((record) =>
+                record.closed === true &&
+                String(record.operationDate || "").slice(0, 7) === monthKey
+            );
+            return exportSuccess({
+                filename: "cierres-z-" + monthKey + ".csv",
+                contentType: "text/csv; charset=utf-8",
+                csv: generateZClosuresCsv(closedRecords),
+                count: closedRecords.length,
+                year,
+                month,
+                period: monthKey,
+            }, traceId);
+        } catch (error) {
+            return exportFailure(error, "TPV_MONTHLY_Z_CLOSURES_EXPORT_FAILED", traceId);
+        }
+    }
+);
