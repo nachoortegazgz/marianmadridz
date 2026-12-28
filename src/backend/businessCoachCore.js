@@ -113,7 +113,7 @@ export function aggregateConfirmedTpvSales(records, { currentStart, previousStar
         current: { grossSalesMinor: 0, ticketCount: 0, includedCount: 0 },
         previous: { grossSalesMinor: 0, ticketCount: 0, includedCount: 0 },
     };
-    const excluded = { qa: 0, unsettled: 0, invalid: 0, outsidePeriod: 0 };
+    const excluded = { qa: 0, unsettled: 0, outsidePeriod: 0 };
 
     for (const record of Array.isArray(records) ? records : []) {
         const createdAt = new Date(record?.createdAt || record?._createdDate || NaN);
