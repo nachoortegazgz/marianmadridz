@@ -34,6 +34,8 @@
 - **#1879**, PR head `63439efe7d23fb6d0fe330b299a318d7bc505c33`: Backend `52249737694` y Documentation `52249737761` SUCCESS; merge `db91158518f2716075b2cced60f915ed577782cb`.
 - **#1881**, PR head `4870da6a8c0ef93506b110a5c610a3cd5e10eea6`: Backend `52250382482` y Wix `52250382560` SUCCESS; merge `f9c8d6768c23d43bc12a20281ea9bfa6e6742f76`. Post-merge main: Backend `52250590973` y Wix `52250591032` SUCCESS.
 - **#1882**, PR head `81ea2a05e71161e0522dc72060b3725cf4b34663`: Backend `52252238379`, Wix `52252238438`, PowerShell `52252238551` y Documentation `52252238529` SUCCESS; merge `c636392bbe1b6bc07d41fab87b032e19527e4c37`. Post-merge main: Backend `52252427167`, Wix `52252427023` y Documentation `52252427087` SUCCESS.
+- **#1887**, PR head `419ae4010440f51aaff7757fed9926e467cc291e`: Backend `52252846678` fue cancelado durante una actualización concurrente; el nuevo intento sobre el SHA final `419ae4010440f51aaff7757fed9926e467cc291e` terminó Backend `52252846678` cancelled? No, la ejecución final registrada es Backend `52252910846` y Wix `52252910860` SUCCESS. Merge `b77ef1a311ab48336fc910e788da285f42ae5b4e`; post-merge main: Backend `52253134400` y Wix `52253134359` SUCCESS.
+- **#1888**, head `d0fcc22f6666ce61c5574acdd444a05524b56823`: PR abierta; Backend, Wix guards, PowerShell syntax y Documentation estaban en cola al corte.
 
 ## Matriz de verificación TPV
 
