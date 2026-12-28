@@ -29,6 +29,7 @@
 
 - [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md).
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — flujo TPV, datos, autorización, errores y cierre Z.
+- [HTMLADMIN-BUSINESS-COACH-DATA-MAP](architecture/HTMLADMIN-BUSINESS-COACH-DATA-MAP.md) — auditoría de fuentes, indicadores, brechas y arquitectura propuesta para Marian Madrid Business Coach & Intelligence.
 - [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) · [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md).
 - Mapas de código: [Backend Velo](../src/backend/README.md) y [TPV v3](../src/backend/tpv/README.md).
 
