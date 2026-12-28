@@ -622,13 +622,28 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
     },
     {
       price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
+      options: { online: true, inPerson: true, deposit: true, pricingPlan: false },
       fixed: {
         deposit: { value: "34.50", currency: "EUR" },
-        depositDetails: { percentage: "30" },
         fullUpfrontPaymentAllowed: false,
       },
-      expected: { online: true, inPerson: false },
+      expected: { online: true, inPerson: false, depositMinor: 3450 },
+    },
+    {
+      price: 20,
+      options: { online: true, inPerson: true, deposit: false, pricingPlan: true },
+      fixed: {},
+      expected: { online: false, inPerson: false, depositMinor: null },
+    },
+
+    {
+      price: 115,
+      options: { online: true, inPerson: true, deposit: true, pricingPlan: false },
+      fixed: {
+        deposit: { value: "34.50", currency: "EUR" },
+        fullUpfrontPaymentAllowed: false,
+      },
+      expected: { online: true, inPerson: false, depositMinor: 3450 },
     },
     {
       price: 115,
@@ -692,6 +707,9 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
     const mapped = await RW._mapServiceImport2ToUX(row);
     assert.strictEqual(mapped.onlinePayment, scenario.expected.online, "case " + index + " online");
     assert.strictEqual(mapped.inPersonPayment, scenario.expected.inPerson, "case " + index + " in-person");
+    if (Object.prototype.hasOwnProperty.call(scenario.expected, "depositMinor")) {
+      assert.strictEqual(mapped.onlineDepositAmountMinor ?? null, scenario.expected.depositMinor, "case " + index + " deposit minor units");
+    }
   }
 });
 
