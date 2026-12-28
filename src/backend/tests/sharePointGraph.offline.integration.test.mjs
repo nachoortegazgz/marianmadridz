@@ -210,7 +210,7 @@ test("SharePoint upload rejects unsupported classifications before requesting Gr
     );
 });
 
-test("SharePoint upload accepts a real business archive without enabling AEAT production", async () => {
+test("SharePoint transport accepts the BUSINESS_ARCHIVE manifest while legal status stays internal draft", async () => {
     const calls = installGraphMock();
     const businessArtifact = {
         ...artifact,
