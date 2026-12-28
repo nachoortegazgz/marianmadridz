@@ -1,6 +1,8 @@
 # Addendum — precedencia de roles Wix en TPV — 2026-12-28
 
-**Baseline main:** `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`.  
+**Baseline main antes del cambio:** `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`.  
+**PR integrada:** #1978.  
+**Merge commit main:** `3812332c97e9810f96fdc609f5ac766590b0aa7d`.  
 **Rama:** `fix/tpv-role-precedence-main-latest-20261228`.
 
 ## Hallazgo P1 confirmado
@@ -21,7 +23,14 @@ La documentación oficial de Wix indica que `currentMember.getRoles()` devuelve 
 
 - Unitarias e integración modificadas en `tpv.member-roles.core.test.mjs`, `tpv.member-role-auth.integration.test.mjs` y `staff.identity.contract.test.mjs`.
 - Contratos canónicos alineados; auditoría: `docs/audits/2026-12-28-tpv-role-precedence.md`.
-- CI final pendiente. Wix Runtime/tenant sigue pendiente.
+- **Backend offline quality gates #11449:** SUCCESS (run `52285228648`), status SUCCESS en head `54f4f0df735fe4be0cf4a0dcde28911400674e8b`.
+- **Layer 1:** 62 suites, 829 tests, 0 fallos.
+- **Layer 2:** 43 suites, 419 tests, 0 fallos.
+- **Suite offline completa:** 198 suites, 1.677 tests, 0 fallos.
+- **Suites afectadas:** `tpv.member-roles.core` 3/3; `tpv.member-role-auth.integration` 12/12; `staff.identity.contract` 18/18.
+- **Wix platform guards #1336:** SUCCESS (`52285228652`); **Documentation quality #4574:** SUCCESS (`52285228673`).
+- `npm audit` quedó SKIPPED por la condición del workflow para eventos pull_request; no se cuenta como aprobado.
+- Wix Runtime/tenant sigue pendiente.
 
 **Release: NO-GO** hasta CI del SHA final y aceptación Runtime autorizada.
 
