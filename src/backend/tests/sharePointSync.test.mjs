@@ -757,6 +757,12 @@ test("C3 native readers fail closed on missing readers and malformed response en
             cursor: "SHAREPOINT_SYNC_CURSOR_cash_movimientos",
         },
         {
+            domain: "cash",
+            deps: { queryItems: async () => ({ items: [] }) },
+            code: "SHAREPOINT_SYNC_CMS_PAGINATION_INVALID",
+            cursor: "SHAREPOINT_SYNC_CURSOR_cash_movimientos",
+        },
+        {
             domain: "bookings",
             deps: { queryExtendedBookings: async () => ({}) },
             code: "SHAREPOINT_SYNC_BOOKINGS_RESPONSE_INVALID",

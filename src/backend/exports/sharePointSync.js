@@ -127,6 +127,7 @@ function fileNameFor(domain, id, revision) {
 }
 function readPageResponse(response) {
     if (!Array.isArray(response?.items)) throw fail("SHAREPOINT_SYNC_CMS_RESPONSE_INVALID");
+    if (typeof response.hasNext !== "boolean") throw fail("SHAREPOINT_SYNC_CMS_PAGINATION_INVALID");
     return response.items;
 }
 async function alertFailure(deps, domain, error, traceId) {
