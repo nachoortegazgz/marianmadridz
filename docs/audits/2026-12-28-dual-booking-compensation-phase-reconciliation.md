@@ -36,9 +36,9 @@ Esta evidencia es suficiente para una reconciliación controlada solo después d
 - No existe un job dedicado que vuelva a inspeccionar las compensaciones ya completadas cuyo estado transaccional no quedó reconciliado.
 - El webhook de cancelación actualiza la proyección `CitasF2`, pero no actualiza la fase idempotente.
 
-## Corrección propuesta en PR
+## Corrección integrada en PR
 
-PR #1847 (borrador, no integrada):  
+PR #1847 (MERGED mediante squash en `876fa211709e1152a0d56bdabb5bbe083da865e1`):  
 `fix/dual-compensation-phase-reconciliation-v2-20261228`
 
 - Comprueba que el lease expiró y que el Writer lleva más de dos timeouts de API.
@@ -51,6 +51,6 @@ PR #1847 (borrador, no integrada):
 ## Límites y aceptación
 
 - Esta intervención no ha escrito en Wix CMS, no ha ejecutado cron manual, no ha cancelado reservas, no ha creado reservas, no ha enviado notificaciones ni ha ejecutado pagos.
-- La corrección no está desplegada en Wix Runtime. CI PASS en SHA de código `8ce9e6b7b142396ecedbbf6ae36ef106c2c7c193`: Backend offline quality gates #10964, Wix platform guards #943 y Documentation quality #4202.
+- La corrección está integrada en GitHub, pero no desplegada ni sincronizada en Wix Runtime. CI PASS en SHA PR `d76ea93e84e94c552ea4d062281c848cff59187f`: Backend offline quality gates #10965, Wix platform guards #944 y Documentation quality #4203.
 - Las cinco transacciones existentes no se declaran reparadas hasta ejecutar el job con el SHA integrado y hacer read-back de las cinco fases F1/F2 y del estado terminal de cada transacción.
-- RELEASE: NO-GO. CI está verde; faltan integración autorizada, sincronización Wix autorizada y verificación Runtime.
+- AEAT/Veri*Factu: sin cambios en esta PR; permanece aislado.\n- El nuevo job está declarado en `jobs.config`, pero no se ha sincronizado ni activado en Wix.\n- RELEASE: NO-GO hasta sincronización Wix autorizada, ejecución controlada del job y verificación Runtime.
