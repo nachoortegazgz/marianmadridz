@@ -42,7 +42,7 @@ export const SLOT_SEARCH = Object.freeze({
 });
 
 export const BOOKINGS_ADDON_CONFIG = Object.freeze({
-    MAX_POR_RESERVA: 5
+    MAX_POR_RESERVA: 21
 });
 
 export const CHANNEL_TYPE = Object.freeze({
