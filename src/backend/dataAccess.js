@@ -542,7 +542,7 @@ export async function removeSyntheticExecutionTrace(id, scope = {}) {
     if (readback !== null) throw dataAccessError("EXECUTION_TRACE_CLEANUP_READBACK_FAILED");
     return { _id: normalizedId, deleted: true };
 }
-\n
+
 function buildBulkPatchCondition(filter) {
     if (!filter || typeof filter !== "object" || Array.isArray(filter)) {
         throw dataAccessError("BULK_PATCH_CONDITION_INVALID");
