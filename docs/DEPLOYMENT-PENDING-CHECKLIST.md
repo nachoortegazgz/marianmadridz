@@ -1,5 +1,14 @@
 > **Supersedida como checklist operativa:** el cuerpo histórico de este documento refleja una arquitectura RAW/Outbox + Power Automate writer y configuraciones de diciembre anteriores. No ejecutar sus pasos marcados [x]/[ ] ni crear PA-01..PA-05. La autoridad actual es [STATE-NOW](STATE-NOW.md), [arquitectura Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y [backlog atómico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md). Se conserva el cuerpo antiguo como evidencia histórica pendiente de archivado; no prueba el tenant actual ni autoriza cambios.
 
+## Revalidación física vigente — 2026-12-28
+
+- [x] Diez rutas PA-01 (ocho dominios RAW, Inventario y Laboral): `2026/12` y `2027/01` presentes en las diez, verificado por enumeración del Drive canónico.
+- [x] Rama RAW anidada `08_Documentos/Ejecuciones` con `2026/12` y `2027/01` presentes.
+- [ ] `03_Cierres_Z_Diarios`: faltan `2026/12` y `2027/01`; la carpeta `2027` no existe.
+- No se ejecutan scripts PowerShell locales. No se crearon carpetas porque el conector de creación no permite seleccionar el Drive ID canónico.
+- La presencia física de carpetas no acredita que PA-01..PA-05 estén desplegados o activos; mantener OFF hasta inventario/read-back del entorno.
+
+
 ---
 
 # Checklist de despliegue — Capa Externa Wix + M365
