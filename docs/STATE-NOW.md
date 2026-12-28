@@ -1723,3 +1723,40 @@ No se ha ejecutado ni se ha preparado una eliminación de registros CMS. `CAJA_P
 ### Deuda y backlog
 
 La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incidencias de Runtime, fiscalidad, seguridad, reservas, pagos, ACL o conciliación por el mero hecho de integrar código. Permanecen como backlog de aceptación los issues P0/P1/P2 activos; deben cerrarse únicamente con evidencia del criterio específico. El bloqueo P1 de protección de `main` (#210) sigue abierto: la API del repositorio no acredita branch protection ni required checks, por lo que la política de merge no queda técnicamente impuesta.
+
+
+## Iteración técnica 1 — evidencia Wix adicional y baseline final (2026-12-28)
+
+### Main y PR integradas
+
+- Main revalidado durante esta actualización: `1b6b0cdb23446b8b999addaea0a46d37071b7299`. La rama documental #2048 se ha resincronizado a este HEAD antes de añadir la evidencia actual; su head nuevo requiere CI desde cero.
+- PR #2044 (Radar/retención) integrada en `57e289b4e54fc69f64ae3dc18bcb1a18b034b883`; Backend offline quality gates y Documentation quality SUCCESS en su head exacto `a38b6b430d74d79b7e54ac251b9a52c11399d8cc`.
+- PR #2041 (linaje SharePoint/Wix) integrada en `716d1fb60644cb10b5861064e8900cb210e8d6e2`; Backend offline quality gates y Wix platform guards SUCCESS en su head exacto `dbd8b3f4d329043597e297322a01b8baaa151056`.
+- PR #2043 cerrada sin merge como duplicada de #2044. PR documental #2047 cerrada sin merge por quedar divergida; la actualización se mantiene en #2048, resincronizada a main.
+
+### Hallazgo P0 actualizado — Wix Automations V2
+
+- GetSiteContext confirma el sitio Marian Madrid como **Published**.
+- Query Automations V2 con filtro `configuration.status=ACTIVE` y `archived=false`, paginación completa, devolvió **11 automatizaciones ACTIVE** (count 11, hasNext false). Este resultado supersede el inventario histórico de 7.
+- 7 son `PREINSTALLED` y tienen `settings.disableStatusChange=true`; no se intentó modificar ni eludir esa protección.
+- 4 son `APPLICATION`, ACTIVE y con `disableStatusChange=false`:
+  - 2 automatizaciones de formulario (`wix_form_app-form_submitted`) que usan la acción `triggered-emails`; la audiencia de acción está configurada para rol colaborador. No se dispararon formularios ni correos.
+  - 2 automatizaciones con trigger `wix_automations-scheduled_trigger` y acción `agent_maker-delegate_to_llm`: «Configuración de servicios y productos de tienda» (taskId `b941912b-b70a-4a56-9ee1-3bd946245680`, startDate `2026-12-28T12:40:00+01:00`) y «Auditoría y corrección de TPV personalizada» (taskId `b188a04d-3641-436e-bd38-3a326c5b8616`, startDate `2026-12-28T13:00:00+01:00`). El objeto Automation no revela instrucciones ni efectos internos; el intervalo/recurrencia y el historial de ejecución no se acreditaron.
+- La búsqueda oficial de métodos públicos no identificó un endpoint soportado para leer el detalle de esos taskId de Agent Maker. Los endpoints CRM Tasks y CMS Background Tasks devueltos por búsqueda son recursos distintos y no se usaron para inferir su significado.
+- Se añadió comentario de revalidación a issue #520. No se desactivó ni modificó ninguna automatización, tarea, trigger, destinatario, plantilla o configuración. No se ejecutó ningún agente ni se probaron formularios.
+- **Decisión P0:** bloquear pruebas que puedan disparar estos triggers hasta clasificar los dos agentes programados y confirmar la contención de efectos externos. No cambiar automatizaciones sin autorización expresa; no tocar las siete preinstaladas protegidas.
+
+### Recuperación y jobs — límites de evidencia
+
+- `src/backend/jobs.config` en main programa `runPendingCompensationsJob` a `22 * * * *` (minuto 22 de cada hora); referencias al minuto 30 son históricas.
+- `src/backend/crons.js` filtra `QA_SYNTHETIC_DISPOSITION` sobre las filas de compensación, pero ejecuta antes las recuperaciones de alertas y proyecciones `CitasF2`. `src/backend/events.js::reconcilePendingCitasPaymentProjectionInternal` verifica el pedido nativo y puede reparar el estado operativo de CitasF2, sin crear por sí mismo un movimiento fiscal.
+- El replay fiscal de compensaciones requiere payload completo y verificación autoritativa Wix WEB/PAID; no se ha leído la configuración fiscal ni se ha probado el job en Runtime. Published no demuestra que este SHA esté instalado ni que el job esté cargado/activo.
+- No se ejecutó ningún cron ni se modificaron CMS, reservas, pagos, compensaciones, automatizaciones, secretos, permisos, AEAT o SharePoint.
+
+### Parada técnica de la iteración
+
+- Correcciones de gobierno: #2043 duplicada cerrada; #2044 y #2041 integradas con CI SUCCESS en sus SHA exactos; #2047 obsoleta cerrada sin merge.
+- PR #2048 contiene solo documentación y se ha resincronizado desde main actual. Su nuevo head debe recibir CI propio.
+- Permanecen P0 abiertos: #520 (11 automatizaciones ACTIVE, 2 agentes programados sin detalle verificable), #416 (compensaciones/runtime), #1210/#1204 (checkout Bookings no productivo), #525 (concurrencia/read-back), #290/#441 (webhooks Runtime). #210 sigue pendiente de protección de main.
+- **No existe un parche estático seguro adicional para aplicar** sin conocer efectos de agentes, estado de ejecuciones y versión Runtime realmente desplegada. La siguiente acción exige acceso de lectura autenticado al detalle/historial de Agent Maker y read-back del cron/compensaciones; no ejecutar efectos para superar el bloqueo.
+- Máximo por tanda: 10 iteraciones. Esta tanda se detiene antes del límite por dependencia externa no verificable; reanudar desde el HEAD y evidencia actuales, no desde snapshots históricos.
