@@ -21,14 +21,14 @@ test("monthly Z export is manager-only, read-only and uses complete logical TICK
 
 test("monthly Z CSV includes every closure in chronological input order without double-counting", () => {
   const rows = [
-    { fecha: "2026-12-02", cierreNumero: "Z-02", cajaId: "S-02", totals: { grossSalesMinor: 20000, discountsMinor: 0, taxMinor: 3471, totalRefundsMinor: 0, netSalesMinor: 20000, totalCollectedMinor: 20000, countedByPaymentMethodMinor: { EFECTIVO: 10000, TARJETA: 8000, BIZUM: 2000 }, differenceMinor: 0 }, estado: "CERRADO" },
-    { fecha: "2026-12-18", cierreNumero: "Z-18", cajaId: "S-18", totals: { grossSalesMinor: 35000, discountsMinor: 1000, taxMinor: 5900, totalRefundsMinor: 0, netSalesMinor: 34000, totalCollectedMinor: 34000, countedByPaymentMethodMinor: { EFECTIVO: 12000, TARJETA: 17000, BIZUM: 5000 }, differenceMinor: -100 }, estado: "CERRADO" },
+    { generatedAt: "2026-12-02T18:00:00.000Z", reportId: "Z-02", cajaId: "S-02", totals: { grossSalesMinor: 20000, discountsMinor: 0, taxMinor: 3471, totalRefundsMinor: 0, netSalesMinor: 20000, totalCollectedMinor: 20000, countedByPaymentMethodMinor: { EFECTIVO: 10000, TARJETA: 8000, BIZUM: 2000 }, differenceMinor: 0 }, estado: "CERRADO" },
+    { generatedAt: "2026-12-18T18:00:00.000Z", reportId: "Z-18", cajaId: "S-18", totals: { grossSalesMinor: 35000, discountsMinor: 1000, taxMinor: 5900, totalRefundsMinor: 0, netSalesMinor: 34000, totalCollectedMinor: 34000, countedByPaymentMethodMinor: { EFECTIVO: 12000, TARJETA: 17000, BIZUM: 5000 }, differenceMinor: -100 }, estado: "CERRADO" },
   ];
   const csv = generateZClosuresCsv(rows);
   const lines = csv.trim().split("\r\n");
   assert.equal(lines.length, 3);
-  assert.ok(lines[1].includes("2026-12-02") && lines[1].includes("Z-02"));
-  assert.ok(lines[2].includes("2026-12-18") && lines[2].includes("Z-18"));
+  assert.ok(lines[1].includes("2026-12-02T18:00:00.000Z") && lines[1].includes("Z-02"));
+  assert.ok(lines[2].includes("2026-12-18T18:00:00.000Z") && lines[2].includes("Z-18"));
   assert.equal((csv.match(/Z-02/g) || []).length, 1);
   assert.equal((csv.match(/Z-18/g) || []).length, 1);
 });
