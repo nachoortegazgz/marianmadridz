@@ -51,13 +51,21 @@ try {
     $payloadBytes = (Get-Item -LiteralPath $tempJson).Length
     if ($payloadBytes -le 0) { throw 'Canary payload is empty.' }
     $contentRange = 'bytes 0-' + ($payloadBytes - 1) + '/' + $payloadBytes
-    Invoke-RestMethod -Method PUT -Uri $uploadSession.uploadUrl -InFile $tempJson -ContentType 'application/octet-stream' -Headers @{ 'Content-Range' = $contentRange } | Out-Null
+    $uploadedItem = Invoke-RestMethod -Method PUT -Uri $uploadSession.uploadUrl -InFile $tempJson -ContentType 'application/octet-stream' -Headers @{ 'Content-Range' = $contentRange }
+    if ($uploadedItem.id) { $canaryId = [string]$uploadedItem.id }
     $itemPath = "$ParentPath/$fileName"
     $itemPathEncoded = (($itemPath -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
-    $itemUri = "$GraphRoot/drives/$DriveId/root:/$itemPathEncoded"
-    $item = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
-    if (-not $item.id -or -not $item.file) { throw 'Uploaded canary item could not be read back.' }
-    $canaryId = [string]$item.id
+    if (-not $canaryId) {
+        $itemUri = "$GraphRoot/drives/$DriveId/root:/$itemPathEncoded"
+        $itemByPath = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
+        if ($itemByPath.id) { $canaryId = [string]$itemByPath.id }
+    }
+    if (-not $canaryId) { throw 'Upload completed without a resolvable canary item ID; manual exact-path inspection is required.' }
+    $item = Invoke-MgGraphRequest -Method GET -Uri "$GraphRoot/drives/$DriveId/items/$canaryId" -OutputType PSObject
+    if ($item.id -cne $canaryId -or $item.name -cne $fileName -or -not $item.file -or
+        $item.parentReference.id -cne $parent.id) {
+        throw 'Uploaded canary item identity or parent folder did not match the exact upload target.'
+    }
     $downloadUrl = [string]$item.'@microsoft.graph.downloadUrl'
     if ([string]::IsNullOrWhiteSpace($downloadUrl)) { throw 'Graph did not provide a read-back download URL.' }
     Invoke-WebRequest -Uri $downloadUrl -OutFile $tempReadback -UseBasicParsing | Out-Null
