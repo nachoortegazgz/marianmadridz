@@ -989,35 +989,29 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Esta evidencia actualiza el corte anterior que indicaba que los workflows post-merge aún no habían aparecido. Es CI sobre el SHA exacto de main; no demuestra Runtime Wix, sincronización en Editor, permisos efectivos, pagos, reservas ni E2E.
 
 
-## Addendum TPV manual LIVE — 2026-12-28
+## Addendum TPV — revisión de integración y autorización (2026-12-28)
 
-**Baseline main verificada para esta rama:** `07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662`. **Rama aislada:** `fix/tpv-marker-opt-in-20261228-v2`. PR nueva pendiente de crear; no integrada ni desplegada.
+**Baseline main antes de esta corrección:** `4e2a034867fa90416ef20b6cc758ebf5624c7129`. PR #1896 (normalización de fechas hash AEAT), #1911 (eliminación de marcadores TPV automáticos) y #1910 (contratos de auditoría Capa 0) están integradas en GitHub. La integración no acredita Wix Runtime.
 
-### Autorización y límites
+### Alcance autorizado y límites
 
-El propietario autoriza simulacros manuales TPV con escrituras sintéticas anotadas en las colecciones LIVE existentes, usando los WebMethods y lógica de producción. Pagos exclusivamente offline/simulados, sin PSP ni movimiento real de fondos. Se mantienen bloqueados AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, writers externos y liquidación de reservas reales. No se autoriza sincronizar/publicar Wix en esta intervención.
+El propietario ordenó preparar anotaciones en colecciones LIVE y biblioteca real, retirar lógica paralela QA y utilizar código operativo para simulacros realistas, con AEAT bloqueado y pagos simulados. No definió el conjunto exacto de escrituras TPV que autoriza (apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z, devoluciones). Esta orden no se interpreta como autorización para ejecutar esas operaciones. No se han ejecutado escrituras TPV ni sincronizado/publicado Wix.
 
-### Baseline Wix CMS LIVE — lectura consistente, sin escrituras
+Marcador canónico nuevo: `PRUEBA-AAAAMMDD-XXXXXXX`; compatibilidad con `QA-...` histórico. `QA_RECORD_MARKERS_ENABLED=false`. La ACL P0 de SharePoint impide nuevos uploads/writers hasta corrección autorizada y read-back. AEAT/SIF/Veri*Factu, notificaciones, automatizaciones y writers externos permanecen bloqueados.
 
-- `TransaccionesTPV`: 8; los cinco más recientes consultados tenían `status=simulated`, `sessionId=TPV-1797976047595` y no mostraban marcador. No modificar.
-- `MovimientosCaja`: 1 registro descriptivo `Simulacro TPV · venta en efectivo`, sin marcador en los campos consultados. No modificar.
-- `CajaActual`: 0 registros; singleton aún no inicializado.
-- `ControlOperativo`: 150; filtro `controlType=TPV_AUDIT_EVENT`: 0.
+### Baseline Wix CMS LIVE — lectura previa, sin escrituras
+
+- `TransaccionesTPV`: 8; los cinco más recientes consultados tenían `status=simulated` y no mostraban marcador. No modificar.
+- `MovimientosCaja`: 1 registro descriptivo de simulacro sin marcador en los campos consultados. No modificar.
+- `CajaActual`: 0 registros.
+- `ControlOperativo`: 150; filtro `TPV_AUDIT_EVENT`: 0.
 - `HistoricoCierresZ`: 0; histórico read-only.
-- `QAE2ESimulaciones`: Wix `WDE0025`; la colección no existe. No recrearla.
+- `QAE2ESimulaciones`: `WDE0025`; la colección no existe. No recrearla.
 
-GetSiteContext confirma sitio Published, Wix Classic Editor y Velo habilitado; no demuestra que la rama esté sincronizada en Wix Runtime.
+Estos conteos son la lectura documentada del corte de 2026-12-28, no una lectura nueva posterior a los merges. GetSiteContext Published no demuestra que el SHA de GitHub esté cargado en Wix.
 
-### Hallazgo P0 y corrección en rama
+### SharePoint P0
 
-En `tpvRepository.js`, `insertTpvEvent` y `appendTpvAudit` generaban automáticamente marcadores QA para todos los eventos físicos/auditorías TPV aunque `QA_RECORD_MARKERS_ENABLED=false`. Riesgo: clasificar operativa real como QA. Esta rama corrige ambos writers para conservar solo marcadores QA válidos explícitos; el flag automático sigue false. También incorpora en `#htmlTPV.txt` un campo opcional de referencia de auditoría, lo propaga a ventas y cierre Z, prefija motivos de apertura/movimientos/devolución y distingue confirmaciones de pago offline simulado de cobros reales. No crea una colección ni una lógica comercial alternativa.
+La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen permisos incompatibles con la custodia requerida (Visitantes=read e Integrantes=write). No modificar ACL sin autorización; no subir nuevas evidencias ni habilitar writers hasta corrección y read-back. El artefacto histórico PREPARED se preserva; el read-back delegado no demuestra el writer app-only Wix.
 
-### Evidencia SharePoint
-
-Archivo `TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json` creado y read-back verificado en la biblioteca real `MarianMadrid_RegistroFiscal`, ruta `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12`. Registra campaña `MM-TPV-MANUAL-SIM-20261228-01`, marcador `QA-20261228-CCNFMRC`, baseline LIVE y estado PREPARED; no afirma operaciones ejecutadas. [Abrir evidencia SharePoint](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12/TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json).
-
-### Estado de ejecución y siguiente acción
-
-No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X ni cierre Z en Runtime. La colección QA independiente no existe; no crearla. Devolución en efectivo y liquidación de reservas quedan excluidas del simulacro por sus efectos semánticos/transaccionales. El runbook `docs/TPV-MANUAL-SIMULATION-RUNBOOK.md` define secuencia, aceptación y exclusiones. Siguiente: CI de PR; tras PASS, autorización separada para sincronizar/publicar Wix y ejecutar campaña manual con marcador y read-back/conciliación.
-
-**Release:** NO-GO. CI, Wix Runtime, persistencia de campaña y conciliación E2E aún no verificados.
+**Release: NO-GO.** Runtime Wix autenticado, persistencia/read-back TPV, conciliación y Capa 3 app-only siguen pendientes.
