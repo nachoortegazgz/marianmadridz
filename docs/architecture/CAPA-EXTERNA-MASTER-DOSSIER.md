@@ -2,7 +2,9 @@
 
 **Proyecto:** Marian Madrid · Wix Classic + Velo  
 **Fecha de revisión:** 2026-12-11  
-**Estado:** OUTBOX + TRANSPORTE GRAPH IMPLEMENTADOS EN CÓDIGO · SECRETOS Y RUNTIME PENDIENTES
+**Estado:** HISTÓRICO / SUPERSEDIDO · NO USAR COMO PLAN DE EJECUCIÓN VIGENTE
+
+> **AVISO DE PRECEDENCIA — 2026-12-28:** este dossier conserva decisiones y hallazgos históricos, incluidos diseños RAW/Outbox ya retirados. No ejecutar sus diagramas ni instrucciones de Outbox/dispatch. La especificación operativa vigente es [WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md](WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md), subordinada a `docs/PROJECT-CANON.md` y `docs/STATE-NOW.md`. `RawSourceOutbox` permanece eliminada; `RegistroIntegracion` conserva su contrato C3 metadata-only y no se convierte en un Outbox genérico.
 
 > Punto de entrada operativo para SharePoint, gestoría, PGC, correspondencia entre capas, informes derivados y herramientas AEAT. El sitio y la biblioteca de cumplimiento existen; esto no acredita que el transporte Graph, permisos de aplicación, validadores o entregas estén conectados.
 
