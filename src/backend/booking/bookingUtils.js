@@ -416,7 +416,7 @@ export function normalizeCatalogAddOnGroup(group) {
     const maxNumberOfAddOns = rawLimit === undefined || rawLimit === null || rawLimit === "" ? null : Number(rawLimit);
     if (
         !_looksLikeGuid(groupId) || !groupName ||
-        (maxNumberOfAddOns !== null && (!Number.isSafeInteger(maxNumberOfAddOns) || maxNumberOfAddOns < 0 || maxNumberOfAddOns > 7)) ||
+        (maxNumberOfAddOns !== null && (!Number.isSafeInteger(maxNumberOfAddOns) || maxNumberOfAddOns < 0)) ||
         !Array.isArray(group.addOns) || group.addOns.length > 7
     ) return null;
     const compatibleItems = group.addOns.filter((item) => item?.serviceSetupMismatch !== true);

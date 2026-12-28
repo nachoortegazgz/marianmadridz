@@ -1180,9 +1180,9 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 
 ## 2026-12-28 — Reservas: grupos nativos de complementos y limpieza QA
 - Baseline de `main`: `a5f35723aaacf24b821bd3e4a0d2ee691c680eac`; rama aislada: `fix/bookings-addons-cleanup-20261228-r3`.
-- Se adapta la lectura de complementos a `services.listAddOnGroupsByServiceId` y se preservan en el DTO público grupo, prompt, límite, precio, moneda, tipo, cantidad y duración.
+- Se adapta la lectura de complementos a `services.listAddOnGroupsByServiceId` y se preservan en el DTO público grupo, prompt, límite, precio, moneda, `chargeUnit`, tipo, cantidad y duración.
 - El Writer V2 se corrige a `bookedAddOns: [{ _id, groupId, quantity? }]`; `quantity` se omite para complementos de duración.
-- El importe auxiliar aplica precio × cantidad; no inventa tarifas por hora/día. La disponibilidad nativa recibe `customerChoices.addOnIds`; Wix calcula la duración total y el cálculo de F2 parte del fin de F1 devuelto más `exposureDuration`.
+- El importe auxiliar respeta `chargeUnit`: `ONCE` (precio × cantidad), `PER_HOUR` (precio × horas × cantidad) y `PER_DAY` (precio × días × cantidad). Usa la duración real revalidada de F1. La disponibilidad nativa recibe `customerChoices.addOnIds`; Wix calcula la duración total y el cálculo de F2 parte del fin de F1 devuelto más `exposureDuration`.
 - Se elimina el probe QA de concurrencia de webhooks y sus tests/harness dedicados. Se conservan marcadores `PRUEBA` y tests offline que validan lógica productiva.
 - No se modifica el catálogo Wix ni se han creado grupos, precios o servicios. No se ha ejecutado Runtime/E2E ni se ha probado depósito/payNow/payLater con complementos reales.
 - CI del SHA final pendiente. No publicar, cobrar, notificar, activar jobs/writers ni remitir AEAT.

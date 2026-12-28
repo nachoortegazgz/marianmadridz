@@ -162,7 +162,15 @@ test('BUTIL-ADDON-01 normalizeCatalogAddOn canonical projection + fail-closed', 
   assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Missing type', price: 1, currency: 'EUR' }), null);
   assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Missing currency', price: 1, maxQuantity: 1 }), null);
   assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Both types', price: 1, currency: 'EUR', maxQuantity: 1, durationInMinutes: 10 }), null);
-  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Quantity overflow', price: 1, currency: 'EUR', maxQuantity: 1001 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Invalid quantity cap', price: 1, currency: 'EUR', maxQuantity: 0 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({
+    id: GUID_1, name: 'Hourly product', price: 1, currency: 'EUR',
+    chargeUnit: 'PER_HOUR', maxQuantity: 1001, groupMaxNumberOfAddOns: 8,
+  })?.chargeUnit, 'PER_HOUR');
+  assert.equal(BU.normalizeCatalogAddOn({
+    id: GUID_1, name: 'Duration per hour', price: 1, currency: 'EUR',
+    chargeUnit: 'PER_HOUR', durationInMinutes: 15,
+  }), null);
 });
 
 test('BUTIL-ADDON-02 resolveAddOnIds filters foreign ids, dedupes, caps limit', () => {
@@ -252,19 +260,32 @@ test('BUTIL-AMOUNT-04 missing base price is flagged for reconciliation', () => {
   assert.equal(result.amountReconciliationRequired, true);
 });
 
+test('BUTIL-AMOUNT-06 PER_HOUR add-ons require the actual F1 duration for reconciliation', () => {
+  const result = BU.calculateBookingAmount({
+    price: 42,
+    addOnOptions: [{
+      addOnId: GUID_2, groupId: GUID_1, name: 'Producto por hora',
+      price: 4, currency: 'EUR', chargeUnit: 'PER_HOUR', maxQuantity: 3,
+    }],
+  }, [{ addOnId: GUID_2, groupId: GUID_1, quantity: 2 }]);
+  assert.equal(result.totalAmount, 42);
+  assert.equal(result.amountReconciliationRequired, true);
+  assert.deepStrictEqual(result.missingAddonIds, [GUID_2]);
+});
+
 test('BUTIL-AMOUNT-05 add-on quantities and duration add-ons are priced using the Wix model', () => {
   const result = BU.calculateBookingAmount({
     price: 42,
-    phase1Duration: 90,
+    phase1Duration: 105,
     addOnOptions: [
-      { addOnId: GUID_2, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Producto', price: 4, currency: 'EUR', maxQuantity: 3 },
+      { addOnId: GUID_2, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Producto', price: 4, currency: 'EUR', chargeUnit: 'PER_HOUR', maxQuantity: 3 },
       { addOnId: GUID_3, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Tiempo extra', price: 10, currency: 'EUR', durationInMinutes: 15 },
     ],
   }, [
     { addOnId: GUID_2, groupId: GUID_1, quantity: 2 },
     { addOnId: GUID_3, groupId: GUID_1 },
   ]);
-  assert.equal(result.totalAmount, 60);
+  assert.equal(result.totalAmount, 66);
   assert.equal(result.amountSource, 'WIX_BOOKINGS_ADDON_GROUPS');
   assert.equal(result.amountReconciliationRequired, false);
   assert.deepStrictEqual(result.missingAddonIds, []);

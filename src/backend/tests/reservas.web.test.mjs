@@ -1071,7 +1071,7 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
     addonId, groupId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     groupName: 'Tratamientos', groupPrompt: 'Elige un extra',
     groupMaxNumberOfAddOns: 1, name: 'Mascarilla', price: 5,
-    currency: 'EUR', maxQuantity: 3,
+    currency: 'EUR', chargeUnit: 'ONCE', maxQuantity: 3,
   }]);
   assert.deepStrictEqual(pub.recommendations, ['Public tip']);
   for (const key of ['margin', 'precioCosteBase', 'internalNotes', 'ownerEmail', 'arbitraryPrivateField', 'availableStaff', 'staffOptions', 'status']) {
@@ -1117,11 +1117,12 @@ test('RES-ADDON-DTO-02 public service DTO preserves duration and quantity add-on
   const pub = RW._toPublicService({
     serviceId, slug: 'dual', allowCombine: true, phase1Duration: 30, totalDuration: 30,
     addOnOptions: [
-      { addonId: durationId, groupId, groupName: 'Extras', name: 'Tiempo', price: 5, currency: 'EUR', durationInMinutes: 15 },
-      { addonId: quantityId, groupId, groupName: 'Extras', name: 'Producto', price: 5, currency: 'EUR', maxQuantity: 2 },
+      { addonId: durationId, groupId, groupName: 'Extras', name: 'Tiempo', price: 5, currency: 'EUR', chargeUnit: 'ONCE', durationInMinutes: 15 },
+      { addonId: quantityId, groupId, groupName: 'Extras', name: 'Producto', price: 5, currency: 'EUR', chargeUnit: 'PER_HOUR', maxQuantity: 2 },
     ],
   });
   assert.deepStrictEqual(pub.addOnOptions.map((item) => item.addonId), [durationId, quantityId]);
+  assert.strictEqual(pub.addOnOptions[1].chargeUnit, 'PER_HOUR');
 });
 
 test('RES-ADDON-01 accepts valid native group selections and fails closed on unknown or over-limit options', async () => {

@@ -361,6 +361,12 @@ test("booking preferences do not promise preferred-professional assignment", () 
   assert.match(calendarHtml, /resourceId:null/);
 });
 
+test("add-on charge units are displayed and duration extensions are reflected in the price summary", () => {
+  assert.match(calendarHtml, /option\.chargeUnit==="PER_HOUR"/);
+  assert.match(calendarHtml, /option\.chargeUnit==="PER_DAY"/);
+  assert.match(calendarHtml, /selected\.reduce\(\(sum,item\)=>sum\+item\.durationInMinutes,0\)/);
+});
+
 test("selected add-ons are sent to both day and slot availability requests", () => {
   assert.match(calendarHtml, /action:"days",[\s\S]*?addOnIds:selectedAddOnIds\(\),addOnSelections:selectedAddOnSelections\(\)/);
   assert.match(calendarHtml, /action:"slots",[\s\S]*?addOnIds:selectedAddOnIds\(\),addOnSelections:selectedAddOnSelections\(\)/);

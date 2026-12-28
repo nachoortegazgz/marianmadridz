@@ -916,6 +916,7 @@ export function _toPublicService(service) {
                     name: text(item.name),
                     price: finiteNonNegative(item.price),
                     currency: _safeTrim(item.currency).toUpperCase() || null,
+                    chargeUnit: _safeTrim(item.chargeUnit || "ONCE").toUpperCase(),
                     ...(Number.isSafeInteger(duration) && duration > 0 ? { durationInMinutes: duration } : {}),
                     ...(Number.isSafeInteger(maxQuantity) && maxQuantity > 0 ? { maxQuantity } : {}),
                 };
