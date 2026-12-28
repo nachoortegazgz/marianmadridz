@@ -30,14 +30,14 @@ test("F1-T2 automatic marker disabled leaves TPV sale concept and Z close unmark
     assert.match(closeSource, /recordMarker,\s*onPersisted:/);
 });
 
-test("F1-T2 enabled automatic synthesis creates a valid QA marker", () => {
+test("F1-T2 enabled automatic synthesis creates a valid PRUEBA marker", () => {
     const marker = resolveQaRecordMarker(undefined, { ...options, enabled: true });
     assert.equal(isQaMarker(marker), true);
     assert.match(marker, /^PRUEBA-/);
     assert.equal(withPruebaPrefix("Servicio", marker), marker + " Servicio");
 });
 
-test("F1-T2 explicit QA marker is preserved while automatic synthesis is disabled", () => {
+test("F1-T2 explicit PRUEBA marker is preserved while automatic synthesis is disabled", () => {
     const explicit = "PRUEBA-20261222-ABC1234";
     const marker = resolveQaRecordMarker(explicit, { ...options, enabled: false });
     assert.equal(marker, explicit);
