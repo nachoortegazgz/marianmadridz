@@ -126,6 +126,8 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 - Garantizar que un retry no duplique el pago Wix, el ledger TPV ni el movimiento fiscal; validar persistencia y read-back de cada etapa.
 - Añadir pruebas offline de depósito online + saldo TPV offline (parcial, final y mixto), incluida recarga/refresh entre write y read-back.
 
+**Fuentes oficiales Wix:** [Add Payments REST/SDK](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/add-payments), [Order Transactions y desglose por medio](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/introduction?apiView=SDK), [List Transactions For Single Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/list-transactions-for-single-order?apiView=SDK), [onOrderPaymentStatusUpdated](https://dev.wix.com/docs/velo/events-service-plugins/e-commerce/events/on-order-payment-status-updated), [API Velo homónima wix-ecom-backend (Developer Preview; no usada por este código)](https://dev.wix.com/docs/velo/apis/wix-ecom-backend/order-transactions/add-payments).
+
 **Grafo estático de los módulos de mayor tamaño (consumidores directos detectados en código; excluye docs y tests):**
 
 | Módulo | Caracteres / líneas | Consumidores directos detectados |
