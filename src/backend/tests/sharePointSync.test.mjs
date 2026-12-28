@@ -627,7 +627,7 @@ test("C3 Wix Stores Catalog V3 inventory is a native SSOT source with cursor pag
 
 
 test("execution trace SharePoint writer stays fail-closed without explicit owner approval", async () => {
-    const deps = makeDeps({ executionTracesSyncEnabled: false });
+    const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
     const result = await runSharePointSync({ domains: ["executionTraces"], deps });
     assert.deepEqual(result, {
         status: "SKIPPED",
