@@ -1,7 +1,17 @@
 # Runbook operativo — Capa Externa Wix + Microsoft 365
 
-**Corte documental:** 2026-12-18 · **Base de código:** `6bf1a51c02f5b1d514218177544d2e7a7584455f` · **Release:** **NO-GO**.  
+**Corte documental histórico:** 2026-12-18 · **Base histórica:** `6bf1a51c02f5b1d514218177544d2e7a7584455f` · **Release:** **NO-GO**.  
 Este runbook sustituye las instrucciones históricas de provisión y captura. No modifica ni habilita código, secretos, permisos, flujos, publicación o escrituras.
+
+
+> **Directiva vigente 2026-12-28:** no ejecutar scripts PowerShell locales. Este runbook conserva pasos históricos; las operaciones actuales se realizan mediante integraciones/conectores y GitHub. La creación de carpetas queda bloqueada si la acción no permite seleccionar explícitamente el Drive ID canónico.
+
+## Revalidación física — 2026-12-28
+
+- Las diez rutas PA-01 (ocho dominios RAW, Inventario y Laboral) tienen `2026/12` y `2027/01` presentes.
+- `08_Documentos/Ejecuciones` también tiene ambos periodos presentes.
+- `03_Cierres_Z_Diarios` solo contiene `2026/10`; faltan `2026/12` y `2027/01` y no existe `2027`.
+- No se crearon carpetas ni se modificaron ACL/archivos. No inferir despliegue PA-01..PA-05 a partir del árbol físico.
 
 ## Estado físico confirmado
 
@@ -22,23 +32,11 @@ En `src/backend/internalConfig.js`:
 
 En el transporte RAW se conservan `GRAPH_QA_DELIVERY_ENABLED` y `EXPORT_TARGET_MODE = "QA_SINTETICO"`. También se retiró el módulo temporal `rawCaptureWindow.web.js`. La retirada de controles globales no equivale a aprobación de producción: **RELEASE continúa NO-GO**. No tocar `src/` en esta PR documental.
 
-## Paso A — Provisionar particiones SharePoint 2027/01
+## Paso A — Estado de particiones (lectura física, 2026-12-28)
 
-Objetivo: crear las diez particiones `2027/01` en la biblioteca canónica; conservar las diez particiones `2026/12` ya existentes y vacías.
+La allowlist PA-01 está completa para `2026/12` y `2027/01` en sus diez rutas (ocho RAW, Inventario y Laboral). La rama anidada `08_Documentos/Ejecuciones` también tiene ambos periodos.
 
-Comando solicitado para el procedimiento operativo:
-
-```powershell
-.\scripts\m365\Provision-SharePointMonthlyPartitions.ps1 -Mode Apply -Periods @("2026/12","2027/01")
-```
-
-**Compatibilidad del script en la base 6bf1a51c02f5b1d514218177544d2e7a7584455f:** `Provision-SharePointMonthlyPartitions.ps1` declara el parámetro obligatorio `-TenantId` y el parámetro `-Periods`; no declara `-Periods`. Por ello, el comando anterior no es ejecutable tal cual contra el archivo actual. La invocación compatible con el script actual requiere el Tenant ID aprobado y esta forma:
-
-```powershell
-.\scripts\m365\Provision-SharePointMonthlyPartitions.ps1 -Mode Apply -TenantId "<TENANT_ID>" -Periods @("2026/12","2027/01")
-```
-
-Antes de `Apply`, revisar el resultado de `-Mode Audit`; no asumir que `Apply` es idempotencia suficiente sin leer su salida. El script valida el sitio, el Drive ID y la biblioteca canónica. La discrepancia `-Periods`/ `-Periods` queda documentada; esta PR no modifica el script.
+Única excepción: `03_Cierres_Z_Diarios` solo contiene `2026/10`; faltan `2026/12` y `2027/01` y no existe la carpeta `2027`. No ejecutar el aprovisionador PowerShell local. No usar una acción de creación que no permita fijar el Drive ID canónico. Reabrir esta tarea únicamente cuando exista una operación de escritura dirigida al Drive ID y read-back posterior.
 
 ## Paso B — Hardening SharePoint + Entra ID a 0 €
 
