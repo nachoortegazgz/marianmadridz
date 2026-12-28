@@ -869,3 +869,23 @@ export async function requireMarianManager(traceId = null) {
     }
     return true;
 }
+
+/**
+ * Authorizes the Marian owner identity for the administration portal.
+ * Requires an authenticated, connected staff collaborator and an exact
+ * memberId + contactId match against Marian's canonical Bookings Staff record.
+ */
+export async function requireMarianManagerIdentity(traceId = null) {
+    const access = await getStaffCollaboratorAccessContext(traceId);
+    if (access?.authorized !== true) {
+        throw _createAccessDeniedError("MARIAN_MANAGER");
+    }
+    const marian = await findMarianStaff(traceId);
+    if (!marian?.memberId ||
+        marian.memberId !== access.memberId ||
+        !marian.contactId ||
+        marian.contactId !== access.contactId) {
+        throw _createAccessDeniedError("MARIAN_MANAGER");
+    }
+    return true;
+}
