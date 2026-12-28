@@ -1,6 +1,6 @@
 # Addendum — Capa 0: estado vigente tras remediaciones (2026-12-28)
 
-**Main actual:** `a5f35723aaacf24b821bd3e4a0d2ee691c680eac`. Último commit de código: `48cf715a411c9bc7c598c5d6ed3d3272951085c3`; `a5f3572` integra la actualización documental PR #1942.
+**Main actual:** `5b7fadb07f7d34a59dbe5da0be0b63c758351499`. Último commit de código: `48cf715a411c9bc7c598c5d6ed3d3272951085c3`; `5b7fadb` integra PR #1946 (actualización documental Capa 0); el último commit de código sigue siendo `48cf7`.
 
 **CI de código main@48cf7:**
 - Backend offline quality gates SUCCESS (run `52271197868`): Layer 1 = 62 suites / 820 tests; Layer 2 = 44 suites / 425 tests; total = 198 suites / 1.664 tests; 0 fallos.
