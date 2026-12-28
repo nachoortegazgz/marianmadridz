@@ -35,7 +35,7 @@ Se retiró un helper huérfano anterior (`staff.js::isMarianResource`) y el endp
 
 ---
 
-# Addendum — estado tras remediaciones TPV/CMS/Bookings y auditoría de poda (2026-12-28)
+# Snapshot histórico sustituido por el addendum final anterior — remediaciones TPV/CMS/Bookings (2026-12-28)
 
 **Main actual:** `66bc2dceb2cbc0e9152d2072e3e896cb9ec0ae4a`. PR #1971, #1972 y #1979 integradas. PR #1971 tiene CI pre-merge y post-merge SUCCESS; PR #1979 documenta la evidencia y la poda Runtime.
 
