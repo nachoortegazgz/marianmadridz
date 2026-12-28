@@ -802,3 +802,8 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Seis ACTIVE declaran `disableStatusChange=true`; dos declaran `readonly=true` (Aria Assistant y CMS items limit warning). No se cambió estado/configuración ni se disparó ningún trigger.
 - Ninguno de los diez triggers ACTIVE es de Bookings, order payment o checkout. Los triggers de reservas consultados están INACTIVE en esta lectura. Persisten posibles side effects de miembros, formularios, chat y CMS si se producen sus propios triggers.
 - No se implementa un guard Velo para interceptar acciones internas Wix Automations: no existe evidencia de que `events.js` pueda suprimirlas ni filtrar el destinatario. QA debe evitar los triggers activos o usar una contención soportada y verificada por Wix. Sin notificaciones ejecutadas.
+
+
+### Evidencia CI post-merge — 2026-12-28 08:34 Europe/Madrid
+- [VERIFICADO EN GitHub Actions] Main SHA `e65a720845bcab1a2cffe9e8d115f155330f554a`, que contiene #1891 y #1893: Backend offline quality gates (push main) run `52257612953` SUCCESS; Documentation quality run `52257612964` SUCCESS.
+- Esta evidencia actualiza el corte anterior que indicaba que los workflows post-merge aún no habían aparecido. Es CI sobre el SHA exacto de main; no demuestra Runtime Wix, sincronización en Editor, permisos efectivos, pagos, reservas ni E2E.
