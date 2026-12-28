@@ -108,6 +108,10 @@ let sequence = 0;
 
 const el = (id) => document.getElementById(id);
 const clean = (value, fallback = "") => String(value ?? "").trim() || fallback;
+const safeDiagnosticCode = (error, fallback) => {
+  const code = clean(error?.code || error?.name, fallback).toUpperCase();
+  return /^[A-Z0-9_:-]{1,60}$/.test(code) ? code : fallback;
+};
 const number = (value, fallback = 0) => {
   if (value === null || value === undefined || value === "") return fallback;
   const parsed = Number(value);
@@ -417,20 +421,6 @@ function renderService(service) {
     return false;
   }
 
-  // Trazas para diagnosticar por qué se rechaza un contexto en el editor de Wix.
-  console.log("[service-widget] renderService input:", {
-    serviceId: service.serviceId,
-    id: service.id,
-    _id: service._id,
-    referenceId: service.referenceId,
-    pricingPlanId: service.pricingPlanId,
-    catalogEntryType: service.catalogEntryType,
-    slug: service.slug,
-    serviceSlug: service.serviceSlug,
-    urlSlug: service.urlSlug,
-    clientHidden: service.clientHidden
-  });
-
   // El backend puede entregar dos tipos de entrada de catálogo:
   //  - SERVICE: servicio normal, con serviceId.
   //  - PRICING_PLAN: plan de precios, con serviceId vacío y pricingPlanId.
@@ -461,12 +451,11 @@ function renderService(service) {
       : serviceId;
 
   if (!validReference || service.clientHidden === true) {
-    console.warn("[service-widget] contexto rechazado:", {
+    console.warn("[service-widget] SERVICE_CONTEXT_REJECTED", {
       catalogEntryType,
-      serviceId,
-      pricingPlanId,
-      slug,
-      clientHidden: service.clientHidden
+      hasServiceId: Boolean(serviceId),
+      hasPricingPlanId: Boolean(pricingPlanId),
+      clientHidden: service.clientHidden === true
     });
     showError("El servicio no está disponible para reserva.");
     return false;
@@ -578,10 +567,9 @@ function sendMessage(type, payload = {}, messageId = createMessageId()) {
     window.parent.postMessage(message, parentOrigin);
     return messageId;
   } catch (error) {
-    console.error(
-      "[service-widget] Error enviando mensaje",
-      error
-    );
+    console.error("[service-widget] MESSAGE_SEND_FAILED", {
+      code: safeDiagnosticCode(error, "MESSAGE_SEND_FAILED")
+    });
     return false;
   }
 }
@@ -655,7 +643,9 @@ function handleBookReply(payload) {
       button.disabled = false;
       button.textContent = state.primaryActionLabel;
     }
-    console.warn("[service-widget] MM_BOOK respondido con error:", error);
+    console.warn("[service-widget] MM_BOOK_ERROR", {
+      code: safeDiagnosticCode(error, "BOOKING_START_FAILED")
+    });
     showError(clean(error.message, "No se pudo iniciar la reserva. Inténtalo de nuevo."));
   }
 }
@@ -674,10 +664,7 @@ function handleIncomingMessage(event) {
     (parentOrigin && eventOrigin !== parentOrigin)
   ) {
     try {
-      console.warn(
-        "[service-widget] SEC: mensaje de origen no confiable ignorado",
-        { origin: event && event.origin }
-      );
+      console.warn("[service-widget] UNTRUSTED_MESSAGE_IGNORED");
     } catch (_) { /* no-op */ }
     return;
   }
@@ -702,11 +689,9 @@ function handleIncomingMessage(event) {
       return;
     }
 
-    console.log("[service-widget] mensaje recibido:", {
-      type: message.type,
-      version: message.version,
-      bridgeId: message.bridgeId,
-      payload: message.payload
+    console.debug("[service-widget] MM_CONTEXT_RECEIVED", {
+      version: Number(message.version) || 0,
+      hasBridgeId: Boolean(clean(message.bridgeId))
     });
 
     // Al recibir un MM_CONTEXT, se detienen los timers de handshake y
@@ -727,7 +712,9 @@ function handleIncomingMessage(event) {
       context && typeof context === "object" ? context.error : null;
 
     if (ctxError && typeof ctxError === "object") {
-      console.warn("[service-widget] MM_CONTEXT con error:", ctxError);
+      console.warn("[service-widget] MM_CONTEXT_ERROR", {
+        code: safeDiagnosticCode(ctxError, "SERVICE_CONTEXT_FAILED")
+      });
       showError(clean(ctxError.message, "No se pudo cargar el servicio."));
       return;
     }
