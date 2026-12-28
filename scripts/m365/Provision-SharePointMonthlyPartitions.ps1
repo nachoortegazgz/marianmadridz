@@ -21,6 +21,7 @@ $AllowedRoots = @(
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos',
+    '03_Cierres_Z_Diarios',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos',
