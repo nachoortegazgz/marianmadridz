@@ -12,7 +12,7 @@
 2. El código leía los complementos como una lista plana de `addOnDetails`, perdiendo grupo, prompt, límite por grupo, cantidad y duración.
 3. La selección se limitaba artificialmente a cinco opciones globales, sin reflejar el contrato de Wix (hasta 3 grupos por servicio y 7 opciones por grupo).
 4. El payload Writer V2 construido por el helper usaba `{ addOnId }`; la forma nativa de `BookedAddOn` requiere `id` y `groupId`, y admite `quantity` para add-ons de cantidad.
-5. El precio auxiliar sumaba cada complemento una vez, sin aplicar quantity ni `chargeUnit`.
+5. El precio auxiliar sumaba cada complemento una vez, sin aplicar quantity en los add-ons de cantidad.
 6. El resolver de disponibilidad descartaba IDs ajenos al catálogo silenciosamente. Esto podía mostrar disponibilidad del servicio base aunque la selección enviada fuese inválida.
 7. Se identificó un endpoint `webhookClaimConcurrencyProbe` de uso exclusivo QA, su test offline y su harness Runtime; no forma parte del flujo productivo de reservas.
 

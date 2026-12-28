@@ -181,7 +181,7 @@ test('BUTIL-ADDONGROUP-01 normalizes Wix group prompt, selection cap, quantity a
     prompt: 'Elige los complementos que quieras',
     maxNumberOfAddOns: 1,
     addOns: [
-      { addOnId: GUID_2, name: 'Producto', price: { value: '4', currency: 'EUR' }, chargeUnit: 'ONCE', maxQuantity: 3 },
+      { addOnId: GUID_2, name: 'Producto', price: { value: '4', currency: 'EUR' }, maxQuantity: 3 },
       { addOnId: GUID_3, name: 'Extra tiempo', price: { value: '10', currency: 'EUR' }, chargeUnit: 'ONCE', durationInMinutes: 15 },
     ],
   });
