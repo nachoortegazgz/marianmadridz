@@ -516,7 +516,7 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
             const domainState = { synced: 0, read: 0, preflighted: 0, skipped: 0, routes: new Map() };
             let complete = true;
             for (const [, collection] of sources) {
-                const cursorKey = domain;
+                const cursorKey = domain === "cash" ? "cash_movimientos" : domain === "closures" ? "cash_cierres" : domain;
                 const cursor = await readCursor(deps, cursorKey);
                 const window = syncWindow(cursor, now);
                 const state = {
