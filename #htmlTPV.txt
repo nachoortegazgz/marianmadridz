@@ -222,6 +222,7 @@ body {
   font-size: 15.667px;
 }
 .cash-sync-banner[hidden] { display: none; }
+  .session-bar[hidden], .grid[hidden] { display: none !important; }
 .cash-sync-banner .btn { min-height: 40px; padding: 8px 12px; }
 /* Selector de cliente: el único modal que adapta su scroll al viewport del iframe. */
 .modal-backdrop.customer-picker {
@@ -808,7 +809,7 @@ input[type="checkbox"], input[type="radio"] {
   
 
   <!-- Barra de sesión -->
-  <div class="bar session-bar">
+  <div class="bar session-bar" hidden>
     <span>Sesión: <strong id="sessionLabel">—</strong></span>
     <span id="operatorLabel" class="status">Operador: —</span>
     <span id="cashTime" class="status">Hora: —</span>
@@ -817,7 +818,7 @@ input[type="checkbox"], input[type="radio"] {
   </div>
 
   <!-- Contenido principal -->
-  <div class="grid">
+  <div class="grid" hidden>
 
     <!-- Columna izquierda: catálogo y operaciones -->
     <div style="display:flex;flex-direction:column;gap:14px;">
@@ -1438,9 +1439,9 @@ input[type="checkbox"], input[type="radio"] {
     $("cashStatus").className = "dot error";
     $("cashLabel").textContent = accessDenied ? "ACCESO NO AUTORIZADO" : "ERROR DE CONSULTA DE CAJA";
     $("cashSyncMessage").textContent = accessDenied
-      ? "Wix ha rechazado el acceso. Verifica la sesión de miembro, el acceso nativo a la página y la vinculación de esa misma cuenta con un perfil activo de Bookings Staff autorizado. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones."
+      ? "Wix ha rechazado el acceso. Verifica que la cuenta tenga una identidad Wix activa y un rol TPV autorizado. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones."
       : "Caja no consultada. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones de sesión.";
-    $("cashSyncBanner").hidden = false;
+    $("cashSyncBanner").hidden = !state.access?.authorized;
   }
 
   function clearCashSyncError() {
@@ -1845,6 +1846,10 @@ input[type="checkbox"], input[type="radio"] {
     const canOpenSession = state.session?.canOpenSession === true;
     const hasAccess = state.access?.authorized === true;
     const isManager = hasAccess && state.access?.isManager === true;
+    const sessionBar = $("tpvApp")?.querySelector(".session-bar");
+    const mainGrid = $("tpvApp")?.querySelector(".grid");
+    if (sessionBar) sessionBar.hidden = !hasAccess;
+    if (mainGrid) mainGrid.hidden = !hasAccess;
     $("openCash").hidden = !hasAccess;
     $("openCash").disabled = !hasAccess || state.busy || isOpen || !canOpenSession;
     TPV_CONTROL_IDS.forEach((id) => {
@@ -1957,10 +1962,16 @@ input[type="checkbox"], input[type="radio"] {
   }
 
   function syncBookingBalanceControls(isOpen = (state.session?.operationalStatus || state.session?.status) === "ABIERTA") {
+    const hasAccess = state.access?.authorized === true;
     const refresh = $("refreshBookingBalances");
-    if (refresh) refresh.disabled = state.busy;
+    if (refresh) {
+      refresh.hidden = !hasAccess;
+      refresh.disabled = !hasAccess || state.busy;
+    }
+    const search = $("bookingBalancesSearch");
+    if (search) search.disabled = !hasAccess;
     $("bookingBalancesList")?.querySelectorAll("[data-settle-booking]").forEach((button) => {
-      button.disabled = state.busy || !isOpen || !state.session?.sessionId;
+      button.disabled = !hasAccess || state.busy || !isOpen || !state.session?.sessionId;
     });
   }
 
