@@ -11,7 +11,7 @@ on:
         options:
           - draft
           - published
-        default: draft
+        default: published
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_TPV_TARGET: test-site
-      WIX_TPV_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'draft' }}
+      WIX_TPV_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'published' }}
       WIX_PREVIEW_URL: https://www.marianmadrid.es/?rc=test-site
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only

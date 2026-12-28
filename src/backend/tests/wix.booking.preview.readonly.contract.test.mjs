@@ -12,6 +12,7 @@ const widgetBridge = readFileSync(join(root, "src/public/widgetBridge.js"), "utf
 const calendarPage = readFileSync(join(root, "src/pages/Calendario de reservas 2.q39h6.js"), "utf8");
 const authenticatedWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml"), "utf8");
 const batteryWorkflow = readFileSync(join(root, ".github/workflows/wix-preview-readonly-battery.yml"), "utf8");
+const tpvTestSiteWorkflow = readFileSync(join(root, ".github/workflows/wix-preview-sandbox-tpv.yml"), "utf8");
 
 test("Booking availability Runtime workflow is manual-only and remains least-privilege", () => {
     assert.match(workflow, /^  workflow_dispatch:/m);
@@ -19,8 +20,8 @@ test("Booking availability Runtime workflow is manual-only and remains least-pri
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /^  schedule:/m);
     assert.match(workflow, /WIX_BOOKING_RUNTIME_MODE: read-only/);
-    assert.match(workflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
-    assert.match(workflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*draft/);
+    assert.match(workflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: published/);
+    assert.match(workflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*published/);
     assert.match(workflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*preview_root_url.*test-site/);
     assert.match(workflow, /WIX_BOOKING_SIMPLE_URL:.*simple_booking_url.*booking-calendar\/corte-clásico\?rc=test-site/);
     assert.match(workflow, /WIX_BOOKING_DUAL_URL:.*dual_booking_url.*booking-calendar\/balayage-signature-degradado-natural\?rc=test-site/);
@@ -51,6 +52,8 @@ test("Booking component failure diagnostics distinguish missing host, missing if
     assert.match(runner, /htmlHostSelectorCounts/);
     assert.match(runner, /pageUrl: safeRoute\(page\.url\(\)\)/);
     assert.match(runner, /iframeHostnames/);
+    assert.match(runner, /async function findBookingFrame\(page, timeoutMs = 20000\)/);
+    assert.match(runner, /stage: "BOOKING_IFRAME_WAIT_TIMEOUT"/);
     assert.match(runner, /responseStatus: Number\.isInteger\(responseStatus\) \? responseStatus : null/);
     assert.match(runner, /collectBookingComponentDiagnostics\(page, response\?\.status\(\)\)/);
 });
@@ -154,8 +157,8 @@ test("Read-only booking route evidence never misclassifies rc=test-site as an is
 });
 
 test("Draft read-only battery keeps TPV on Editor Preview and skips public Bookings availability", () => {
-    assert.match(batteryWorkflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
-    assert.match(batteryWorkflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*draft/);
+    assert.match(batteryWorkflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: published/);
+    assert.match(batteryWorkflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*published/);
     assert.equal((batteryWorkflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 6);
     assert.match(batteryWorkflow, /SKIPPED_SITE_DRAFT — public Bookings probe intentionally not executed/);
     assert.match(batteryWorkflow, /WIX_TPV_TARGET: preview/);
@@ -163,9 +166,26 @@ test("Draft read-only battery keeps TPV on Editor Preview and skips public Booki
 });
 
 test("Authenticated Bookings Test-Site route skips all public probes while Wix is Draft", () => {
-    assert.match(authenticatedWorkflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
+    assert.match(authenticatedWorkflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: published/);
     assert.match(authenticatedWorkflow, /BOOKING_AUTH_RUNTIME=SKIPPED_SITE_DRAFT/);
     assert.equal((authenticatedWorkflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 4);
     assert.match(authenticatedWorkflow, /SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed/);
     assert.doesNotMatch(authenticatedWorkflow, /Wix Editor Preview Sandbox/);
+});
+
+
+test("Published read-only Test Site probes run by default while retaining an explicit Draft opt-out", () => {
+    assert.match(workflow, /default: published/);
+    assert.match(workflow, /inputs\.expected_site_state \\|\\| 'published'/);
+    assert.match(authenticatedWorkflow, /default: published/);
+    assert.match(authenticatedWorkflow, /inputs\.expected_site_state \\|\\| 'published'/);
+    assert.match(tpvTestSiteWorkflow, /default: published/);
+    assert.match(tpvTestSiteWorkflow, /inputs\.expected_site_state \\|\\| 'published'/);
+    assert.match(batteryWorkflow, /default: published/);
+    assert.match(batteryWorkflow, /inputs\.expected_site_state \\|\\| 'published'/);
+    for (const source of [workflow, authenticatedWorkflow, tpvTestSiteWorkflow, batteryWorkflow]) {
+        assert.match(source, /draft/);
+        assert.match(source, /published/);
+        assert.match(source, /WIX_BOOKING_RUNTIME_MODE: read-only|WIX_TPV_E2E_MODE: read-only/);
+    }
 });
