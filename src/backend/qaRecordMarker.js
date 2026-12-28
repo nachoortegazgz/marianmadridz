@@ -1,7 +1,7 @@
 /* global BigInt */
 import { createHash } from "node:crypto";
 
-const QA_MARKER_PATTERN = /^QA-\d{8}-[A-Z0-9]{7}$/;
+const QA_MARKER_PATTERN = /^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/;
 const MAX_CONCEPT_LENGTH = 200;
 
 export function isQaMarker(value) {
@@ -26,7 +26,7 @@ export function createQaRecordMarker({ idempotencyKey, sessionId = "", occurredA
         })();
     const digest = createHash("sha256").update(key).digest("hex").slice(0, 16);
     const suffix = (BigInt("0x" + digest) % (36n ** 7n)).toString(36).toUpperCase().padStart(7, "0");
-    return "QA-" + date + "-" + suffix;
+    return "PRUEBA-" + date + "-" + suffix;
 }
 
 export function ensureQaRecordMarker(value, options = {}) {
