@@ -1,3 +1,19 @@
+# Revalidación post-merge — 2026-12-28
+
+**Main:** `a4d4e79ae3bd20e85ade521960a6bdd40294b680`, PR #1926. Post-merge CI: Backend offline quality gates SUCCESS (Layer 1: 819/819; Layer 2: 425/425; total consolidado 1.660/1.660), Wix platform guards SUCCESS y Documentation quality SUCCESS.
+
+| ID | Estado revalidado | Evidencia |
+|---|---|---|
+| B0-02 | **INTEGRADO / CI PASS** | `responseUtils._toPublicError` serializa los errores públicos con códigos/mensajes estables; filtra códigos y mensajes de proveedor desconocidos; conserva `ActionableError.userMessage`. Consumidores migrados en booking, reservas, seguridad y fichajes. Tests unitarios y contratos de frontera superados en CI. |
+| B0-03 | **CERRADO POR ALCANCE** | `ZONA MARIAN` necesita miembros autenticados; `Permissions.SiteMember` se mantiene. No se amplía a `Anyone` ni a colaboradores USER. |
+| B0-02b | **PENDIENTE DE CI/MERGE** | Revisión posterior detectó una segunda ruta de error en `reservas.web` que reenviaba `svcRes.error.message` al cliente si faltaba la configuración de servicio. Se cambia a `_toPublicError`, se añade mensaje estable `SERVICE_CONFIG_MISSING` y contrato de regresión en una PR aislada. |
+
+**Límite probatorio:** los checks ejecutados son estáticos/offline y CI de repositorio. No prueban Wix Runtime, permisos efectivos, colecciones del tenant, hooks, persistencia, lectura posterior ni E2E publicado. No hay autorización implícita para publicar, modificar configuración/permisos, ejecutar pagos, notificaciones, automatizaciones, writers externos o AEAT.
+
+**Deuda no cerrada:** quedan las demás áreas Capa 0 (integración transversal de identidad/autorización, políticas CMS y consumidores, concurrencia/idempotencia, trazabilidad, contratos de dominio nativo Wix, validación Runtime/tenant/E2E y alineación de paquetes SDK). Esta revalidación no declara Capa 0 completa.
+
+---
+
 # Auditoría transversal Capa 0 — evaluación de hallazgos
 
 > **Reconciliación posterior con main — 2026-12-14**
