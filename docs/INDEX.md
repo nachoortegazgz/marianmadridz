@@ -37,6 +37,7 @@
 - [Conciliación ControlOperativo y cierre Z (2026-12-28)](audits/2026-12-28-controloperativo-alert-reconciliation.md) — 19 reservas canceladas/pagadas, seis pedidos, alerta de identidad y cierre Z; evidencia tenant read-only y bloqueos.
 - [Poda de código y campaña Runtime (2026-12-28)](audits/2026-12-28-code-pruning-runtime-campaign.md) — revalidación de handlers deprecated, `.jsw`, `suppressAuth`, CAS/read-back y límites de la campaña autenticada.
 - [Evidencia SharePoint y preparación Runtime (2026-12-28)](audits/2026-12-28-live-qa-evidence-readiness.md) — rutas físicas QA existentes, ACL delegada, canario preexistente y límites del writer app-only Wix.
+- [Writer app-only Wix y Runtime autenticado (2026-12-28)](audits/2026-12-28-wix-app-only-writer-runtime-readiness.md) — presencia de secretos, estado de los gates, evidencia Graph delegada y campañas read-only pendientes.
 - [Contrato anotaciones E2E CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md).
 - [Auditoría TPV RBAC / QA / F1-F2 (2026-12-23)](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md) — evidencia fechada de PR #1637; Runtime pendiente.
 - [Auditoría anotaciones QA TPV Runtime (2026-12-23)](audits/2026-12-23-tpv-qa-annotation-runtime-bridge.md) — PR #1643, read-back CMS y bloqueos de aceptación.
