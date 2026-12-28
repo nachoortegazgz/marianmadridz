@@ -62,7 +62,7 @@ El pedido 10018 contiene dos líneas con referencias de catálogo completas y un
 - CI post-merge sobre commit `48cf715a411c9bc7c598c5d6ed3d3272951085c3`: Backend offline quality gates SUCCESS (run 52271197868) y Wix platform guards SUCCESS (run 52271197944).
 - La alerta CMS de pedido 10018 continúa abierta porque el marcador nativo `ORDER_CREATED_RECONCILED` todavía no se ha generado en Runtime. GitHub integrado no equivale a código desplegado en Wix.
 
-La auditoría de código detectó que el reconciliador creaba el marcador pero no cerraba la alerta previa. PR #1963 integra en main la resolución mediante CAS `ALERT + OPEN`, condicionada a la identidad del pedido y a un marcador `ORDER_CREATED_RECONCILED` confirmado, con lectura fuerte posterior. PR head `2047ae7b343a00a090dca8044e17e5a655b300be`: 198 suites, 1.670 tests, 0 fallos; Wix platform guards, Documentation quality y ESLint SUCCESS. No se ha sincronizado ni ejecutado en Runtime Wix; la alerta CMS continúa OPEN.
+La auditoría de código detectó que el reconciliador creaba el marcador pero no cerraba la alerta previa. PR #1963 integra en main la resolución mediante CAS `ALERT + OPEN`, condicionada a la identidad del pedido y a un marcador `ORDER_CREATED_RECONCILED` confirmado, con lectura fuerte posterior. PR head `2047ae7b343a00a090dca8044e17e5a655b300be`: 198 suites, 1.670 tests, 0 fallos; Wix platform guards, Documentation quality y ESLint SUCCESS. CI post-merge sobre `11be7db847a99cd77a61887b93b7ae3a016a857d`: SUCCESS (run `52282325583`, Layer 1 62/826, Layer 2 43/419, total 198/1.670, 0 fallos). No se ha sincronizado ni ejecutado en Runtime Wix; la alerta CMS continúa OPEN.
 
 ## 3. Cierre Z del 27/12/2026
 
