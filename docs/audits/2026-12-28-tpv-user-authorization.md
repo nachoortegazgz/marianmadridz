@@ -1,7 +1,7 @@
 # Auditoría y corrección P0 — autorización TPV de identidades USER
 
 **Fecha:** 2026-12-28  
-**PR:** asociada a la rama `fix/tpv-user-authz-main-current-20261228` (PR #1964, basada en main anterior, queda supersedida).  
+**PR:** asociada a la rama `fix/tpv-user-authz-contracts-20261228`; las PR #1964 y #1967 se cierran como supersedidas por baselines o contratos canónicos anteriores.  
 **Baseline main:** `a3163f0fb5c4fa9a6086aac666c1f103c6980194`  
 **Rama:** `fix/tpv-user-authz-main-current-20261228`
 
@@ -81,7 +81,7 @@ Casos incluidos:
 
 ## Validación y límites
 
-- La PR se abrirá contra el `main` actual desde esta rama; PR #1964 se cierra como supersedida.
+- La PR se abre contra el `main` actual desde esta rama; PR #1964 y #1967 se cierran como supersedidas.
 - CI backend y Wix platform guards deben terminar sobre el SHA final de la nueva PR antes de aceptar la corrección.
 - Las pruebas offline verifican la lógica y los contratos del repositorio; no demuestran permisos efectivos ni comportamiento Wix Runtime.
 - No se modificaron CMS ACL, roles, configuración Wix, pagos reales, datos productivos, jobs, notificaciones, automatizaciones, writers externos ni AEAT.
