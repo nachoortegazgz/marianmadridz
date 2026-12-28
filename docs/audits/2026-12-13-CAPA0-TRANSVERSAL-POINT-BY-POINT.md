@@ -119,11 +119,11 @@ Este criterio pertenece a la evaluación histórica del 13-12-2026. La revalidac
 | Módulo | Caracteres / líneas | Consumidores directos detectados |
 |---|---:|---|
 | `events.js` | 174.562 / 3.984 | `crons.js`, `bookingSaga.js`, `citasManager.web.js` y probe QA `webhookClaimConcurrencyProbe.web.js` |
-| `reservas.web.js` | 131.589 / 2.959 | `citasManager.web.js`, `bookingSaga.js`, páginas Calendario de reservas 2, Página de servicio 2 y Confirmación de reserva |
+| `reservas.web.js` | 131.719 / 2.963 | `citasManager.web.js`, `bookingSaga.js`, páginas Calendario de reservas 2, Página de servicio 2 y Confirmación de reserva |
 | `crons.js` | 130.431 / 3.098 | Invocado por las 17 definiciones de `jobs.config`; no se ha localizado importador de código de producción |
 | `bookingSaga.js` | 115.888 / 2.727 | `citasManager.web.js` |
 | `tpvRepository.js` | 107.125 / 2.412 | `tpvAuditoria.web.js`, `tpvAdminMigrations.web.js`, `tpvExport.web.js`, `tpvCierresCore.js`, `tpvCaja.web.js`, `tpvRefunds.web.js`, `tpvCierres.web.js`, `tpvVentas.web.js`, `tpvMovimientos.web.js` |
-| `bookingCore.js` | 104.553 / 2.696 | `events.js`, `crons.js`, `bookingSaga.js`, `citasManager.web.js` |
+| `bookingCore.js` | 104.534 / 2.694 | `events.js`, `crons.js`, `bookingSaga.js`, `citasManager.web.js` |
 
 El mapa muestra consumidores concentrados y dependencias de alto impacto, pero no prueba por sí solo acoplamiento defectuoso. No se recomienda extracción masiva: primero separar contratos de lectura/escritura y tests de cada flujo, y extraer solo límites cohesivos con consumidores y ciclo de vida claros.
 
