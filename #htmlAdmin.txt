@@ -213,8 +213,8 @@
         <section class="coach-section" id="coachNews">
           <div class="coach-section-head">
             <div>
-              <h3>Radar de actualidad</h3>
-              <p>Titulares procedentes de canales oficiales, con fecha y enlace a la publicación original.</p>
+              <h3>Radar oficial</h3>
+              <p>Novedades oficiales relevantes para la actividad del salón, con fecha y enlace a la publicación original. La prensa sectorial está en Fuentes profesionales.</p>
             </div>
             <span class="badge">Internet</span>
           </div>
@@ -233,7 +233,8 @@
               </div>
             </div>
             <div class="coach-source-list">
-              <a href="https://www.beautymarket.es/peluqueria/articulos.php?idenc=13" target="_blank" rel="noopener noreferrer">BeautyMarket · España<small>Actualidad de peluquería y estética profesional.</small></a>
+              <a href="https://www.beautymarket.es/peluqueria/articulos.php?idenc=13" target="_blank" rel="noopener noreferrer">BeautyMarket · Peluquería<small>Noticias, tendencias y gestión del salón profesional.</small></a>
+              <a href="https://www.beautymarket.es/estetica/articulos.php?idenc=24" target="_blank" rel="noopener noreferrer">BeautyMarket · Estética<small>Actualidad profesional de estética y belleza.</small></a>
               <a href="https://professionalbeauty.co.uk/posts" target="_blank" rel="noopener noreferrer">Professional Beauty<small>Noticias, tendencias y gestión de salones y spas.</small></a>
               <a href="https://cosmeticsbusiness.com/" target="_blank" rel="noopener noreferrer">Cosmetics Business<small>Mercado, cosmética, innovación y regulación.</small></a>
               <a href="https://www.salontoday.com/articles" target="_blank" rel="noopener noreferrer">Salon Today<small>Gestión, marketing, liderazgo y crecimiento de salones.</small></a>
