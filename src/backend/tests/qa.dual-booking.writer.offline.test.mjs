@@ -328,13 +328,13 @@ test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 bo
   const locks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
   assert.equal(locks.length, 2, 'both F1 and F2 slot locks must have been acquired');
   assert.ok(locks.every((row) =>
-    row.payload?.lockStatus === 'RELEASED' && row.expiresAt instanceof Date && row.expiresAt.getTime() === 0
-  ), 'both slot locks must be released with the epoch expiry sentinel');
+    row.payload?.lockStatus === 'ACTIVE' && row.expiresAt instanceof Date && row.expiresAt.getTime() > Date.now()
+  ), 'slot locks must remain leased while the transaction requires reconciliation');
 
   const transactions = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
   assert.equal(transactions.length, 1, 'one durable transaction claim must be retained');
   const transaction = transactions[0];
-  assert.equal(transaction.payload?.status, 'FAILED_RETRYABLE');
+  assert.equal(transaction.payload?.status, 'REPAIR_REQUIRED');
   assert.equal(transaction.payload?.ownerTraceId, 'trace-qa-dual-f2-failure-001');
   assert.equal(transaction.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATED');
   assert.equal(transaction.payload?.writerIntent?.phases?.F2?.status, 'INTENT');
@@ -411,17 +411,18 @@ test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without mask
   );
   assert.ok(queued, 'failed compensation must be durably queued for recovery');
   assert.equal(queued.status, 'PENDING');
-  assert.match(queued.payload?.lastError || '', /synthetic compensation read failure/);
+  assert.match(queued.payload?.lastError || '', /synthetic native booking read failure/);
 
   const transaction = controls.find((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
-  assert.equal(transaction?.payload?.status, 'FAILED_RETRYABLE',
-    'the transaction must be terminal for replay while compensation is separately recoverable');
+  assert.equal(transaction?.payload?.status, 'REPAIR_REQUIRED',
+    'the transaction must block replay until native compensation and all phases are reconciled');
   assert.equal(transaction?.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATION_PENDING',
     'writer intent must expose the unresolved F1 compensation');
   const locks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
   assert.equal(locks.length, 2);
-  assert.ok(locks.every((row) => row.payload?.lockStatus === 'RELEASED'),
-    'slot locks must be released even when native compensation needs recovery');
+  assert.ok(locks.every((row) =>
+    row.payload?.lockStatus === 'ACTIVE' && row.expiresAt instanceof Date && row.expiresAt.getTime() > Date.now()
+  ), 'slot locks must remain leased while native compensation needs recovery');
 });
 
 
