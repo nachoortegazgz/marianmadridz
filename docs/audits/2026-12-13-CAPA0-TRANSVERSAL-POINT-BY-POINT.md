@@ -78,6 +78,43 @@ No se ha demostrado que esos valores contengan datos personales de clientes. El 
 
 **Corrección recomendada:** retirar los logs de objetos completos o sustituirlos por campos allowlisted y acotados (tipo de mensaje, código técnico estable, identificador de correlación). No registrar DTO de servicio, payloads, errores crudos ni stack traces en producción. Mantener mensajes funcionales seguros al usuario. Añadir contrato estático para evitar regresiones.
 
+### B0-17 — settlement de saldo Bookings desde TPV: medio de pago y writer fiscal
+
+**Estado: P1 / bloqueante de aceptación del flujo; código no modificado.** Revisión estática de `main@4d8de67b7483e2fc858d7e3203963a29bb04ec22` y contraste con documentación oficial Wix.
+
+**Cadena observada:**
+1. `tpvReservas.web.js::registrarCobroSaldoReservaTPV` exige staff, sesión abierta, lock de sesión, confirmación de efectivo o pago externo y `paymentIntentId`; crea intent idempotente, añade el pago nativo al pedido y persiste `TPV_COLLECTIONS.PAGOS` con `paymentMethod`, importe, referencia y `saleId=bookingId`.
+2. `tpvNativeCommerce.js::addTpvNativeOfflinePayment` escribe `regularPaymentDetails.offlinePayment=true` y `paymentMethodName` para EFECTIVO/TARJETA/BIZUM; después espera el estado nativo del pedido. Wix documenta que `addPayments` no cobra, añade registros de pago y recalcula `paymentStatus` asíncronamente.
+3. Wix documenta que `addPayments` dispara `Order Transactions Updated`; el evento Velo `onOrderPaymentStatusUpdated` se dispara cuando cambia el estado de pago del pedido.
+4. En `events.js::_handleWixEcom_onOrderPaymentStatusUpdated`, la rama PAID construye el payload para `registrarEventoEconomico` con `paymentMethod: LEDGER_PAYMENT_METHOD_ONLINE`; esa constante equivale a `PAYMENT_METHOD.WIX_PAYMENTS`. La rama no consulta los pagos aprobados del pedido para determinar el tender real.
+5. Por tanto, si el pedido WEB original pasa de PARTIALLY_PAID a PAID tras el cobro de saldo offline desde TPV, el writer puede registrar el importe total como WIX_PAYMENTS aunque el último pago (o parte del total) fuera EFECTIVO/TARJETA/BIZUM. La capa TPV registra además su movimiento operacional separado. El efecto exacto sobre los registros del tenant aún requiere Runtime autorizado.
+
+**Riesgo confirmado en código:** clasificación fija del medio fiscal/contable sin leer la composición de pagos. **Condición de disparo sustentada por Wix:** el estado se recalcula asíncronamente y el evento de cambio de paymentStatus se dispara al cambiar ese estado. No se ha ejecutado una transacción en el tenant.
+
+**Riesgo adicional de plataforma:** Wix documenta `orderTransactions.addPayments` como Developer Preview y advierte que estas APIs están sujetas a cambios y no están destinadas a producción. La integración depende directamente de esa API. Debe obtenerse confirmación oficial de disponibilidad/soporte para el sitio o sustituirse por una ruta estable antes de considerar producción.
+
+**Corrección requerida (issue #1918):**
+- Definir cómo representar un pedido con pagos online y offline, incluidos pagos parciales y mixtos, sin inventar el enum MIXTO.
+- Leer y conciliar los pagos aprobados nativos y sus importes/medios antes de generar cualquier movimiento fiscal/contable.
+- Si el writer actual no admite desglose multi-medio, conservar el estado operativo PAID de CitasF2 y enrutar el estado fiscal a MANUAL_REVIEW_REQUIRED/recuperación segura; no atribuirlo a WIX_PAYMENTS por defecto.
+- Asegurar que un retry no duplique el pago Wix, el ledger TPV ni el movimiento fiscal; validar persistencia y read-back de cada etapa.
+- Añadir pruebas offline de depósito online + saldo TPV offline (parcial, final y mixto).
+
+**Grafo estático de los módulos de mayor tamaño (consumidores directos detectados en código; excluye docs y tests):**
+
+| Módulo | Caracteres / líneas | Consumidores directos detectados |
+|---|---:|---|
+| `events.js` | 174.562 / 3.984 | `crons.js`, `bookingSaga.js`, `citasManager.web.js` y probe QA `webhookClaimConcurrencyProbe.web.js` |
+| `reservas.web.js` | 131.589 / 2.959 | `citasManager.web.js`, `bookingSaga.js`, páginas Calendario de reservas 2, Página de servicio 2 y Confirmación de reserva |
+| `crons.js` | 130.431 / 3.098 | Invocado por las 17 definiciones de `jobs.config`; no se ha localizado importador de código de producción |
+| `bookingSaga.js` | 115.888 / 2.727 | `citasManager.web.js` |
+| `tpvRepository.js` | 107.125 / 2.412 | `tpvAuditoria.web.js`, `tpvAdminMigrations.web.js`, `tpvExport.web.js`, `tpvCierresCore.js`, `tpvCaja.web.js`, `tpvRefunds.web.js`, `tpvCierres.web.js`, `tpvVentas.web.js`, `tpvMovimientos.web.js` |
+| `bookingCore.js` | 104.553 / 2.696 | `events.js`, `crons.js`, `bookingSaga.js`, `citasManager.web.js` |
+
+El mapa muestra consumidores concentrados y dependencias de alto impacto, pero no prueba por sí solo acoplamiento defectuoso. No se recomienda extracción masiva: primero separar contratos de lectura/escritura y tests de cada flujo, y extraer solo límites cohesivos con consumidores y ciclo de vida claros.
+
+**Decisión de auditoría:** no cerrar Capa 0 ni aceptar el nuevo settlement TPV como operativo hasta resolver #1918 y obtener evidencia Runtime. Los tests contractuales actuales validan presencia/orden de llamadas, no la conciliación real del método fiscal ni el comportamiento de Wix tras `addPayments`.
+
 ### Revalidación de frontera CMS y APIs Wix
 
 - Búsqueda actual del código: las operaciones items.get/query/insert/update/remove/bulkPatch aparecen implementadas en src/backend/dataAccess.js; no se localizaron consumidores activos que ejecuten CRUD CMS directo fuera del DAL. src/backend/data.js conserva los hooks Velo requeridos por el sitio; no se sustituyen por un supuesto módulo SDK inexistente.
