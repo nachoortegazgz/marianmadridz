@@ -1040,7 +1040,7 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 
 ## Addendum TPV — revisión de integración y autorización (2026-12-28)
 
-**Baseline main antes de esta corrección:** `4d8de67b7483e2fc858d7e3203963a29bb04ec22`. PR #1896 (normalización de fechas hash AEAT), #1911 (eliminación de marcadores TPV automáticos) y #1910 (contratos de auditoría Capa 0) están integradas en GitHub. La integración no acredita Wix Runtime; el CI post-merge del SHA actual debe verificarse por separado.
+**Baseline main antes de esta corrección:** `4d8de67b7483e2fc858d7e3203963a29bb04ec22`. PR #1896 (normalización de fechas hash AEAT), #1911 (eliminación de marcadores TPV automáticos) y #1910 (contratos de auditoría Capa 0) están integradas en GitHub. CI post-merge verificado sobre ese SHA exacto: Backend offline quality gates run 52264327498 SUCCESS y Documentation quality run 52264327641 SUCCESS. Wix platform guards del PR #1911 fue SUCCESS sobre su SHA de PR; no se atribuye como ejecución post-merge. Estos checks no acreditan Wix Runtime.
 
 ### Alcance autorizado y límites
 
