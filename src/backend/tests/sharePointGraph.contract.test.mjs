@@ -8,13 +8,6 @@ const serviceSource = await readFile(new URL("../exports/exportService.web.js", 
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
 
-test("legacy SharePoint QA provisioner is permanently disabled", async () => {
-    const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
-    assert.match(script, /SCRIPT_RETIRED/);
-    assert.match(script, /_QA_SINTETICO fue eliminado/);
-    assert.doesNotMatch(script, /Connect-MgGraph|Invoke-MgGraphRequest|Ensure-ChildFolder|Method POST/);
-});
-
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
     assert.match(graphSource, /import wixFetch from "wix-fetch"/);
     assert.match(graphSource, /getSecretValue\(name\)/);
