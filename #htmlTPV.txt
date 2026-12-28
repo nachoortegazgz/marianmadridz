@@ -702,8 +702,11 @@ body {
   font-weight: 300;
   text-transform: uppercase;
 }
-body :not(.ticket-receipt):not(.ticket-receipt *) {
+body * {
   font-family: "Avenir Light", Avenir, "Segoe UI", sans-serif !important;
+}
+.ticket-receipt, .ticket-receipt * {
+  font-family: "Courier New", monospace !important;
 }
 .catalog-item {
   width: 100%;
@@ -899,7 +902,7 @@ input[type="checkbox"], input[type="radio"] {
           <div class="row"><span>Cambio</span><span id="change">0,00 €</span></div>
         </div>
 
-        <button id="saveSale" class="btn primary" style="width:100%;margin-top:14px;min-height:52px;font-size:16px;">
+        <button id="saveSale" class="btn primary" style="width:100%;margin-top:14px;min-height:52px;font-size: 18.667px;">
           Registrar venta pendiente
         </button>
       </section>
@@ -3640,7 +3643,7 @@ input[type="checkbox"], input[type="radio"] {
     try {
       const result = await call("SESSION_SUMMARY", { sessionId: state.session?.sessionId }, "SESSION_SUMMARY_RES");
       openModal("Resumen de caja", `
-        <pre style="white-space:pre-wrap;font-size:12px;">${esc(JSON.stringify(result, null, 2))}</pre>
+        <pre style="white-space:pre-wrap;font-size: 14.667px;">${esc(JSON.stringify(result, null, 2))}</pre>
       `, async () => {});
     } catch (e) { error(e); }
   };
