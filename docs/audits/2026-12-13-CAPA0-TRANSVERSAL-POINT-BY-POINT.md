@@ -1,5 +1,16 @@
 # Auditoría transversal Capa 0 — evaluación de hallazgos
 
+> **Estado vigente posterior a merges — 2026-12-28**
+>
+> **HEAD main:** `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
+> **CI post-merge exacto:** Backend offline quality gates SUCCESS (Layer 1: 62 suites / 819 tests; Layer 2: 44 suites / 425 tests; suite completa: 197 suites / 1.660 tests; 0 fallos). Wix platform guards SUCCESS y Documentation quality SUCCESS.
+> **PR #1924:** logging del widget de servicio saneado en repositorio; no registra DTO, payloads ni errores crudos. La copia manual a Wix Editor y Runtime sigue pendiente.
+> **PR #1926:** serialización segura de errores públicos integrada en main; los WebMethods revisados usan mensajes públicos estables y conservan userMessage explícito de ActionableError. Runtime sigue pendiente.
+> **B0-03:** cerrado por alcance; ZONA MARIAN mantiene `Permissions.SiteMember`. No se amplía a `Anyone` ni a colaboradores USER sin contrato de identidad y autorización equivalente.
+> **B0-17 / issue #1918:** P1 abierto. El settlement de saldo Bookings desde TPV conserva riesgos de tender fiscal, idempotencia entre renders y dependencia de `orderTransactions.addPayments` Developer Preview.
+>
+> Este addendum prevalece sobre las evaluaciones históricas que siguen. La Capa 0 **permanece AMARILLA / NO CERRADA**. CI offline no acredita Wix Runtime, tenant, sincronización Editor, persistencia real ni E2E.
+
 > **Reconciliación posterior con main — 2026-12-14**
 >
 > La auditoría se redactó sobre el SHA histórico indicado más abajo. Los cambios de código B0-01, B0-06 y B0-10 descritos como corregidos en la rama quedaron incorporados posteriormente en `main`: validación de calendario/hora y clonación con `Object.defineProperty` en `src/public/mmUtils.js`, y propagación tipada `CATALOG_LOOKUP_FAILED` en `src/backend/eventLog.js`. Los tests contractuales correspondientes también existen en `main`. La PR #1292 se cierra como supersedida por integración posterior, no por descarte de sus correcciones. La evidencia de ejecución CI de la rama histórica no se presenta como ejecución del SHA actual de main. Runtime Wix sigue sin comprobarse.
@@ -22,8 +33,8 @@
 | ID | Hallazgo original | Resultado tras revisar flujo y dependencias | Acción e impacto |
 |---|---|---|---|
 | B0-01 | `mmUtils._normalizeLocalIsoStr` acepta fechas que JavaScript normaliza; `_readDate` devuelve directamente cualquier cadena con forma YYYY-MM-DD. | **Bug confirmado.** `2026-02-31` puede superar la comprobación regex y convertirse en fecha distinta; el fast path de `_readDate` omite `isDateYmd`. | **Corregido.** Validación explícita de día calendario y límites hora/minuto/segundo; `_readDate` devuelve null para YMD imposible. Impacto: fechas inválidas dejan de entrar en reservas/caja y validaciones compartidas; fechas válidas mantienen su representación. Añadido test de contrato. |
-| B0-02 | `responseUtils.errorResponse` / `_toPublicError` propagan `error.message`. | **Riesgo confirmado; exposición efectiva no demostrada.** `_toPublicError` se usa en reservas, exportación y agregación fiscal. El texto puede proceder de Wix/proveedor. No existe aún catálogo completo de mensajes públicos que permita sustituir mensajes sin romper contratos. | **Sin cambio funcional.** Pendiente de inventario de códigos y definición de mensajes públicos estables. Impacto potencial de corregir sin catálogo: pérdida de mensajes de validación y diagnósticos accionables en UI. |
-| B0-03 | `security.web.js` declara `Permissions.SiteMember`. | **Restricción real del transporte Wix.** La documentación oficial define SiteMember como acceso solo a miembros del sitio. El método además resuelve identidad mediante `members.getCurrentMember()`; no existe evidencia de que los colaboradores USER de Wix puedan satisfacer este flujo de miembro. | **Sin cambio de permisos.** Cambiar a Anyone sin implementar resolución autenticada USER/MEMBER abriría la superficie sin identidad equivalente. Requiere diseñar y probar resolución USER separada; no confundir con el guard TPV que ya usa `auth.getTokenInfo()`. |
+| B0-02 | `responseUtils.errorResponse` / `_toPublicError` propagaban `error.message` en el baseline original. | **Corregido en main para las fronteras WebMethod revisadas (PR #1926).** `_toPublicError` usa mensajes públicos estables, filtra códigos Wix/proveedor y conserva solo `userMessage` explícito de `ActionableError`. | **Implementado y CI post-merge SUCCESS.** Runtime/tenant sigue pendiente; no se afirma cobertura de cada consumidor interno ni de mensajes de logs backend. |
+| B0-03 | `security.web.js` declara `Permissions.SiteMember`. | **Cerrado por alcance.** El endpoint ZONA MARIAN requiere miembros del sitio con roles de miembro; no hay requisito confirmado de admitir colaboradores USER. | **Se mantiene `Permissions.SiteMember`.** No se cambia a `Anyone` ni se amplía identidad sin contrato y pruebas equivalentes de servidor. |
 | B0-04 | Resolución de colaborador/admin/cajero en paralelo y nueva lectura para Marian. | **Ineficiencia confirmada.** `isStaffCollaborator`, `isAdmin` e `isCajero` vuelven a obtener identidad y staff por separado; después Marian se consulta aparte. | **Pendiente de refactor.** Impacto esperado: menos llamadas a Members/Bookings y menor latencia; riesgo: cambiar resolución de rol o tratamiento de fallos. Se debe crear una función de contexto único y mantener exactamente las mismas reglas. |
 | B0-05 | `audit._normalizeData` clona datos sin redacción PII central. | **Riesgo confirmado en el límite de persistencia.** `_buildControlOperativoRecord` guarda `data` sin filtrar; alertas sí usan resumen. No se afirma que haya datos personales concretos almacenados. | **Pendiente de política de minimización.** Debe definirse qué campos de auditoría son necesarios y aplicar redacción recursiva antes de persistir, con pruebas sobre eventos operativos y fiscales. Impacto: reduce exposición de PII; puede retirar contexto que hoy consumen operadores. |
 | B0-06 | `_cloneDeep` copiaba claves de objeto mediante asignación directa (`result[key] = ...`), lo que activa el setter especial de `__proto__`. | **Hardening confirmado en el mecanismo de copia.** La contaminación de `Object.prototype` global no está demostrada. El test de esta rama exige que `__proto__`, `constructor` y `prototype` se conserven como propiedades propias. | **Corregido en código, no mediante omisión.** `Object.defineProperty()` crea cada clave como propiedad de datos propia y evita invocar el setter de `__proto__`; el prototipo del clon permanece `Object.prototype`. Consumidor directo localizado por búsqueda: `src/backend/audit.js::_normalizeData()` (usa `_cloneDeep` para copiar `data` antes de persistir). Omitir claves perdería silenciosamente campos del payload de auditoría; preservarlas como propiedades propias mantiene fidelidad sin mutar el prototipo. |
@@ -53,7 +64,7 @@
 
 ## Criterio de cierre
 
-No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones acotadas; quedan pendientes los riesgos de exposición de errores, redacción de auditoría, autorización USER/MEMBER de la zona Marian, consultas redundantes, error de catálogo, deduplicación de alertas y solapamiento de webhooks.
+Este criterio pertenece a la evaluación histórica del 13-12-2026. La revalidación posterior cierra B0-02 en las fronteras WebMethod revisadas y B0-03 por alcance. Siguen abiertos B0-14/B0-15 en Runtime, B0-17 (#1918), deriva de SDK y sincronización/validación Wix Runtime.
 
 
 ## Revalidación transversal — 2026-12-28
@@ -63,8 +74,8 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 
 | ID | Estado revalidado | Evidencia actual y límite |
 |---|---|---|
-| B0-02 | **ABIERTO** | responseUtils._toPublicError conserva error.message. Sigue pendiente el inventario de códigos y el catálogo de mensajes públicos estables. No sustituir mensajes sin revisar los contratos de UI y los errores de dominio. |
-| B0-03 | **CONDICIONAL / SIN CAMBIO** | security.web.js conserva Permissions.SiteMember. Wix define ese permiso para miembros del sitio. No se ha demostrado que el endpoint de ZONA MARIAN deba admitir colaboradores USER; tampoco se debe cambiar a Anyone sin resolver identidad y autorización de backend equivalentes. El guard TPV sigue siendo un flujo separado. |
+| B0-02 | **CERRADO EN MAIN / RUNTIME PENDIENTE** | PR #1926 integra el serializador público en bookingCore, citasManager, security.web, horario.web y reservas.web; exportService.web y fiscalAggregator.web ya lo utilizaban. Tests unitarios/contractuales y CI post-merge SUCCESS en main@a4d4e79. |
+| B0-03 | **CERRADO POR ALCANCE** | ZONA MARIAN mantiene `Permissions.SiteMember`; no se abre a `Anyone` ni a colaboradores USER sin requisito y autorización server-side equivalentes. |
 | B0-04 | **CERRADO EN CÓDIGO** | PR #1904 centraliza isAdmin e isCajero en getStaffCollaboratorAccessContext; security.web.js reutiliza el mismo memberId/contactId para identificar a Marian y elimina las resoluciones duplicadas. Conserva permisos y semántica de roles. CI pre-merge PASS sobre head eb7085bb0a7aa6b972566587642d92094c1c0411: Backend offline y Wix platform guards. El merge commit es 07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662; los checks post-merge deben verificarse por separado. |
 | B0-05 | **CERRADO EN CÓDIGO; REDACCIÓN ACOTADA** | audit.js::_normalizeData aplica sanitizeContext(_cloneDeep(data)) antes de persistir. actionableError.test.mjs prueba redacción recursiva de email, teléfono, NIE, CIF, NIF y claves sensibles, incluida persistencia de auditoría. No afirmar redacción universal de cualquier PII o de texto libre no cubierto por patrones. |
 | B0-14 | **PARCIALMENTE CERRADO; RUNTIME PENDIENTE** | _persistAuditRecord registra el fallo y propaga AUDIT_PERSISTENCE_FAILED; ya no es correcto el hallazgo histórico de que oculta el error. notifyOperationalAlert usa ID determinista, lectura previa, insert y relectura tras error. Se añaden pruebas offline para fallo de persistencia y entrega concurrente con la misma clave. El mock reproduce IDs duplicados con WDE0023; esto no sustituye una prueba de concurrencia en el CMS real. |
@@ -72,11 +83,11 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 
 ### B0-16 — logging de diagnóstico en widget publicado
 
-**Estado: P2 / corrección recomendada.** La inspección estática de `#htmlWidgetCustomService.txt` en `main` encontró registros de objetos completos en consola del navegador: `renderService` registra el objeto de entrada del servicio (línea 422); el handler de `MM_CONTEXT` registra `message.payload` (línea 705); y el handler de `MM_BOOK` registra el objeto `error` (línea 658). También hay logs de errores de transporte que pasan el objeto `error` completo (línea 581).
+<badge>Corregido en repositorio (PR #1924)</badge>
 
-No se ha demostrado que esos valores contengan datos personales de clientes. El riesgo confirmado es la exposición innecesaria de payloads y detalles internos en consola, y su disponibilidad en herramientas de diagnóstico del navegador.
+**Estado: RESUELTO EN CÓDIGO / SINCRONIZACIÓN EDITOR Y RUNTIME PENDIENTES.** `#htmlWidgetCustomService.txt` ya no registra el DTO de servicio, `message.payload`, objetos `error` ni el origen del mensaje no confiable. Los diagnósticos restantes usan códigos técnicos acotados y campos allowlisted. Se añade contrato estático de no-regresión. Backend offline quality gates y Wix platform guards: SUCCESS sobre el SHA de PR; CI post-merge también SUCCESS en main@a4d4e79.
 
-**Corrección recomendada:** retirar los logs de objetos completos o sustituirlos por campos allowlisted y acotados (tipo de mensaje, código técnico estable, identificador de correlación). No registrar DTO de servicio, payloads, errores crudos ni stack traces en producción. Mantener mensajes funcionales seguros al usuario. Añadir contrato estático para evitar regresiones.
+**Pendiente:** copiar manualmente el snapshot actualizado a Wix Editor clásico, verificar que el componente coincide con el repositorio y ejecutar smoke Runtime autorizado. GitHub no sincroniza este HTML con el Editor ni demuestra el contenido del sitio publicado.
 
 ### B0-17 — settlement de saldo Bookings desde TPV: medio de pago y writer fiscal
 
@@ -139,16 +150,16 @@ Fuentes de proveedor:
 
 ### Criterio de cierre vigente
 
-La Capa 0 **no se declara completa**. La frontera CMS y el contexto de identidad común tienen una base consolidada; quedan pendientes B0-02, la decisión de alcance B0-03, la validación real de B0-14/B0-15, la actualización controlada de paquetes SDK y las pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita por sí solo permisos efectivos, hooks, persistencia o comportamiento de las APIs nativas en el sitio publicado.
+La Capa 0 **permanece AMARILLA / NO CERRADA**. B0-02 está corregido en las fronteras WebMethod revisadas y B0-03 cerrado por alcance; B0-16 está corregido en el repositorio, pero falta sincronización manual al Wix Editor y Runtime. Siguen abiertos B0-14/B0-15 en Runtime, B0-17 (#1918), revisión controlada de versiones SDK y pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita permisos efectivos, hooks, persistencia ni comportamiento de APIs nativas en el sitio publicado.
 
 
 ## Revalidación de errores públicos y permisos Web Module — 2026-12-28
 
-**Código base de partida:** main 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación de B0-02 está preparada en una rama aislada; queda pendiente CI sobre el SHA final y merge.
+**Código base actual:** main@a4d4e79ae3bd20e85ade521960a6bdd40294b680. PR #1926 integrada; Backend offline, Documentation quality y Wix platform guards SUCCESS. B0-02 queda cerrado en las fronteras WebMethod revisadas; Wix Runtime/tenant sigue pendiente.
 
 | ID | Estado | Evidencia y criterio |
 |---|---|---|
-| B0-02 | **IMPLEMENTACIÓN PENDIENTE DE CI/MERGE** | responseUtils incorpora un serializador común que conserva el userMessage explícito de ActionableError, usa mensajes públicos estables por código, filtra códigos Wix WDE/WD/WIX y recurre a mensaje genérico para errores no reconocidos. Se migra el manejo público de bookingCore, citasManager, security.web, horario.web y reservas.web; exportService.web y fiscalAggregator.web ya usaban _toPublicError. Se añaden tests de proveedor, ActionableError, fallback y contratos de consumidores. |
+| B0-02 | **IMPLEMENTADO EN MAIN / RUNTIME PENDIENTE** | PR #1926 incorpora serialización pública segura en los WebMethods revisados y tests para ActionableError, códigos Wix/proveedor, fallback y contratos. CI post-merge SUCCESS en main@a4d4e79. |
 | B0-03 | **CERRADO POR ALCANCE** | El endpoint ZONA MARIAN requiere miembros del sitio con roles de miembro, no colaboradores USER. Se mantiene Permissions.SiteMember. La documentación oficial Velo distingue SiteMember (miembros autenticados) de Admin (propietario y colaboradores). No se abre el endpoint a Anyone ni se amplía identidad. |
 
 La auditoría de mensajes públicos se centra en envelopes de WebMethods. Los detalles técnicos pueden seguir apareciendo en logs backend sujetos a la política de logging; no deben copiarse a respuestas públicas. Los helpers internos eventLog/accountingLedger conservan errores de dominio para consumidores backend y no son WebMethods públicos directos; cada frontera pública debe serializar antes de devolverlos al navegador.
