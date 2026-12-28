@@ -11,6 +11,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const saleSource = read("src/backend/tpv/tpvVentas.web.js");
 const closeSource = read("src/backend/tpv/tpvCierres.web.js");
 const repositorySource = read("src/backend/tpv/tpvRepository.js");
+const widgetSource = read("#htmlTPV.txt");
 
 const options = {
     idempotencyKey: "f1-t2-qa-marker-test",
@@ -56,4 +57,12 @@ test("F1-T2 physical ledger and TPV audit markers are opt-in, not automatic prod
     assert.match(repositorySource, /const markedPayload = recordMarker \? \{ \.\.\.payload, recordMarker \} : \{ \.\.\.payload \};/);
     assert.doesNotMatch(repositorySource, /markerCandidate\s*\|\|\s*createQaRecordMarker/);
     assert.doesNotMatch(repositorySource, /ensureQaRecordMarker\(/);
+});
+test("F1-T2 manual TPV widget carries one explicit audit marker through operational write forms", () => {
+    assert.match(widgetSource, /id="recordMarker"/);
+    assert.match(widgetSource, /function currentRecordMarker\(\)/);
+    assert.match(widgetSource, /recordMarker: currentRecordMarker\(\)/);
+    assert.match(widgetSource, /reason: annotateReason\(openingConcept\)/);
+    assert.match(widgetSource, /reason: annotateReason\(reason\)/);
+    assert.match(widgetSource, /recordMarker: currentRecordMarker\(\)/);
 });
