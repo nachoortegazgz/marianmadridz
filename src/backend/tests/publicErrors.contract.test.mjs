@@ -15,19 +15,19 @@ test("public web-method error envelopes use the shared safe serializer", async (
         source("../reservas.web.js"),
     ]);
 
-    assert.match(bookingCore, /error:\s*_toPublicError\(error,\s*ERROR_CODES\.UNKNOWN_ERROR\)/);
-    assert.match(citasManager, /_toPublicError\(sagaResult\.error,\s*"BOOKING_CREATION_FAILED"\)/);
-    assert.match(citasManager, /_toPublicError\(error,\s*"CONFIRM_PAY_FAIL"\)/);
+    assert.match(bookingCore, /error:\s*_toPublicError\\(\\s*error,\s*ERROR_CODES\.UNKNOWN_ERROR\)/);
+    assert.match(citasManager, /_toPublicError\\(\\s*sagaResult\\.error,\s*"BOOKING_CREATION_FAILED"\)/);
+    assert.match(citasManager, /_toPublicError\\(\\s*error,\s*"CONFIRM_PAY_FAIL"\)/);
     assert.doesNotMatch(citasManager, /message:\s*normalized\.message/);
 
-    assert.match(security, /_toPublicError\(error,\s*fallbackCode/);
+    assert.match(security, /_toPublicError\\(\\s*error,\s*fallbackCode/);
     assert.doesNotMatch(security, /error\?\.message\s*\|\|/);
 
-    assert.match(horario, /_toPublicError\(error,\s*"CLOCK_REGISTER_FAILED"\)/);
-    assert.match(horario, /_toPublicError\(error,\s*"CLOCK_ADJUST_FAILED"\)/);
+    assert.match(horario, /_toPublicError\\(\\s*error,\s*"CLOCK_REGISTER_FAILED"\)/);
+    assert.match(horario, /_toPublicError\\(\\s*error,\s*"CLOCK_ADJUST_FAILED"\)/);
     assert.doesNotMatch(horario, /message:\s*error\?\.message/);
 
-    assert.match(reservas, /_toPublicError\(e,\s*fallbackCode/);
+    assert.match(reservas, /_toPublicError\\(\\s*e,\s*fallbackCode/);
     assert.doesNotMatch(reservas, /message:\s*e\?\.message/);
     assert.doesNotMatch(reservas, /message:\s*catalogErrorCode\s*\?/);
 });
