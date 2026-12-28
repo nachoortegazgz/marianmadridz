@@ -1383,15 +1383,16 @@ test("TPV controller classifies global ledger contention as retryable and uncert
     assert.match(controller, /TPV_LEDGER_SEQUENCE_LOCK_RELEASE_FAILED:[\s\S]*?requiresReconciliation: true/);
 });
 
-test("legacy CajaActual reconciliation is wired through the allowlisted controller request", async () => {
-    const [controller, cashier] = await Promise.all([
+test("TPV UI has no manual cash reconciliation control; automatic state refresh remains wired", async () => {
+    const [controller, html, cashier] = await Promise.all([
         readFile(new URL("../../public/tpvPageController.js", import.meta.url), "utf8"),
+        readFile(new URL("../../../%23htmlTPV.txt", import.meta.url), "utf8"),
         source("tpv/tpvCaja.web.js"),
     ]);
-    assert.match(controller, /obtenerEstadoCaja, abrirSesionCaja, reconciliarCajaLegacy/);
-    assert.match(controller, /"SESSION_RECONCILE"/);
-    assert.ok(controller.includes('case "SESSION_RECONCILE":'));
-    assert.ok(controller.includes("return reconciliarCajaLegacy();"));
+    assert.doesNotMatch(html, /reconcileCash|SESSION_RECONCILE|Regularizar caja inicial|Actualizar caja/);
+    assert.doesNotMatch(controller, /reconciliarCajaLegacy|SESSION_RECONCILE/);
+    assert.match(html, /function refreshCashState\(/);
+    assert.match(html, /refreshCashState\(\)/);
     assert.match(cashier, /export const reconciliarCajaLegacy = webMethod/);
 });
 

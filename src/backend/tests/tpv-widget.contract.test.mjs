@@ -560,7 +560,6 @@ test("TPV request timeouts explicitly cover long write and read-back paths", asy
     assert.ok(start >= 0 && end > start, "operation timeout map must exist");
     const timeoutMap = html.slice(start, end);
     const expected = {
-        SESSION_RECONCILE: 45000,
         SESSION_OPEN: 60000,
         SALE_REGISTER: 45000,
         SALE_READBACK: 45000,
