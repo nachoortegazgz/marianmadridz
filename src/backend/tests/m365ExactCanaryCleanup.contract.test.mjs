@@ -15,6 +15,7 @@ test("Graph canary cleanup validates exact drive, item, path and PRUEBA marker b
   assert.match(script, /\$payload\.canaryId -cne \$ExpectedCanaryId/);
   assert.match(script, /ShouldProcess/);
   assert.match(script, /-Method DELETE -Uri \$itemUri/);
+  assert.match(script, /If-Match.*item\.eTag/);
   assert.match(script, /CanaryDeleted = \$true/);
   assert.match(script, /GraphScopes = @\('Files\.ReadWrite'\)/);
   assert.doesNotMatch(script, /Sites\.ReadWrite\.All|Sites\.Manage\.All|Method POST|root:\/\*/);
