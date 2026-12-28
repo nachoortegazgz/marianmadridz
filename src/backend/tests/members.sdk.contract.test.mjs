@@ -9,7 +9,6 @@ const BACKEND_MEMBER_MODULES = [
   '../reservas.web.js',
   '../citasManager.web.js',
   '../security.js',
-  '../security.web.js',
 ];
 
 test('MEMBER-SDK-01 backend modules use the documented @wix/members namespace', async () => {
@@ -68,4 +67,14 @@ test('MEMBER-SDK-02 loader mirrors the direct Get My Member response', async () 
   } finally {
     mocks.members._current = previous;
   }
+});
+
+test('MEMBER-SDK-04 security.web delegates identity resolution to security.js', async () => {
+  const source = await readFile(new URL('../security.web.js', import.meta.url), 'utf8');
+  assert.match(source, /getStaffCollaboratorAccessContext/);
+  assert.doesNotMatch(
+    source,
+    /import\\s+\\{\\s*members\\s*\\}\\s+from\\s+["']@wix\\/members["']|members\\.getCurrentMember\\s*\\(/,
+    'security.web.js must reuse the shared identity context instead of resolving the member again',
+  );
 });
