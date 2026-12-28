@@ -5,7 +5,7 @@ const PII_PATTERNS = [
     /\b[XYZ][0-9]{7}[A-Z]\b/gi,
     /\b[ABCDEFGHJNPQRSUVW][0-9]{7}[0-9A-J]\b/gi,
     /\b[0-9]{8}[A-Z]\b/gi,
-    /(?<![A-Z0-9])(?:\+?34[ .-]?)?[6789][0-9]{2}(?:[ .-]?[0-9]{2}){3}(?![A-Z0-9])/gi,
+    /(?<![A-Z0-9])(?:\+?34[ .-]?)?[6789][0-9]{2}(?:[ .-]?[0-9]{3}){2}(?![A-Z0-9])/gi,
 ];
 function redactPiiInString(value) {
     return PII_PATTERNS.reduce((text, pattern) => text.replace(pattern, "[REDACTED_PII]"), value);
