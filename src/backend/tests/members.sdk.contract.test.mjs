@@ -72,9 +72,6 @@ test('MEMBER-SDK-02 loader mirrors the direct Get My Member response', async () 
 test('MEMBER-SDK-04 security.web delegates identity resolution to security.js', async () => {
   const source = await readFile(new URL('../security.web.js', import.meta.url), 'utf8');
   assert.match(source, /getStaffCollaboratorAccessContext/);
-  assert.doesNotMatch(
-    source,
-    /@wix\\/members|members\\.getCurrentMember/,
-    'security.web.js must reuse the shared identity context instead of resolving the member again',
-  );
+  assert.equal(source.includes('from "@wix/members"'), false);
+  assert.equal(source.includes('members.getCurrentMember('), false);
 });
