@@ -855,6 +855,8 @@ payload.attempts = attempts;
 payload.lastError = compErr?.message || "UNKNOWN";
 payload.status =
 attempts >= MAX_COMPENSATION_ATTEMPTS ? "FAILED" : "RETRYING";
+// Keep the nested operation state aligned with the queue state on every retry.
+payload.compensationStatus = payload.status;
 payload._updatedDate = new Date();
 
 try {

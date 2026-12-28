@@ -58,3 +58,17 @@ test("COMPENSATION-03 original sale replay checks current Wix payment status bef
   assert.ok(rectificationBlock.indexOf("registrarEventoEconomico") > rectificationBlock.indexOf("if (!validRectification)"));
   assert.match(crons, /MANUAL_RECONCILIATION_REQUIRED/);
 });
+
+test("COMPENSATION-04 retry and terminal failure keep nested and queue statuses in parity", () => {
+  const crons = readBackend("crons.js");
+  const start = crons.indexOf("const attempts = Number(payload.attempts ?? comp.attempts ?? 0) + 1;");
+  const end = crons.indexOf("payload._updatedDate = new Date();", start);
+  const retryTransition = crons.slice(start, end);
+
+  assert.ok(start >= 0 && end > start, "compensation retry transition must exist");
+  assert.match(retryTransition, /payload\.status\s*=\s*\n?attempts >= MAX_COMPENSATION_ATTEMPTS \? "FAILED" : "RETRYING";/);
+  assert.match(retryTransition, /payload\.compensationStatus\s*=\s*payload\.status;/,
+    "nested compensation status must match the canonical queue transition");
+  assert.match(crons.slice(end, end + 500), /status: payload\.status/,
+    "top-level queue status must match the nested operation status");
+});
