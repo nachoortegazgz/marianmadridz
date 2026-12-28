@@ -79,7 +79,6 @@ import {
     CHANNEL_TYPE,
     PAYMENT_METHOD,
     makeTraceId,
-    getUtcDateFromMadridLocal,
     _safeTrim,
     mergeLocationQuery,
     _looksLikeGuid,
@@ -1581,11 +1580,6 @@ async function handleBooking(
            - LIGHTBOX-03: también `fecha`/`hora`/`horaF2` ya formateadas
              (DD/MM/YYYY, HH:MM) para que el Velo no tenga que parsear
              slotStart con new Date() (posible desfase de TZ). */
-        const addonF1Start = getUtcDateFromMadridLocal(requestPayload.slotF1?.localStartDate);
-        const addonF1End = getUtcDateFromMadridLocal(requestPayload.slotF1?.localEndDate);
-        const addonPhase1Minutes = addonF1Start && addonF1End && addonF1End.getTime() > addonF1Start.getTime()
-            ? (addonF1End.getTime() - addonF1Start.getTime()) / 60000
-            : Number(currentService?.phase1Duration) || 0;
         const addOnsRich = (Array.isArray(requestPayload.addOnSelections) ? requestPayload.addOnSelections : [])
             .map((selection) => {
                 const fromCatalog = (currentService?.addOnOptions || []).find((option) =>
@@ -1594,14 +1588,11 @@ async function handleBooking(
                 );
                 const quantity = Number(selection.quantity) || 1;
                 const unitPrice = Number(fromCatalog?.price) || 0;
-                const chargeUnit = _safeTrim(fromCatalog?.chargeUnit || "ONCE").toUpperCase();
-                const multiplier = chargeUnit === "PER_HOUR" ? addonPhase1Minutes / 60 :
-                    chargeUnit === "PER_DAY" ? addonPhase1Minutes / 1440 : 1;
+                const durationInMinutes = Number(fromCatalog?.durationInMinutes) || 0;
                 return {
                     addonId: selection.addOnId, groupId: selection.groupId, groupName: fromCatalog?.groupName || "",
-                    name: fromCatalog?.name || selection.addOnId, quantity, chargeUnit,
-                    durationInMinutes: Number(fromCatalog?.durationInMinutes) || 0,
-                    unitPrice, price: unitPrice * quantity * multiplier,
+                    name: fromCatalog?.name || selection.addOnId, quantity, durationInMinutes,
+                    unitPrice, price: unitPrice * (durationInMinutes ? 1 : quantity),
                 };
             });
 
