@@ -1,6 +1,6 @@
 # Reconciliación final del lote de serialización pública — 2026-12-28
 
-**Main actual:** `a5f35723aaacf24b821bd3e4a0d2ee691c680eac`; último commit de código `48cf715a411c9bc7c598c5d6ed3d3272951085c3`. PR #1924, #1926, #1927, #1928, #1930, #1933 y #1939 integradas. Backend offline post-merge SUCCESS en main@48cf7: 198 suites, 1.664 pruebas PASS, 0 FAIL; Wix platform guards SUCCESS. PR #1938/#1942 documentales superaron backend y documentación en sus SHA probados.
+**Main actual:** `5b7fadb07f7d34a59dbe5da0be0b63c758351499`; último commit de código `48cf715a411c9bc7c598c5d6ed3d3272951085c3`. PR #1924, #1926, #1927, #1928, #1930, #1933 y #1939 integradas. Backend offline post-merge SUCCESS en main@48cf7: 198 suites, 1.664 pruebas PASS, 0 FAIL; Wix platform guards SUCCESS. PR #1938/#1942 documentales superaron backend y documentación en sus SHA probados.
 
 | Hallazgo | Estado | Evidencia |
 |---|---|---|
