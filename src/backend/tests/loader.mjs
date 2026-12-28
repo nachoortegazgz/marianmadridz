@@ -62,6 +62,7 @@ export const wixDataMock = _selfBind({
     this._findErrors.clear();
     this._getErrors.clear();
     this._insertErrors.clear();
+    this._beforeConditionalUpdate = null;
   },
   query(collection) {
     const rows = () => this._store.get(collection) || [];
@@ -254,10 +255,28 @@ export const wixDataMock = _selfBind({
     wixDataMock._store.set(collection, rows);
     return saved;
   },
-  update: async (collection, item) => {
-    wixDataMock._calls.push({ op: 'update', collection });
+  update: async (collection, item, options = {}) => {
+    wixDataMock._calls.push({ op: 'update', collection, conditional: Boolean(options?.condition?._condition) });
+    if (typeof wixDataMock._beforeConditionalUpdate === 'function' && options?.condition?._condition) {
+      await wixDataMock._beforeConditionalUpdate({ collection, item, condition: options.condition._condition });
+    }
     const rows = wixDataMock._store.get(collection) || [];
     const idx = rows.findIndex((r) => r._id === item._id);
+    const condition = options?.condition?._condition || null;
+    if (condition && idx >= 0) {
+      const current = rows[idx];
+      const matches = Object.entries(condition).every(([field, clause]) => {
+        if (!clause || !Object.prototype.hasOwnProperty.call(clause, '$eq')) return false;
+        const actual = current[field] instanceof Date ? current[field].getTime() : current[field];
+        const expected = clause.$eq instanceof Date ? clause.$eq.getTime() : clause.$eq;
+        return actual === expected;
+      });
+      if (!matches) {
+        const error = new Error('WIX_DATA_CONDITION_NOT_MET');
+        error.code = 'WIX_DATA_CONDITION_NOT_MET';
+        throw error;
+      }
+    }
     if (idx >= 0) rows[idx] = item; else rows.push(item);
     return item;
   },
@@ -955,9 +974,13 @@ export const items = {
     await _runHook(_hookName(col, 'beforeInsert'), entity);
     return m.insert(col, entity);
   },
-  async update(col, entity, originalEntity) {
-    await _runHook(_hookName(col, 'beforeUpdate'), entity, { original: originalEntity, currentItem: originalEntity });
-    return m.update(col, entity);
+  async update(col, entity, options) {
+    const originalEntity = options?.condition ? await m.get(col, entity._id) : null;
+    await _runHook(_hookName(col, 'beforeUpdate'), entity, {
+      original: originalEntity,
+      currentItem: originalEntity,
+    });
+    return m.update(col, entity, options);
   },
   save: (col, entity) => m.save ? m.save(col, entity) : m.update(col, entity),
   async remove(col, idOrObj) {
