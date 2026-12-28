@@ -4,6 +4,11 @@ import { createHash } from "node:crypto";
 const QA_MARKER_PATTERN = /^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/;
 const MAX_CONCEPT_LENGTH = 200;
 
+export function isPruebaRecordMarker(value) {
+    const candidate = typeof value === "string" ? value.trim().toUpperCase() : "";
+    return candidate.startsWith("PRUEBA-") && QA_MARKER_PATTERN.test(candidate);
+}
+
 export function isQaMarker(value) {
     return typeof value === "string" && QA_MARKER_PATTERN.test(value.trim().toUpperCase());
 }
@@ -89,7 +94,7 @@ export function withPruebaPrefix(value, marker = "", fallback = "OPERACION") {
 export function resolveQaRecordMarker(recordMarker, { enabled = false, ...options } = {}) {
     if (recordMarker !== undefined && recordMarker !== null) {
         const candidate = String(recordMarker).trim().toUpperCase();
-        if (!isQaMarker(candidate)) throw new Error("QA_RECORD_MARKER_INVALID");
+        if (!isPruebaRecordMarker(candidate)) throw new Error("QA_RECORD_MARKER_INVALID");
         return ensureQaRecordMarker(candidate, options);
     }
     if (enabled !== true) return null;
