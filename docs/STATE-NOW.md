@@ -1944,3 +1944,14 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - Los siete servicios >100 EUR siguen sin depósito configurado; seis no tienen pricing plan y Pack Novia Completo sí. La configuración de importes fijos del 30 % y la decisión sobre pricing plan siguen pendientes de Wix Dashboard; no se modificó.
 - `#html1.txt` en Git incluye el desglose de fianza tras PR #2104, pero no se sincronizó con el Editor clásico. No se pudo comprobar el montaje del iframe ni ejecutar Runtime/Playwright/E2E autenticado. La lectura web del crawler no ejecuta el widget.
 - No se crearon/cancelaron reservas, no se realizaron cobros ni se cambiaron servicios, CMS, políticas o publicación. RELEASE de reservas continúa **NO-GO** hasta sincronización de widget, configuración de fianzas y E2E autenticado con conciliación F1/F2.
+
+
+## 2026-12-29 — Corrección del caso simple del runner de reservas
+
+- El workflow manual read-only de Bookings usaba por defecto `Corte Clásico` (19 EUR). La lectura nativa actual confirma `payment.options.pricingPlan=true`; la política fail-closed de `_mapServiceToDTO` deshabilita ambos canales cuando el servicio tiene pricing plan. El fixture simple no era elegible: era un defecto del runner, no una razón para relajar el backend.
+- PR #2113 cambia el default a `Corte de Autor + Styling` (39 EUR), verificado en Wix como servicio visible, simple (`allowCombine=false)), sin depósito ni pricing plan, con pago presencial y tres recursos staff.
+- Read-back Bookings V2 del nuevo servicio: 10 días con disponibilidad en la ventana 2026-12-30 a 2027-01-13, Europe/Madrid; 10 slots de marcador, sin paginación.
+- RED: PR #2113 head inicial `6f8c839486dcb8899ad5946688f8884ff86e547a`, run Backend `52408916543` FAILURE esperado porque el workflow seguía con la ruta antigua. GREEN: head final `bc853be79e523285de4cfbfdf1bab16b7036455f`, Backend `52409133182` SUCCESS y Wix platform guards `52409133244` SUCCESS. PR #2113 fusionada por squash, merge SHA `356724d2f5be56b3ef39b875f53f9c4f84528a5e`.
+- El HEAD de main consultado después fue `c3aeb19f96e70ba8c49c53ed0150a86ff966b102` (incluye un cambio TPV independiente); Backend run `52409380540` SUCCESS y Wix platform guards run `52409380515` SUCCESS.
+- El workflow `.github/workflows/wix-booking-preview-readonly-runtime.yml` sigue siendo manual (`workflow_dispatch`), anónimo y read-only. No se lanzó en esta sesión; no hay una acción de despacho GitHub disponible en la integración. No crea reservas, no envía formularios y no realiza pagos.
+- La ruta HTML `#html1` continúa pendiente de sincronización/inspección en Wix Editor clásico. El merge del fichero `#html1.txt` no acredita el montaje Runtime. RELEASE reservas continúa **NO-GO** hasta ejecución del workflow read-only, verificación del widget y E2E autenticado/conciliación autorizados.
