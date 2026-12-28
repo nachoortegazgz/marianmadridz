@@ -4,7 +4,7 @@ MODULE: backend/crons.js
 VERSION: v5012-DUAL-PAIR-STRICT-RECONCILIATION
 BASE: v5010-TELEMETRY-ATOMIC + correcciones auditoria P0 (jobs huerfanos)
 RESPONSIBILITY: 18 jobs declarados en jobs.config (17 operativos +
-1 syncSharePointRegistryJob deshabilitado por SHAREPOINT_SYNC_CONFIG.ENABLED=false)
+1 syncSharePointRegistryJob con gate centralizado en runSharePointSync)
 y 1 inspector interno no programado (inspectDualRescheduleJournalsReadOnly).
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
 
@@ -72,7 +72,6 @@ PAYMENT_STATUS,
 BOOKING_FIELDS,
 CONCURRENCY,
 SDK_CONFIG,
-SHAREPOINT_SYNC_CONFIG,
 normalizeBookingType,
 BOOKING_TYPE,
 } from "backend/internalConfig";
@@ -3188,8 +3187,6 @@ export async function reconcileAbandonedBookingCheckouts() {
 
 
 export async function syncSharePointRegistryJob() {
-    if (SHAREPOINT_SYNC_CONFIG.ENABLED !== true) {
-        return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
-    }
+    // runSharePointSync owns the single authoritative enable/disable gate.
     return runSharePointSync();
 }
