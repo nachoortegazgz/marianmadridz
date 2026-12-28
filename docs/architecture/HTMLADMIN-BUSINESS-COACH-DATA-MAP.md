@@ -238,7 +238,7 @@ El dashboard distingue indicadores disponibles de los no implementados. En esta 
 
 ### 11.2 Lector comercial interno
 
-Nuevo método `getBusinessCoachOverview` en `src/backend/businessCoach.web.js`:
+Nuevo método `getBusinessCoachOverview` en `src/backend/businessCoach.web.js`. El guard reutiliza `isMarianManagerIdentity`, predicado canónico compartido con `security.web.js`, para evitar dos implementaciones de la identidad de Marian:
 
 - Acceso `Permissions.SiteMember` y comprobación server-side de identidad exacta de Marian mediante `requireMarianManagerIdentity`.
 - Lectura mediante `queryTpvRecords(TPV_COLLECTIONS.VENTAS)`, con filtro de fechas `createdAt`, consistencia del repositorio y límite de 5.000 registros.
