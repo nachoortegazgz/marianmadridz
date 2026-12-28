@@ -1,8 +1,8 @@
 # Addendum — Seguridad TPV USER P0 — 2026-12-28
 
 **Baseline main verificada:** `a3163f0fb5c4fa9a6086aac666c1f103c6980194`.  
-**Rama actualizada:** `fix/tpv-user-authz-main-current-20261228`.  
-**PR:** se abrirá desde esta rama con el título *fix(security): close TPV USER identity and role escalation paths*. La PR #1964 se considera supersedida porque quedó basada en un main anterior.
+**Rama actualizada:** `fix/tpv-user-authz-contracts-20261228`.  
+**PR:** se abre desde esta rama con el título *fix(security): close TPV USER identity and role escalation paths*. Las PR #1964 y #1967 se consideran supersedidas; esta rama incluye el main vigente y los contratos canónicos alineados.
 
 ## Hallazgos corregidos en código
 
