@@ -75,7 +75,8 @@ test("approved online deposit and offline TPV payments are reconciled as prior o
     ]);
     assert.equal(result.count, 2);
     assert.equal(result.totalMinor, 5450);
-    assert.deepEqual(Array.from(result.payments, (payment) => payment.offlinePayment), [false, true]);
+    assert.equal(result.payments[0].offlinePayment, false);
+    assert.equal(result.payments[1].offlinePayment, true);
 
     for (const invalid of [
         { amountMinor: 3450, status: "PENDING", regularPaymentDetails: { offlinePayment: false } },
@@ -135,7 +136,8 @@ test("terminal declined attempts are ignored while approved online and offline o
     ]);
     assert.equal(result.count, 2);
     assert.equal(result.totalMinor, 5450);
-    assert.deepEqual(Array.from(result.payments, (payment) => payment.offlinePayment), [false, true]);
+    assert.equal(result.payments[0].offlinePayment, false);
+    assert.equal(result.payments[1].offlinePayment, true);
 
     for (const invalid of [
         { amountMinor: 3450, status: "PENDING", regularPaymentDetails: { offlinePayment: false } },
