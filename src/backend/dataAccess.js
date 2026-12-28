@@ -413,63 +413,86 @@ export async function removeById(collection, idOrItem, options = {}) {
     if (typeof id !== "string" || !id.trim()) {
         throw dataAccessError("REMOVE_ID_REQUIRED");
     }
-    const existing = await getItem(collection, id, CONSISTENCY.STRONG);
-    if (!existing) throw dataAccessError("REMOVE_TARGET_NOT_FOUND");
 
-    if (collection === OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) {
-        const expectedType = options.expectedControlType;
-        if (!expectedType || existing.controlType !== expectedType) {
-            throw dataAccessError("CONTROL_TYPE_MISMATCH");
-        }
-        const retirementStatus = {
-            [CONTROL_TYPE.DUAL_CACHE]: "INVALIDATED",
-            [CONTROL_TYPE.DAYS_CACHE]: "INVALIDATED",
-            [CONTROL_TYPE.DISPLAY_TOKEN]: "CONSUMED",
-            [CONTROL_TYPE.SLOT_LOCK]: "RELEASED",
-        }[expectedType];
-        const expiryOnlyRetirement = expectedType === CONTROL_TYPE.RATE_LIMIT;
-        if (retirementStatus || expiryOnlyRetirement) {
-            const expiresAt = existing.expiresAt instanceof Date
-                ? existing.expiresAt
-                : new Date(existing.expiresAt);
-            if (!Number.isFinite(expiresAt.getTime())) {
-                throw dataAccessError("CMS_RETIREMENT_EXPIRY_REQUIRED");
-            }
-            const version = Number(existing.version);
-            if (expiryOnlyRetirement && (!Number.isSafeInteger(version) || version < 0)) {
-                throw dataAccessError("CMS_RETIREMENT_VERSION_REQUIRED");
-            }
-            const modifications = retirementStatus
-                ? [
-                    { fieldPath: "status", action: "SET_FIELD", value: retirementStatus },
-                    { fieldPath: "expiresAt", action: "SET_FIELD", value: new Date(0) },
-                ]
-                : [{ fieldPath: "expiresAt", action: "SET_FIELD", value: new Date(0) }];
-            const conditionFilter = {
-                controlType: { $eq: expectedType },
-                ...(expiryOnlyRetirement
-                    ? { version: { $eq: version } }
-                    : { expiresAt: { $eq: existing.expiresAt } }),
-            };
-            const result = await bulkPatchItems(collection, [id], modifications, {
-                condition: { filter: conditionFilter },
-            });
-            if (!Array.isArray(result?.updatedItemIds) || !result.updatedItemIds.includes(id)) {
-                throw dataAccessError("CMS_RETIREMENT_CONFLICT");
-            }
-            return {
-                _id: id,
-                deleted: false,
-                retired: true,
-                status: retirementStatus || existing.status || null,
-            };
-        }
+    if (collection !== OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) {
+        assertRemoveAllowed(collection, id);
+        throw dataAccessError("CMS_DELETE_PROHIBITED");
     }
 
-    assertRemoveAllowed(collection, id);
-    throw dataAccessError("CMS_DELETE_PROHIBITED");
-}
+    const expectedType = options.expectedControlType;
+    if (!expectedType) throw dataAccessError("CONTROL_TYPE_MISMATCH");
+    assertRemoveAllowed(collection, id, expectedType);
 
+    const existing = await getItem(collection, id, CONSISTENCY.STRONG);
+    if (!existing) throw dataAccessError("REMOVE_TARGET_NOT_FOUND");
+    if (existing.controlType !== expectedType) {
+        throw dataAccessError("CONTROL_TYPE_MISMATCH");
+    }
+    assertRemoveAllowed(collection, id, expectedType, existing);
+
+    const retirementStatus = {
+        [CONTROL_TYPE.DUAL_CACHE]: "INVALIDATED",
+        [CONTROL_TYPE.DAYS_CACHE]: "INVALIDATED",
+        [CONTROL_TYPE.DISPLAY_TOKEN]: "CONSUMED",
+        [CONTROL_TYPE.SLOT_LOCK]: "RELEASED",
+    }[expectedType];
+    const expiryOnlyRetirement = expectedType === CONTROL_TYPE.RATE_LIMIT;
+    if (!retirementStatus && !expiryOnlyRetirement) {
+        throw dataAccessError("CMS_DELETE_PROHIBITED");
+    }
+
+    if (existing.expiresAt == null || existing.expiresAt === "") {
+        throw dataAccessError("CMS_RETIREMENT_EXPIRY_REQUIRED");
+    }
+    const expiresAt = existing.expiresAt instanceof Date
+        ? existing.expiresAt
+        : new Date(existing.expiresAt);
+    if (!Number.isFinite(expiresAt.getTime())) {
+        throw dataAccessError("CMS_RETIREMENT_EXPIRY_REQUIRED");
+    }
+    const version = Number(existing.version);
+    if (expiryOnlyRetirement && (!Number.isSafeInteger(version) || version < 0)) {
+        throw dataAccessError("CMS_RETIREMENT_VERSION_REQUIRED");
+    }
+    const modifications = retirementStatus
+        ? [
+            { fieldPath: "status", action: "SET_FIELD", value: retirementStatus },
+            { fieldPath: "expiresAt", action: "SET_FIELD", value: new Date(0) },
+        ]
+        : [{ fieldPath: "expiresAt", action: "SET_FIELD", value: new Date(0) }];
+    const conditionFilter = {
+        controlType: { $eq: expectedType },
+        ...(expiryOnlyRetirement
+            ? { version: { $eq: version } }
+            : { expiresAt: { $eq: existing.expiresAt } }),
+    };
+    const result = await bulkPatchItems(collection, [id], modifications, {
+        condition: { filter: conditionFilter },
+    });
+    if (!Array.isArray(result?.updatedItemIds) || !result.updatedItemIds.includes(id)) {
+        throw dataAccessError("CMS_RETIREMENT_CONFLICT");
+    }
+
+    const readback = await getItem(collection, id, CONSISTENCY.STRONG);
+    const readbackExpiry = readback && readback.expiresAt != null && readback.expiresAt !== ""
+        ? new Date(readback.expiresAt)
+        : null;
+    if (!readback ||
+        readback.controlType !== expectedType ||
+        !readbackExpiry ||
+        !Number.isFinite(readbackExpiry.getTime()) ||
+        readbackExpiry.getTime() !== 0 ||
+        (retirementStatus && readback.status !== retirementStatus)) {
+        throw dataAccessError("CMS_RETIREMENT_READBACK_FAILED");
+    }
+
+    return {
+        _id: id,
+        deleted: false,
+        retired: true,
+        status: readback.status || null,
+    };
+}
 
 /**
  * Controlled reset for synthetic Runtime trace records only.
