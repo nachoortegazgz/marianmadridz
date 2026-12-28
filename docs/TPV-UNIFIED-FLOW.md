@@ -2,7 +2,7 @@
 
 > **Pruebas QA:** para identidad del cliente, notificaciones, marcado `QA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
 
-**Vigencia:** contrato de flujo TPV, reconciliado con PR #1637 en main el 2026-12-23; el estado está en [STATE-NOW](STATE-NOW.md) y los gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía técnica consolidada de desarrollo, depuración y despliegue es [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md). El mapa del código está en [README TPV v3](../src/backend/tpv/README.md).
+**Vigencia:** contrato de flujo TPV actualizado el 2026-12-28; el estado está en [STATE-NOW](STATE-NOW.md) y los gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía técnica consolidada de desarrollo, depuración y despliegue es [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md). El mapa del código está en [README TPV v3](../src/backend/tpv/README.md).
 
 ## Backlog histórico derivado de auditoría — 2026-12-07
 
