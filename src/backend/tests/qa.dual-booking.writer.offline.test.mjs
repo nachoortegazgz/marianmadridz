@@ -164,7 +164,7 @@ mocks.sdk['@wix/bookings::services'] = {
     const nativePrice = Number.isFinite(Number(catalogRow?.price)) ? Number(catalogRow.price) : (isF1 ? 80 : 0);
     const online = catalogRow?.onlinePayment === true;
     const inPerson = catalogRow?.inPersonPayment === true;
-    const requiresDeposit = isF1 && nativePrice > 100 && online && !inPerson;
+    const requiresDeposit = isF1 && nativePrice > 100 && online && inPerson;
     return {
       _id: serviceId,
       name: isF1 ? "QA Servicio Dual" : "QA Servicio Dual F2",
@@ -180,7 +180,6 @@ mocks.sdk['@wix/bookings::services'] = {
           ...(isF1 ? { price: { value: String(nativePrice), currency: "EUR" } } : {}),
           ...(requiresDeposit ? {
             deposit: { value: (Math.round(nativePrice * 30) / 100).toFixed(2), currency: "EUR" },
-            depositDetails: { percentage: "30" },
             fullUpfrontPaymentAllowed: false,
           } : {}),
         },
@@ -333,7 +332,7 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
 });
 
 test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates internal F2 without manual confirmation', async () => {
-  seedCatalog({ serviceId: F1_ONLINE_SERVICE_ID, price: 115, onlinePayment: true, inPersonPayment: false });
+  seedCatalog({ serviceId: F1_ONLINE_SERVICE_ID, price: 115, onlinePayment: true, inPersonPayment: true });
   const cartId = '99999999-9999-4999-8999-999999999999';
   mocks.sdk['@wix/ecom::cartV2'] = {
     createCart: async (payload) => {
@@ -364,7 +363,7 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
           businessInfo: { currencyCode: 'EUR' },
         },
         summary: {
-          priceSummary: { total: { amount: '115.00' } },
+          priceSummary: { total: { amount: '34.50' } },
           violations: [],
         },
       };
