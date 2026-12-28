@@ -114,14 +114,76 @@ function quarterPeriod(year, quarter) {
     };
 }
 
+const SHA256_PATTERN = /^[a-f0-9]{64}$/i;
+
+export function classifyFiscalSourceMovement(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return "UNCLASSIFIED";
+    const recordSource = String(item.recordSource || "").trim().toUpperCase();
+    const recordNature = String(item.recordNature || "").trim().toLowerCase();
+    const environment = String(item.environment || "").trim().toLowerCase();
+    const movementType = String(item.movementType || "").trim().toUpperCase();
+    const eventType = String(item.eventType || "").trim().toUpperCase();
+    const projectionStatus = String(item.projectionStatus || "").trim().toUpperCase();
+    const status = String(item.status || "").trim().toUpperCase();
+    const explicitSynthetic =
+        hasPruebaMarker(item) ||
+        ["QA", "SMOKE_TEST", "TPV_QA_DEVELOPMENT", "TPV_QA_SYNTHETIC", "TPV_SANDBOX_SYNTHETIC"].includes(recordSource) ||
+        ["QA-EVIDENCE", "PRUEBA", "SYNTHETIC", "SIMULATED"].includes(recordNature.toUpperCase()) ||
+        ["QA", "TEST", "SYNTHETIC", "SANDBOX"].includes(environment.toUpperCase()) ||
+        Boolean(String(item.testRunId || "").trim()) ||
+        Boolean(String(item.fixtureId || "").trim()) ||
+        movementType.startsWith("SIMULATED_") ||
+        movementType.endsWith("_SIMULADO") ||
+        movementType.endsWith("_SIMULADA") ||
+        eventType.endsWith("_SIMULATED") ||
+        projectionStatus === "SIMULATED_ONLY" ||
+        status.startsWith("SIMULATED_") ||
+        (item.synthetic === true && String(item.source || "").trim().toUpperCase() === "TPV_FUNCTIONAL_TEST");
+    if (explicitSynthetic) return "SYNTHETIC_TEST";
+
+    const sequenceNumber = Number(item.sequenceNumber);
+    const recordTimestamp = item.recordTimestamp instanceof Date
+        ? item.recordTimestamp.getTime()
+        : Date.parse(String(item.recordTimestamp || ""));
+    const isVerifiedInternalBusinessRecord =
+        recordSource === "INTERNAL" &&
+        Number.isSafeInteger(sequenceNumber) && sequenceNumber > 0 &&
+        Number.isFinite(recordTimestamp) &&
+        SHA256_PATTERN.test(String(item.hash || "")) &&
+        SHA256_PATTERN.test(String(item.previousRecordHash || "")) &&
+        Boolean(String(item.schemaVersion || "").trim()) &&
+        Boolean(String(item.traceId || "").trim()) &&
+        Boolean(String(item.transactionId || "").trim()) &&
+        /^\d{4}-(0[1-9]|1[0-2])$/.test(String(item.fiscalPeriod || ""));
+    return isVerifiedInternalBusinessRecord ? "BUSINESS_ARCHIVE" : "UNCLASSIFIED";
+}
+
+export function selectBusinessArchiveMovements(items) {
+    if (!Array.isArray(items)) throw new Error("FISCAL_SOURCE_ROWS_INVALID");
+    const businessItems = [];
+    let excludedSyntheticCount = 0;
+    for (const item of items) {
+        const classification = classifyFiscalSourceMovement(item);
+        if (classification === "SYNTHETIC_TEST") {
+            excludedSyntheticCount++;
+            continue;
+        }
+        if (classification !== "BUSINESS_ARCHIVE") {
+            throw new Error("FISCAL_SOURCE_RECORD_UNCLASSIFIED");
+        }
+        businessItems.push(item);
+    }
+    return { items: businessItems, excludedSyntheticCount };
+}
+
 export function classifyExportRows(rows) {
     if (!Array.isArray(rows)) throw new Error("C3_EXPORT_ROWS_INVALID");
-    const hasSyntheticRows = rows.some((row) => hasPruebaMarker(row));
-    const hasBusinessRows = rows.some((row) => !hasPruebaMarker(row));
-    if (hasSyntheticRows && hasBusinessRows) {
+    if (rows.length === 0) return "BUSINESS_ARCHIVE";
+    const classifications = new Set(rows.map((row) => String(row?.sourceClassification || "")));
+    if (classifications.size !== 1 || !["SYNTHETIC_TEST", "BUSINESS_ARCHIVE"].includes([...classifications][0])) {
         throw new Error("C3_EXPORT_MIXED_RECORD_CLASSIFICATION");
     }
-    return hasSyntheticRows ? "SYNTHETIC_TEST" : "BUSINESS_ARCHIVE";
+    return [...classifications][0];
 }
 
 function normalizeRecord(row) {
