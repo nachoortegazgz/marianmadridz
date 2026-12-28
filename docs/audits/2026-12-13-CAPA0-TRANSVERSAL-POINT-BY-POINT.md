@@ -100,3 +100,24 @@ Fuentes de proveedor:
 ### Criterio de cierre vigente
 
 La Capa 0 **no se declara completa**. La frontera CMS y el contexto de identidad común tienen una base consolidada; quedan pendientes B0-02, la decisión de alcance B0-03, la validación real de B0-14/B0-15, la actualización controlada de paquetes SDK y las pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita por sí solo permisos efectivos, hooks, persistencia o comportamiento de las APIs nativas en el sitio publicado.
+
+
+## Revalidación de errores públicos y permisos Web Module — 2026-12-28
+
+**Código base de partida:** main 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación de B0-02 está preparada en una rama aislada; queda pendiente CI sobre el SHA final y merge.
+
+| ID | Estado | Evidencia y criterio |
+|---|---|---|
+| B0-02 | **IMPLEMENTACIÓN PENDIENTE DE CI/MERGE** | responseUtils incorpora un serializador común que conserva el userMessage explícito de ActionableError, usa mensajes públicos estables por código, filtra códigos Wix WDE/WD/WIX y recurre a mensaje genérico para errores no reconocidos. Se migra el manejo público de bookingCore, citasManager, security.web, horario.web y reservas.web; exportService.web y fiscalAggregator.web ya usaban _toPublicError. Se añaden tests de proveedor, ActionableError, fallback y contratos de consumidores. |
+| B0-03 | **CERRADO POR ALCANCE** | El endpoint ZONA MARIAN requiere miembros del sitio con roles de miembro, no colaboradores USER. Se mantiene Permissions.SiteMember. La documentación oficial Velo distingue SiteMember (miembros autenticados) de Admin (propietario y colaboradores). No se abre el endpoint a Anyone ni se amplía identidad. |
+
+La auditoría de mensajes públicos se centra en envelopes de WebMethods. Los detalles técnicos pueden seguir apareciendo en logs backend sujetos a la política de logging; no deben copiarse a respuestas públicas. Los helpers internos eventLog/accountingLedger conservan errores de dominio para consumidores backend y no son WebMethods públicos directos; cada frontera pública debe serializar antes de devolverlos al navegador.
+
+### Alineación Wix Editor clásico
+
+La documentación oficial vigente para Wix Editor clásico muestra que los módulos backend públicos se declaran en archivos .web.js usando webMethod y Permissions importados de wix-web-module. Por tanto, wix-web-module no se clasifica como API legacy para este sitio. Los archivos .jsw sí están deprecated y no se encontraron .jsw activos. El paquete @wix/web-methods de la documentación del JavaScript SDK es otra superficie de Web Methods y no sustituye automáticamente a los Velo Web Modules del Editor clásico.
+
+Fuente oficial:
+- https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+- https://dev.wix.com/docs/sdk/core-modules/web-methods/introduction
+
