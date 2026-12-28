@@ -1042,6 +1042,9 @@ export function _toPublicService(service) {
         linkedPhases,
         onlinePayment: service.onlinePayment !== false,
         inPersonPayment: service.inPersonPayment !== false,
+        ...(Number.isSafeInteger(service.onlineDepositAmountMinor) && service.onlineDepositAmountMinor >= 0
+            ? { onlineDepositAmountMinor: service.onlineDepositAmountMinor }
+            : {}),
     };
 }
 
