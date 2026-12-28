@@ -133,7 +133,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const closeStart = moduleSource.indexOf("export const generarCierreZ = webMethod(");
             const closeEnd = moduleSource.indexOf("\n);", closeStart);
             const closeMethod = moduleSource.slice(closeStart, closeEnd);
-            const managerIndex = closeMethod.indexOf("requireTpvMarianManager(traceId)");
+            const managerIndex = closeMethod.indexOf("requireTpvZCloseManagerAccess(traceId)");
             const operatorIndex = closeMethod.indexOf("resolveTpvContext(traceId)");
             assert.ok(managerIndex >= 0 && operatorIndex > managerIndex,
                 "Z close must require manager authorization before resolving the operator");
