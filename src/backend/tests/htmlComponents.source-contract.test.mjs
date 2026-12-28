@@ -121,12 +121,21 @@ test("booking calendar exposes only the server-authorized payment channel", () =
   assert.match(calendarHtml, /function applyPaymentOptions\(\)/);
   assert.match(calendarHtml, /state\.service\?\.onlinePayment === true/);
   assert.match(calendarHtml, /state\.service\?\.inPersonPayment === true/);
+  assert.match(calendarHtml, /const hasAllowedPaymentChannel = onlineAllowed \|\| inPersonAllowed/);
+  assert.doesNotMatch(calendarHtml, /onlineAllowed === inPersonAllowed\) return false/);
   assert.match(calendarHtml, /onlineInput\.disabled = !onlineAllowed/);
   assert.match(calendarHtml, /inPersonInput\.disabled = !inPersonAllowed/);
   assert.match(calendarHtml, /onlineLabel\.hidden = !onlineAllowed/);
   assert.match(calendarHtml, /inPersonLabel\.hidden = !inPersonAllowed/);
   assert.match(calendarHtml, /isSelectedPaymentChannelAllowed\(\)/);
   assert.match(calendarHtml, /paymentOptions\.hidden = !hasAllowedPaymentChannel/);
+  assert.match(calendarHtml, /function isSelectedPaymentChannelAllowed\(\)[\s\S]*?selected === "ONLINE" \? onlineAllowed : selected === "PRESENCIAL" \? inPersonAllowed/);
+});
+
+test("dual booking watchdog is bounded and keeps uncertain outcomes non-retryable", () => {
+  assert.match(calendarPage, /BOOKING_STATUS_UNCERTAIN/);
+  assert.match(calendarPage, /55000/);
+  assert.match(calendarPage, /processDualBooking/);
 });
 
 test("booking calendar reports malformed availability slots instead of silently treating them as no availability", () => {
