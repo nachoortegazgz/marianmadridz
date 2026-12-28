@@ -3,14 +3,16 @@ MODULE: backend/security.js
 RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
 TPV WebMethods use Permissions.Anyone only as transport; every protected
-operation enforces requireTpvStaffCollaboratorAccess() server-side. MEMBER and
-USER identities must pass the active Wix identity check and the server-side
-currentMember.getRoles() lookup: STAFF is recognized by the configured Wix role
-ID, PROPIETARIO by its approved role, and system Admin by its Wix role. A USER
-token alone never grants access; Bookings Staff mapping is attribution only.
-Manager-only operations additionally require the Wix Admin or owner role via
-requireTpvMarianManager(). Legacy non-TPV staff methods retain
-requireStaffCollaboratorAccess() and requireMarianManager().
+operation enforces requireTpvStaffCollaboratorAccess() server-side. MEMBER
+identities require an exact active-member/token subject match and an approved
+server-side Wix role: STAFF is recognized by the configured role ID and
+PROPIETARIO by its approved role. USER identities require an exact CONNECTED
+Bookings Staff mapping by wixUserId and an explicitly configured website role;
+Site Member roles are not reused for USER tokens. A USER token or missing
+website role never grants access. Manager-only operations additionally require
+the Wix owner role for MEMBER or an explicitly configured ADMIN Bookings Staff
+identity for USER via requireTpvMarianManager(). Legacy non-TPV staff methods
+retain requireStaffCollaboratorAccess() and requireMarianManager().
 getTpvIdentityContext() resolves active USER/MEMBER tokens for attribution and
 is not an authorization substitute.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
