@@ -3,7 +3,7 @@
 > **Mapa vigente de rutas mensuales — 2026-12-27:** las ocho raíces siguen siendo las únicas raíces de primer nivel. El writer Graph canónico puede crear bajo demanda los segmentos de año/mes que falten, únicamente en el drive `MarianMadrid_RegistroFiscal` fijado en configuración, para una ruta producida por el resolver allowlisted. Esto no activa el sync, no habilita escrituras de negocio ni modifica el aislamiento AEAT.
 
 
-> **Estado vigente — actualización 2026-12-28.** `sharePointGraph.js::isAllowedRawFolderPath` valida las rutas de dominio canónicas del resolver `rawSharePointRouting.js`. El resolver actual expone doce dominios: ocho RAW operativos, cierres Z, trazas de ejecución, inventario y laboral. El router RAW no antepone una carpeta QA ni utiliza un árbol sintético. Las particiones `2026/12` existen y están vacías; las diez particiones `2027/01` quedan pendientes de aprovisionamiento y read-back. No inferir que el árbol mensual está completo por la existencia de las raíces.
+> **Estado vigente — actualización 2026-12-28.** `sharePointGraph.js::isAllowedRawFolderPath` valida las rutas de dominio del resolver `rawSharePointRouting.js`. Hay doce dominios lógicos: ocho RAW operativos, cierres Z, trazas de ejecución, inventario y laboral. El script de aprovisionamiento mantiene once prefijos estáticos y añade el prefijo laboral por cada año solicitado. El router no antepone una carpeta QA ni utiliza un árbol sintético. La lectura física más reciente confirma las rutas `2026/12` y `2027/01` detalladas en «Estado físico»; `03_Cierres_Z_Diarios/2027/01` sigue siendo la excepción pendiente.
 
 | Grupo | Dominios | Ruta canónica |
 |---|---|---|
@@ -11,7 +11,26 @@
 | Inventario | inventory | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM` |
 | Laboral | labor | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` |
 
-Los doce dominios que devuelve `getRawSourceRouteDomains()` en `src/backend/exports/rawSharePointRouting.js` son: `bookings`, `orders`, `payments`, `tpv`, `cash`, `closures`, `invoices`, `refunds`, `inventory`, `labor`, `documents` y `executionTraces`. Las ocho rutas RAW operativas se complementan con la ruta de cierres Z (`03_Cierres_Z_Diarios`) y la subruta de trazas (`08_Documentos/Ejecuciones`); inventario y laboral permanecen bajo sus raíces físicas 06 y 07. Por tanto, las ocho raíces físicas no deben confundirse con el número de rutas de dominio mensuales. Los productores de `inventory` y `documents` están diferidos; su presencia en el router/allowlist no acredita productor operativo. El endpoint de reconciliación `get_rawSourceReconcile` no se localiza en la rama verificada el 2026-12-24; este mapa de rutas no acredita su implementación ni autoriza provisionar un token.
+Los doce dominios que devuelve `getRawSourceRouteDomains()` en `src/backend/exports/rawSharePointRouting.js` son: `bookings`, `orders`, `payments`, `tpv`, `cash`, `closures`, `invoices`, `refunds`, `inventory`, `labor`, `documents` y `executionTraces`. La correspondencia exacta de los once prefijos estáticos del script (más laboral dinámico) es:
+
+| Tipo | Dominio | Prefijo dentro de la biblioteca |
+|---|---|---|
+| RAW estático 1/8 | bookings | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas` |
+| RAW estático 2/8 | orders | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos` |
+| RAW estático 3/8 | payments | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones` |
+| RAW estático 4/8 | tpv | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV` |
+| RAW estático 5/8 | cash | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos` |
+| Cierres estático | closures | `03_Cierres_Z_Diarios` |
+| RAW estático 6/8 | refunds | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos` |
+| RAW estático 7/8 | invoices | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas` |
+| RAW estático 8/8 | documents | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos` |
+| Trazas estático | executionTraces | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones` |
+| Inventario estático | inventory | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` |
+| Laboral dinámico por año | labor | `07_Laboral_RD8_2019/{AAAA}/Registros_Horarios_Mensuales` |
+
+La cuenta es **8 rutas RAW + 1 cierres + 1 trazas + 1 inventario = 11 prefijos estáticos**; laboral se genera por cada año solicitado, por lo que hay **12 dominios lógicos**. Ninguno de estos prefijos equivale a una raíz de primer nivel: la biblioteca conserva exactamente ocho raíces físicas. En particular, `executionTraces` está anidada bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones`, no bajo una raíz `08_Documentos`.
+
+La presencia de un dominio en el resolver/allowlist no acredita que exista un productor activo. El endpoint de reconciliación `get_rawSourceReconcile` no se localiza en la rama verificada el 2026-12-24; este mapa no acredita su implementación ni autoriza provisionar un token.
 
 ---
 
@@ -37,7 +56,7 @@ Cada evento se conserva individualmente y sin transformación semántica. El con
 ## Estado físico
 
 - Lectura administrativa en vivo (2026-12-28, biblioteca y Drive ID canónicos): las ocho rutas RAW de `2026/12` existen; siete contienen un artefacto `QA-RAW-ROUTE-20261218-*.json` y la ruta documental contiene además dos archivos `PRUEBA-ROUNDTRIP-CAPA3`. Las particiones de Inventario y Laboral `2026/12` existen y están vacías.
-- Para `2027/01` existen las ocho rutas RAW, Inventario y Laboral; también existe la partición de `executionTraces` bajo `08_Documentos/Ejecuciones`. Las carpetas de los diez meses de 2027 existen en las rutas RAW e Inventario, y los doce meses existen en Laboral.
+- Para `2027/01` existen las ocho rutas RAW, Inventario, Laboral y `executionTraces`, esta última bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones`. Esta constatación se limita al periodo `2027/01`; no acredita que los doce meses de 2027 estén provisionados.
 - Excepción observada: `03_Cierres_Z_Diarios/2027` no existe; bajo `03_Cierres_Z_Diarios/2026` solo se observó la carpeta `10`. La partición mensual de cierres Z `2027/01` queda pendiente de creación. El conector administrativo usado permite listar por Drive ID exacto, pero sus acciones de creación disponibles no aceptan ese Drive ID de biblioteca; no se ha escrito en otra biblioteca ni se ha creado una ruta fuera del destino canónico.
 - La lectura anterior es delegated/admin read-back; no constituye prueba del writer App-Only de Wix ni habilita el sync.
 - Las cuatro listas técnicas de integración existen, están alineadas 1:1 con SCHEMAS, tienen índices únicos y herencia rota.
