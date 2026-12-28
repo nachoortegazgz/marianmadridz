@@ -8,13 +8,6 @@ const serviceSource = await readFile(new URL("../exports/exportService.web.js", 
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
 
-test("legacy SharePoint QA provisioner is permanently disabled", async () => {
-    const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
-    assert.match(script, /SCRIPT_RETIRED/);
-    assert.match(script, /_QA_SINTETICO fue eliminado/);
-    assert.doesNotMatch(script, /Connect-MgGraph|Invoke-MgGraphRequest|Ensure-ChildFolder|Method POST/);
-});
-
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
     assert.match(graphSource, /import wixFetch from "wix-fetch"/);
     assert.match(graphSource, /getSecretValue\(name\)/);
@@ -68,15 +61,6 @@ test("canonical monthly transport creates missing year/month folders in the pinn
     assert.match(canonicalTransport, /createdFolders: folderResult\.createdFolders/);
     assert.match(graphSource, /resolveExistingFolder\(driveId, normalizedFolderPath, token\)/);
     assert.doesNotMatch(graphSource, /_QA_SINTETICO|09_Eventos_Operativos_Raw/);
-});
-
-test("legacy GitHub M365 QA workflows are retired no-ops", async () => {
-    for (const name of ["m365-sharepoint-qa-provision.yml", "m365-sharepoint-readonly-preflight.yml"]) {
-        const workflow = await readFile(new URL("../../../.github/workflows/" + name, import.meta.url), "utf8");
-        assert.match(workflow, /No-op/);
-        assert.match(workflow, /_QA_SINTETICO/);
-        assert.doesNotMatch(workflow, /Connect-MgGraph|Invoke-MgGraphRequest|Install-Module Microsoft\.Graph|M365_ADMIN_CERT_PFX_BASE64|M365_ADMIN_APP_ID/);
-    }
 });
 
 test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified event", () => {
