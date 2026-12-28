@@ -13,6 +13,7 @@ import { notifyOperationalAlert } from "backend/audit";
 import { makeTraceId } from "public/mmUtils";
 import { hashSHA256 } from "backend/securityEngine";
 import { EXECUTION_TRACE_COLLECTION, projectExecutionTrace } from "backend/executionTraceCore";
+import { EXECUTION_TRACES_SYNC_ENABLED } from "backend/executionTracesConfig";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
 import { projectWixCmsSourceRecord } from "backend/exports/sharePointSourceProjection";
@@ -572,6 +573,12 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
+    const includesExecutionTraces = Array.isArray(domains) && domains.includes("executionTraces");
+    if (includesExecutionTraces &&
+        (deps.executionTracesSyncEnabled ?? EXECUTION_TRACES_SYNC_ENABLED) !== true &&
+        dryRun !== true) {
+        return { status: "SKIPPED", reason: "EXECUTION_TRACES_SYNC_DISABLED", synced: 0 };
+    }
     const traceId = (deps.makeTraceId || makeTraceId)("sharepoint-sync");
     const wallClock = deps.monotonicNow || (() => Date.now());
     const started = wallClock();

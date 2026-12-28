@@ -25,6 +25,7 @@ function makeDeps(overrides = {}) {
     const queries = [];
     let clock = 0;
     const deps = {
+        executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
         getItem: async (_collection, id) => rows.get(id) || null,
@@ -622,4 +623,29 @@ test("C3 Wix Stores Catalog V3 inventory is a native SSOT source with cursor pag
     assert.equal(JSON.stringify(content).includes("must-not-export"), false);
     assert.equal(content.sourceReference.sourceApi, "@wix/stores.inventoryItemsV3.searchInventoryItems");
     assert.equal(JSON.stringify(content).includes("inventory-01"), false);
+});
+
+
+test("execution trace SharePoint writer stays fail-closed without explicit owner approval", async () => {
+    const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
+    const result = await runSharePointSync({ domains: ["executionTraces"], deps });
+    assert.deepEqual(result, {
+        status: "SKIPPED",
+        reason: "EXECUTION_TRACES_SYNC_DISABLED",
+        synced: 0,
+    });
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._queries.length, 0);
+});
+
+test("execution trace writer stays fail-closed when mixed with another domain", async () => {
+    const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
+    const result = await runSharePointSync({ domains: ["executionTraces", "orders"], dryRun: false, deps });
+    assert.deepEqual(result, {
+        status: "SKIPPED",
+        reason: "EXECUTION_TRACES_SYNC_DISABLED",
+        synced: 0,
+    });
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._queries.length, 0);
 });

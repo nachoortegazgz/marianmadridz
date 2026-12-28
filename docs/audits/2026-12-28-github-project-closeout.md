@@ -1,15 +1,15 @@
-# Auditoría de consolidación GitHub — 2026-12-28 (corte 21:16 Europe/Madrid)
+# Auditoría de consolidación GitHub — 2026-12-28 (corte preintegración PR #2088)
 
 ## Alcance y método
 
 Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, rama principal, PR abiertas/todas, issues abiertas, workflow runs recientes, árbol del repositorio y documentos vigentes. No se modificaron datos Wix, SharePoint, Entra ID, Power Automate, secretos, permisos, automatizaciones ni publicación.
 
-## Estado confirmado
+## Estado confirmado — actualización 21:20 Europe/Madrid
 
 - Repositorio: `nachoortegazgz/marianmadridz`, público y no archivado.
 - Rama por defecto: `main`.
-- HEAD observado: `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
-- PR abiertas: 0.
+- HEAD vigente al corte: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a` (`docs(state): supersede historical SharePoint latch references`).
+- PR abierta: 1 (#2088, restauración del gate fail-closed de executionTraces con actualización documental). PR #2085, #2086, #2087 y #2089 cerradas sin merge por sustitución/obsolescencia.
 - Issues abiertas: 32 (consulta paginada de la colección de issues; se excluyen PR por su campo `pull_request`).
 - PR #2084 integrada en HEAD `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
 - PR #2083 integrada en `22a2a3e7b94d118db0504195522afd9fbbb87f50`.
@@ -18,14 +18,16 @@ Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, ra
 - PR #2080 integrada en `79307571d0de80cfab58c9a878c64854d3a17460`.
 - Hay otras PR cerradas como duplicadas/sustituidas; el estado individual se conserva en GitHub.
 
-## CI sobre HEAD
+## CI sobre HEAD y PR actual
 
-- Wix platform guards: SUCCESS, run [52377238889](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52377238889).
-- Backend offline quality gates: en ejecución en el instante de la consulta, run [52377238726](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52377238726).
+- HEAD `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`: Backend offline quality gates SUCCESS (run 52377451028) y Documentation quality SUCCESS (run 52377451032).
+- PR #2088: no integrar hasta que todos los checks requeridos sean SUCCESS sobre el SHA final y la base coincida con `main`; después verificar CI post-merge sobre el nuevo HEAD.
 - Los checks PR de #2084 sobre head `3b334c906438d58dc11840eefffe44b3632ed805`: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS.
 - El check del head PR no sustituye la verificación post-merge del SHA final. Debe conservarse el estado de run post-merge.
 
 ## Revisión del último cambio SharePoint
+
+- PR #2084 eliminó el latch fail-closed y dejó el writer manual manager-only ejecutable en el código de `main`; no hay evidencia de despliegue Wix ni ejecución Graph Runtime. PR #2088 restaura `EXECUTION_TRACES_SYNC_ENABLED=false` y aplica el guard a cualquier llamada donde `domains.includes("executionTraces")`, también en mezclas con otros dominios. La prueba mixta verifica cero consultas/uploads. El fix aún no está integrado.
 
 PR #2084 retira `EXECUTION_TRACES_SYNC_ENABLED` y la rama `SKIPPED` para el dominio manual `executionTraces`. Su descripción afirma que el writer sigue manual, protegido por `requireTpvMarianManager`, fuera del cron y de los dominios de negocio por defecto. El diff elimina la configuración y las referencias en pruebas.
 
@@ -61,12 +63,12 @@ La lectura de `GET /branches/main/protection` devolvió HTTP 403 `Resource not a
 
 ## Decisión
 
-**Consolidación GitHub parcial: PR abiertas = 0; repositorio no cerrado como proyecto. RELEASE = NO-GO.**
+**Consolidación GitHub parcial: PR abiertas = 1 (#2088); repositorio no cerrado como proyecto. RELEASE = NO-GO.**
 
 Criterios todavía no satisfechos:
 1. Resolver o aceptar formalmente las 32 issues abiertas con evidencia y responsables.
 2. Obtener protección efectiva de `main` y required checks.
-3. Obtener SUCCESS post-merge del backend quality gate sobre HEAD `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
+3. Obtener SUCCESS del SHA final de PR #2088, integrar solo con base actualizada y checks verdes, y verificar CI post-merge sobre el nuevo HEAD.
 4. Completar Preview/Runtime/E2E autorizado de Wix para reservas, TPV, roles, pagos, webhooks y reconciliaciones.
 5. Validar app-only Graph `Sites.Selected`, ACL efectiva, upload/read-back y SHA-256 sin abrir escritores productivos.
 6. Completar validación fiscal oficial AEAT/VeriFactu; no confundir XML/XSD offline con conformidad.
