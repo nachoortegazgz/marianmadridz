@@ -7,8 +7,9 @@ param(
     [Parameter(Mandatory = $true)][string]$DriveId,
     [string]$ParentPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12',
     [Parameter(Mandatory = $true)][string]$ExpectedAccount,
-    [string[]]$GraphScopes = @('Sites.Selected')
+    [string[]]$GraphScopes = @('Files.ReadWrite')
 )
+# Microsoft Graph driveItem:createUploadSession uses Files.ReadWrite as its least-privileged delegated permission.
 $ErrorActionPreference = 'Stop'
 $GraphRoot = 'https://graph.microsoft.com/v1.0'
 if ([string]::IsNullOrWhiteSpace($DriveId)) { throw 'DriveId is required.' }
@@ -26,7 +27,7 @@ try {
     Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
     $connected = $true
     $context = Get-MgContext
-    if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount -or $context.Scopes -notcontains 'Sites.Selected') {
+    if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount -or $context.Scopes -notcontains 'Files.ReadWrite') {
         throw 'Microsoft Graph tenant/account did not match the explicitly expected identity.'
     }
     $tempJson = [System.IO.Path]::GetTempFileName()
