@@ -1138,33 +1138,6 @@ export const items = {
     };
     return operation;
   },
-  bulkInsert: (col, rows, opts) => m.bulkInsert(col, rows, opts),
-  bulkUpdate: (col, rows, opts) => m.bulkUpdate(col, rows, opts),
-  async bulkRemove(col, ids, options = {}) {
-    const itemIds = Array.isArray(ids) ? ids : [ids];
-    const results = [];
-    for (let index = 0; index < itemIds.length; index++) {
-      const id = itemIds[index];
-      const item = await m.get(col, id);
-      if (!item) {
-        results.push({ action: 'DELETE', itemMetadata: { id, originalIndex: index, success: false, error: { code: 'WDE0073', description: 'Item not found.' } } });
-        continue;
-      }
-      if (options?.condition?.filter && !matchOne(item, options.condition.filter)) {
-        results.push({ action: 'DELETE', itemMetadata: { id, originalIndex: index, success: false, error: { code: 'WDE0193', description: 'Remove condition not met.' } } });
-        continue;
-      }
-      try {
-        await _runHook(_hookName(col, 'beforeRemove'), item);
-        await m.remove(col, id);
-        results.push({ action: 'DELETE', itemMetadata: { id, originalIndex: index, success: true } });
-      } catch (error) {
-        results.push({ action: 'DELETE', itemMetadata: { id, originalIndex: index, success: false, error: { code: error?.code || 'REMOVE_FAILED', description: error?.message || String(error) } } });
-      }
-    }
-    const totalSuccesses = results.filter((entry) => entry.itemMetadata.success).length;
-    return { results, bulkActionMetadata: { totalSuccesses, totalFailures: results.length - totalSuccesses } };
-  },
 };
 export default m;
 `;
