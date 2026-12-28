@@ -201,8 +201,8 @@ Fuente oficial:
 
 ## Hallazgo adicional — security.web error serialization (2026-12-28)
 
-`security.web.js` llamaba a `_toPublicError` en su manejador de errores sin importarlo desde `backend/responseUtils`. El fallo solo aparecía en la ruta de excepción; la ruta de éxito no lo detectaba. PR #1951 incorpora el import y una aserción contractual para evitar regresión. La autorización/roles no se modifican. Runtime Wix sigue pendiente.
+`security.web.js` llamaba a `_toPublicError` en su manejador de errores sin importarlo desde `backend/responseUtils`. El fallo solo aparecía en la ruta de excepción; la ruta de éxito no lo detectaba. PR #1951 (merge commit `033d0b53f2cd7df38655a592f96019ba04f52a0f`) integra el import y una aserción contractual para evitar regresión. CI pre/post-merge SUCCESS. La autorización/roles no se modifican. Runtime Wix sigue pendiente.
 
 ## CMS removeById — revisión estática 2026-12-28
 
-La implementación anterior ya hacía lectura STRONG y patch condicional, y verificaba `updatedItemIds`; sin embargo, no hacía lectura STRONG posterior y el test actual no simulaba una mutación de tipo entre lectura y patch. PR #1952 añade allowlist previa, lectura posterior, test de carrera y test de read-back divergente. La condición CMS real y la persistencia siguen sin validarse en Wix Runtime; issue #291 permanece abierto.
+La implementación anterior ya hacía lectura STRONG y patch condicional, y verificaba `updatedItemIds`; sin embargo, no hacía lectura STRONG posterior y el test actual no simulaba una mutación de tipo entre lectura y patch. PR #1954 añade allowlist previa, lectura posterior, test de carrera, test de read-back divergente y rechazo de expiración nula. La condición CMS real y la persistencia siguen sin validarse en Wix Runtime; issue #291 permanece abierto.
