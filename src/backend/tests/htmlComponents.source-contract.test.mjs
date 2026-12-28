@@ -31,6 +31,20 @@ const bookingDisplayBackend = read("src/backend/reservas.web.js");
 const servicePage = read("src/pages/Pagina de servicio 2.xnfr4.js");
 const cashierBackend = read("src/backend/tpv/tpvCaja.web.js");
 
+
+test("published booking widgets contain no opt-in developer panels", () => {
+  for (const [label, html] of [
+    ["booking calendar", calendarHtml],
+    ["booking confirmation", confirmationHtml],
+  ]) {
+    assert.doesNotMatch(
+      html,
+      /widgetDeveloperPanel|widgetDevRun|widgetDevRetry|widgetDevCopy|widget-developer-panel|installWidgetDeveloperTools|__dev/,
+      label + " must not ship development-only diagnostics",
+    );
+  }
+});
+
 test("HTML component snapshots contain syntactically valid JavaScript", () => {
   for (const [label, html] of [
     ["service widget", serviceHtml],
