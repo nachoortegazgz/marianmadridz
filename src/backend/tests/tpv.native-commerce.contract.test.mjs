@@ -147,7 +147,7 @@ test("terminal declined attempts are ignored while approved online and offline o
     ]) {
         assert.throws(() => summarize([invalid]));
     }
-    assert.match(source, /typeof prior\.regularPaymentDetails\.offlinePayment !== "boolean"/);
+    assert.match(source, /typeof payment\.regularPaymentDetails\.offlinePayment !== "boolean"/);
     assert.match(source, /\.filter\(\(payment\) => !isTerminalUnsuccessfulPayment\(payment\)\)/);
 });
 
