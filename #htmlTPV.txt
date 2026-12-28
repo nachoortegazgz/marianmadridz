@@ -778,7 +778,7 @@ input[type="checkbox"], input[type="radio"] {
     <span id="operatorLabel" class="status">Operador: —</span>
     <span id="cashTime" class="status">Hora: —</span>
 
-    <button id="openCash" class="btn primary">Abrir caja</button>
+    <button type="button" id="openCash" class="btn primary">Abrir caja</button>
   </div>
 
   <!-- Contenido principal -->
@@ -821,14 +821,14 @@ input[type="checkbox"], input[type="radio"] {
           <small>Solo para simulaciones autorizadas. Déjalo vacío en la operativa real. No activa un modo alternativo ni modifica la lógica de negocio.</small>
         </label>
         <div class="operations-grid">
-          <button id="cashIn" class="btn">Entrada de efectivo</button>
-          <button id="cashOut" class="btn">Salida de efectivo</button>
-          <button id="refund" class="btn danger">Devolución en efectivo</button>
-          <button id="cashSummary" class="btn">Resumen de caja</button>
-          <button id="audit" class="btn">Historial</button>
-          <button id="exportMovements" class="btn">Exportar movimientos</button>
-          <button id="exportAudit" class="btn">Exportar auditoría</button>
-          <button id="printLast" class="btn" title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador">Reimprimir último comprobante</button>
+          <button type="button" id="cashIn" class="btn">Entrada de efectivo</button>
+          <button type="button" id="cashOut" class="btn">Salida de efectivo</button>
+          <button type="button" id="refund" class="btn danger">Devolución en efectivo</button>
+          <button type="button" id="cashSummary" class="btn">Resumen de caja</button>
+          <button type="button" id="audit" class="btn">Historial</button>
+          <button type="button" id="exportMovements" class="btn">Exportar movimientos</button>
+          <button type="button" id="exportAudit" class="btn">Exportar auditoría</button>
+          <button type="button" id="printLast" class="btn" title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador">Reimprimir último comprobante</button>
         </div>
       </section>
 
@@ -842,8 +842,8 @@ input[type="checkbox"], input[type="radio"] {
         <h2>
           Ticket actual
           <span>
-            <button id="selectClient" class="btn">Cliente</button>
-            <button id="clearTicket" class="btn danger">Vaciar</button>
+            <button type="button" id="selectClient" class="btn">Cliente</button>
+            <button type="button" id="clearTicket" class="btn danger">Vaciar</button>
           </span>
         </h2>
         <div id="ticketLines" class="ticket-lines">
@@ -864,17 +864,17 @@ input[type="checkbox"], input[type="radio"] {
 
         <p id="paymentNotice" class="status">Efectivo, tarjeta con datáfono externo o Bizum. Un solo medio de pago por envío. Las devoluciones desde el TPV son solo en efectivo; los reembolsos de tarjeta o Bizum se gestionan manualmente fuera del TPV. Los pagos externos solo se registran después de confirmarlos en su proveedor.</p>
         <div class="payment-methods" id="paymentMethods">
-          <button class="btn active" data-method="EFECTIVO" disabled>Efectivo</button>
-          <button class="btn" data-method="TARJETA" disabled>Tarjeta · datáfono externo</button>
-          <button class="btn" data-method="BIZUM" disabled>Bizum · externo</button>
-          <button class="btn" data-method="BONO" disabled title="Saldo no verificable en esta versión">Bono (no verificado)</button>
-          <button class="btn" data-method="TARJETA_REGALO" disabled title="Saldo no verificable en esta versión">Tarjeta regalo (no verificada)</button>
-          <button class="btn" data-method="OTROS" disabled title="Medio no incluido en el contrato de escritura V1">Otros (no habilitado)</button>
+          <button type="button" class="btn active" data-method="EFECTIVO" disabled>Efectivo</button>
+          <button type="button" class="btn" data-method="TARJETA" disabled>Tarjeta · datáfono externo</button>
+          <button type="button" class="btn" data-method="BIZUM" disabled>Bizum · externo</button>
+          <button type="button" class="btn" data-method="BONO" disabled title="Saldo no verificable en esta versión">Bono (no verificado)</button>
+          <button type="button" class="btn" data-method="TARJETA_REGALO" disabled title="Saldo no verificable en esta versión">Tarjeta regalo (no verificada)</button>
+          <button type="button" class="btn" data-method="OTROS" disabled title="Medio no incluido en el contrato de escritura V1">Otros (no habilitado)</button>
         </div>
 
         <div class="payment-input">
           <input id="paymentAmount" class="field" type="text" inputmode="decimal" aria-label="Importe recibido" placeholder="Importe recibido (ej. 12,50)" disabled>
-          <button id="addPayment" class="btn" disabled>Añadir pago</button>
+          <button type="button" id="addPayment" class="btn" disabled>Añadir pago</button>
         </div>
         <div id="externalPaymentDetails" style="display:none;margin-top:10px;">
           <input id="externalPaymentReference" class="field" type="text" maxlength="100" aria-label="Referencia de operación externa" placeholder="Referencia de operación (mín. 4 caracteres)" disabled>
@@ -886,10 +886,10 @@ input[type="checkbox"], input[type="radio"] {
         </div>
 
         <div class="quick-cash" id="quickCash">
-          <button class="btn" data-cash="10" disabled>10 €</button>
-          <button class="btn" data-cash="20" disabled>20 €</button>
-          <button class="btn" data-cash="50" disabled>50 €</button>
-          <button class="btn" data-cash="exact" disabled>Exacto</button>
+          <button type="button" class="btn" data-cash="10" disabled>10 €</button>
+          <button type="button" class="btn" data-cash="20" disabled>20 €</button>
+          <button type="button" class="btn" data-cash="50" disabled>50 €</button>
+          <button type="button" class="btn" data-cash="exact" disabled>Exacto</button>
         </div>
 
         <div id="paymentList" style="margin-bottom:12px;color:var(--muted);">
@@ -902,7 +902,7 @@ input[type="checkbox"], input[type="radio"] {
           <div class="row"><span>Cambio</span><span id="change">0,00 €</span></div>
         </div>
 
-        <button id="saveSale" class="btn primary" style="width:100%;margin-top:14px;min-height:52px;font-size: 18.667px;">
+        <button type="button" id="saveSale" class="btn primary" style="width:100%;margin-top:14px;min-height:52px;font-size: 18.667px;">
           Registrar venta pendiente
         </button>
       </section>
@@ -912,8 +912,8 @@ input[type="checkbox"], input[type="radio"] {
 
   <!-- Barra inferior: Control X y Cierre Z -->
   <div class="bottom-bar">
-    <button id="ticketX" class="btn warning">Control X</button>
-    <button id="ticketZ" class="btn danger">Cierre Z</button>
+    <button type="button" id="ticketX" class="btn warning">Control X</button>
+    <button type="button" id="ticketZ" class="btn danger">Cierre Z</button>
   </div>
 
 </div>
@@ -923,12 +923,12 @@ input[type="checkbox"], input[type="radio"] {
   <section id="modalDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody" tabindex="-1">
     <div class="head">
       <h2 id="modalTitle"></h2>
-      <button id="modalClose" class="btn">Cerrar</button>
+      <button type="button" id="modalClose" class="btn">Cerrar</button>
     </div>
     <div id="modalBody" class="body"></div>
     <div class="actions">
-      <button id="modalCancel" class="btn">Cancelar</button>
-      <button id="modalConfirm" class="btn primary">Confirmar</button>
+      <button type="button" id="modalCancel" class="btn">Cancelar</button>
+      <button type="button" id="modalConfirm" class="btn primary">Confirmar</button>
     </div>
   </section>
 </div>
