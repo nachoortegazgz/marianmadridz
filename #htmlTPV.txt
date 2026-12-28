@@ -4497,8 +4497,12 @@ input[type="checkbox"], input[type="radio"] {
     $("customerResults")?.replaceChildren();
     const customerSearch = $("customerSearch");
     if (customerSearch) customerSearch.value = "";
-    sessionStorage.removeItem("tpv_last_sale");
-    sessionStorage.removeItem("tpv_last_receipt");
+    try {
+      sessionStorage.removeItem("tpv_last_sale");
+      sessionStorage.removeItem("tpv_last_receipt");
+    } catch (storageError) {
+      console.warn("TPV_LOCAL_CACHE_CLEAR_FAILED");
+    }
     renderTicket();
     renderSelectedCustomer();
   }
