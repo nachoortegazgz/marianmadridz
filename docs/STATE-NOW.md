@@ -1445,3 +1445,13 @@ No se añade una purga directa para `TransaccionesTPV` ni `CitasF2`: las políti
 No se ha ejecutado ni se ha preparado una eliminación de registros CMS. `CAJA_PRINCIPAL`, `CajaActual` y los catálogos comerciales permanecen intactos. Una futura herramienta de mantenimiento debe invocar exclusivamente las vías de dominio autorizadas; no debe implementar `bulkRemove`, `removeById` genérico ni bypass de hooks.
 
 **Resultado de esta PR:** documentación de la decisión y de los límites; no activa producción ni realiza escrituras o eliminaciones.
+
+
+## 2026-12-28 — consolidación de la directiva de limpieza y preparación MVP
+
+- Baseline de la intervención: `3146933201513a8d5bb2fcd9d55a48507d2a9282`; rama `feat/dev-cleanup-and-mvp-readiness`.
+- **Purga CMS:** no se habilita borrado directo en `TransaccionesTPV` ni `CitasF2`. La evidencia de código/documentación vigente indica que REMOVE está denegado en estas colecciones; además, Test Site comparte CMS con Published. No se clasifica como sintético un registro por prefijo, fecha o importe aislados. Para `TrazabilidadEjecuciones` se conserva exclusivamente `cleanupSyntheticExecutionTraces`, manager-only, con validación de identidad, marcador, naturaleza sintética y entorno Runtime. No se ejecutó ninguna eliminación CMS.
+- **TPV / HTTP 403:** `src/public/tpvPageController.js` no contiene bypass por query param; las operaciones siguen delegando autorización a WebMethods y controles server-side. `?rc=test-site` no cambia identidad ni permisos. Un 403 debe resolverse verificando permisos de página y la matriz USER/MEMBER/Bookings Staff en Runtime, no relajando guards.
+- **SharePoint 429:** `sharePointGraphRetry.js` ya implementaba reintentos para 429/5xx y refresco único de token 401. Se detectó que el `Retry-After` del servidor quedaba truncado por `maxDelayMs`; esta intervención separa la espera indicada por Graph del backoff exponencial y añade regresión para 62 segundos.
+- **Particiones 2027/01:** no se declara aprovisionamiento físico completado sin lectura posterior de las diez rutas del Drive canónico. La evidencia histórica disponible indica 0/10 en una inspección anterior y una operación de carpeta sin selección explícita del Drive fallida; no repetir escrituras con conectores ambiguos. La verificación debe usar el Drive canónico y read-back por ruta.
+- **Release:** `NO-GO` se mantiene. No se habilitan writers fiscales/externos, pagos, notificaciones, automatizaciones ni publicación Wix. Los cambios de esta rama son código/tests/documentación; no realizan operaciones CMS ni SharePoint.
