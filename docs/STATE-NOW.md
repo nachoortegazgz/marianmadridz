@@ -22,13 +22,12 @@
 - Sin cambios en `main`; sin merge, publicación, despliegue, escrituras CMS, activación de jobs/writers, pagos, notificaciones ni remisiones AEAT. RELEASE continúa NO-GO.
 
 
+
 ---
 
-## Snapshot anterior — 28-12-2026 08:24 Europe/Madrid
-
-**HEAD funcional de `main` en ese snapshot histórico:** `0cc33b42497867b02d380ea7ea276fd86ad2da81`.  
+**HEAD funcional de `main` antes de esta actualización documental:** `0cc33b42497867b02d380ea7ea276fd86ad2da81`.  
 **PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo), #1887 (separación del dominio de cierres Z y ruta Graph `03_Cierres_Z_Diarios`), #1888 (provisión de particiones mensuales Z), #1884 (liquidación de saldo de reservas, hilo paralelo), #1885 (bloqueo de cierre Z con pagos de reserva pendientes, hilo paralelo).  
-**PR abierta en ese snapshot:** #1890 (actualización documental de las 08:24). #1880 está cerrada sin merge. **Issues abiertas:** 29; 9 con prioridad P0 (8 etiquetas `P0` y #1640 etiquetada `priority:P0`; #415 tiene título histórico P0 pero etiqueta actual P2).  
+**PR abierta al corte:** #1890 (esta actualización documental). #1880 está cerrada sin merge. **Issues abiertas:** 29; 9 con prioridad P0 (8 etiquetas `P0` y #1640 etiquetada `priority:P0`; #415 tiene título histórico P0 pero etiqueta actual P2).  
 **RELEASE: NO-GO.** CI verde no acredita aceptación Runtime, tenant ni E2E publicado.
 
 ## Capa externa — estado y límites verificados
@@ -828,3 +827,8 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Seis ACTIVE declaran `disableStatusChange=true`; dos declaran `readonly=true` (Aria Assistant y CMS items limit warning). No se cambió estado/configuración ni se disparó ningún trigger.
 - Ninguno de los diez triggers ACTIVE es de Bookings, order payment o checkout. Los triggers de reservas consultados están INACTIVE en esta lectura. Persisten posibles side effects de miembros, formularios, chat y CMS si se producen sus propios triggers.
 - No se implementa un guard Velo para interceptar acciones internas Wix Automations: no existe evidencia de que `events.js` pueda suprimirlas ni filtrar el destinatario. QA debe evitar los triggers activos o usar una contención soportada y verificada por Wix. Sin notificaciones ejecutadas.
+
+
+### Evidencia CI post-merge — 2026-12-28 08:34 Europe/Madrid
+- [VERIFICADO EN GitHub Actions] Main SHA `e65a720845bcab1a2cffe9e8d115f155330f554a`, que contiene #1891 y #1893: Backend offline quality gates (push main) run `52257612953` SUCCESS; Documentation quality run `52257612964` SUCCESS.
+- Esta evidencia actualiza el corte anterior que indicaba que los workflows post-merge aún no habían aparecido. Es CI sobre el SHA exacto de main; no demuestra Runtime Wix, sincronización en Editor, permisos efectivos, pagos, reservas ni E2E.
