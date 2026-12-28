@@ -205,4 +205,4 @@ Fuente oficial:
 
 ## CMS removeById — revisión estática 2026-12-28
 
-La implementación anterior ya hacía lectura STRONG y patch condicional, y verificaba `updatedItemIds`; sin embargo, no hacía lectura STRONG posterior y el test actual no simulaba una mutación de tipo entre lectura y patch. PR #1954 añade allowlist previa, lectura posterior, test de carrera, test de read-back divergente y rechazo de expiración nula. La condición CMS real y la persistencia siguen sin validarse en Wix Runtime; issue #291 permanece abierto.
+La implementación anterior ya hacía lectura STRONG y patch condicional, y verificaba `updatedItemIds`; sin embargo, no hacía lectura STRONG posterior y el test actual no simulaba una mutación de tipo entre lectura y patch. PR #1955 añade allowlist previa, lectura posterior, test de carrera, test de read-back divergente y rechazo de expiración nula. La condición CMS real y la persistencia siguen sin validarse en Wix Runtime; issue #291 permanece abierto.
