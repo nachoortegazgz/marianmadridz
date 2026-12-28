@@ -405,6 +405,9 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
                 summary.priceSummary.total &&
                 summary.priceSummary.total.amount
         );
+        const paymentSummary = summary && summary.paymentSummary;
+        const payNowAmount = _safeTrim(paymentSummary && paymentSummary.payNow && paymentSummary.payNow.amount);
+        const payLaterAmount = _safeTrim(paymentSummary && paymentSummary.payLater && paymentSummary.payLater.amount);
         const currencyCode = _safeTrim(
             calculation &&
                 calculation.cart &&
@@ -412,15 +415,29 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
                 calculation.cart.businessInfo.currencyCode
         );
         const calculatedAmountNumber = Number(totalAmount);
+        const payNowNumber = Number(payNowAmount);
+        const payLaterNumber = Number(payLaterAmount);
         const calculatedAmountMinor = Number.isFinite(calculatedAmountNumber)
             ? Math.round(calculatedAmountNumber * 100)
             : null;
+        const payNowMinor = Number.isFinite(payNowNumber)
+            ? Math.round(payNowNumber * 100)
+            : null;
+        const payLaterMinor = Number.isFinite(payLaterNumber)
+            ? Math.round(payLaterNumber * 100)
+            : null;
         const calculatedAmountHasCentPrecision = calculatedAmountNumber >= 0 &&
             Math.abs(calculatedAmountNumber * 100 - calculatedAmountMinor) < 1e-7;
-        const depositAmountMatches = currencyCode === SDK_CONFIG.CURRENCY_CODE &&
-            calculatedAmountMinor === expectedDepositAmountMinor &&
-            calculatedAmountHasCentPrecision;
-
+        const paymentAmountsHaveCentPrecision =
+            payNowNumber >= 0 &&
+            payLaterNumber >= 0 &&
+            Math.abs(payNowNumber * 100 - payNowMinor) < 1e-7 &&
+            Math.abs(payLaterNumber * 100 - payLaterMinor) < 1e-7;
+        const paymentSummaryMatches = currencyCode === SDK_CONFIG.CURRENCY_CODE &&
+            payNowMinor === expectedDepositAmountMinor &&
+            payLaterMinor > 0 &&
+            paymentAmountsHaveCentPrecision &&
+            calculatedAmountMinor === payNowMinor + payLaterMinor;
         if (
             calculatedCartId !== cartId ||
             !cartLineItems ||
@@ -431,10 +448,14 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
                 (!Array.isArray(violations) || violations.length > 0)) ||
             !totalAmount ||
             !Number.isFinite(calculatedAmountNumber) ||
-            calculatedAmountNumber < 0 ||
+            calculatedAmountNumber <= 0 ||
             !calculatedAmountHasCentPrecision ||
+            !payNowAmount ||
+            !payLaterAmount ||
+            !Number.isFinite(payNowNumber) ||
+            !Number.isFinite(payLaterNumber) ||
             !/^[A-Z]{3}$/.test(currencyCode) ||
-            !depositAmountMatches
+            !paymentSummaryMatches
         ) {
             throw createBookingError(
                 ERROR_CODES.CHECKOUT_FAILED,
@@ -445,6 +466,8 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
                     violationCount: Array.isArray(violations) ? violations.length : null,
                     expectedDepositAmountMinor,
                     calculatedAmountMinor,
+                    payNowMinor,
+                    payLaterMinor,
                     currencyCode,
                 }
             );
