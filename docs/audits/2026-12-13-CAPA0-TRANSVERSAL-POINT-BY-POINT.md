@@ -26,7 +26,7 @@ No se ejecutaron escrituras CMS, cambios de permisos/configuración, publicació
 |---|---|---|
 | B0-02 | **INTEGRADO / CI PASS** | `responseUtils._toPublicError` serializa los errores públicos con códigos/mensajes estables; filtra códigos y mensajes de proveedor desconocidos; conserva `ActionableError.userMessage`. Consumidores migrados en booking, reservas, seguridad y fichajes. Tests unitarios y contratos de frontera superados en CI. |
 | B0-03 | **CERRADO POR ALCANCE** | `ZONA MARIAN` necesita miembros autenticados; `Permissions.SiteMember` se mantiene. No se amplía a `Anyone` ni a colaboradores USER. |
-| B0-02b | **PENDIENTE DE CI/MERGE** | Revisión posterior detectó una segunda ruta de error en `reservas.web` que reenviaba `svcRes.error.message` al cliente si faltaba la configuración de servicio. Se cambia a `_toPublicError`, se añade mensaje estable `SERVICE_CONFIG_MISSING` y contrato de regresión en una PR aislada. |
+| B0-02b | **INTEGRADO** | PR #1928; se elimina el último reenvío detectado de `svcRes.error.message` en la rama de configuración de `reservas.web`. Se mantiene el código de dominio `SERVICE_NOT_FOUND` cuando el catálogo no contiene el servicio. |
 
 **Límite probatorio:** los checks ejecutados son estáticos/offline y CI de repositorio. No prueban Wix Runtime, permisos efectivos, colecciones del tenant, hooks, persistencia, lectura posterior ni E2E publicado. No hay autorización implícita para publicar, modificar configuración/permisos, ejecutar pagos, notificaciones, automatizaciones, writers externos o AEAT.
 
@@ -99,8 +99,8 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 
 | ID | Estado revalidado | Evidencia actual y límite |
 |---|---|---|
-| B0-02 | **ABIERTO** | responseUtils._toPublicError conserva error.message. Sigue pendiente el inventario de códigos y el catálogo de mensajes públicos estables. No sustituir mensajes sin revisar los contratos de UI y los errores de dominio. |
-| B0-03 | **CONDICIONAL / SIN CAMBIO** | security.web.js conserva Permissions.SiteMember. Wix define ese permiso para miembros del sitio. No se ha demostrado que el endpoint de ZONA MARIAN deba admitir colaboradores USER; tampoco se debe cambiar a Anyone sin resolver identidad y autorización de backend equivalentes. El guard TPV sigue siendo un flujo separado. |
+| B0-02 | **IMPLEMENTADO EN MAIN / RUNTIME PENDIENTE** | PR #1926 y #1928 integran serialización pública estable en las fronteras WebMethod revisadas y eliminan el último reenvío detectado de `svcRes.error.message`. CI post-merge SUCCESS en main@2ef44ce. |
+| B0-03 | **CERRADO POR ALCANCE** | `ZONA MARIAN` mantiene `Permissions.SiteMember`; no se amplía a `Anyone` ni a colaboradores USER sin requisito y autorización server-side equivalentes. |
 | B0-04 | **CERRADO EN CÓDIGO** | PR #1904 centraliza isAdmin e isCajero en getStaffCollaboratorAccessContext; security.web.js reutiliza el mismo memberId/contactId para identificar a Marian y elimina las resoluciones duplicadas. Conserva permisos y semántica de roles. CI pre-merge PASS sobre head eb7085bb0a7aa6b972566587642d92094c1c0411: Backend offline y Wix platform guards. El merge commit es 07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662; los checks post-merge deben verificarse por separado. |
 | B0-05 | **CERRADO EN CÓDIGO; REDACCIÓN ACOTADA** | audit.js::_normalizeData aplica sanitizeContext(_cloneDeep(data)) antes de persistir. actionableError.test.mjs prueba redacción recursiva de email, teléfono, NIE, CIF, NIF y claves sensibles, incluida persistencia de auditoría. No afirmar redacción universal de cualquier PII o de texto libre no cubierto por patrones. |
 | B0-14 | **PARCIALMENTE CERRADO; RUNTIME PENDIENTE** | _persistAuditRecord registra el fallo y propaga AUDIT_PERSISTENCE_FAILED; ya no es correcto el hallazgo histórico de que oculta el error. notifyOperationalAlert usa ID determinista, lectura previa, insert y relectura tras error. Se añaden pruebas offline para fallo de persistencia y entrega concurrente con la misma clave. El mock reproduce IDs duplicados con WDE0023; esto no sustituye una prueba de concurrencia en el CMS real. |
@@ -114,7 +114,7 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 
 ### B0-17 — settlement de saldo Bookings desde TPV: medio de pago y writer fiscal
 
-**Estado: P1 / bloqueante de aceptación del flujo; código no modificado.** Revisión estática de `main@4d8de67b7483e2fc858d7e3203963a29bb04ec22` y contraste con documentación oficial Wix.
+**Estado: P1 / bloqueante de aceptación del flujo; código no modificado.** Revisión estática del flujo en `main@2ef44ce7f07d180385c12996e6ca52f2a0155ef6` y contraste con documentación oficial Wix.
 
 **Cadena observada:**
 1. `tpvReservas.web.js::registrarCobroSaldoReservaTPV` exige staff, sesión abierta, lock de sesión, confirmación de efectivo o pago externo y `paymentIntentId`; crea intent idempotente, añade el pago nativo al pedido y persiste `TPV_COLLECTIONS.PAGOS` con `paymentMethod`, importe, referencia y `saleId=bookingId`.
@@ -142,11 +142,11 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 | Módulo | Caracteres / líneas | Consumidores directos detectados |
 |---|---:|---|
 | `events.js` | 174.562 / 3.984 | `crons.js`, `bookingSaga.js`, `citasManager.web.js` y probe QA `webhookClaimConcurrencyProbe.web.js` |
-| `reservas.web.js` | 131.589 / 2.959 | `citasManager.web.js`, `bookingSaga.js`, páginas Calendario de reservas 2, Página de servicio 2 y Confirmación de reserva |
+| `reservas.web.js` | 131.719 / 2.963 | `citasManager.web.js`, `bookingSaga.js`, páginas Calendario de reservas 2, Página de servicio 2 y Confirmación de reserva |
 | `crons.js` | 130.431 / 3.098 | Invocado por las 17 definiciones de `jobs.config`; no se ha localizado importador de código de producción |
 | `bookingSaga.js` | 115.888 / 2.727 | `citasManager.web.js` |
 | `tpvRepository.js` | 107.155 / 2.412 | `tpvAuditoria.web.js`, `tpvAdminMigrations.web.js`, `tpvExport.web.js`, `tpvCierresCore.js`, `tpvCaja.web.js`, `tpvRefunds.web.js`, `tpvCierres.web.js`, `tpvVentas.web.js`, `tpvMovimientos.web.js` |
-| `bookingCore.js` | 104.553 / 2.696 | `events.js`, `crons.js`, `bookingSaga.js`, `citasManager.web.js` |
+| `bookingCore.js` | 104.534 / 2.694 | `events.js`, `crons.js`, `bookingSaga.js`, `citasManager.web.js` |
 
 El mapa muestra consumidores concentrados y dependencias de alto impacto, pero no prueba por sí solo acoplamiento defectuoso. No se recomienda extracción masiva: primero separar contratos de lectura/escritura y tests de cada flujo, y extraer solo límites cohesivos con consumidores y ciclo de vida claros.
 
