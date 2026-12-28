@@ -16,9 +16,12 @@ $GraphRoot = 'https://graph.microsoft.com/v1.0'
 if ([string]::IsNullOrWhiteSpace($DriveId) -or [string]::IsNullOrWhiteSpace($ItemId)) {
     throw 'Exact DriveId and ItemId are required.'
 }
-$tempReadback = [System.IO.Path]::GetTempFileName()
-Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
+$tempReadback = $null
+$connected = $false
 try {
+    Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
+    $connected = $true
+    $tempReadback = [System.IO.Path]::GetTempFileName()
     $context = Get-MgContext
     if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount) {
         throw 'Microsoft Graph tenant/account did not match the explicitly expected identity.'
@@ -70,6 +73,11 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $tempReadback) { Remove-Item -LiteralPath $tempReadback -Force }
-    Disconnect-MgGraph | Out-Null
+    if ($null -ne $tempReadback -and (Test-Path -LiteralPath $tempReadback)) {
+        Remove-Item -LiteralPath $tempReadback -Force
+    }
+    if ($connected) {
+        try { Disconnect-MgGraph | Out-Null }
+        catch { Write-Warning 'Microsoft Graph disconnect did not complete cleanly.' }
+    }
 }
