@@ -2917,6 +2917,12 @@ async function _consumeDisplayToken(tokenId, traceId) {
     }
 }
 
+function _toPublicBookingReference(bookingId) {
+    const compact = _safeTrim(bookingId).replace(/-/g, "").toUpperCase();
+    if (!/^[A-F0-9]{32}$/.test(compact)) return "";
+    return `MM-${compact.slice(-12)}`;
+}
+
 export const getConfirmedBookingForDisplay = webMethod(
     Permissions.Anyone,
     async ({ bookingId, displayToken } = {}) => {
@@ -2974,11 +2980,13 @@ export const getConfirmedBookingForDisplay = webMethod(
 
             // Explicit consumer contract: ConfirmacionReserva reads only these
             // fields. Internal pairing, staff/resource and payment metadata stay private.
-            const data = {};
-            for (const key of ["bookingId", "bookingStatus", "slotStart", "totalAmount"]) {
+            const data = {
+                bookingReference: _toPublicBookingReference(id),
+                bookingStatus: "CONFIRMED",
+            };
+            for (const key of ["slotStart", "totalAmount"]) {
                 if (rec[key] !== undefined && rec[key] !== null) data[key] = rec[key];
             }
-            data.bookingStatus = "CONFIRMED";
             return { ok: true, data, error: null };
         } catch (e) {
             log.warn("getConfirmedBookingForDisplay failed", { bookingId: id, error: e?.message });
