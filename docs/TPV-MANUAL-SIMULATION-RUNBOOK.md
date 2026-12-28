@@ -50,7 +50,7 @@ Antes de cada escritura, leer `CASHIER_STATE`; si aparece sesión inesperada, di
 
 - **Liquidación de saldo de reservas:** excluida; modifica el pedido original de Bookings y no se debe usar una reserva real como fixture.
 - **Devolución en efectivo:** excluida de este simulacro. El WebMethod exige confirmar entrega física del efectivo y registra un reembolso nativo Wix. No marcar esa confirmación si no se entrega dinero; no se debe falsear el hecho para completar una prueba.
-- **Pagos/capturas reales:** prohibidos. Las referencias externas de simulacro son ficticias y solo se usan con el marcador QA.
+- **Pagos/capturas reales:** prohibidos. Las referencias externas de simulacro son ficticias y solo se usan con el marcador PRUEBA.
 - **AEAT/SIF/Veri*Factu:** bloqueados. No tocar flags, ledger fiscal, outbox, certificados, jobs ni gateways.
 - **Notificaciones y automatizaciones:** no activar ni disparar. Usar venta sin contacto; no crear reservas ni pedidos vinculados a clientes.
 
