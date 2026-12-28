@@ -778,7 +778,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           <input id="externalPaymentReference" class="field" type="text" maxlength="100" placeholder="Referencia de operación (mín. 4 caracteres)" disabled>
           <label style="display:flex;align-items:flex-start;gap:8px;margin-top:8px;">
             <input id="externalPaymentConfirmed" type="checkbox" disabled>
-            <span>Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.</span>
+            <span id="externalPaymentConfirmationText">Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.</span>
           </label>
           <small class="status">Introduce solo la referencia de operación. No introduzcas número de tarjeta, caducidad ni CVV.</small>
         </div>
@@ -1075,6 +1075,26 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     const marker = currentRecordMarker();
     return marker ? marker + " " + clean : clean;
   }
+
+  function updateRecordMarkerPresentation() {
+    const raw = String($("recordMarker")?.value || "").trim().toUpperCase();
+    const simulated = /^QA-\\d{8}-[A-Z0-9]{7}$/.test(raw);
+    const notice = $("paymentNotice");
+    if (notice) {
+      notice.textContent = simulated
+        ? "SIMULACRO QA: efectivo, tarjeta y Bizum se registran como pagos offline sintéticos en Wix. No se llama a ninguna pasarela ni se mueve dinero real. No liquides reservas reales."
+        : "Efectivo, tarjeta con datáfono externo o Bizum. Un solo medio de pago por envío. Las devoluciones desde el TPV son solo en efectivo; los reembolsos de tarjeta o Bizum se gestionan manualmente fuera del TPV. Los pagos externos solo se registran después de confirmarlos en su proveedor.";
+    }
+    const confirmationText = $("externalPaymentConfirmationText");
+    if (confirmationText) {
+      confirmationText.textContent = simulated
+        ? "Confirmo que este pago externo es un SIMULACRO QA; no se ha ejecutado pasarela ni transferido dinero."
+        : "Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.";
+    }
+  }
+
+  $("recordMarker")?.addEventListener("input", updateRecordMarkerPresentation);
+  updateRecordMarkerPresentation();
 
   // Wix native page visibility controls access. The widget contains no
   // role, token, identity or permission gate.
@@ -2283,11 +2303,11 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       </label>
       <label id="pendingExternalConfirmationField" class="status">
         <input id="pendingExternalConfirmation" type="checkbox">
-        Confirmo que el cobro externo ya aparece aprobado y completado.
+        ${currentRecordMarker() ? "Confirmo que este pago externo es un SIMULACRO QA; no se ha ejecutado pasarela ni transferido dinero." : "Confirmo que el cobro externo ya aparece aprobado y completado."}
       </label>
       <label id="pendingCashConfirmationField" class="status">
         <input id="pendingCashConfirmation" type="checkbox">
-        Confirmo que he recibido físicamente el efectivo indicado.
+        ${currentRecordMarker() ? "Confirmo que este pago en efectivo es un SIMULACRO QA; no se recibe ni entrega efectivo real." : "Confirmo que he recibido físicamente el efectivo indicado."}
       </label>
     `;
     openModal(
