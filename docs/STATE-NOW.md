@@ -1662,3 +1662,27 @@ No se ha ejecutado ni se ha preparado una eliminación de registros CMS. `CAJA_P
 - **SharePoint 429:** `sharePointGraphRetry.js` ya implementaba reintentos para 429/5xx y refresco único de token 401. Se detectó que el `Retry-After` del servidor quedaba truncado por `maxDelayMs`; esta intervención separa la espera indicada por Graph del backoff exponencial y añade regresión para 62 segundos.
 - **Particiones 2027/01:** no se declara aprovisionamiento físico completado sin lectura posterior de las diez rutas del Drive canónico. La evidencia histórica disponible indica 0/10 en una inspección anterior y una operación de carpeta sin selección explícita del Drive fallida; no repetir escrituras con conectores ambiguos. La verificación debe usar el Drive canónico y read-back por ruta.
 - **Release:** `NO-GO` se mantiene. No se habilitan writers fiscales/externos, pagos, notificaciones, automatizaciones ni publicación Wix. Los cambios de esta rama son código/tests/documentación; no realizan operaciones CMS ni SharePoint.
+
+
+## 2026-12-28 — cierre de lote GitHub: Business Coach y error TPV Export
+
+**Baseline de integración:** main incorpora los siguientes squash merges:
+
+- PR [#2034](https://github.com/nachoortegazgz/marianmadridz/pull/2034), merge commit `256b06cc7a36f8a726b6ff3dc3ecbc7338dc4a1f`: integra Marian Madrid Business Coach en `#htmlAdmin`, sus WebMethods de lectura, RSS oficial BOE/AEAT, agregados TPV brutos con filtros de pago/ledger/conciliación y exclusión explícita de PRUEBA, tests unitarios y mapa de datos. CI del head `f3047011a9a780f2567b75ee640ec10297fc70fb`: Backend offline quality gates SUCCESS (run 52330938757), Wix platform guards SUCCESS (52330938770), Documentation quality SUCCESS (52330938745).
+- PR [#2035](https://github.com/nachoortegazgz/marianmadridz/pull/2035), merge commit `bd24af12275322c72ea5e8621868180a598e2529`: corrige `no-undef queryTpvRecords` en `src/backend/tpv/tpvExport.web.js` añadiendo el import canónico desde `backend/tpv/tpvRepository`. CI del head `6f465bf61a19431e8ab2ac3f9101850eb092a27d`: Backend offline quality gates SUCCESS (run 52339564155) y Wix platform guards SUCCESS (run 52339564238).
+- PR #2031 se cerró como duplicada/superada por #2034; PR #2033 se cerró por redundancia documental: el contenido de auditoría ya está en este STATE-NOW y su rama antigua tenía conflictos. No se integraron copias paralelas.
+
+### Estado de verificación y límites
+
+- [VERIFICADO EN GITHUB] Ambos PR de código están MERGED y los checks de sus heads exactos finalizaron SUCCESS.
+- [EN CURSO AL CIERRE DE ESTA ACTUALIZACIÓN] Los workflows post-merge de main para el SHA `bd24af12275322c72ea5e8621868180a598e2529` se observaron en ejecución: Backend offline quality gates run 52340989595 IN_PROGRESS y Wix platform guards run 52340990067 PENDING. No declarar CI post-merge PASS hasta consultar su conclusión.
+- [NO EJECUTADO] Wix Editor lint/Preview, Runtime autenticado, persistencia/read-back, E2E TPV/Bookings, conciliación tenant y publicación. La integración GitHub no sincroniza ni publica Wix.
+- No se modificaron secretos, roles/ACL, configuración sensible, CMS LIVE, cobros, notificaciones, automatizaciones, jobs, writers externos, SharePoint ni remisiones AEAT.
+
+### Decisión de release
+
+**RELEASE: NO-GO** hasta completar aceptación Runtime y conciliación documentadas en los contratos. Mantener AEAT/Veri*Factu en `TEST_EXTERNAL` y producción fiscal bloqueada; mantener writers externos, cron y automatizaciones cerrados. El cambio Business Coach es código integrado y CI offline, no aceptación funcional en Wix.
+
+### Deuda y backlog
+
+La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incidencias de Runtime, fiscalidad, seguridad, reservas, pagos, ACL o conciliación por el mero hecho de integrar código. Permanecen como backlog de aceptación los issues P0/P1/P2 activos; deben cerrarse únicamente con evidencia del criterio específico. El bloqueo P1 de protección de `main` (#210) sigue abierto: la API del repositorio no acredita branch protection ni required checks, por lo que la política de merge no queda técnicamente impuesta.
