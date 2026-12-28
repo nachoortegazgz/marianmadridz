@@ -10,6 +10,9 @@ test("Graph canary cleanup validates exact drive, item, path and PRUEBA marker b
   assert.match(script, /\$item\.id -cne \$ItemId/);
   assert.match(script, /\$item\.name -cne \$ExpectedFileName/);
   assert.match(script, /ExpectedParentPath/);
+  assert.match(script, /\[Parameter\(Mandatory = \$true\)\]\[string\]\$ExpectedETag/);
+  assert.match(script, /\$item\.eTag -cne \$ExpectedETag/);
+  assert.match(script, /If-Match.*ExpectedETag/);
   assert.match(script, /MM_SHAREPOINT_CANARY_V1/);
   assert.match(script, /\$payload\.marker -cne 'PRUEBA'/);
   assert.match(script, /\$payload\.canaryId -cne \$ExpectedCanaryId/);
