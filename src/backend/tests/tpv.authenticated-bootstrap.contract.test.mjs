@@ -135,8 +135,8 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const closeMethod = moduleSource.slice(closeStart, closeEnd);
             const staffIndex = closeMethod.indexOf("resolveTpvContext(traceId)");
             const managerIndex = closeMethod.indexOf("requireTpvMarianManager(traceId)");
-            assert.ok(staffIndex >= 0 && managerIndex > staffIndex,
-                "Z close must pass connected staff authorization before manager authorization");
+            assert.ok(staffIndex >= 0 && managerIndex === -1,
+                "Z close must use the shared connected-staff guard without a manager-only restriction");
         }
     }
 
