@@ -34,4 +34,6 @@ test("public web-method error envelopes use the shared safe serializer", async (
 
     assert.match(reservas, /_toPublicError\(\s*e,\s*fallbackCode/);
     assert.match(reservas, /_toPublicError\(\s*serviceRes\?\.error,\s*catalogErrorCode/);
+    assert.match(reservas, /_toPublicError\(\s*svcRes\?\.error,\s*catalogErrorCode\s*\|\|\s*"SERVICE_CONFIG_MISSING"/);
+    assert.doesNotMatch(reservas, /message:\s*catalogErrorCode\s*\?\s*svcRes\.error\.message/);
 });
