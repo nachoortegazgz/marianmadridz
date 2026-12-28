@@ -108,6 +108,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const directGuardIndexes = [
                 block.indexOf("await requireTpvStaffCollaboratorAccess(traceId)"),
                 block.indexOf("await requireTpvMarianManager(traceId)"),
+                block.indexOf("await requireTpvZCloseManagerAccess(traceId)"),
                 block.indexOf("await resolveTpvContext(traceId)"),
             ].filter((value) => value >= 0);
             const guardIndex = directGuardIndexes.length ? Math.min(...directGuardIndexes) : -1;
@@ -133,10 +134,10 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const closeStart = moduleSource.indexOf("export const generarCierreZ = webMethod(");
             const closeEnd = moduleSource.indexOf("\n);", closeStart);
             const closeMethod = moduleSource.slice(closeStart, closeEnd);
-            const staffIndex = closeMethod.indexOf("resolveTpvContext(traceId)");
-            const managerIndex = closeMethod.indexOf("requireTpvMarianManager(traceId)");
-            assert.ok(staffIndex >= 0 && managerIndex === -1,
-                "Z close must use the shared connected-staff guard without a manager-only restriction");
+            const managerIndex = closeMethod.indexOf("requireTpvZCloseManagerAccess(traceId)");
+            const operatorIndex = closeMethod.indexOf("resolveTpvContext(traceId)");
+            assert.ok(managerIndex >= 0 && operatorIndex > managerIndex,
+                "Z close must require manager authorization before resolving the operator");
         }
     }
 
