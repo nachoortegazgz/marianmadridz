@@ -34,6 +34,7 @@ import {
 } from "backend/internalConfig";
 
 import {
+    findMarianStaff,
     findStaffByContactId,
     findStaffByResourceId,
     findStaffByWixUserId,
@@ -875,16 +876,25 @@ export async function requireMarianManager(traceId = null) {
  * Requires an authenticated, connected staff collaborator and an exact
  * memberId + contactId match against Marian's canonical Bookings Staff record.
  */
+export function isMarianManagerIdentity(access, marian) {
+    const memberId = String(access?.memberId || "").trim();
+    const contactId = String(access?.contactId || "").trim();
+    return Boolean(
+        access?.authorized === true &&
+        memberId &&
+        contactId &&
+        marian?.memberId === memberId &&
+        marian?.contactId === contactId
+    );
+}
+
 export async function requireMarianManagerIdentity(traceId = null) {
     const access = await getStaffCollaboratorAccessContext(traceId);
     if (access?.authorized !== true) {
         throw _createAccessDeniedError("MARIAN_MANAGER");
     }
     const marian = await findMarianStaff(traceId);
-    if (!marian?.memberId ||
-        marian.memberId !== access.memberId ||
-        !marian.contactId ||
-        marian.contactId !== access.contactId) {
+    if (!isMarianManagerIdentity(access, marian)) {
         throw _createAccessDeniedError("MARIAN_MANAGER");
     }
     return true;
