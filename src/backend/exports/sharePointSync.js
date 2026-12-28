@@ -1,5 +1,5 @@
 import { auth } from "@wix/essentials";
-import { bookings, extendedBookings } from "@wix/bookings";
+import { extendedBookings } from "@wix/bookings";
 import { orders, orderTransactions } from "@wix/ecom";
 import { inventoryItemsV3 } from "@wix/stores";
 import {
@@ -24,7 +24,6 @@ const LOCK_ID = "SHAREPOINT_SYNC_LOCK";
 const LOCK_DEDUPE_KEY = "SHAREPOINT_SYNC_LOCK";
 const SERVICE_ID = "00000000-0000-4000-8000-000000000001";
 const RESOURCE_ID = "00000000-0000-4000-8000-000000000002";
-const getBookingElevated = auth.elevate(bookings.getBooking);
 const queryExtendedBookingsElevated = typeof extendedBookings.queryExtendedBookings === "function"
     ? auth.elevate(extendedBookings.queryExtendedBookings) : null;
 function nativeBookingsQuery(deps) {
@@ -402,16 +401,11 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
         offset += rows.length;
     }
 }
-// CitasF2 is a derived projection, not the booking SSOT. Native Bookings V2
-// is the authoritative source and is synchronized by processNativeBookings.
-async function processBookings(_deps, _window, _state, _cursor) {
-    return true;
-}
 // Native cursor APIs sort by timestamp only. Do not discard equal-timestamp IDs:
 // page boundaries have no guaranteed secondary ID order; create-only uploads make replay safe.
 async function processNativeBookings(deps, window, state, cursor) {
     const queryExtendedBookings = nativeBookingsQuery(deps);
-    if (typeof queryExtendedBookings !== "function") return true;
+    if (typeof queryExtendedBookings !== "function") throw fail("SHAREPOINT_SYNC_BOOKINGS_READER_UNAVAILABLE");
     let pageCursor = null;
     do {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
@@ -596,7 +590,7 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
             const domainState = { synced: 0, read: 0, preflighted: 0, skipped: 0, routes: new Map() };
             let complete = true;
             for (const [, collection] of sources) {
-                const cursorKey = domain === "cash" ? "cash_movimientos" : domain === "closures" ? "cash_cierres" : domain === "inventory" ? "inventory_native" : domain;
+                const cursorKey = domain === "cash" ? "cash_movimientos" : domain === "closures" ? "cash_cierres" : domain === "inventory" ? "inventory_native" : domain === "bookings" ? "bookings_native" : domain;
                 const cursor = await readCursor(deps, cursorKey);
                 const window = syncWindow(cursor, now);
                 const state = {
@@ -605,20 +599,16 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                 };
                 try {
                     if (domain === "bookings") {
-                        complete = await processBookings(deps, window, state, cursor);
-                        if (complete && nativeBookingsQuery(deps)) {
-                            const nativeCursor = await readCursor(deps, "bookings_native");
-                            const nativeState = {
-                                traceId, synced: 0, read: 0, preflighted: 0, skipped: 0, routes: domainState.routes,
-                                dryRun, last: null, elapsed, cursorConflict: false,
-                            };
-                            complete = await processNativeBookings(deps, syncWindow(nativeCursor, now), nativeState, nativeCursor);
-                            domainState.synced += nativeState.synced;
-                            domainState.read += nativeState.read;
-                            domainState.preflighted += nativeState.preflighted;
-                            domainState.skipped += nativeState.skipped || 0;
-                            if (!complete) state.cursorConflict = nativeState.cursorConflict;
-                        }
+                        const nativeState = {
+                            traceId, synced: 0, read: 0, preflighted: 0, skipped: 0, routes: domainState.routes,
+                            dryRun, last: null, elapsed, cursorConflict: false,
+                        };
+                        complete = await processNativeBookings(deps, window, nativeState, cursor);
+                        domainState.synced += nativeState.synced;
+                        domainState.read += nativeState.read;
+                        domainState.preflighted += nativeState.preflighted;
+                        domainState.skipped += nativeState.skipped || 0;
+                        if (!complete) state.cursorConflict = nativeState.cursorConflict;
                     } else if (domain === "inventory") {
                         complete = await processNativeInventory(deps, window, state, cursor);
                     } else if (["orders", "payments", "refunds"].includes(domain)) {
