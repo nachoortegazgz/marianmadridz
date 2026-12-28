@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { createBookingError, normalizeError } = await import("backend/booking/bookingCore.js");
-const { successResponse, errorResponse } = await import("backend/responseUtils.js");
+const { createBookingError, normalizeError, _handleError } = await import("backend/booking/bookingCore.js");
+const { createActionableError } = await import("backend/errors/actionableError.js");
+const { successResponse, errorResponse, _toPublicError } = await import("backend/responseUtils.js");
 
 test("booking failures use native Error and preserve code/details", () => {
     const details = { traceId: "trace-1", uncertainStep: "BOOKING_CREATE" };
@@ -37,8 +38,8 @@ test("response metadata clones objects and ignores primitive values", () => {
     assert.deepEqual(primitive.meta, { timestamp: primitive.meta.timestamp });
 });
 
-test("errorResponse accepts native Error without changing the public envelope", () => {
-    const error = createBookingError("CHECKOUT_FAILED", "Checkout failed", {
+test("errorResponse maps known domain codes to stable public messages", () => {
+    const error = createBookingError("CHECKOUT_FAILED", "WDE0070 provider detail", {
         traceId: "trace-3",
     });
     const response = errorResponse(error);
@@ -47,7 +48,7 @@ test("errorResponse accepts native Error without changing the public envelope", 
     assert.equal(response.data, null);
     assert.deepEqual(response.error, {
         code: "CHECKOUT_FAILED",
-        message: "Checkout failed",
+        message: "No se pudo iniciar el pago. Inténtalo de nuevo.",
     });
 });
 
@@ -80,4 +81,53 @@ test("response metadata preserves useful fields and replaces circular references
     assert.deepEqual(response.meta.second, { value: 7 });
     assert.equal(response.meta.createdAt, "2026-11-28T00:00:00.000Z");
     assert.doesNotThrow(() => JSON.stringify(response));
+});
+
+test("provider messages and provider error codes are not exposed publicly", () => {
+    const error = Object.assign(
+        new Error("WDE0070: internal collection details and provider stack"),
+        { code: "WDE0070" },
+    );
+    const response = errorResponse(error);
+
+    assert.deepEqual(response.error, {
+        code: "INTERNAL_ERROR",
+        message: "Error interno. Inténtalo más tarde.",
+    });
+    assert.doesNotMatch(JSON.stringify(response), /WDE0070|internal collection details|provider stack/);
+});
+
+test("ActionableError exposes its authored userMessage, not its technical detail", () => {
+    const error = createActionableError({
+        code: "BOOKING_CREATION_FAILED",
+        userMessage: "No se pudo completar la reserva.",
+        technicalDetail: "WDE0070: internal provider detail",
+        remediation: ["Comprueba la agenda."],
+        contextSnapshot: { traceId: "trace-actionable" },
+    });
+    const publicError = _toPublicError(error);
+
+    assert.deepEqual(publicError, {
+        code: "BOOKING_CREATION_FAILED",
+        message: "No se pudo completar la reserva.",
+    });
+    assert.doesNotMatch(JSON.stringify(publicError), /WDE0070|technicalDetail/);
+});
+
+test("booking core error envelope does not return provider message", () => {
+    const providerError = Object.assign(
+        new Error("WDE0070: private provider detail"),
+        { code: "WDE0070" },
+    );
+    const response = _handleError(
+        providerError,
+        "public-contract-test",
+        "trace-public-error",
+        { error() {} },
+    );
+
+    assert.deepEqual(response.error, {
+        code: "UNKNOWN_ERROR",
+        message: "Error interno. Inténtalo más tarde.",
+    });
 });
