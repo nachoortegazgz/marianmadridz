@@ -139,3 +139,14 @@ test("errorResponse preserves explicitly authored string copy", () => {
         message: "Mensaje público controlado.",
     });
 });
+
+test("unknown provider failures use the caller's stable fallback code and message", () => {
+    const publicError = _toPublicError(
+        new Error("WDE0070: internal provider payload"),
+        "SERVICE_LOOKUP_FAILED",
+    );
+    assert.deepEqual(publicError, {
+        code: "SERVICE_LOOKUP_FAILED",
+        message: "No se pudo consultar el servicio. Inténtalo más tarde.",
+    });
+});
