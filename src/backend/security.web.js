@@ -33,9 +33,14 @@ function _resolveTraceId(options, prefix) {
 }
 
 function _handleSecurityError(error, fallbackCode, traceId) {
+    const publicError = _toPublicError(
+        error,
+        fallbackCode,
+        "No se pudo verificar el acceso."
+    );
     return errorResponse(
-        error?.code || fallbackCode,
-        error?.message || "No se pudo verificar el acceso.",
+        publicError.code,
+        publicError.message,
         { traceId: error?.traceId || traceId || null }
     );
 }
@@ -43,8 +48,9 @@ function _handleSecurityError(error, fallbackCode, traceId) {
 // =============================================================================
 // CHECK STAFF COLLABORATOR ACCESS (CONTRATO ZONA MARIAN)
 // Mantiene el DTO histórico { isMarianManager, isAdmin, isCajero }.
-// La autorización efectiva procede exclusivamente del guard compartido
-// requireStaffCollaboratorAccess; isCajero es un indicador legacy informativo.
+// El contexto compartido resuelve identidad y rol; este DTO solo informa a la UI.
+// Cada operación de negocio conserva su propio guard server-side.
+// isCajero es un indicador legacy informativo.
 // =============================================================================
 
 /* La identidad de Marian se resuelve en backend/staff.js. */

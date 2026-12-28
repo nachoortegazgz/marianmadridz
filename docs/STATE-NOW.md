@@ -1,3 +1,17 @@
+# Addendum — B0-02 y permisos Web Module (2026-12-28)
+
+**Código base:** 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación está preparada en rama aislada fix/capa0-safe-public-errors-20261228, último SHA de esta iteración b9649a3ed3312209df600f8cfe3a31bb446f0054. CI y merge pendientes; no declarar cerrado hasta validarlos.
+
+- B0-02: responseUtils centraliza serialización pública segura; ActionableError conserva userMessage; los errores Wix/proveedor no reconocidos reciben fallback estable. bookingCore, citasManager, security.web, horario.web y reservas.web usan el serializador común. exportService.web y fiscalAggregator.web ya lo utilizaban. Tests unitarios y contractuales añadidos.
+- B0-03: resuelto por alcance. ZONA MARIAN requiere roles de miembro del sitio; se mantiene Permissions.SiteMember. La documentación Velo distingue SiteMember (miembros autenticados) de Admin (propietario y colaboradores). No se amplía a Anyone ni a colaboradores USER.
+- Wix Editor clásico: wix-web-module y .web.js son la superficie Velo documentada; .jsw está deprecated. No migrar automáticamente a @wix/web-methods, que es otra superficie del SDK.
+- El cambio solo altera envelopes de error y documentación; no cambia permisos, roles, APIs de reserva/pago, CMS, datos ni configuración Wix.
+- Runtime/tenant/E2E siguen pendientes; la sanitización offline no demuestra el mensaje observado por el usuario en el sitio publicado.
+
+Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+
+---
+
 # Addendum de estado vigente — Capa 0 después de PR #1910 (2026-12-28)
 
 **Este bloque prevalece sobre snapshots anteriores.** El SHA de código verificado antes de este cambio documental es 4e2a034867fa90416ef20b6cc758ebf5624c7129. Esta PR solo actualiza documentación; no modifica código de aplicación.

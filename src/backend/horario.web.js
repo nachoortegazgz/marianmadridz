@@ -42,6 +42,7 @@ import {
     getMyStaffContext as getAuthenticatedStaffContext,
 } from "backend/security";
 import { hashSHA256, signTimeclockRecord, verifyTimeclockSignature } from "backend/securityEngine";
+import { _toPublicError } from "backend/responseUtils";
 import { getSecretValue } from "backend/secretAccess";
 /* HOR-R3-03 (DUP-02): _safeTrim importado de mmUtils (SSOT). Helper local
  * eliminado. */
@@ -317,12 +318,7 @@ export async function registrarFichajeCore(options = {}, deps = {}) {
         return {
             status: "ERROR",
             data: null,
-            error: {
-                code: error?.code || (error?.message?.startsWith("SCHEMA_VIOLATION")
-                    ? "SCHEMA_VIOLATION"
-                    : "INTERNAL"),
-                message: error?.message || "Error registrando fichaje",
-            },
+            error: _toPublicError(error, "CLOCK_REGISTER_FAILED"),
             traceId,
         };
     }
@@ -787,10 +783,7 @@ export const registrarAjusteHorario = webMethod(
             return {
                 status: "ERROR",
                 data: null,
-                error: {
-                    code: error?.code || "INTERNAL",
-                    message: error?.message || "Error registrando ajuste",
-                },
+                error: _toPublicError(error, "CLOCK_ADJUST_FAILED"),
                 traceId,
             };
         }
