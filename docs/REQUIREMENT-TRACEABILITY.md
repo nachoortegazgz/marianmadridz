@@ -1,6 +1,6 @@
 # Trazabilidad canónica — requisito, código, pruebas y aceptación
 
-**Corte:** 2026-12-24 · **Base funcional revisada:** `main@61969a1250ca75e99cc85c4ccb246fbdf4769c38`  
+**Corte:** 2026-12-28 · **Base funcional revisada:** `main@a5938812739871e3e4299f54b5eefc6585ccaf03`  
 **Fuente única del estado:** [STATE-NOW](STATE-NOW.md).
 
 ## 1. Reglas de lectura
