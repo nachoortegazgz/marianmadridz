@@ -755,3 +755,36 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - [EJECUTADO EN CI / Runtime bloqueado] Run `52182482078` falló en el preflight TPV porque recibió el Test Site público como URL del job Editor Preview. Diagnóstico literal: `PREVIEW_RUNTIME_BLOCKED: TPV must use the canonical Wix Editor external_preview host and document route.` El workflow requiere el URL canónico `external_preview/document/...`; no se alcanzó Playwright ni la validación del secreto.
 - [Pendiente operador] Relanzar `wix-preview-readonly-battery.yml` con `expected_site_state=draft`, `tpv_preview_url` igual al URL completo Wix Editor `external_preview/document/...` y `booking_preview_root_url=https://www.marianmadrid.es/?rc=test-site`. No usar el Test Site público como `tpv_preview_url`.
 - RELEASE: NO-GO. Sin escrituras de negocio, sin publicación y AEAT aislada.
+
+
+---
+
+## Continuidad operativa — 2026-12-28 08:27 Europe/Madrid
+
+### Código TPV — liquidación de saldos Bookings
+- [Verificado en GitHub] Base antes del cambio: `main@b4156f0cf317fd5d920e6e582e0a592bb45b4d74`.
+- [Verificado en GitHub] PR #1891 MERGED mediante squash en `7183d0f00f4c54448e633d0eb0989c18cb54986c`. Añade el puente `tpvPageController.js` y el panel `#htmlTPV` para consultar reservas con saldo pendiente y registrar el pago presencial sobre el pedido Wix original.
+- [Verificado en CI — SHA de PR] Backend offline quality gates SUCCESS (run `52256638585`) y Wix platform guards SUCCESS (run `52256638578`) sobre el head `1f24eb969f5aa41f02d4d0931fa26e8755145ed0`. La primera ejecución del gate de backend falló por el test nuevo resolviendo `#htmlTPV.txt` como fragmento URL (`EISDIR`); el helper se corrigió para resolver el nombre literal y la nueva ejecución terminó SUCCESS.
+- [Pendiente CI post-merge] La integración GitHub no ha devuelto todavía runs `push` ni combined status para el merge SHA `7183d0f00f4c54448e633d0eb0989c18cb54986c`. No declarar CI post-merge PASS hasta obtener esa evidencia.
+- [No comprobado en Runtime] No se ha sincronizado el código al Wix Editor ni ejecutado el panel con una sesión Staff real. No se han registrado pagos ni invocado escrituras Wix durante esta intervención.
+- [Contrato] El UI no crea órdenes POS. La liquidación usa el pedido Wix original, exige sesión de caja abierta y confirmación explícita de efectivo recibido o pago externo aprobado. Un resultado `PAID_AWAITING_SYNC` se muestra como pendiente de conciliación y bloquea un segundo cobro. El backend mantiene autorización Staff, lock, intent idempotente, validación de pedido/booking y ledger append-only.
+- [Pendiente] Aceptación Runtime: listado, saldo parcial, saldo completo, retry del mismo intent, read-back de pedido Wix, CitasF2 y MovimientosCaja; probar negativos F2, importe superior al saldo, método externo sin confirmación y sesión cerrada.
+
+### Reconciliación de las diez correcciones del prompt de 08:xx
+1. Runbook 404: referencias rectoras ya usan `PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md`; no se halló el enlace obsoleto.
+2. Workflows: `secret-scan.yml` no existe; seis workflows relevantes se verificaron individualmente, pero no se obtuvo un árbol completo de `.github/workflows`, por lo que no se certifica el recuento total.
+3. Particiones SharePoint: script usa DriveId explícito, `Sites.Selected` y `-Mode Audit|Apply`; admite `-Periods @('2027/01')`. Apply tenant no ejecutado.
+4. `RawSourceOutbox`: retirada por decisión del propietario; CMS confirmó DELETE 200 y GET 404 WDE0025. No recrear.
+5. Saldo Bookings: backend #1884 y UI #1891 integrados; Runtime pendiente.
+6. Wix Automations: siete automatizaciones nativas activas constan en auditoría previa. Un guard Velo no intercepta sus acciones internas; no desactivar ni disparar sin mecanismo soportado y verificado.
+7. CAS: locks distribuidos y operaciones condicionales existentes; configuración fiscal TTL 600000 ms, espera 3000 ms. La concurrencia real de todos los escritores y CajaActual singleton/read-back siguen sin probarse en Runtime.
+8. RBAC: `security.js` usa identidad Bookings Staff conectada; email y MapaStaff no son autoridades de identidad. MapaStaff permanece para otros dominios; no eliminar globalmente.
+9. Graph App-Only: preflight en código valida rol único `Sites.Selected`, scopes vacíos y sonda GET. No hay ejecución tenant actual que acredite grant y lectura.
+10. Fiscalidad: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `PRODUCTION_APPROVED=false`. `softwareId=QA` y digest aportado no se han certificado; producción fiscal bloqueada.
+
+### Estado de release
+- Main merge SHA: `7183d0f00f4c54448e633d0eb0989c18cb54986c`.
+- PR #1891: MERGED; checks de PR PASS sobre SHA exacto anterior al merge.
+- Runtime Wix, conciliación tenant SharePoint, RBAC efectivo, automatizaciones y E2E: pendientes.
+- No se ejecutaron cobros, notificaciones, automatizaciones, escritores Graph/SharePoint, operaciones CMS ni cambios de permisos.
+- RELEASE: NO-GO.
