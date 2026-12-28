@@ -59,6 +59,7 @@ import { resolveOrderLedgerAmount } from "backend/fiscalOrderData";
 import { reconcilePendingCitasPaymentProjectionInternal } from "backend/events.js";
 import { rateLimiter } from "backend/security";
 import { logger } from "backend/logger";
+import { _toPublicError } from "backend/responseUtils";
 import { logAuditEvent } from "backend/audit";
 import { revalidateExactAvailabilitySlot, _getServiceBySlugOrIdInternal } from "backend/reservas.web.js";
 import { findStaffByResourceId } from "backend/staff";
@@ -460,7 +461,32 @@ export const processDualBooking = webMethod(
                 traceId: validatedDto.traceId || traceId,
             };
 
-            return await executeBookingSaga(normalizedPayload);
+            const sagaResult = await executeBookingSaga(normalizedPayload);
+            if (sagaResult?.error) {
+                const publicError = _toPublicError(
+                    sagaResult.error,
+                    "BOOKING_CREATION_FAILED"
+                );
+                const rawError = sagaResult.error && typeof sagaResult.error === "object"
+                    ? sagaResult.error
+                    : {};
+                const safeError = {
+                    ...publicError,
+                    traceId: _safeTrim(rawError.traceId || traceId),
+                };
+                for (const flag of [
+                    "partial",
+                    "recoveryRequired",
+                    "retryable",
+                    "uncertain",
+                    "manualReviewRequired",
+                    "compensationRequired",
+                ]) {
+                    if (typeof rawError[flag] === "boolean") safeError[flag] = rawError[flag];
+                }
+                return { ...sagaResult, error: safeError };
+            }
+            return sagaResult;
         } catch (error) {
             return _handleError(error, "processDualBooking", traceId);
         }
@@ -693,8 +719,7 @@ export const confirmPayment = webMethod(
                 status: "ERROR",
                 data: null,
                 error: {
-                    code: normalized.code || "CONFIRM_PAY_FAIL",
-                    message: normalized.message,
+                    ..._toPublicError(error, "CONFIRM_PAY_FAIL"),
                     traceId,
                 },
             };
