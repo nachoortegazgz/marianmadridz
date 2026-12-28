@@ -75,7 +75,7 @@ test("missing records are reported explicitly", async () => {
 
 
 test("physical purge removes only expired allowed ControlOperativo rows", async () => {
-    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000);
     const old = new Date(cutoff.getTime() - 1000);
     wixDataMock._seed(COLLECTION, [{
         _id: "expired-rate-limit",
@@ -90,7 +90,7 @@ test("physical purge removes only expired allowed ControlOperativo rows", async 
 });
 
 test("physical purge rejects protected ledgers, active claims, open compensations and unrelated collections", async () => {
-    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000);
     const old = new Date(cutoff.getTime() - 1000);
     const protectedTypes = ["WEBHOOK_EVENT", "LEDGER_IDEMPOTENCY", "DEDUPE_KEY", "WEBHOOK_CLAIM", "COMPENSATION"];
     wixDataMock._seed(COLLECTION, protectedTypes.map((controlType) => ({
@@ -114,7 +114,7 @@ test("physical purge rejects protected ledgers, active claims, open compensation
 });
 
 test("ALERT physical purge requires a terminal status and retirement age", async () => {
-    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000);
     const old = new Date(cutoff.getTime() - 1000);
     wixDataMock._seed(COLLECTION, [{
         _id: "alert-open",
