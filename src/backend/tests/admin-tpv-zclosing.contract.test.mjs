@@ -32,8 +32,9 @@ test("Admin cash panel uses TPV v3 state and the canonical Z writer", async () =
     assert.match(cash, /export const obtenerEstadoCaja = webMethod[\s\S]*?resolveTpvContext\(traceId\)/);
     assert.match(closes, /export const generarCierreZ = webMethod\(\s*Permissions\.Anyone/);
     assert.match(closes, /export const generarCierreZ = webMethod[\s\S]*?resolveTpvContext\(traceId\)/);
-    assert.doesNotMatch(closes, /requireTpvMarianManager/);
+    assert.match(closes, /await requireTpvZCloseManagerAccess\(traceId\);\s*const operator = await resolveTpvContext\(traceId\)/);
     assert.match(migrations, /requireTpvMarianManager\(traceId\)/);
+
     assert.match(closes, /normalizeClientIdempotencyKey\(input\.idempotencyKey\)/);
     assert.match(closes, /normalizeCountedByPaymentMethod\(input\.countedByPaymentMethod\)/);
     assert.match(closes, /countAttempt === 2 && !reconciliation\.matched && !reason/);
