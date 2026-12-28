@@ -16,8 +16,8 @@ $GraphRoot = 'https://graph.microsoft.com/v1.0'
 if ([string]::IsNullOrWhiteSpace($DriveId) -or [string]::IsNullOrWhiteSpace($ItemId)) {
     throw 'Exact DriveId and ItemId are required.'
 }
-if ($GraphScopes.Count -ne 1 -or $GraphScopes[0] -ne 'Sites.Selected') {
-    throw 'Only the delegated Sites.Selected scope is permitted for exact canary cleanup.'
+if ($GraphScopes.Count -ne 1 -or $GraphScopes[0] -ne 'Files.ReadWrite') {
+    throw 'Only the delegated Files.ReadWrite scope documented for DriveItem deletion is permitted.'
 }
 $tempReadback = $null
 $connected = $false
