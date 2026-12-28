@@ -587,6 +587,90 @@ test('RES-MAP-11 payment eligibility is sourced from native Wix Bookings, not st
   assert.strictEqual(mapped.inPersonPayment, true);
 });
 
+
+test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% deposit", async () => {
+  resetState();
+  await invalidateStaffCache();
+
+  const cases = [
+    {
+      price: 100,
+      options: { online: true, inPerson: true },
+      fixed: {},
+      expected: { online: false, inPerson: true },
+    },
+    {
+      price: 115,
+      options: { online: true, inPerson: true },
+      fixed: {},
+      expected: { online: false, inPerson: false },
+    },
+    {
+      price: 115,
+      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
+      fixed: {
+        deposit: { value: "34.50", currency: "EUR" },
+        depositDetails: { percentage: "30" },
+        fullUpfrontPaymentAllowed: false,
+      },
+      expected: { online: true, inPerson: false },
+    },
+    {
+      price: 115,
+      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
+      fixed: {
+        deposit: { value: "23.00", currency: "EUR" },
+        depositDetails: { percentage: "20" },
+        fullUpfrontPaymentAllowed: false,
+      },
+      expected: { online: false, inPerson: false },
+    },
+    {
+      price: 115,
+      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
+      fixed: {
+        deposit: { value: "34.50", currency: "EUR" },
+        depositDetails: { percentage: "30" },
+        fullUpfrontPaymentAllowed: true,
+      },
+      expected: { online: false, inPerson: false },
+    },
+    {
+      price: 290,
+      options: { online: true, inPerson: false, deposit: true, pricingPlan: true },
+      fixed: {
+        deposit: { value: "87.00", currency: "EUR" },
+        depositDetails: { percentage: "30" },
+        fullUpfrontPaymentAllowed: false,
+      },
+      expected: { online: false, inPerson: false },
+    },
+  ];
+
+  for (const [index, scenario] of cases.entries()) {
+    const row = baseServiceRow({
+      price: scenario.price,
+      currency: "EUR",
+      onlinePayment: true,
+      inPersonPayment: true,
+    });
+    seedService(row, {
+      payment: {
+        rateType: "FIXED",
+        fixed: {
+          price: { value: String(scenario.price), currency: "EUR" },
+          ...scenario.fixed,
+        },
+        options: scenario.options,
+      },
+    });
+
+    const mapped = await RW._mapServiceImport2ToUX(row);
+    assert.strictEqual(mapped.onlinePayment, scenario.expected.online, "case " + index + " online");
+    assert.strictEqual(mapped.inPersonPayment, scenario.expected.inPerson, "case " + index + " in-person");
+  }
+});
+
 // ---------------------------------------------------------------------------
 // LOOKUP / RESOLUTION / CACHE / CYCLE GUARD
 // ---------------------------------------------------------------------------
