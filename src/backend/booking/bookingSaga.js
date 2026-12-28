@@ -84,6 +84,7 @@ import {
     _completeTransaction,
     _failTransaction,
     _markTransactionRepairRequired,
+    _getNativeBookingById,
     _persistBooking,
     _updateCitaSafe,
     _forceStaffInPristineSlot,
@@ -109,7 +110,6 @@ const createBookingElevated = auth.elevate(bookings.createBooking);
 
 const log = logger;
 
-const getBookingForCompensationElevated = auth.elevate(bookings.getBooking);
 const getNativeServiceElevated = auth.elevate(services.getService);
 
 const LOCK_TTL_MS =
@@ -383,12 +383,7 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
 
         let revisionForQueue = null;
         try {
-            const nativeResponse = await withTimeout(
-                () => getBookingForCompensationElevated(String(bookingId)),
-                API_TIMEOUT_MS,
-                "getBookingForCompensation"
-            );
-            const nativeBooking = nativeResponse?.booking || nativeResponse;
+            const nativeBooking = await _getNativeBookingById(String(bookingId), traceId, "getBookingForCompensation");
             const nativeBookingId = _safeTrim(nativeBooking?.id || nativeBooking?._id);
             if (nativeBookingId !== String(bookingId)) {
                 throw new Error("COMPENSATION_BOOKING_NOT_FOUND: native booking identity mismatch");
@@ -419,12 +414,7 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
                     2,
                     300
                 );
-                const verifiedResponse = await withTimeout(
-                    () => getBookingForCompensationElevated(String(bookingId)),
-                    API_TIMEOUT_MS,
-                    "verifyBookingCompensation"
-                );
-                const verifiedBooking = verifiedResponse?.booking || verifiedResponse;
+                const verifiedBooking = await _getNativeBookingById(String(bookingId), traceId, "verifyBookingCompensation");
                 if (_safeTrim(verifiedBooking?.status || "").toUpperCase() !== "CANCELED") {
                     throw new Error("NATIVE_CANCELLATION_NOT_CONFIRMED: Wix booking status is not CANCELED");
                 }
