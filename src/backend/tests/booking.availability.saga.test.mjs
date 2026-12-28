@@ -73,6 +73,7 @@ const STAFF_TYPE = IC.API.STAFF_RESOURCE_TYPE_ID;
 const GUID_1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const GUID_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const GUID_3 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const GUID_4 = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 test('BAVAIL-WINDOW-01 backend and frontend expose the same 15-day booking window', () => {
   assert.strictEqual(IC.SLOT_SEARCH.DIAS_LIMITE, 15);
   assert.strictEqual(MU.SLOT_SEARCH.DIAS_LIMITE, 15);
@@ -299,17 +300,21 @@ test('BCORE-ADDONBODY-01 _buildBookedAddOns emits Wix BookedAddOn V2 fields', ()
   const catalog = [
     { addOnId: GUID_2, groupId: GUID_1, name: 'Producto', price: 4, currency: 'EUR', maxQuantity: 3 },
     { addOnId: GUID_3, groupId: GUID_1, name: 'Tiempo extra', price: 10, currency: 'EUR', durationInMinutes: 15 },
+    { addOnId: GUID_4, groupId: GUID_1, name: 'Producto con límite alto', price: 1, currency: 'EUR', maxQuantity: 1001 },
   ];
   const built = BC._buildBookedAddOns([
     { addOnId: GUID_2, groupId: GUID_1, quantity: 2 },
     { addOnId: GUID_3, groupId: GUID_1 },
   ], catalog);
   assert.deepStrictEqual(built, [
-    { _id: GUID_2, groupId: GUID_1, quantity: 2 },
-    { _id: GUID_3, groupId: GUID_1 },
+    { id: GUID_2, groupId: GUID_1, quantity: 2 },
+    { id: GUID_3, groupId: GUID_1 },
   ]);
   assert.deepStrictEqual(BC._buildBookedAddOns([]), []);
   assert.deepStrictEqual(BC._buildBookedAddOns(null), []);
+  assert.throws(() => BC._buildBookedAddOns([
+    { addOnId: GUID_4, groupId: GUID_1, quantity: 1001 },
+  ], catalog), (error) => error && error.code === 'BOOKING_ADDON_QUANTITY_INVALID');
 });
 
 test('SAGA-ADDON-02 accepts duration add-ons on dual services when native availability receives addOnIds', () => {

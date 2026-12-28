@@ -1169,7 +1169,7 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 ## 2026-12-28 — Reservas: grupos nativos de complementos y limpieza QA
 - Baseline de `main`: `5b7fadb07f7d34a59dbe5da0be0b63c758351499`; rama aislada: `fix/bookings-addons-cleanup-20261228-r3`.
 - Se adapta la lectura de complementos a `services.listAddOnGroupsByServiceId` y se preservan en el DTO público grupo, prompt, límite, precio, moneda, `chargeUnit`, tipo, cantidad y duración.
-- Writer V2 corregido a `bookedAddOns: [{ _id, groupId, quantity? }]`; `quantity` se omite para complementos de duración.
+- Writer V2 corregido a `bookedAddOns: [{ id, groupId, quantity? }]`; `quantity` se omite para complementos de duración.
 - Importe auxiliar: `ONCE` = precio × cantidad; `PER_HOUR` = precio × horas × cantidad; `PER_DAY` = precio × días × cantidad. Usa el intervalo F1 real revalidado, incluyendo add-ons de duración. Wix recibe `customerChoices.addOnIds`, calcula la duración total y el algoritmo sitúa F2 en el fin de F1 devuelto + `exposureDuration`.
 - Se elimina el probe QA de concurrencia de webhooks y sus tests/harness dedicados. Se conservan marcadores `PRUEBA` y tests offline de lógica productiva.
 - No se modifica el catálogo Wix ni se crean grupos, precios o servicios. No se ha ejecutado Runtime/E2E ni se ha probado depósito/payNow/payLater con complementos reales.

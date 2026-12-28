@@ -461,7 +461,7 @@ export function calculateBookingAmount(service, selectedAddonSelections = []) {
             continue;
         }
         seenSelections.set(selectionKey, quantity);
-        if (!Number.isSafeInteger(quantity) || quantity < 1 || (addon.maxQuantity && quantity > addon.maxQuantity)) {
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000 || (addon.maxQuantity && quantity > addon.maxQuantity)) {
             amountReconciliationRequired = true;
             missingAddonIds.push(addOnId);
             continue;
@@ -501,7 +501,7 @@ export function resolveAddOnSelections(catalogAddOns, requestedSelections, maxPe
         if (matches.length !== 1 || !_looksLikeGuid(matches[0]?.groupId)) { rejectedAddOnIds.push(addOnId); continue; }
         const option = matches[0], key = option.groupId + ":" + option.addOnId;
         const quantity = option.durationInMinutes ? 1 : Number(selection.quantity === undefined ? 1 : selection.quantity);
-        if (!Number.isSafeInteger(quantity) || quantity < 1 || (option.maxQuantity && quantity > option.maxQuantity) ||
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000 || (option.maxQuantity && quantity > option.maxQuantity) ||
             (option.durationInMinutes && selection.quantity !== undefined && Number(selection.quantity) !== 1)) {
             rejectedAddOnIds.push(addOnId); continue;
         }

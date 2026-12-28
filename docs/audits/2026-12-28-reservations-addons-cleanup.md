@@ -11,7 +11,7 @@
 1. El catálogo publicado consultado devolvió 94 servicios. En todos los servicios consultados, `addOnGroups` y `addOnDetails` estaban vacíos. Por tanto, actualmente el cliente no tiene complementos nativos configurados que pueda seleccionar. No se debe fabricar contenido comercial para ocultar esta ausencia.
 2. El código leía los complementos como una lista plana de `addOnDetails`, perdiendo grupo, prompt, límite por grupo, cantidad y duración.
 3. La selección se limitaba artificialmente a cinco opciones globales, sin reflejar el contrato de Wix (hasta 3 grupos por servicio y 7 opciones por grupo).
-4. El payload Writer V2 construido por el helper usaba `{ addOnId }`; la forma nativa de `BookedAddOn` requiere `_id` y `groupId`, y admite `quantity` para add-ons de cantidad.
+4. El payload Writer V2 construido por el helper usaba `{ addOnId }`; la forma nativa de `BookedAddOn` requiere `id` y `groupId`, y admite `quantity` para add-ons de cantidad.
 5. El precio auxiliar no aplicaba las unidades `ONCE`, `PER_HOUR` y `PER_DAY`; tampoco usaba el intervalo F1 extendido para las tarifas por tiempo.
 6. El resolver de disponibilidad descartaba IDs ajenos al catálogo silenciosamente. Esto podía mostrar disponibilidad del servicio base aunque la selección enviada fuese inválida.
 7. Se identificó un endpoint `webhookClaimConcurrencyProbe` de uso exclusivo QA, su test offline y su harness Runtime; no forma parte del flujo productivo de reservas.
@@ -22,7 +22,7 @@
 - Widget agrupado por grupo, con prompt, límite de selección y selector de cantidad cuando corresponde.
 - Transporte de `addOnSelections` (addOnId + groupId + quantity opcional) en disponibilidad y reserva; la lista de IDs se conserva para el parámetro nativo de disponibilidad.
 - Validación fail-closed en Velo, disponibilidad y Saga: catálogo, pertenencia al grupo, cantidad, límite por grupo y límite técnico global.
-- Writer V2 normalizado a `{ _id, groupId, quantity? }`, según el esquema oficial vigente.
+- Writer V2 normalizado a `{ id, groupId, quantity? }`, según el esquema oficial vigente.
 - Cálculo de importe según el modelo Wix: `ONCE` = precio × cantidad; `PER_HOUR` = precio × horas × cantidad; `PER_DAY` = precio × días × cantidad. Para `PER_HOUR/PER_DAY` se usa el intervalo F1 real revalidado. Los add-ons de duración se cobran una vez y amplían la duración nativa de la reserva. También se incluyen en servicios duales: la consulta nativa de disponibilidad recibe `customerChoices.addOnIds`, Wix calcula la duración total y el algoritmo de pares deriva F2 desde el `localEndDate` devuelto para F1 más `exposureDuration`.
 - Límite global del cliente alineado a 21, sin truncado a cinco.
 - El resumen de reserva muestra grupo, cantidad, duración adicional, unidad de cobro y precio calculado.

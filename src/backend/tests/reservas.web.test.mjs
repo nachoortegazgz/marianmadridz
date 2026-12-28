@@ -1139,9 +1139,11 @@ test('RES-ADDON-01 accepts valid native group selections and fails closed on unk
   const groupId = guid();
   const a1 = guid();
   const a2 = guid();
+  const a3 = guid();
   const service = { addOnOptions: [
     { addOnId: a1, groupId, groupMaxNumberOfAddOns: 1, name: 'A1', price: 10, currency: 'EUR', maxQuantity: 2 },
     { addOnId: a2, groupId, groupMaxNumberOfAddOns: 1, name: 'A2', price: 12, currency: 'EUR', maxQuantity: 1 },
+    { addOnId: a3, groupId, groupMaxNumberOfAddOns: 1, name: 'A3', price: 1, currency: 'EUR', maxQuantity: 1001 },
   ] };
   const ctx = await RW._resolveAddonContextPublic(service, [{ addOnId: a1, groupId, quantity: 2 }]);
   assert.ok(ctx, 'context returned');
@@ -1153,6 +1155,9 @@ test('RES-ADDON-01 accepts valid native group selections and fails closed on unk
     (error) => error && error.code === 'INVALID_ADDON_SELECTION');
   await assert.rejects(() => RW._resolveAddonContextPublic(service, [
     { addOnId: a1, groupId }, { addOnId: a2, groupId },
+  ]), (error) => error && error.code === 'INVALID_ADDON_SELECTION');
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, [
+    { addOnId: a3, groupId, quantity: 1001 },
   ]), (error) => error && error.code === 'INVALID_ADDON_SELECTION');
 });
 

@@ -364,6 +364,7 @@ test("booking preferences do not promise preferred-professional assignment", () 
 test("add-on charge units are displayed and duration extensions are reflected in the price summary", () => {
   assert.match(calendarHtml, /option\.chargeUnit==="PER_HOUR"/);
   assert.match(calendarHtml, /option\.chargeUnit==="PER_DAY"/);
+  assert.match(calendarHtml, /Math\.min\(1000,/);
   assert.match(calendarHtml, /selected\.reduce\(\(sum,item\)=>sum\+item\.durationInMinutes,0\)/);
 });
 

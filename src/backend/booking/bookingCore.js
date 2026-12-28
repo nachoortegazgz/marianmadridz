@@ -688,12 +688,13 @@ export function _buildBookedAddOns(addOnSelections, catalogAddOns = []) {
         if (!option || option.serviceSetupMismatch === true) {
             const error = new Error("BOOKING_ADDON_NOT_IN_SERVICE_GROUP"); error.code = "BOOKING_ADDON_NOT_IN_SERVICE_GROUP"; throw error;
         }
-        const item = { _id: addOnId, groupId };
+        const item = { id: addOnId, groupId };
         const duration = Number(option.durationInMinutes || option.addOnInfo?.durationInMinutes);
         const maxQuantity = Number(option.maxQuantity || option.addOnInfo?.maxQuantity);
         if (!(Number.isSafeInteger(duration) && duration > 0)) {
             const quantity = Number(selection.quantity === undefined ? 1 : selection.quantity);
-            if (!Number.isSafeInteger(quantity) || quantity < 1 || (Number.isSafeInteger(maxQuantity) && maxQuantity > 0 && quantity > maxQuantity)) {
+            if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000 ||
+                (Number.isSafeInteger(maxQuantity) && maxQuantity > 0 && quantity > maxQuantity)) {
                 const error = new Error("BOOKING_ADDON_QUANTITY_INVALID"); error.code = "BOOKING_ADDON_QUANTITY_INVALID"; throw error;
             }
             item.quantity = quantity;
@@ -704,7 +705,6 @@ export function _buildBookedAddOns(addOnSelections, catalogAddOns = []) {
     }
     return out;
 }
-
 function _toMadridLocalString(rawValue) {
     if (rawValue instanceof Date) {
         return isNaN(rawValue.getTime())

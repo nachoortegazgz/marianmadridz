@@ -59,6 +59,6 @@ test("BOOKING-ADDON-01 grouped widget selection carries group, quantity and IDs"
 
 test("BOOKING-ADDON-02 writer uses Wix BookedAddOn V2 id and groupId fields", () => {
     assert.match(saga, /_buildBookedAddOns\(detectedAddonSelections,\s*serviceConfig\.addOnOptions\)/);
-    assert.match(core, /const item = \{ _id: addOnId, groupId \}/);
+    assert.match(core, /const item = \{ id: addOnId, groupId \}/);
     assert.match(core, /item\.quantity = quantity/);
 });

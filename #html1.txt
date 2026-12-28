@@ -159,7 +159,7 @@ const addonKey=x=>`${x.groupId}:${x.id}`;
 function addonOptions(){
   return(Array.isArray(state.service?.addOnOptions)?state.service.addOnOptions:[]).map(x=>{
     const id=addonIdOf(x),groupId=text(x?.groupId),durationInMinutes=Math.max(0,num(x?.durationInMinutes||x?.addOnInfo?.durationInMinutes));
-    const maxQuantity=Math.max(1,Math.floor(num(x?.maxQuantity||x?.addOnInfo?.maxQuantity,1)));
+    const maxQuantity=Math.max(1,Math.min(1000,Math.floor(num(x?.maxQuantity||x?.addOnInfo?.maxQuantity,1))));
     if(!id||!normalizeResourceId(groupId)||x?.serviceSetupMismatch===true)return null;
     return{id,groupId,name:text(x.name||x.nameTranslated||x.title,"Complemento"),groupName:text(x.groupName,"Complementos"),
       groupPrompt:text(x.groupPrompt||x.prompt),groupMaxNumberOfAddOns:x.groupMaxNumberOfAddOns??x.maxNumberOfAddOns??null,
