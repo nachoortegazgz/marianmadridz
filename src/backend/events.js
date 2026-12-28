@@ -2383,8 +2383,7 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
                             orderId,
                             traceId,
                             paymentTotals.paidAmountMinor,
-                            paymentTotals.balanceDueMinor,
-                            _getBookingLineAmountMap(order)
+                            paymentTotals.balanceDueMinor
                         );
                     }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
                     if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
