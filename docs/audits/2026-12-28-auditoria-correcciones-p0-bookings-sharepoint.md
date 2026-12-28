@@ -16,7 +16,7 @@ Las dos PR ejecutaron Backend quality gates y Wix platform guards con SUCCESS so
 - #1930, head `c07677886bc91c115fd2b6ddf9505fe11194ed6c`: backend run [52269509344](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52269509344), platform guards [52269509324](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52269509324).
 - #1933, head `ed48fd511c6d1ee87b56057650790d26830f1ef1`: backend run [52269847495](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52269847495), platform guards [52269847499](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52269847499).
 
-El CI post-merge del SHA `e9074bd` debe comprobarse por separado. El CI de PR no demuestra Wix Runtime, permisos efectivos del tenant ni E2E.
+El CI post-merge del SHA `e9074bd` también finalizó SUCCESS: Backend offline quality gates (push main) run [52270120204](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270120204) y Wix platform guards [52270120195](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270120195). Esto no demuestra Wix Runtime, permisos efectivos del tenant ni E2E.
 
 ## Correcciones integradas
 
