@@ -1721,3 +1721,10 @@ No se ha ejecutado ni se ha preparado una eliminación de registros CMS. `CAJA_P
 ### Deuda y backlog
 
 La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incidencias de Runtime, fiscalidad, seguridad, reservas, pagos, ACL o conciliación por el mero hecho de integrar código. Permanecen como backlog de aceptación los issues P0/P1/P2 activos; deben cerrarse únicamente con evidencia del criterio específico. El bloqueo P1 de protección de `main` (#210) sigue abierto: la API del repositorio no acredita branch protection ni required checks, por lo que la política de merge no queda técnicamente impuesta.
+
+## Business Coach — actualidad automática (2026-12-28)
+
+- El Radar oficial de `#htmlAdmin` actualiza al abrir y cada 60 minutos mientras el widget está visible; al volver a primer plano consulta si el intervalo venció.
+- Las noticias ordinarias caducan a los 14 días (7 días si carecen de fecha fiable). Las marcadas como importantes se conservan hasta marcarlas como vistas.
+- Estado local en `localStorage`, por navegador/dispositivo; no se sincroniza entre miembros. No hay job ni refresco cuando el widget está cerrado.
+- El widget y la política están integrados en `main`; este lote añade el test contractual de retención. Runtime Wix y E2E siguen pendientes.
