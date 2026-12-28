@@ -2,7 +2,7 @@
 
 **Tenant:** Marian Madrid · Wix Editor clásico / Velo  
 **Ejecución:** consultas CMS, Bookings Reader V2 y eCommerce Payments exclusivamente de lectura.  
-**Repositorio:** `main` observado en `11be7db847a99cd77a61887b93b7ae3a016a857d`; PR #1939 y PR #1963 integradas.
+**Repositorio:** `main` observado en `a3163f0fb5c4fa9a6086aac666c1f103c6980194`; PR #1939 y PR #1963 integradas.
 
 ## Resultado ejecutivo
 
