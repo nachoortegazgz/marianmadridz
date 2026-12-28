@@ -2374,8 +2374,12 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
             }
             if (bookingOnlyOrder) {
                 if (_safeTrim(order.status).toUpperCase() !== "APPROVED") {
-                    throw new Error("BOOKING_PARTIAL_PAYMENT_ORDER_NOT_APPROVED");
-                }
+                    log.info("BOOKING_PARTIAL_PAYMENT_NOT_APPROVED_IGNORED", {
+                        orderId,
+                        orderStatus: _safeTrim(order.status).toUpperCase() || "UNKNOWN",
+                        traceId,
+                    });
+                } else {
                 if (_safeTrim(order.currency).toUpperCase() !== SDK_CONFIG.CURRENCY_CODE) {
                     throw new Error("BOOKING_PARTIAL_PAYMENT_CURRENCY_MISMATCH");
                 }
@@ -2406,6 +2410,7 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
                     approvedPaymentCount: paymentTotals.approvedCount,
                     traceId,
                 });
+                }
             }
 
             if (eventId) {
