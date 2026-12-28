@@ -88,7 +88,8 @@ test("COMPENSATION-06 completed native cancellations reconcile their idempotency
 
   assert.ok(start >= 0 && end > start, "completed compensation reconciler must exist");
   assert.match(block, /\.eq\("controlType",\s*CONTROL_TYPE\.COMPENSATION\)/);
-  assert.match(block, /\.eq\("status",\s*"COMPLETED"\)/);
+  assert.match(block, /"COMPLETED",\s*COMPENSATION_STATUS\.EXECUTED/);
+  assert.match(block, /\.eq\("status",\s*status\)/);
   assert.match(block, /_reconcileBookingCompensationByBookingId\(/);
   assert.match(block, /transactionReconciliationStatus/);
   assert.match(block, /transactionReconciledAt/);
