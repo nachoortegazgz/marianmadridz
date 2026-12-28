@@ -1,3 +1,32 @@
+# Addendum vigente — compensación de reservas duales (2026-12-28)
+
+Este addendum prevalece sobre snapshots anteriores cuando exista contradicción. PR #1840: [fix(bookings): reconcile partial dual-booking compensation](https://github.com/nachoortegazgz/marianmadridz/pull/1840). Rama `fix/booking-compensation-repair-required-20261228`.
+
+## Wix — estado vivo y registro afectado
+
+- `GetSiteContext` del Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` devolvió **Published** en esta consulta. Los snapshots previos que indican Draft quedan supersedidos para el estado actual. No se ha cambiado publicación ni se ha desplegado.
+- Booking `02235a5c-7405-4046-ab4e-4d97b66d9f39`: estado nativo `CREATED`, revision `1`, `doubleBooked=false`, pago `UNDEFINED`; slot `2026-12-30T09:45:00Z–10:25:00Z`.
+- Compensación `38ee6b4f-8c97-4668-88bb-a3a022776f04`: `PENDING`, intentos `0`, revisión en cola `null`, error `Cannot read properties of undefined (reading '__type')`.
+- Transacción `9b3e5154f857f827`: `FAILED_RETRYABLE`; F1 `COMPENSATION_PENDING` con bookingId anterior; F2 `INTENT`, sin bookingId, error ni finalización persistida.
+- Consultas Wix Bookings y CMS realizadas en modo read-only. No se ha cancelado la reserva ni modificado ControlOperativo/CitasF2.
+
+## Código y corrección
+
+- La revisión de la reserva no llegó a asignarse antes del error; el fallo sucede en la lectura `bookings.getBooking`, antes de invocar `cancelBooking`. La saga y el cron cambian a Bookings Reader V2 `extendedBookings.queryExtendedBookings`, verificando identidad y unicidad.
+- PR #1840 añade estado durable `REPAIR_REQUIRED`, propagación de fallos compensatorios, registro de `NOT_CREATED` solo para error explícito `SLOT_NOT_AVAILABLE`, y transición a `COMPENSATED` únicamente si todas las fases están `COMPENSATED` o `NOT_CREATED`.
+- Una nueva petición solo puede reabrir el mismo pairToken desde `COMPENSATED`; no se elude idempotencia con un token nuevo.
+- El worker, tras verificar la cancelación nativa, reconcilia el estado transaccional. Si F2 sigue `INTENT`, mantiene `REPAIR_REQUIRED`.
+
+## Verificación y límites
+
+- PR #1840 está abierta en Draft. En el SHA de implementación inicial `3c51c08043a94f9fe4cab63e6ca25a658a3dcd8c`, Documentation y Wix platform guards finalizaron SUCCESS; Backend offline estaba IN_PROGRESS. La actualización documental de este addendum cambia el HEAD; los checks deben confirmarse de nuevo sobre el SHA final.
+- Estado combinado de commit: sin statuses publicados en la consulta realizada.
+- Tests offline, Runtime Wix, cron de compensación, cancelación nativa, actualización CMS y E2E: no declarados PASS/no ejecutados en este corte.
+- F2 antiguo no conserva `SLOT_NOT_AVAILABLE` ni `resultUncertain`; no se puede clasificar automáticamente como `NOT_CREATED`. Tras la cancelación de F1, debe verificarse F2 antes de cerrar la transacción o permitir reintento.
+- Sin escrituras CMS, cancelaciones, ejecución manual del cron, pagos, notificaciones, automatizaciones, despliegue, publicación o remisión AEAT. RELEASE permanece NO-GO.
+
+---
+
 # Actualización SharePoint — 2026-12-26 11:34 Europe/Madrid
 
 Esta actualización prevalece sobre la descripción anterior de bloqueos SharePoint; no sustituye preflight app-only desde Wix ni aceptación E2E.
