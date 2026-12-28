@@ -28,9 +28,9 @@ Lectura Wix Data API con `consistentRead=true`; no se modificaron datos:
 
 **Evidencia SharePoint histórica:** [TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12/TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json). El artefacto histórico fue leído y su contenido corresponde a PREPARACIÓN, no ejecución. Su read-back mediante acceso delegado no acredita writer app-only Wix ni corrige la ACL P0.
 
-## 3. Corrección de etiquetado previa a Runtime
+## 3. Corrección de etiquetado integrada
 
-La auditoría del código encontró que `tpvRepository.js` generaba un marcador PRUEBA automáticamente para cada evento físico y cada auditoría TPV, incluso con `QA_RECORD_MARKERS_ENABLED=false`. Eso podía etiquetar operaciones reales como QA. La rama de esta PR corrige ambos writers: los marcadores son opt-in; solo un marcador PRUEBA válido explícito se conserva y las operaciones sin marcador quedan sin etiqueta. La misma rama añade un campo opcional de referencia de auditoría en el widget y mensajes inequívocos para pagos offline simulados.
+La auditoría del código encontró que `tpvRepository.js` generaba marcadores automáticamente para eventos físicos y auditorías TPV aunque `QA_RECORD_MARKERS_ENABLED=false`, con riesgo de etiquetar operativa real. PR #1911 ya integró la corrección: los writers conservan únicamente marcadores explícitos y no generan etiquetas por defecto. PR #1916 alinea el formato de nuevas escrituras con `PRUEBA-AAAAMMDD-XXXXXXX`, mantiene `QA-` para lectura histórica y rechaza `QA-` como marcador de nuevas operaciones. El widget utiliza los mismos WebMethods y writers operativos; no crea colecciones ni writers paralelos.
 
 **No ejecutar la campaña hasta que el propietario defina expresamente las operaciones LIVE autorizadas, la ACL P0 se corrija mediante autorización, y se verifique el writer y Runtime aplicables.** Esta intervención no ha sincronizado ni publicado Wix.
 
