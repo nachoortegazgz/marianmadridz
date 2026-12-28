@@ -4,6 +4,7 @@
 
 **HEAD de `main` al inicio de la auditoría:** `b4156f0cf317fd5d920e6e582e0a592bb45b4d74`.  
 **HEAD de `main` al crear la PR #1892:** `7183d0f00f4c54448e633d0eb0989c18cb54986c`.  
+**HEAD posterior de `main` incorporado a la rama de PR:** `e65a720845bcab1a2cffe9e8d115f155330f554a` mediante el merge commit de la rama `43e812a194e26d80429dbaa638796dfd8cf47ce4`.  
 **SHA de implementación y pruebas verificado:** `486932a6644ce70f13672557ab494f7be7928ce2` · PR #1892 ABIERTA, no integrada.
 
 ### Dictamen de los cuatro hallazgos
