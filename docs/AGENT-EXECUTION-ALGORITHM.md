@@ -183,8 +183,9 @@ Ante un fallo: conservar la evidencia, identificar el primer punto de ruptura, c
 2. Revisar checks sobre el SHA final. Si cambia el SHA, volver a consultar checks.
 3. Distinguir SUCCESS, FAILURE, CANCELLED, SKIPPED, IN_PROGRESS y ausencia de ejecución.
 4. No declarar un check omitido/cancelado como PASS.
-5. No fusionar, publicar ni desplegar sin autorización expresa y gates satisfechos.
-6. No alterar protecciones, secretos, permisos, ACL, configuración productiva o workflows críticos para hacer pasar la PR.
+5. **Merge automático autorizado:** el propietario ha autorizado permanentemente fusionar PR sin validación humana adicional tan pronto como el SHA final esté probado, todos los checks requeridos estén SUCCESS, la rama esté actualizada con el `main` vigente y GitHub indique `mergeable_state=clean`. Si `main` avanza, reconciliar la rama y repetir los checks sobre el SHA resultante antes de fusionar. Tras el merge, verificar el merge SHA, `main` y CI post-merge disponible.
+6. Publicar o desplegar sigue requiriendo autorización expresa y gates propios; esta autorización permanente de merge no cubre Wix, producción, pagos, permisos, datos productivos, notificaciones, jobs, writers ni remisiones fiscales.
+7. No alterar protecciones, secretos, permisos, ACL, configuración productiva o workflows críticos para hacer pasar la PR.
 
 **Salida:** rama, PR, SHA, diff, checks vigentes y estado real de integración.
 

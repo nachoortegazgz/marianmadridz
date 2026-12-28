@@ -3,8 +3,9 @@
 MODULE: backend/crons.js
 VERSION: v5012-DUAL-PAIR-STRICT-RECONCILIATION
 BASE: v5010-TELEMETRY-ATOMIC + correcciones auditoria P0 (jobs huerfanos)
-RESPONSIBILITY: 17 jobs programados declarados en jobs.config + 1 inspector
-interno no programado (inspectDualRescheduleJournalsReadOnly).
+RESPONSIBILITY: 18 jobs declarados en jobs.config (17 operativos +
+1 syncSharePointRegistryJob deshabilitado por SHAREPOINT_SYNC_CONFIG.ENABLED=false)
+y 1 inspector interno no programado (inspectDualRescheduleJournalsReadOnly).
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
 
 CORRECCIONES v5012-DUAL-PAIR-STRICT-RECONCILIATION:

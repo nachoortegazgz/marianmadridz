@@ -1,4 +1,33 @@
-# Estado vigente — auditoría TPV y capa externa (2026-12-28 08:24 Europe/Madrid)
+# Estado vigente — auditoría TPV y capa externa (2026-12-28 08:43 Europe/Madrid)
+
+## Addendum — auditoría Capa 0 transversal (28-12-2026)
+
+**HEAD de `main` al inicio de la auditoría:** `b4156f0cf317fd5d920e6e582e0a592bb45b4d74`.  
+**HEAD de `main` al crear la PR #1892:** `7183d0f00f4c54448e633d0eb0989c18cb54986c`.  
+**HEAD posterior de `main` incorporado a la rama de PR:** `e65a720845bcab1a2cffe9e8d115f155330f554a` mediante el merge commit de la rama `43e812a194e26d80429dbaa638796dfd8cf47ce4`.  
+**PR #1892:** MERGED el 2026-12-28 08:42:47 UTC por squash. SHA integrado en `main`: `bbacd968530f215211377a87f5a6c64ec21bc7b9`. SHA final de PR probado: `519c2a68be397e9eaa3b8dba5255eff915619c64`.
+
+### Dictamen de los cuatro hallazgos
+
+- **T1 RawSourceOutbox — descartado como corrección.** La colección fue eliminada del CMS y su workstream retirado por decisión del propietario el 2026-12-22. No incluirla en `DATA_ACCESS_WRITE_POLICY`. PR #1892 añade una regresión que verifica que permanezca fuera de todas las listas de escritura.
+- **T2 TransaccionesTPV — sin cambio funcional.** `tpvVentas.web.js` crea la intención con `orderId: null`, `status: PENDING_PAYMENT` y `requiresReconciliation: true`, porque el pedido nativo aún no está creado. La validación y la prueba existente rechazan `false` en ese estado. No relajar.
+- **T3 MovimientosCaja — corrección implementada en PR #1892.** `_isEventLogProjectionCompletion` comparaba solo las claves de `next`, permitiendo que una actualización parcial omitiera campos del ledger. Se compara la unión de claves de ambos registros; ausente y `undefined` son equivalentes, `null` conserva su semántica; `_id` sigue validando identidad y `_updatedDate`/`_revision` se excluyen de la comparación. Se cubren prototipos/orden de claves, omisiones, metadatos y mutaciones económicas/fiscales.
+- **T4 Crons — corregido en PR #1892.** `jobs.config` declara 18 entradas: 17 operativas y `syncSharePointRegistryJob` cerrado por `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, además del inspector interno no programado. Se alinea el encabezado de `crons.js`.
+
+### CI y límites de evidencia
+
+- Sobre SHA final `519c2a68be397e9eaa3b8dba5255eff915619c64`: **Backend offline quality gates SUCCESS** — Layer 1: 61 suites / 805 PASS / 0 FAIL; Layer 2: 44 suites / 425 PASS / 0 FAIL; suite completa: 196 suites / 1.645 PASS / 0 FAIL; pruebas P0, Wix Cart SDK, Transactions SDK, TPV SDK y ESLint SUCCESS. **Wix platform guards SUCCESS** y **Documentation quality SUCCESS**. Runs: [Backend 52258813107](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52258813107), [platform guards 52258813195](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52258813195), [documentation 52258813150](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52258813150).
+- La primera ejecución Backend falló porque `tpv-pre-e2e-contract.test.mjs` exigía el patrón antiguo `Object.keys(next)`. Se actualizó el contrato para comprobar la comparación bidireccional; las ejecuciones posteriores del SHA final pasaron.
+- **Runtime Wix, tenant, CMS LIVE y E2E: NOT RUN.** CI offline no acredita comportamiento Runtime ni persistencia real.
+- Post-merge: `main` confirmado en `bbacd968530f215211377a87f5a6c64ec21bc7b9`; CI post-merge iniciado (Backend, Wix platform guards y Documentation quality en cola/en ejecución al corte). **Runtime Wix, tenant, CMS LIVE y E2E: NOT RUN.** No se ha publicado ni desplegado Wix, ni se han ejecutado escrituras CMS, activación de jobs/writers, pagos, notificaciones o remisiones AEAT. RELEASE continúa NO-GO.
+
+### Regla permanente de integración — instrucción del propietario 2026-12-28
+
+Fusionar automáticamente PRs cuando el SHA final esté probado, todos los checks requeridos estén SUCCESS, la rama esté actualizada con el `main` vigente y GitHub indique `mergeable_state=clean`. No solicitar validación humana adicional para merge. Si `main` avanza, reconciliar y repetir CI sobre el SHA resultante. Verificar el merge SHA y `main` después. Esta autorización cubre exclusivamente integración Git; publicación/despliegue Wix, permisos, datos productivos y efectos externos conservan sus gates y autorizaciones independientes.
+
+
+
+---
 
 **HEAD funcional de `main` antes de esta actualización documental:** `0cc33b42497867b02d380ea7ea276fd86ad2da81`.  
 **PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo), #1887 (separación del dominio de cierres Z y ruta Graph `03_Cierres_Z_Diarios`), #1888 (provisión de particiones mensuales Z), #1884 (liquidación de saldo de reservas, hilo paralelo), #1885 (bloqueo de cierre Z con pagos de reserva pendientes, hilo paralelo).  
