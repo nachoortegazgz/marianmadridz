@@ -832,3 +832,41 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 ### Evidencia CI post-merge — 2026-12-28 08:34 Europe/Madrid
 - [VERIFICADO EN GitHub Actions] Main SHA `e65a720845bcab1a2cffe9e8d115f155330f554a`, que contiene #1891 y #1893: Backend offline quality gates (push main) run `52257612953` SUCCESS; Documentation quality run `52257612964` SUCCESS.
 - Esta evidencia actualiza el corte anterior que indicaba que los workflows post-merge aún no habían aparecido. Es CI sobre el SHA exacto de main; no demuestra Runtime Wix, sincronización en Editor, permisos efectivos, pagos, reservas ni E2E.
+
+
+## Addendum TPV manual LIVE — 2026-12-28 09:44 Europe/Madrid
+
+**Baseline GitHub main leída:** `bbacd968530f215211377a87f5a6c64ec21bc7b9`. **Rama de corrección:** `fix/tpv-marker-opt-in-20261228`; commit de código/widget: `240df0cd4ac052a2f070ed016de2f7c5caedb5b9` (antes de los commits documentales finales). PR pendiente de crear; no integrado ni desplegado.
+
+### Autorización del propietario y alcance
+
+El propietario autoriza simulacros manuales TPV con escrituras sintéticas anotadas en las colecciones LIVE existentes, usando código y WebMethods de producción. Pagos solo offline/simulados; sin PSP ni movimiento real de fondos. Se mantienen bloqueados AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, writers externos y liquidación de reservas reales. No se autoriza sincronizar/publicar Wix en esta intervención.
+
+### Baseline Wix CMS LIVE — lectura consistente, sin escrituras
+
+- `TransaccionesTPV`: 8 registros; los cinco más recientes consultados tenían `status=simulated`, `sessionId=TPV-1797976047595` y no mostraban marcador. No modificar.
+- `MovimientosCaja`: 1 registro descriptivo `Simulacro TPV · venta en efectivo`, sin marcador en los campos consultados. No modificar.
+- `CajaActual`: 0 registros; singleton aún no inicializado.
+- `ControlOperativo`: 150 registros; cinco últimos consultados eran registros de control/locks. Filtro `controlType=TPV_AUDIT_EVENT`: 0 registros.
+- `HistoricoCierresZ`: 0 registros; sigue siendo histórico read-only.
+- `QAE2ESimulaciones`: error Wix `WDE0025` — la colección no existe. No recrearla.
+
+GetSiteContext confirma sitio Published, Wix Classic Editor y Velo habilitado; no demuestra que el código de la rama esté sincronizado en Wix Runtime.
+
+### Hallazgo P0 y corrección en rama
+
+En `tpvRepository.js`, `insertTpvEvent` y `appendTpvAudit` generaban automáticamente marcadores QA para todos los eventos físicos/auditorías TPV aunque `QA_RECORD_MARKERS_ENABLED=false`. Riesgo: clasificar operativa real como QA. La rama `fix/tpv-marker-opt-in-20261228` corrige ambos writers para que solo se almacenen marcadores válidos explícitos; el flag automático sigue false. También incorpora en `#htmlTPV.txt` un campo opcional de referencia de auditoría para la campaña manual, lo propaga a ventas y cierre Z, prefija motivo de apertura/movimientos/devolución y muestra confirmaciones inequívocas de pago offline simulado. No añade una colección ni lógica comercial alternativa.
+
+### Evidencia SharePoint
+
+Archivo `TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json` creado y read-back verificado en la biblioteca real `MarianMadrid_RegistroFiscal`, ruta `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12`. Contiene campaña `MM-TPV-MANUAL-SIM-20261228-01`, marcador `QA-20261228-CCNFMRC`, baseline LIVE y estado PREPARED; no afirma operaciones ejecutadas. [Abrir evidencia SharePoint](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12/TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json).
+
+### Límites y siguiente acción
+
+- No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X ni cierre Z en Runtime.
+- La colección de anotaciones QA independiente no existe; no crearla. La anotación debe residir en las colecciones operativas existentes.
+- Reembolso de efectivo y liquidación de reservas quedan excluidos del simulacro actual por sus efectos semánticos/transaccionales.
+- El runbook nuevo `docs/TPV-MANUAL-SIMULATION-RUNBOOK.md` define secuencia, aceptación y exclusiones.
+- Siguiente: ejecutar CI en PR; tras PASS, solicitar autorización separada para sincronizar/publicar código en Wix; después realizar la campaña manual con marcador y verificar read-back/conciliación.
+
+**Release:** NO-GO. CI/PR, Wix Runtime, persistencia de campaña y conciliación E2E aún no verificados.
