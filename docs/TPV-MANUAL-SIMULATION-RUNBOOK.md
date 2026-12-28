@@ -1,15 +1,15 @@
 # Runbook — simulacro manual TPV con código de producción
 
-**Estado:** AUTORIZADO POR EL PROPIETARIO · PREPARACIÓN EN PR · NO EJECUTADO EN WIX RUNTIME.  
+**Estado:** PREPARACIÓN TÉCNICA · ALCANCE DE ESCRITURAS TPV PENDIENTE · NO EJECUTADO EN WIX RUNTIME.  
 **Campaña:** `MM-TPV-MANUAL-SIM-20261228-01`  
-**Marcador:** `QA-20261228-CCNFMRC`  
+**Marcador propuesto:** `PRUEBA-20261228-CCNFMRC` (el artefacto histórico existente conserva `QA-20261228-CCNFMRC`).  
 **Sitio:** `https://www.marianmadrid.es` · Wix Classic Editor + Velo · EUR · Europe/Madrid.
 
 ## 1. Objetivo y autoridad
 
 Ejercitar manualmente el circuito TPV real —apertura, ventas, pagos offline simulados, movimientos, lectura, arqueo X y cierre Z— usando los mismos WebMethods, validaciones, locks, idempotencia, persistencia y conciliación del despliegue real. El marcador es metadato explícito; no se introduce una lógica comercial alternativa ni un writer QA separado.
 
-El propietario autoriza escrituras sintéticas acotadas en las colecciones LIVE TPV existentes. Esta autorización no autoriza publicar/sincronizar el código a Wix, pagos reales, movimientos reales de fondos, operaciones con clientes reales, liquidar reservas, notificaciones, automatizaciones, writers externos ni efectos AEAT.
+El propietario ha ordenado preparar anotaciones en colecciones LIVE y biblioteca real, eliminar lógica paralela QA y usar código operativo para simulacros realistas, manteniendo AEAT bloqueado y pagos simulados. No ha especificado si autoriza apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z o devoluciones. No ejecutar ninguna de esas escrituras hasta que el alcance operativo quede definido. Esta petición tampoco autoriza sincronizar/publicar Wix ni cambiar ACL.
 
 ## 2. Evidencia y baseline LIVE — 2026-12-28
 
@@ -26,22 +26,22 @@ Lectura Wix Data API con `consistentRead=true`; no se modificaron datos:
 
 **Estado Wix:** GetSiteContext confirma Published, Editor clásico y Velo habilitado. Esto no demuestra que la rama GitHub esté sincronizada en el Editor ni que el Runtime contenga el código de esta PR.
 
-**Evidencia SharePoint:** [TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12/TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json). Archivo escrito y read-back verificado en la biblioteca real `MarianMadrid_RegistroFiscal`, carpeta `Ejecuciones/2026/12`. Registra PREPARACIÓN, no ejecución.
+**Evidencia SharePoint histórica:** [TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12/TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json). El artefacto histórico fue leído y su contenido corresponde a PREPARACIÓN, no ejecución. Su read-back mediante acceso delegado no acredita writer app-only Wix ni corrige la ACL P0.
 
-## 3. Corrección de etiquetado previa a Runtime
+## 3. Corrección de etiquetado integrada
 
-La auditoría del código encontró que `tpvRepository.js` generaba un marcador QA automáticamente para cada evento físico y cada auditoría TPV, incluso con `QA_RECORD_MARKERS_ENABLED=false`. Eso podía etiquetar operaciones reales como QA. La rama de esta PR corrige ambos writers: los marcadores son opt-in; solo un marcador válido explícito se conserva y las operaciones sin marcador quedan sin etiqueta. La misma rama añade un campo opcional de referencia de auditoría en el widget y mensajes inequívocos para pagos offline simulados.
+La auditoría del código encontró que `tpvRepository.js` generaba marcadores automáticamente para eventos físicos y auditorías TPV aunque `QA_RECORD_MARKERS_ENABLED=false`, con riesgo de etiquetar operativa real. PR #1911 ya integró la corrección: los writers conservan únicamente marcadores explícitos y no generan etiquetas por defecto. Esta PR alinea el formato de nuevas escrituras con `PRUEBA-AAAAMMDD-XXXXXXX`, mantiene `QA-` para lectura histórica y rechaza `QA-` como marcador de nuevas operaciones. El widget utiliza los mismos WebMethods y writers operativos; no crea colecciones ni writers paralelos.
 
-**No ejecutar la campaña hasta que esta PR pase CI, se integre mediante el flujo autorizado y el propietario sincronice/publique el código correspondiente en Wix.** Esta intervención no ha sincronizado ni publicado Wix.
+**No ejecutar la campaña hasta que el propietario defina expresamente las operaciones LIVE autorizadas, la ACL P0 se corrija mediante autorización, y se verifique el writer y Runtime aplicables.** Esta intervención no ha sincronizado ni publicado Wix.
 
 ## 4. Secuencia manual propuesta
 
-Antes de cada escritura, leer `CASHIER_STATE`; si aparece sesión inesperada, discrepancia, cierre pendiente o resultado incierto, detenerse y conciliar. Seleccionar el marcador `QA-20261228-CCNFMRC` en el campo de referencia de auditoría.
+Antes de cada escritura, leer `CASHIER_STATE`; si aparece sesión inesperada, discrepancia, cierre pendiente o resultado incierto, detenerse y conciliar. Si se autoriza el lote, seleccionar el marcador `PRUEBA-20261228-CCNFMRC` en el campo de referencia de auditoría.
 
 1. **Apertura:** abrir sesión del día con fondo sintético de referencia 300,00 EUR. Verificar lectura posterior de sesión, movimiento de apertura, singleton `CajaActual` y auditoría. El motivo queda prefijado con el marcador.
 2. **Movimientos:** registrar una entrada y una salida pequeñas, ambas descritas como simulacro. Verificar ledger físico, `MovimientosCaja`, `ControlOperativo`, proyección de caja y read-back.
 3. **Venta pendiente:** seleccionar un servicio de precio fijo EUR, sin asociar contacto/cliente, registrar sin pago y verificar la orden Wix sintética y `TransaccionesTPV` con marcador.
-4. **Pagos simulados:** completar una venta de prueba en efectivo y otra con referencias ficticias `SIMULADO-QA-...` para tarjeta/Bizum. La interfaz debe mostrar explícitamente que, con marcador QA, se crea un registro offline sintético en Wix; no se llama a datáfono, Bizum ni PSP y no se mueve dinero. No seleccionar cliente ni usar una reserva real.
+4. **Pagos simulados:** completar una venta de prueba en efectivo y otra con referencias ficticias `SIMULADO-QA-...` para tarjeta/Bizum. La interfaz debe mostrar explícitamente que, con marcador PRUEBA, se crea un registro offline sintético en Wix; no se llama a datáfono, Bizum ni PSP y no se mueve dinero. No seleccionar cliente ni usar una reserva real.
 5. **Pago mixto secuencial:** iniciar una venta sintética y completar parciales secuenciales; comprobar que cada intención conserva la idempotencia, el marcador de la venta, el ledger y el estado del pedido original de esa venta sintética.
 6. **Ticket X:** consulta de solo lectura; verificar que no cierra sesión ni modifica los totales.
 7. **Cierre Z:** primer conteo con discrepancia controlada de 0,01 EUR para forzar segundo recuento; verificar `CIERRE_PENDIENTE`. Realizar segundo conteo con importes reales del ledger, verificar que prevalece el segundo recuento, cierre único, histórico y read-back final. No retirar efectivo.
@@ -50,7 +50,7 @@ Antes de cada escritura, leer `CASHIER_STATE`; si aparece sesión inesperada, di
 
 - **Liquidación de saldo de reservas:** excluida; modifica el pedido original de Bookings y no se debe usar una reserva real como fixture.
 - **Devolución en efectivo:** excluida de este simulacro. El WebMethod exige confirmar entrega física del efectivo y registra un reembolso nativo Wix. No marcar esa confirmación si no se entrega dinero; no se debe falsear el hecho para completar una prueba.
-- **Pagos/capturas reales:** prohibidos. Las referencias externas de simulacro son ficticias y solo se usan con el marcador QA.
+- **Pagos/capturas reales:** prohibidos. Las referencias externas de simulacro son ficticias y solo se usan con el marcador PRUEBA.
 - **AEAT/SIF/Veri*Factu:** bloqueados. No tocar flags, ledger fiscal, outbox, certificados, jobs ni gateways.
 - **Notificaciones y automatizaciones:** no activar ni disparar. Usar venta sin contacto; no crear reservas ni pedidos vinculados a clientes.
 
