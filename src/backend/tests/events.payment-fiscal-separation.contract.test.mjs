@@ -19,7 +19,7 @@ test("BOOKING-PAYMENT-01 Wix payment status is independent from fiscal ledger st
     const paidProjection = section(
         events,
         "async function _markCitasPaidByBookingIds(",
-        "/**\n * Repairs only the CitasF2 payment projection"
+        "async function _markCitasPartiallyPaidByBookingIds("
     );
     assert.match(paidProjection, /PAYMENT_STATUS\.PAID/);
     assert.match(paidProjection, /meta\.fiscalLedgerStatus === fiscalLedgerStatus/);
@@ -51,7 +51,7 @@ test("BOOKING-PAYMENT-08 partial Wix deposit projects the original order and bal
     const partialProjection = section(
         events,
         "async function _markCitasPartiallyPaidByBookingIds(",
-        "/**\n * Repairs only the CitasF2 payment projection"
+        "async function _readApprovedOrderPaymentTotals("
     );
     assert.match(partialProjection, /PAYMENT_STATUS\.PARTIALLY_PAID/);
     assert.match(partialProjection, /PAYMENT_STATUS\.EXEMPT/);
