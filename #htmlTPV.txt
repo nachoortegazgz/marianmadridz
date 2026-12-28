@@ -858,8 +858,9 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
    - Los WebMethods TPV usan Permissions.Anyone solo como transporte para admitir
      los contextos Wix USER y MEMBER; esto no concede acceso de negocio.
    - Cada ruta exige requireTpvStaffCollaboratorAccess (directamente o mediante
-     resolveTpvContext); USER se vincula por wixUserId y MEMBER por memberId +
-     contactId de Bookings Staff conectado. Cierre Z y migraciones exigen además
+     resolveTpvContext); USER y MEMBER requieren identidad Wix activa y rol
+     permitido consultado en backend. Bookings Staff aporta atribución opcional,
+     nunca autorización. Cierre Z y migraciones exigen además
      requireTpvMarianManager. getTpvIdentityContext identifica/atribuye, no autoriza.
    - La visibilidad nativa de página limita la entrada al widget, pero no sustituye
      la autorización backend.

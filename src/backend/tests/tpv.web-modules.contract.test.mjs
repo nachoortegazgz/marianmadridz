@@ -1332,7 +1332,8 @@ test("TPV WebMethods authorize Wix members by server roles and collaborators by 
     assert.match(access, /currentMember\.getRoles\(\)/);
     assert.match(access, /memberInfo\.memberId !== identity\.subjectId/);
     assert.match(access, /resolveTpvMemberRole\(roles\)/);
-    assert.match(access, /_resolveStaffByWixUserId\(identity\.subjectId, traceId\)/);
+    assert.match(access, /isTpvMemberAuthorizedRole\(memberRole\)/);
+    assert.doesNotMatch(access, /_resolveStaffByWixUserId/);
     assert.match(security, /isTpvMemberManagerRole\(context\.memberRole\)/);
     assert.doesNotMatch(access, /findStaffByMemberIdentity/);
     assert.match(security, /TPV_MEMBER_ROLE_LOOKUP_FAILED/);

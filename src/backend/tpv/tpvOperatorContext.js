@@ -66,9 +66,9 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
 }
 
 /**
- * Resolves audit/rate-limit attribution and an optional display name after
- * resolveTpvContext has enforced the connected Bookings Staff boundary.
- * Wix Bookings supplies optional display metadata; it never grants access here.
+ * Resolves audit/rate-limit attribution and optional display metadata after
+ * the backend Wix-role guard has authorized the USER/MEMBER identity.
+ * Wix Bookings supplies optional attribution only; it never grants access here.
  */
 export async function getTpvOperatorContext(traceId = null) {
     const identity = await getTpvIdentityContext(traceId);
