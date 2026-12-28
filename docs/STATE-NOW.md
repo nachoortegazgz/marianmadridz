@@ -1829,7 +1829,18 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 
 ## Checkout — revalidación de reserva nativa (2026-12-28)
 
-- PR #2070 (RES-21/RES-27) supera CI en SHA `7b9a5f1a162ae312aa776fab4f25e129c7206da1`: Layer 1 62/841, Layer 2 42/417, suite 197/1.688, 0 fallos; Wix platform guards y Documentation quality PASS. PR pendiente de merge.
+- PR #2070 (RES-21/RES-27) fusionada en `f4fdc0402e46701b4325019e65aa7162e01afc1d`. CI del SHA final `c1d0006084711e9ddfef599fc9dc2493ce4d0396`: Layer 1 62/841, Layer 2 42/417, suite 197/1.688, 0 fallos; Wix platform guards y Documentation quality PASS.
 - Cart V2 solo continúa si la reserva nativa existe, sigue en CREATED, selectedPaymentOption ONLINE, paymentStatus NOT_PAID/UNDEFINED, no ha empezado y mantiene revision, servicio, contacto y slot; se vuelve a leer antes de devolver la URL.
 - La matriz de estado nativa reserva/pago se ajusta a la documentación Wix: todos los paymentStatus son válidos para todos los booking status. Las reglas internas CitasF2 deben definirse aparte si procede.
 - Runtime Wix y checkout real siguen sin verificarse.
+
+
+## Estado consolidado RES-15–RES-28 (2026-12-28)
+
+- main actual: f4fdc0402e46701b4325019e65aa7162e01afc1d.
+- PR #2066, #2068, #2067, #2069 y #2070 están fusionadas; no quedan PRs abiertas en la comprobación de esta fecha.
+- Corregidos en código: RES-15 (ventana pública y onlineBooking nativo), RES-19 (cartId/lifecycle durable y CLEANUP_REQUIRED), RES-21 (preflight y relectura de reserva nativa), RES-26 (revision estricta), RES-28 (merge conservador). RES-18 ya tenía consumo lógico condicional CAS.
+- RES-27: se descarta la matriz propuesta para estados nativos; Wix admite todos los paymentStatus para todos los booking status. No se aplica una restricción que contradiga el contrato oficial.
+- Parciales/pendientes: RES-15 rate limit anónimo individual/IP; RES-16 DTO de staff/IDs internos; RES-17 transporte e invalidación del token; RES-19 reconciliador operativo de CLEANUP_REQUIRED; RES-20 importe total esperado con add-ons/impuestos; RES-22 DTO de confirmación; RES-23 idempotencia de sesión/URL; RES-24 monitorización y recuperación de locks; RES-25 respuesta tardía tras pérdida de lease; RES-27 reglas internas de CitasF2 si se requiere matriz propia.
+- CI offline final por lote: PR #2067 197 suites/1.684 tests/0 fallos; PR #2069 197/1.686/0; PR #2070 197/1.688/0. Wix platform guards y Documentation quality PASS en sus SHA finales.
+- RELEASE reservas sigue NO-GO hasta Preview/Runtime/E2E autenticado, lectura posterior de Wix Bookings/Order, conciliación F1/F2 y aceptación TPV. No se publicó ni se ejecutaron cobros.
