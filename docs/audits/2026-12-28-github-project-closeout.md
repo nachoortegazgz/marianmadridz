@@ -1,0 +1,76 @@
+# Auditoría de consolidación GitHub — 2026-12-28 (corte 21:16 Europe/Madrid)
+
+## Alcance y método
+
+Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, rama principal, PR abiertas/todas, issues abiertas, workflow runs recientes, árbol del repositorio y documentos vigentes. No se modificaron datos Wix, SharePoint, Entra ID, Power Automate, secretos, permisos, automatizaciones ni publicación.
+
+## Estado confirmado
+
+- Repositorio: `nachoortegazgz/marianmadridz`, público y no archivado.
+- Rama por defecto: `main`.
+- HEAD observado: `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
+- PR abiertas: 0.
+- Issues abiertas: 32 (consulta paginada de la colección de issues; se excluyen PR por su campo `pull_request`).
+- PR #2084 integrada en HEAD `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
+- PR #2083 integrada en `22a2a3e7b94d118db0504195522afd9fbbb87f50`.
+- PR #2081 integrada en `2aab58966ac519ff6546f854cf2915295eafb1d2`.
+- PR #2082 cerrada sin merge; no incorporar su estado como código vigente.
+- PR #2080 integrada en `79307571d0de80cfab58c9a878c64854d3a17460`.
+- Hay otras PR cerradas como duplicadas/sustituidas; el estado individual se conserva en GitHub.
+
+## CI sobre HEAD
+
+- Wix platform guards: SUCCESS, run [52377238889](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52377238889).
+- Backend offline quality gates: en ejecución en el instante de la consulta, run [52377238726](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52377238726).
+- Los checks PR de #2084 sobre head `3b334c906438d58dc11840eefffe44b3632ed805`: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS.
+- El check del head PR no sustituye la verificación post-merge del SHA final. Debe conservarse el estado de run post-merge.
+
+## Revisión del último cambio SharePoint
+
+PR #2084 retira `EXECUTION_TRACES_SYNC_ENABLED` y la rama `SKIPPED` para el dominio manual `executionTraces`. Su descripción afirma que el writer sigue manual, protegido por `requireTpvMarianManager`, fuera del cron y de los dominios de negocio por defecto. El diff elimina la configuración y las referencias en pruebas.
+
+La eliminación del latch no equivale a habilitar sincronización automática ni a certificar Graph. Deben seguir verificándose el call graph, el control de autorización, la allowlist de campos, el destino canónico y los gates independientes. No se ha ejecutado upload/read-back desde Wix ni se ha probado Runtime sobre este SHA.
+
+## Incidencias abiertas representativas
+
+La colección devolvió 32 issues abiertas. Entre las de prioridad/impacto más relevantes:
+- #1640 backlog de correcciones MVP comercial; RELEASE NO-GO.
+- #1792 rectificaciones AEAT y Runtime del calendario simple.
+- #1918 clasificación del cobro offline de saldo de reserva.
+- #1931 auditoría de versiones fijadas del Wix JavaScript SDK V2.
+- #173 ACL y upload/read-back Graph de anotaciones QA.
+- #520 contención/auditoría de automatizaciones Wix.
+- #210 protección de `main` y checks obligatorios.
+- #1212 entorno no productivo de checkout Wix Bookings.
+- #1210 lifecycle nativo F2 tras pago F1.
+- #1204 expiración Cart V2 y pago tardío.
+- #525 serialización/CAS de CajaActual; #523 cancelaciones Bookings; #522 flags de pago; #441 webhook POS; #416 compensaciones fiscales; #415 CMS fiscal; #290 claims atómicos de webhooks.
+
+No se cerraron issues automáticamente: los títulos y cuerpos evidencian aceptación pendiente de Runtime, tenant, seguridad, pagos o controles. El cierre administrativo sin evidencia sería incorrecto.
+
+## Protección de rama
+
+La lectura de `GET /branches/main/protection` devolvió HTTP 403 `Resource not accessible by integration`. Por tanto, este corte no acredita el estado de protección/ruleset. Issue #210 sigue abierta y debe considerarse pendiente hasta obtener lectura administrativa válida y confirmar required checks, PR obligatoria y bloqueo de force-push/borrado.
+
+## Coherencia documental
+
+- `docs/STATE-NOW.md` es la autoridad para estado vigente.
+- `docs/DEPLOYMENT-PENDING-CHECKLIST.md` está expresamente supersedida como checklist operativa; su cuerpo es histórico y no debe ejecutarse.
+- `docs/INDEX.md` mantiene los enlaces a estado, auditorías y documentación histórica.
+- Esta auditoría registra el corte GitHub; no reemplaza contratos de aceptación ni evidencias de tenant.
+
+## Decisión
+
+**Consolidación GitHub parcial: PR abiertas = 0; repositorio no cerrado como proyecto. RELEASE = NO-GO.**
+
+Criterios todavía no satisfechos:
+1. Resolver o aceptar formalmente las 32 issues abiertas con evidencia y responsables.
+2. Obtener protección efectiva de `main` y required checks.
+3. Obtener SUCCESS post-merge del backend quality gate sobre HEAD `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
+4. Completar Preview/Runtime/E2E autorizado de Wix para reservas, TPV, roles, pagos, webhooks y reconciliaciones.
+5. Validar app-only Graph `Sites.Selected`, ACL efectiva, upload/read-back y SHA-256 sin abrir escritores productivos.
+6. Completar validación fiscal oficial AEAT/VeriFactu; no confundir XML/XSD offline con conformidad.
+7. Reconciliar SDK Wix fijado vs publisher mediante changelogs y lockfile reproducible (#1931).
+8. Actualizar/archivar documentos históricos obsoletos sin perder trazabilidad.
+
+No se ha publicado Wix, ni activado Power Automate, Graph writer, AEAT, cobros, notificaciones o tareas programadas.
