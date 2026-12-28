@@ -216,7 +216,7 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
 });
 
 
-test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms the native booking', async () => {
+test('QA-ONLINE-BOOKING-01 rejects online payment for services up to 100 EUR before creating a booking', async () => {
   wixDataMock._reset();
   writerCalls.length = 0;
   confirmationCalls.length = 0;
@@ -307,19 +307,12 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
     },
   });
 
-  assert.equal(result.status, 'SUCCESS', JSON.stringify(result));
-  assert.equal(result.data.requiresPayment, true);
-  assert.equal(result.data.bookingId, BOOKING_ID);
-  assert.deepEqual(result.data.bookingIds, [BOOKING_ID]);
-  assert.match(result.data.checkoutUrl, /^https:\/\/checkout\.example\.test\//);
-  assert.equal(writerCalls.length, 1);
-  assert.equal(confirmationCalls.length, 0, 'Wix eCommerce checkout owns the payment/status transition; no manual confirm call');
-  assert.deepEqual(cartCalls.map((call) => call.method), ['createCart', 'calculateCart', 'getCheckoutUrl']);
-  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, false);
-  assert.equal(writerCalls[0].options.sendSmsReminder, false);
-  const citas = wixDataMock._store.get('CitasF2') || [];
-  assert.equal(citas.length, 1);
-  assert.notEqual(citas[0].paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
+  assert.equal(result.status, 'ERROR', JSON.stringify(result));
+  assert.equal(result.error?.code, 'INVALID_PAYLOAD');
+  assert.match(result.error?.message || '', /up to 100 EUR must be paid in person/i);
+  assert.equal(writerCalls.length, 0, 'low-value online requests must fail before Wix booking creation');
+  assert.equal(confirmationCalls.length, 0);
+  assert.equal(cartCalls.length, 0, 'low-value online requests must not create a checkout cart');
 });
 
 test('QA-LEGACY-BOOKING-01 blocks a prior same-customer slot before querying staff or creating another booking', async () => {
