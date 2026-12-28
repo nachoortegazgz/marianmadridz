@@ -64,7 +64,7 @@ test("new PRUEBA markers are deterministic per operation and never classify by d
     assert.throws(() => createQaRecordMarker({ sessionId: operation.sessionId }), /QA_RECORD_MARKER_IDEMPOTENCY_KEY_REQUIRED/);
 });
 
-test("QA marker fallback date uses the site's Europe/Madrid calendar day", () => {
+test("PRUEBA marker fallback date uses the site's Europe/Madrid calendar day", () => {
     const marker = createQaRecordMarker({
         idempotencyKey: "TPV-TEST-TIMEZONE-0001",
         occurredAt: "2026-12-18T23:30:00.000Z",
