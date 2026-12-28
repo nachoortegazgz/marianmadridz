@@ -1616,3 +1616,14 @@ test("C3 manager export preserves physical tax identity and withholding fields a
     assert.equal(exported.taxRateBasisPoints, null);
     assert.equal(exported.taxAmountMinor, null);
 });
+
+
+test("Cierre Z blocks the session while a booking balance payment intent has no verified TPV result", async () => {
+    const repository = await source("tpv/tpvRepository.js");
+    assert.match(repository, /queryTpvBookingBalanceAuditEvents\(sessionId, eventType\)/);
+    assert.match(repository, /CONTROL_TYPE\.TPV_AUDIT_EVENT/);
+    assert.match(repository, /wql\.eq\("eventType", eventType\)/);
+    assert.match(repository, /payload\.sessionId/);
+    assert.match(repository, /requiresReconciliation: true/);
+    assert.match(repository, /return pendingSales\.concat\(pendingBookingBalances\)/);
+});

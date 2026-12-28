@@ -54,6 +54,7 @@ test("approved online deposit and offline TPV payments are reconciled as prior o
             TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
             paymentAmountMinor: (payment) => payment.amountMinor,
             paymentMethod: (payment) => payment.method || "",
+            TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
         }
     );
 
