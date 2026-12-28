@@ -148,6 +148,12 @@
       <div class="btn-group">
         <button class="btn btn-outline" id="btnRefreshCash" type="button">Refrescar</button>
         <button class="btn btn-danger" id="btnZClosing" type="button">Cierre Z Diario</button>
+        <button class="btn btn-outline" id="btnExportZSession" type="button">Exportar Z de sesión</button>
+        <div class="form-group" style="min-width:190px;flex:1;margin:6px 0 0">
+          <label for="zExportMonth">Mes de cierres Z</label>
+          <input id="zExportMonth" type="month" autocomplete="off">
+        </div>
+        <button class="btn btn-outline" id="btnExportZMonth" type="button">Exportar Z mensual</button>
       </div>
       <div id="cashTicket" style="display:none;margin-top:14px;padding:14px;border:1px dashed var(--line-strong);border-radius:10px;background:#fffefb;font-family:var(--font-mono);font-size:11.5px;line-height:1.6;"></div>
     </section>
@@ -232,6 +238,8 @@
         READY:'MM_READY', CONTEXT:'MM_CONTEXT',
         CASHIER_STATE:'CASHIER_STATE', CASHIER_STATE_RES:'CASHIER_STATE_RES',
         Z_CLOSING:'Z_CLOSING', Z_CLOSING_RES:'Z_CLOSING_RES',
+        Z_EXPORT_SESSION:'Z_EXPORT_SESSION', Z_EXPORT_SESSION_RES:'Z_EXPORT_SESSION_RES',
+        Z_EXPORT_MONTH:'Z_EXPORT_MONTH', Z_EXPORT_MONTH_RES:'Z_EXPORT_MONTH_RES',
         FISCAL_SUMMARY:'FISCAL_SUMMARY', FISCAL_SUMMARY_RES:'FISCAL_SUMMARY_RES',
         FISCAL_BOOK:'FISCAL_BOOK', FISCAL_BOOK_RES:'FISCAL_BOOK_RES',
         EXTERNAL_EVENTS:'EXTERNAL_EVENTS', EXTERNAL_EVENTS_RES:'EXTERNAL_EVENTS_RES',
@@ -306,6 +314,7 @@
       const cashSessionCashCount=$('cashSessionCashCount'), cashSessionCardCount=$('cashSessionCardCount'), cashSessionBizumCount=$('cashSessionBizumCount');
       const cashSessionMetaBody=$('cashSessionMetaBody'), cashLastOperationBody=$('cashLastOperationBody');
       const btnRefreshCash=$('btnRefreshCash'), btnZClosing=$('btnZClosing'), cashTicket=$('cashTicket');
+      const btnExportZSession=$('btnExportZSession'), btnExportZMonth=$('btnExportZMonth'), zExportMonth=$('zExportMonth');
       const zClosingModal=$('zClosingModal'), zClosingForm=$('zClosingForm');
       const zClosingTitle=$('zClosingTitle'), zClosingSessionMeta=$('zClosingSessionMeta');
       const zClosingDifference=$('zClosingDifference'), zCashWithdrawn=$('zCashWithdrawn');
@@ -665,6 +674,19 @@
       });
 
       btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
+      btnExportZSession.addEventListener('click', () => {
+        const sessionId = String(contextData?.cashierState?.sessionId || '').trim();
+        if (!sessionId) { err('No hay una sesión TPV identificada para exportar.'); return; }
+        setLoading(btnExportZSession, true);
+        send(MESSAGE_TYPES.Z_EXPORT_SESSION, { sessionId });
+      });
+      btnExportZMonth.addEventListener('click', () => {
+        const value = String(zExportMonth.value || '').trim();
+        const match = /^(\d{4})-(\d{2})$/.exec(value);
+        if (!match) { err('Selecciona un mes válido para exportar.'); return; }
+        setLoading(btnExportZMonth, true);
+        send(MESSAGE_TYPES.Z_EXPORT_MONTH, { year: Number(match[1]), month: Number(match[2]) });
+      });
       btnZClosing.addEventListener('click', () => {
         const cashierState = contextData?.cashierState || {};
         const sessionId = String(cashierState.sessionId || '').trim();
@@ -798,6 +820,7 @@
         const today = contextData.today || new Intl.DateTimeFormat('sv-SE', { timeZone: contextData.timeZone || 'Europe/Madrid' }).format(new Date());
         const year = Number(today.slice(0, 4));
         fiscalYear.value = year;
+        zExportMonth.value = today.slice(0, 7);
 
         // Visibilidad por flags
         const flags = {
@@ -830,6 +853,25 @@
               renderCashier(data);
             } else {
               err(error?.message || 'No se pudo consultar el estado de caja.');
+            }
+            break;
+          case 'Z_EXPORT_SESSION_RES':
+          case 'Z_EXPORT_MONTH_RES':
+            setLoading(btnExportZSession, false);
+            setLoading(btnExportZMonth, false);
+            if (ok && typeof data?.csv === 'string' && data.csv.length > 0) {
+              const blob = new Blob([data.csv], { type: data.contentType || 'text/csv;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = String(data.filename || 'cierres-z.csv').replace(/[^a-zA-Z0-9._-]/g, '_');
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+              info('Exportación CSV preparada: ' + String(data.count ?? 0) + ' cierres.');
+            } else {
+              err(error?.message || 'No se pudo generar la exportación CSV.');
             }
             break;
           case 'Z_CLOSING_RES':

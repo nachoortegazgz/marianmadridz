@@ -16,6 +16,7 @@ import {
     assertControlOperativo,
     assertCanonicalControlFields,
     assertCitasF2Insert,
+    assertCitasF2,
     assertRegistrosHorariosStaff,
     assertMapaStaffRecord,
     assertCajaActualRecord,
@@ -358,6 +359,16 @@ export async function updateItem(collection, item) {
         if (!previous) throw dataAccessError("AEAT_FISCAL_OUTBOX_UPDATE_TARGET_NOT_FOUND");
         const next = { ...previous, ...item };
         assertAeatFiscalOutboxUpdate(previous, next);
+        return elevatedUpdate(collection, next);
+    }
+    if (collection === BUSINESS_COLLECTIONS.CITAS_F2) {
+        if (typeof item?._id !== "string" || !item._id.trim()) {
+            throw dataAccessError("CITAS_F2_UPDATE_ID_REQUIRED");
+        }
+        const previous = await getItem(collection, item._id, CONSISTENCY.STRONG);
+        if (!previous) throw dataAccessError("CITAS_F2_UPDATE_TARGET_NOT_FOUND");
+        const next = { ...previous, ...item, _id: previous._id };
+        assertCitasF2(next);
         return elevatedUpdate(collection, next);
     }
     return elevatedUpdate(collection, item);

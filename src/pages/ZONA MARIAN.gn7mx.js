@@ -13,6 +13,7 @@ import { location } from "@wix/site-location";
 import { checkStaffCollaboratorAccess } from "backend/security.web.js";
 import { obtenerEstadoCaja } from "backend/tpv/tpvCaja.web";
 import { generarCierreZ } from "backend/tpv/tpvCierres.web";
+import { exportarCierresZCsv, getMonthlyZClosuresCsv } from "backend/tpv/tpvExport.web";
 import {
     getQuarterlyTaxSummary,
     getLibroRegistroFacturasExpedidas,
@@ -81,6 +82,8 @@ const ACTIONS = {
         differenceReason: payload?.differenceReason || "",
         idempotencyKey: payload?.idempotencyKey,
     }),
+    Z_EXPORT_SESSION: ({ payload }) => exportarCierresZCsv({ sessionId: payload?.sessionId }),
+    Z_EXPORT_MONTH: ({ payload }) => getMonthlyZClosuresCsv({ year: payload?.year, month: payload?.month }),
 
     // ── Fiscal ───────────────────────────────────────────────────────
     FISCAL_SUMMARY: ({ payload, traceId }) =>
@@ -163,6 +166,8 @@ $w.onReady(async () => {
             MESSAGE_TYPES.CONTEXT,
             "CASHIER_STATE",
             "Z_CLOSING",
+            "Z_EXPORT_SESSION",
+            "Z_EXPORT_MONTH",
             "FISCAL_SUMMARY",
             "FISCAL_BOOK",
             "EXTERNAL_PREPARE",
