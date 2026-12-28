@@ -112,13 +112,14 @@ test('DTO-01 getConfirmedBookingForDisplay returns whitelisted DTO only', async 
   for (const bad of FORBIDDEN_KEYS) {
     assert.ok(!keys.includes(bad), `leaked forbidden key: ${bad}`);
   }
-  assert.strictEqual(res.data.bookingId, DTO_GUID_1);
+  assert.strictEqual(res.data.bookingReference, 'MM-EEEEEEEE0001');
+  assert.strictEqual(res.data.bookingId, undefined);
   assert.strictEqual(res.data.bookingStatus, 'CONFIRMED');
   assert.strictEqual(new Date(res.data.slotStart).toISOString(), '2026-10-05T10:00:00.000Z');
   assert.strictEqual(res.data.totalAmount, 45);
   assert.deepStrictEqual(
     Object.keys(res.data).sort(),
-    ['bookingId', 'bookingStatus', 'slotStart', 'totalAmount'].sort()
+    ['bookingReference', 'bookingStatus', 'slotStart', 'totalAmount'].sort()
   );
 });
 
@@ -137,6 +138,8 @@ test('DTO-02 canonical bookingStatus row readable via whitelist projection', asy
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: tk2 });
   assert.strictEqual(res.ok, true, JSON.stringify(res));
   assert.strictEqual(res.data.bookingStatus, 'CONFIRMED');
+  assert.strictEqual(res.data.bookingReference, 'MM-EEEEEEEE0002');
+  assert.strictEqual(res.data.bookingId, undefined);
   assert.ok(!_deepKeys(res.data).includes('internalNotes'));
   // Legacy-only row (campo 'status') no proyecta: rama eliminada RES-R3-13.
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
@@ -266,7 +269,8 @@ test('DTO-11 token bound to its booking cannot be replayed cross-booking', async
   // bookingId ajeno junto al token NO reasigna el acceso (el token manda).
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: tk, bookingId: DTO_GUID_2 });
   assert.strictEqual(res.ok, true);
-  assert.strictEqual(res.data.bookingId, DTO_GUID_1, 'token binding must win over payload bookingId');
+  assert.strictEqual(res.data.bookingReference, 'MM-EEEEEEEE0001', 'token binding must win over payload bookingId');
+  assert.strictEqual(res.data.bookingId, undefined);
 });
 
 test('DTO-12 concurrent double consumption yields exactly one success', async () => {

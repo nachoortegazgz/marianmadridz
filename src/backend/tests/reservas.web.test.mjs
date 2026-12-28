@@ -2203,13 +2203,14 @@ test('RES-DISPLAY-02 whitelist projection: forbidden fiscal fields never leak', 
   const token = await issueDisplayToken(bid);
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: token });
   assert.strictEqual(res.ok, true, JSON.stringify(res));
-  const allowed = new Set(['bookingId', 'bookingStatus', 'paymentStatus', 'pairToken',
-    'serviceId', 'dateYmd', 'slotStart', 'slotEnd', 'resourceId']);
+  const allowed = new Set(['bookingReference', 'bookingStatus', 'slotStart', 'totalAmount']);
   for (const k of Object.keys(res.data)) {
     assert.ok(allowed.has(k), `field ${k} not whitelisted`);
   }
-  // RES-30: ningun importe (totalPrice/totalAmount) sale en la proyeccion publica.
-  assert.ok(!('totalPrice' in res.data) && !('totalAmount' in res.data));
+  // RES-22: no se expone el GUID nativo ni los metadatos de F2/staff.
+  assert.strictEqual(res.data.bookingReference, 'MM-EEEEEEEEEEEE');
+  assert.strictEqual(res.data.bookingId, undefined);
+  assert.ok(!('totalPrice' in res.data) && !('resourceId' in res.data));
 });
 
 test('RES-DISPLAY-03 CANCELED and legacy CANCELED hidden uniformly', async () => {
