@@ -13,6 +13,7 @@ import { notifyOperationalAlert } from "backend/audit";
 import { makeTraceId } from "public/mmUtils";
 import { hashSHA256 } from "backend/securityEngine";
 import { EXECUTION_TRACE_COLLECTION, projectExecutionTrace } from "backend/executionTraceCore";
+import { EXECUTION_TRACES_SYNC_ENABLED } from "backend/executionTracesConfig";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
 import { projectWixCmsSourceRecord } from "backend/exports/sharePointSourceProjection";
@@ -574,7 +575,9 @@ async function processEcom(deps, domain, window, state, cursor) {
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
     // Fail closed until app-only Sites.Selected write, Wix Runtime and SHA-256 read-back are explicitly accepted.
     const executionTracesOnly = Array.isArray(domains) && domains.length === 1 && domains[0] === "executionTraces";
-    if (executionTracesOnly && dryRun !== true) {
+    if (executionTracesOnly &&
+        (deps.executionTracesSyncEnabled ?? EXECUTION_TRACES_SYNC_ENABLED) !== true &&
+        dryRun !== true) {
         return { status: "SKIPPED", reason: "EXECUTION_TRACES_SYNC_NOT_ACCEPTED", synced: 0 };
     }
     const traceId = (deps.makeTraceId || makeTraceId)("sharepoint-sync");
