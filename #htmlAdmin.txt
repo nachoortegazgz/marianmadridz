@@ -774,7 +774,8 @@
 
       function isCoachNewsCurrent(item, now = Date.now()) {
         const timestamp = coachNewsTimestamp(item);
-        const maxAge = item?.publishedAt ? COACH_NEWS_MAX_AGE_MS : COACH_NEWS_UNKNOWN_DATE_MAX_AGE_MS;
+        const hasValidPublishedDate = Number.isFinite(Date.parse(item?.publishedAt || ''));
+        const maxAge = hasValidPublishedDate ? COACH_NEWS_MAX_AGE_MS : COACH_NEWS_UNKNOWN_DATE_MAX_AGE_MS;
         return timestamp <= now + 24 * 60 * 60 * 1000 && now - timestamp <= maxAge;
       }
 
@@ -810,7 +811,8 @@
         Object.keys(state.cache).forEach((id) => {
           const entry = state.cache[id];
           const item = entry?.item || entry;
-          if (state.seen[id] || (!isCoachNewsCurrent(item, now) && state.important[id] !== true)) {
+          if (state.seen[id] || !isSafeCoachNewsUrl(item?.canonicalUrl) ||
+              (!isCoachNewsCurrent(item, now) && state.important[id] !== true)) {
             delete state.cache[id];
             if (state.important[id] !== true || state.seen[id]) delete state.important[id];
           }
@@ -822,8 +824,10 @@
         const available = sources.filter((source) => source.status === 'AVAILABLE').length;
         const asOf = data?.asOf ? formatInstant(data.asOf) : 'última consulta conservada';
         const importantCount = visible.filter(({ id }) => state.important[id] === true).length;
-        coachNewsStatus.textContent = available + ' de ' + sources.length +
-          ' fuentes oficiales disponibles · consulta: ' + asOf +
+        coachNewsStatus.textContent = (sources.length
+          ? available + ' de ' + sources.length + ' fuentes oficiales disponibles'
+          : 'Estado de las fuentes oficiales no confirmado') +
+          ' · consulta: ' + asOf +
           (data?.status === 'PARTIAL' ? ' · resultado parcial' : '') +
           ' · actualización automática cada 60 min';
         $('coachNewsCount').textContent = visible.length + (visible.length === 1 ? ' noticia' : ' noticias');
@@ -1415,7 +1419,8 @@
               coachNewsLastSources = Array.isArray(data?.sources) ? data.sources : [];
               renderCoachNews(data);
             } else {
-              coachNewsStatus.textContent = 'No se pudo actualizar la actualidad. Se conservan las noticias locales pendientes; vuelve a intentarlo.';
+              coachNewsLastRefreshAt = Date.now() - COACH_NEWS_REFRESH_MS + 10 * 60 * 1000;
+              coachNewsStatus.textContent = 'No se pudo actualizar la actualidad. Se conservan las noticias locales pendientes; se reintentará en unos 10 minutos.';
               renderCoachNews();
             }
             break;
