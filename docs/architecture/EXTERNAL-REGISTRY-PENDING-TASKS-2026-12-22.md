@@ -37,7 +37,7 @@ La fotografía histórica de la baseline `08f10400...` y las listas antiguas de 
 - **P1-06: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** Se implementaron ventana incremental, paginación y checkpoint CAS. No se han probado en Runtime late-arrival, replay, duplicados, ordenación, límites por origen ni recuperación tras timeout; no declarar cierre.
 - **P3-07: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** El worker normal usa lock y cursor persistente/CAS; el cron está declarado fail-closed (`ENABLED=false`). No se acredita ejecución Runtime, retry/backoff operacional ni reanudación.
 - PR #1599 elimina el lock del dry-run: lee las fuentes Wix, calcula SHA-256 y verifica carpetas canónicas con Graph GET, sin escrituras Wix CMS/`ControlOperativo`, locks, uploads, cursores ni alertas. El lock CAS permanece solo en el worker normal.
-- El cron `syncSharePointRegistryJob` está declarado (`0 * * * *`, timeout 180) e invoca el worker sin bandera global. El despliegue/ejecución en Wix Runtime y el grant Graph app-only siguen sin verificarse; CI no sustituye esta aceptación.
+- El cron `syncSharePointRegistryJob` está declarado (`9 * * * *`, timeout 180) e invoca el worker sin bandera global. El despliegue/ejecución en Wix Runtime y el grant Graph app-only siguen sin verificarse; CI no sustituye esta aceptación.
 - Los artefactos actuales son JSON con `rawPayload`, no XLSX legal. El registro tiene 1.230 campos inventariados y 0 columnas legales aprobadas. Mapping, finalidad/base jurídica/retención, generador XLSX, aceptación profesional, upload/read-back Runtime y conciliación E2E siguen pendientes.
 - Runtime Wix/Graph: NOT RUN. No se ha tocado tenant, secretos, ACL, jobs ni datos transaccionales. RELEASE permanece NO-GO.
 
