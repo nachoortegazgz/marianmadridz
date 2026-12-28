@@ -819,7 +819,7 @@
         });
 
         const visible = getCoachNewsVisibleItems(state);
-        writeCoachNewsState(state);
+        const persistenceAvailable = writeCoachNewsState(state);
         const sources = Array.isArray(data?.sources) ? data.sources : coachNewsLastSources;
         const available = sources.filter((source) => source.status === 'AVAILABLE').length;
         const asOf = data?.asOf ? formatInstant(data.asOf) : 'última consulta conservada';
@@ -829,7 +829,8 @@
           : 'Estado de las fuentes oficiales no confirmado') +
           ' · consulta: ' + asOf +
           (data?.status === 'PARTIAL' ? ' · resultado parcial' : '') +
-          ' · actualización automática cada 60 min';
+          ' · actualización automática cada 60 min' +
+          (persistenceAvailable ? '' : ' · conservación local no disponible en este navegador');
         $('coachNewsCount').textContent = visible.length + (visible.length === 1 ? ' noticia' : ' noticias');
         $('coachImportantCount').textContent = importantCount + ' importantes pendientes';
         coachNewsFeed.replaceChildren();
