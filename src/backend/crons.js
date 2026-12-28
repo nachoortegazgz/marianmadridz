@@ -56,7 +56,7 @@ ESTADO DE VALIDACION:
 =============================================================================
 */
 import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemoveById } from "backend/dataAccess";
-import { extendedBookings } from "@wix/bookings";
+import { bookings, extendedBookings } from "@wix/bookings";
 import { abandonedCheckouts, orders } from "@wix/ecom";
 import { auth } from "@wix/essentials";
 import { assessDualCancellationState } from "backend/booking/dualCancellationState";
@@ -149,6 +149,7 @@ const getOrderElevated = auth.elevate(orders.getOrder);
 const queryAbandonedCheckoutsElevated = auth.elevate(abandonedCheckouts.queryAbandonedCheckouts);
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
+const getBookingElevated = auth.elevate(bookings.getBooking);
 const ORDER_RECONCILIATION_PAGE_LIMIT = 100;
 const BOOKING_RECONCILIATION_PAGE_LIMIT = 100;
 const BOOKING_RECONCILIATION_MAX_PAGES = 5;
