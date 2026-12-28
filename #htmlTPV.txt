@@ -3258,7 +3258,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           movementType: type,
           paymentMethod: "EFECTIVO",
           amount,
-          reason: annotateReason(reason),
+          reason: annotateReason(reason, 500),
           }, "CASH_MOVEMENT_RES");
         if (movement?.persisted !== true || !movement?.movementId ||
             movement?.sessionId !== state.session?.sessionId ||
@@ -3312,7 +3312,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       const result = await keyedAction("REFUND_" + saleId, "REFUND", {
         saleId,
         sessionId: state.session?.sessionId,
-        reason: annotateReason(reason),
+        reason: annotateReason(reason, 200),
         lineItems: refundQuote.lineItems,
         expectedAmountMinor: refundQuote.amountMinor,
         cashReturnedConfirmed: true,
