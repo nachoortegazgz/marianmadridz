@@ -25,7 +25,6 @@ function makeDeps(overrides = {}) {
     const queries = [];
     let clock = 0;
     const deps = {
-        executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
         getItem: async (_collection, id) => rows.get(id) || null,
