@@ -54,6 +54,8 @@ Las dos identidades delegadas conectadas (Primary/Admin y Marian) resuelven el m
 - `QA-SHAREPOINT-ROUTING-20261228.json` clasifica la anotación como `QA_SYNTHETIC`, referencia PR #1887 integrada y documenta separación de cursores para `HistoricoCierresZ` y `MovimientosCaja`; el mismo artefacto declara Runtime E2E y app-only Graph preflight NOT_EXECUTED.
 - `QA-SHAREPOINT-WRITE-20261227.json` declara `delegated_connector_upload`, no Wix app-only Graph. Es evidencia de anotación delegada, no del writer operativo.
 
+- Power Platform `marianmadrid (default)` está en estado `Succeeded` y la identidad Primary tiene `isAdmin=true`. La enumeración actual de flujos `FLUJO CIERRE Z DIARIO` y `FLUJO REGISTRO CONTA` quedó bloqueada por límite de plan de FlowStudio MCP; su estado efectivo no está verificado en esta intervención. No asumir OFF a partir de snapshots históricos, no disparar ni activar flujos.
+
 Dictamen: sitio, bibliotecas y estructura PASS_READ_ONLY para ambas identidades. No se descargaron RAW de clientes ni se modificó ningún elemento. Capa 3 sigue NO-GO para writer operativo hasta probar app-only Graph con mínimo privilegio y escritura/read-back desde Wix backend. No crear bibliotecas QA paralelas, no activar Power Automate, no modificar ACLs y no usar el conector delegado como writer de negocio. Los artefactos QA y la carpeta `2026/T4` quedan preservados hasta reconciliación y autorización de reset.
 
 ## P0 — bloqueos y decisiones
