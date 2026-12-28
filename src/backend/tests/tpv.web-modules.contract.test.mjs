@@ -1641,6 +1641,7 @@ test("C3 manager export preserves physical tax identity and withholding fields a
         irpfWithholdingRate: 0.15,
         irpfWithholdingAmount: 0.15,
         concepto: "PRUEBA-20261001-ABC1234 tip",
+        sourceClassification: "SYNTHETIC_TEST",
     };
     const result = buildQuarterlyRegistryPackage({
         year: 2026, quarter: 4, generatedAt: new Date("2026-10-02T00:00:00.000Z"),
