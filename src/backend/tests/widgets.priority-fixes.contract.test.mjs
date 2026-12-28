@@ -12,10 +12,12 @@ test("booking confirmation ticket and calendar use the verified Zaragoza busines
   assert.equal((html.match(/C\/ Maurice Ravel, 35, 50012 Zaragoza/g) || []).length, 2);
 });
 
-test("TPV developer panel is hidden by default and opt-in through __dev", async () => {
+test("TPV production widget does not ship development-only support diagnostics", async () => {
   const html = await read("#htmlTPV.txt");
-  assert.match(html, /<section id="developerPanel" class="developer-panel" hidden/);
-  assert.doesNotMatch(html, /panel\.hidden = false|__dev/);
+  assert.doesNotMatch(
+    html,
+    /developerPanel|developer-panel|runDeveloperDiagnostics|retryDeveloperConnection|copyDeveloperDiagnostics|operationalWritesEnabledByDeveloperPanel/,
+  );
 });
 
 test("admin widget does not claim a fixed owner identity and refreshes cash only once per click", async () => {
