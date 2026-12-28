@@ -330,7 +330,7 @@ test("every TPV WebMethod uses USER MEMBER transport and connected staff authori
                 assert.match(block, /staffAccess\.identityType/, methodName + " must use the authenticated identity type");
                 assert.match(block, /staffAccess\.subjectId/, methodName + " must use the authenticated subject ID");
             } else {
-                assert.match(block, /requireTpvStaffCollaboratorAccess|resolveTpvContext/, methodName + " must require a connected staff collaborator");
+                assert.match(block, /requireTpvStaffCollaboratorAccess|requireTpvMarianManager|resolveTpvContext/, methodName + " must require connected staff or manager authorization");
                 if (fileName === "tpvCatalogo.web.js") {
                     assert.match(block, /staffAccess\.identityType/, methodName + " must reuse the authenticated staff identity");
                     assert.match(block, /staffAccess\.subjectId/, methodName + " must reuse the authenticated subject ID");
@@ -368,6 +368,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
         },
         "tpvExport.web.js": {
             guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
+            managerOnly: ["exportarCierresZCsv"],
         },
         "tpvAuditoria.web.js": {
             guarded: ["obtenerAuditoriaTPV"],
@@ -389,6 +390,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             ...(policy.guarded || []),
             ...(policy.readOnly || []),
             ...(policy.informational || []),
+            ...(policy.managerOnly || []),
             ...Object.keys(policy.disabled || {}),
         ].sort();
         const exported = Array.from(source.matchAll(/^export const (\w+) = webMethod\(/gm), (match) => match[1]).sort();
@@ -407,9 +409,20 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
                 assert.match(block, /staffAccess\.identityType/);
                 assert.match(block, /staffAccess\.subjectId/);
             }
-            assert.match(block, /requireTpvStaffCollaboratorAccess\(traceId\)|resolveTpvContext\(traceId\)/, methodName + " must enforce the connected staff guard");
+            assert.match(block, /requireTpvStaffCollaboratorAccess\(traceId\)|requireTpvMarianManager\(traceId\)|resolveTpvContext\(traceId\)/, methodName + " must enforce staff or manager authorization");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || attribution < firstWrite, methodName + " must resolve attribution before writes");
+        }
+
+        for (const methodName of policy.managerOnly || []) {
+            const block = getWebMethodSource(source, methodName);
+            const managerGuard = block.indexOf("await requireTpvMarianManager(traceId)");
+            assert.notEqual(managerGuard, -1, methodName + " must enforce manager authorization");
+            assert.equal(managerGuard, block.indexOf("await "), methodName + " must authorize before any awaited read or mutation");
+            assert.doesNotMatch(block, /await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " manager guard already enforces connected staff access; avoid duplicate lookup");
+            assert.match(block, /await getTpvIdentityContext\(traceId\)/, methodName + " must resolve operator attribution after authorization");
+            const firstWrite = block.search(writeOperations);
+            assert.ok(firstWrite < 0 || managerGuard < firstWrite, methodName + " must authorize before writes");
         }
 
         for (const methodName of policy.informational || []) {

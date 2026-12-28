@@ -1,0 +1,79 @@
+#requires -Version 5.1
+#requires -Modules Microsoft.Graph.Authentication
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][ValidateSet('Audit', 'Apply')][string]$Mode,
+    [Parameter(Mandatory = $true)][string]$TenantId,
+    [Parameter(Mandatory = $true)][string]$DriveId,
+    [string]$ParentPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12',
+    [string[]]$GraphScopes = @('Sites.Selected')
+)
+$ErrorActionPreference = 'Stop'
+$GraphRoot = 'https://graph.microsoft.com/v1.0'
+if ([string]::IsNullOrWhiteSpace($DriveId)) { throw 'DriveId is required.' }
+$ExpectedPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12'
+if ($ParentPath -cne $ExpectedPath) { throw 'Canary path is outside the approved QA_Annotations/2026/12 folder.' }
+
+Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
+$tempJson = [System.IO.Path]::GetTempFileName()
+$tempReadback = [System.IO.Path]::GetTempFileName()
+$canaryId = $null
+try {
+    $context = Get-MgContext
+    if (-not $context -or -not $context.Account) { throw 'Microsoft Graph session was not established.' }
+    $parentPathEncoded = (($ParentPath -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
+    $parentUri = "$GraphRoot/drives/$DriveId/root:/$parentPathEncoded"
+    $parent = Invoke-MgGraphRequest -Method GET -Uri $parentUri -OutputType PSObject
+    if (-not $parent.id -or -not $parent.folder) { throw 'Approved canary parent folder was not found.' }
+    if ($Mode -eq 'Audit') {
+        [pscustomobject]@{ Mode = $Mode; Status = 'READY'; DriveId = $DriveId; ParentPath = $ParentPath; WritePerformed = $false } | ConvertTo-Json -Compress
+        return
+    }
+
+    $uuid = [guid]::NewGuid().ToString()
+    $fileName = "QA-CANARY-$uuid.json"
+    $payload = [ordered]@{
+        schema = 'MM_SHAREPOINT_CANARY_V1'
+        marker = 'PRUEBA'
+        canaryId = $uuid
+        createdAtUtc = [DateTime]::UtcNow.ToString('o')
+        purpose = 'Synthetic write/read-back SHA-256 parity test'
+    }
+    $json = $payload | ConvertTo-Json -Depth 5
+    [System.IO.File]::WriteAllText($tempJson, $json, (New-Object System.Text.UTF8Encoding($false)))
+    $expectedHash = (Get-FileHash -LiteralPath $tempJson -Algorithm SHA256).Hash.ToLowerInvariant()
+
+    $sessionUri = "$GraphRoot/drives/$DriveId/items/$($parent.id):/$fileName" + ':/createUploadSession'
+    $sessionBody = @{ item = @{ name = $fileName; '@microsoft.graph.conflictBehavior' = 'fail' } } | ConvertTo-Json -Depth 5 -Compress
+    $uploadSession = Invoke-MgGraphRequest -Method POST -Uri $sessionUri -Body $sessionBody -ContentType 'application/json' -OutputType PSObject
+    if (-not $uploadSession.uploadUrl) { throw 'Graph did not return an upload URL.' }
+
+    $payloadBytes = (Get-Item -LiteralPath $tempJson).Length
+    if ($payloadBytes -le 0) { throw 'Canary payload is empty.' }
+    $contentRange = 'bytes 0-' + ($payloadBytes - 1) + '/' + $payloadBytes
+    Invoke-RestMethod -Method PUT -Uri $uploadSession.uploadUrl -InFile $tempJson -ContentType 'application/octet-stream' -Headers @{ 'Content-Range' = $contentRange } | Out-Null
+    $itemPath = "$ParentPath/$fileName"
+    $itemPathEncoded = (($itemPath -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
+    $itemUri = "$GraphRoot/drives/$DriveId/root:/$itemPathEncoded"
+    $item = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
+    if (-not $item.id -or -not $item.file) { throw 'Uploaded canary item could not be read back.' }
+    $canaryId = [string]$item.id
+    $downloadUrl = [string]$item.'@microsoft.graph.downloadUrl'
+    if ([string]::IsNullOrWhiteSpace($downloadUrl)) { throw 'Graph did not provide a read-back download URL.' }
+    Invoke-WebRequest -Uri $downloadUrl -OutFile $tempReadback -UseBasicParsing | Out-Null
+    $actualHash = (Get-FileHash -LiteralPath $tempReadback -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actualHash -ne $expectedHash) { throw 'SHAREPOINT_CANARY_HASH_MISMATCH' }
+
+    Invoke-MgGraphRequest -Method DELETE -Uri "$GraphRoot/drives/$DriveId/items/$canaryId" | Out-Null
+    $canaryId = $null
+    [pscustomobject]@{ Mode = $Mode; Status = 'SUCCESS'; FileName = $fileName; Sha256 = $actualHash; HashMatched = $true; CanaryDeleted = $true } | ConvertTo-Json -Depth 5 -Compress
+}
+finally {
+    if ($null -ne $canaryId) {
+        try { Invoke-MgGraphRequest -Method DELETE -Uri "$GraphRoot/drives/$DriveId/items/$canaryId" | Out-Null }
+        catch { Write-Warning 'Canary cleanup failed; inspect and remove the exact QA-CANARY item manually.' }
+    }
+    if (Test-Path -LiteralPath $tempJson) { Remove-Item -LiteralPath $tempJson -Force }
+    if (Test-Path -LiteralPath $tempReadback) { Remove-Item -LiteralPath $tempReadback -Force }
+    Disconnect-MgGraph | Out-Null
+}

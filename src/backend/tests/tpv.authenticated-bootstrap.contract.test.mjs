@@ -105,6 +105,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             assert.match(block, /Permissions\.Anyone/, filename + ":" + method + " transport must admit USER/MEMBER");
             const directGuardIndexes = [
                 block.indexOf("await requireTpvStaffCollaboratorAccess(traceId)"),
+                block.indexOf("await requireTpvMarianManager(traceId)"),
                 block.indexOf("await resolveTpvContext(traceId)"),
             ].filter((value) => value >= 0);
             const guardIndex = directGuardIndexes.length ? Math.min(...directGuardIndexes) : -1;
@@ -117,7 +118,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
                 assert.equal(coreGuardIndex, core.indexOf("await "),
                     "registrarVentaCore must authorize before any awaited read or economic write");
             } else {
-                assert.ok(guardIndex >= 0, filename + ":" + method + " must authorize staff in its execution path");
+                assert.ok(guardIndex >= 0, filename + ":" + method + " must authorize staff or manager in its execution path");
                 assert.equal(guardIndex, firstAwaitIndex,
                     filename + ":" + method + " must authorize before any awaited read or mutation");
             }
