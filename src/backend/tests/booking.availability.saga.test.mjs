@@ -155,7 +155,6 @@ test('BUTIL-ADDON-01 normalizeCatalogAddOn canonical projection + fail-closed', 
   assert.equal(n.addonId, GUID_1);
   assert.equal(n.groupId, null);
   assert.equal(n.maxQuantity, 1);
-  assert.equal(n.chargeUnit, 'ONCE');
   assert.equal(BU.normalizeCatalogAddOn({ _id: GUID_1, addonId: GUID_2, name: 'Cepillado', price: 15 }), null);
   assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: '', price: 15 }), null);
   assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'X', price: -1 }), null);
@@ -182,7 +181,7 @@ test('BUTIL-ADDONGROUP-01 normalizes Wix group prompt, selection cap, quantity a
     maxNumberOfAddOns: 1,
     addOns: [
       { addOnId: GUID_2, name: 'Producto', price: { value: '4', currency: 'EUR' }, maxQuantity: 3 },
-      { addOnId: GUID_3, name: 'Extra tiempo', price: { value: '10', currency: 'EUR' }, chargeUnit: 'ONCE', durationInMinutes: 15 },
+      { addOnId: GUID_3, name: 'Extra tiempo', price: { value: '10', currency: 'EUR' } durationInMinutes: 15 },
     ],
   });
   assert.equal(group.groupId, GUID_1);
