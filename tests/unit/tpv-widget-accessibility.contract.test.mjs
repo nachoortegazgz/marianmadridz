@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const widget = await readFile(new URL("../../#htmlTPV.txt", import.meta.url), "utf8");
+const widget = await readFile(new URL("../../%23htmlTPV.txt", import.meta.url), "utf8");
 
 test("TPV removes the manual catalog refresh control and keeps bootstrap-driven catalog loading", () => {
     assert.doesNotMatch(widget, /id="refreshCatalog"|refreshCatalog/);
