@@ -975,7 +975,7 @@ export const items = {
     return m.insert(col, entity);
   },
   async update(col, entity, options) {
-    const originalEntity = options?.condition ? await m.get(col, entity._id) : null;
+    const originalEntity = options?.condition ? await m.get(col, entity._id) : undefined;
     await _runHook(_hookName(col, 'beforeUpdate'), entity, {
       original: originalEntity,
       currentItem: originalEntity,
