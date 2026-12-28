@@ -1,3 +1,17 @@
+# Addendum — conciliación ControlOperativo y cierre Z (2026-12-28)
+
+**Baseline main verificado:** `9a679396bd478615369f6b32368eeb151c2d613b`; último commit de código de la corrección #1939 `48cf715a411c9bc7c598c5d6ed3d3272951085c3`. PR #1939 integrada y CI post-merge SUCCESS.
+
+**Tenant read-only:** 19 alertas de reservas canceladas/pagadas siguen OPEN; seis tienen pedidos eCommerce (cinco pagos APPROVED por 347,25 €, uno totalmente reembolsado por 18,15 €) y trece no tienen pedido/transacción eCommerce. Ninguna de las 19 tiene proyección CitasF2 correlacionada. El pedido 10033 está FULLY_REFUNDED con refund SUCCEEDED, pero su reserva sigue PAID. No se alteran pagos ni estados.
+
+**Caja 27/12:** HistoricoCierresZ=0, CajaActual=0, MovimientosCaja=1 (evidencia sintética QA, 22/12), cero movimientos del 27/12. La alerta Z permanece OPEN; no se crea un cierre ficticio. Siete DAYS invalidados y caducados se conservan.
+
+**Pedido 10018:** PR #1939 corrige la identidad de customLineItem. La alerta sigue OPEN hasta que Runtime Wix genere y lea de vuelta el marcador. La rama `fix/orders-reconcile-close-alert-20261228-r3` añade resolución CAS de la alerta solo después de confirmar el marcador y verificar read-back. Pendiente CI, merge y Runtime.
+
+**Release: NO-GO.** No hubo escrituras en Wix ni publicación. Detalle y evidencia: [conciliación ControlOperativo](audits/2026-12-28-controloperativo-alert-reconciliation.md).
+
+---
+
 # Addendum — Capa 0: estado vigente tras remediaciones (2026-12-28)
 
 **Main actual:** `a5f35723aaacf24b821bd3e4a0d2ee691c680eac`. Último commit de código: `48cf715a411c9bc7c598c5d6ed3d3272951085c3`; `a5f3572` integra la actualización documental PR #1942.
