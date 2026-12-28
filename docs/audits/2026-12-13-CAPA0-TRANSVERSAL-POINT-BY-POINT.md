@@ -175,7 +175,7 @@ Fuentes de proveedor:
 
 ### Criterio de cierre vigente
 
-La Capa 0 **permanece AMARILLA / NO CERRADA**. B0-02/B0-02b están corregidos en las fronteras WebMethod revisadas; B0-03 está cerrado por alcance; B0-16 está corregido en el repositorio, con sincronización Wix Editor pendiente. Siguen abiertos B0-14/B0-15 en Runtime, B0-17 (#1918), SDK drift (#1931) y pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita permisos efectivos, hooks, persistencia ni comportamiento de APIs nativas en el sitio publicado.
+La Capa 0 **permanece AMARILLA / NO CERRADA**. B0-02/B0-02b están corregidos en las fronteras WebMethod revisadas; B0-03 está cerrado por alcance; B0-16 está corregido en el repositorio, con sincronización Wix Editor pendiente. Siguen abiertos issue #261 (ACL CMS Runtime), issue #290/B0-15 (P0 claims webhook), issue #291 (P1 removeById condicional), B0-14 (persistencia/concurrencia), B0-17 (#1918), SDK drift (#1931) y pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita permisos efectivos, hooks, persistencia ni comportamiento de APIs nativas en el sitio publicado.
 
 
 ## Revalidación de errores públicos y permisos Web Module — 2026-12-28
