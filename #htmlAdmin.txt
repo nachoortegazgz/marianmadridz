@@ -195,9 +195,9 @@
         <div class="coach-section-head">
           <div>
             <h3>Tu negocio, en un vistazo</h3>
-            <p>Indicadores que se habilitarán cuando exista lectura histórica validada.</p>
+            <p>Ventas TPV confirmadas y conciliadas en periodos comparables.</p>
           </div>
-          <span class="badge">Datos internos</span>
+          <button class="btn btn-outline coach-action" id="btnCoachOverviewRefresh" type="button">Actualizar análisis</button>
         </div>
         <div class="coach-kpis">
           <article class="coach-kpi"><span>Ventas TPV</span><strong>En conexión</strong><small>Requiere ventas confirmadas y conciliadas.</small></article>
@@ -205,7 +205,7 @@
           <article class="coach-kpi"><span>Ocupación</span><strong>No disponible</strong><small>Necesita capacidad ofertada y reservas F1 completas.</small></article>
           <article class="coach-kpi"><span>Rentabilidad</span><strong>Pendiente</strong><small>Faltan costes variables y gastos validados.</small></article>
         </div>
-        <p class="coach-note">No son cifras cero: estos indicadores están pendientes de conectar a sus lectores canónicos. No se estimarán ni se sustituirán por datos de caja o fiscales.</p>
+        <p class="coach-note" id="coachDataQuality">Consultando ventas TPV conciliadas. La rentabilidad, ocupación y devoluciones netas seguirán separadas hasta validar sus fuentes.</p>
       </section>
 
       <div class="coach-columns">
@@ -412,6 +412,7 @@
         EXTERNAL_PREPARE:'EXTERNAL_PREPARE', EXTERNAL_PREPARE_RES:'EXTERNAL_PREPARE_RES',
         EXTERNAL_DELIVER:'EXTERNAL_DELIVER', EXTERNAL_DELIVER_RES:'EXTERNAL_DELIVER_RES',
         COACH_NEWS:'COACH_NEWS', COACH_NEWS_RES:'COACH_NEWS_RES',
+        COACH_OVERVIEW:'COACH_OVERVIEW', COACH_OVERVIEW_RES:'COACH_OVERVIEW_RES',
       };
 
       const VALID_TYPES = new Set(Object.values(MESSAGE_TYPES));
@@ -474,6 +475,10 @@
       const userInfo=$('userInfo'), roleBadge=$('roleBadge');
       const coachNewsFeed=$('coachNewsFeed'), coachNewsStatus=$('coachNewsStatus');
       const btnCoachRefresh=$('btnCoachRefresh'), coachSearchQuery=$('coachSearchQuery'), btnCoachSearch=$('btnCoachSearch');
+      const btnCoachOverviewRefresh=$('btnCoachOverviewRefresh');
+      const coachRevenueValue=$('coachRevenueValue'), coachRevenueNote=$('coachRevenueNote');
+      const coachTicketsValue=$('coachTicketsValue'), coachAverageValue=$('coachAverageValue'), coachAverageNote=$('coachAverageNote');
+      const coachTrendValue=$('coachTrendValue'), coachTrendNote=$('coachTrendNote'), coachDataQuality=$('coachDataQuality');
 
 
 
@@ -538,6 +543,7 @@
           }
           if (type === MESSAGE_TYPES.EXTERNAL_EVENTS) setLoading(btnLoadPrepared, false);
           if (type === MESSAGE_TYPES.COACH_NEWS) setLoading(btnCoachRefresh, false);
+          if (type === MESSAGE_TYPES.COACH_OVERVIEW) setLoading(btnCoachOverviewRefresh, false);
           if (type === MESSAGE_TYPES.EXTERNAL_DELIVER) {
             activeExternalRequest = false;
             if (activeDeliveryButton) setLoading(activeDeliveryButton, false);
@@ -634,10 +640,58 @@
           coachNewsFeed.appendChild(article);
         });
       }
+
+      function renderCoachOverview(data) {
+        const current = data?.current || {};
+        const previous = data?.previous || {};
+        if (data?.status !== 'AVAILABLE' ||
+            !Number.isSafeInteger(Number(current.grossSalesMinor)) ||
+            !Number.isSafeInteger(Number(current.ticketCount))) {
+          coachRevenueValue.textContent = 'No disponible';
+          coachTicketsValue.textContent = '—';
+          coachAverageValue.textContent = '—';
+          coachTrendValue.textContent = '—';
+          coachDataQuality.textContent = 'El backend no ha confirmado una lectura completa. No se muestran cifras parciales.';
+          return;
+        }
+        coachRevenueValue.textContent = money(Number(current.grossSalesMinor) / 100);
+        coachTicketsValue.textContent = String(current.ticketCount);
+        coachAverageValue.textContent = current.averageTicketMinor == null
+          ? '—'
+          : money(Number(current.averageTicketMinor) / 100);
+        coachRevenueNote.textContent = 'Últimos 30 días · ' + Number(current.includedCount || 0) + ' ventas válidas';
+        coachAverageNote.textContent = current.ticketCount > 0
+          ? 'Promedio de ventas brutas por ticket confirmado.'
+          : 'No hay tickets confirmados en este periodo.';
+        if (data.changePercent == null) {
+          coachTrendValue.textContent = 'Sin base';
+          coachTrendNote.textContent = 'No hay ventas anteriores suficientes para comparar.';
+        } else {
+          const change = Number(data.changePercent);
+          coachTrendValue.textContent = (change > 0 ? '+' : '') + change.toLocaleString('es-ES') + '%';
+          coachTrendNote.textContent = 'Frente a los 30 días anteriores · ventas brutas.';
+        }
+        coachDataQuality.textContent =
+          'Fuente: TransaccionesTPV mediante lector canónico. ' +
+          'Periodo: ' + formatInstant(current.from) + ' a ' + formatInstant(current.to) + '. ' +
+          'Incluidas: ' + Number(data.includedCount || 0) +
+          ' · Excluidas: ' + Number(data.excludedCount || 0) +
+          ' (PRUEBA: ' + Number(data.excluded?.qa || 0) +
+          ', no conciliadas o incompletas: ' + Number(data.excluded?.unsettled || 0) + '). ' +
+          'Ventas brutas: no descuentan devoluciones. Rentabilidad y ocupación aún no disponibles.';
+      }
+      function loadCoachOverview() {
+        setLoading(btnCoachOverviewRefresh, true);
+        coachDataQuality.textContent = 'Consultando ventas TPV completas y conciliadas…';
+        send(MESSAGE_TYPES.COACH_OVERVIEW, {});
+      }
+      btnCoachOverviewRefresh.addEventListener('click', loadCoachOverview);
+
       function loadCoachNews() {
         setLoading(btnCoachRefresh, true);
         coachNewsStatus.textContent = 'Consultando BOE y Agencia Tributaria…';
         send(MESSAGE_TYPES.COACH_NEWS, {});
+        loadCoachOverview();
       }
       btnCoachRefresh.addEventListener('click', loadCoachNews);
       btnCoachSearch.addEventListener('click', () => {
@@ -1077,6 +1131,17 @@
         const ok = status === 'SUCCESS';
 
         switch (type) {
+          case 'COACH_OVERVIEW_RES':
+            setLoading(btnCoachOverviewRefresh, false);
+            if (ok) renderCoachOverview(data);
+            else {
+              coachRevenueValue.textContent = 'No disponible';
+              coachTicketsValue.textContent = '—';
+              coachAverageValue.textContent = '—';
+              coachTrendValue.textContent = '—';
+              coachDataQuality.textContent = error?.message || 'No se pudo completar la consulta comercial.';
+            }
+            break;
           case 'COACH_NEWS_RES':
             setLoading(btnCoachRefresh, false);
             if (ok) renderCoachNews(data);
