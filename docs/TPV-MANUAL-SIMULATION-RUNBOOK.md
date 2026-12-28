@@ -1,3 +1,7 @@
+> **Addendum de estado — 2026-12-28:** PR #1990 está integrada en main (`b7771c938ae9011e0d55acc1641df06fd1037e86`). Esto no sincroniza el código con Wix Editor ni habilita la campaña. Se confirma por Graph la biblioteca real `MarianMadrid_RegistroFiscal` y la carpeta `08_Auditoria_y_Trazabilidad`; la ACL delegada observada muestra Propietarios=owner, Integrantes=read y cuentas humanas conectadas=write, sin principal de aplicación en esa ACL. El grant app-only `Sites.Selected`, el token del writer Wix y su ejecución no están verificados. No se crearon ni eliminaron anotaciones, ni se hizo upload/read-back desde Wix. **Runtime TPV y SharePoint E2E siguen NOT RUN/BLOCKED; RELEASE NO-GO.** No ejecutar la secuencia hasta autorización específica, sincronización autorizada del SHA, gates de aislamiento/efectos externos, writer app-only y reset demostrado.
+
+---
+
 # Runbook — simulacro manual TPV con código de producción
 
 **Estado:** PREPARACIÓN TÉCNICA · ALCANCE DE ESCRITURAS TPV PENDIENTE · NO EJECUTADO EN WIX RUNTIME.  
