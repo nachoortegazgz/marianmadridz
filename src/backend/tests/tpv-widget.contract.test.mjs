@@ -460,6 +460,12 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /exportZCurrent"\)\.onclick[\s\S]*?Z_CLOSURES_EXPORT/);
     assert.match(html, /exportZMonthly"\)\.onclick[\s\S]*?Z_MONTHLY_EXPORT/);
     assert.match(html, /zExportMonthGroup\.hidden = !isManager/);
+    const sessionRequiredStart = html.indexOf("const SESSION_REQUIRED_CONTROLS");
+    const managerOnlyStart = html.indexOf("const MANAGER_ONLY_CONTROLS", sessionRequiredStart);
+    assert.ok(sessionRequiredStart >= 0 && managerOnlyStart > sessionRequiredStart);
+    assert.doesNotMatch(html.slice(sessionRequiredStart, managerOnlyStart), /exportZCurrent/);
+    assert.match(html, /exportZCurrent\.disabled = !isManager \|\| state\.busy \|\| !state\.session\?\.sessionId/);
+    assert.ok(html.includes('!/^\\d{4}-\\d{2}$/.test'));
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
     assert.match(html, /Devolución en efectivo/);
