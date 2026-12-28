@@ -2,12 +2,12 @@
 
 ## Alcance y método
 
-Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, rama principal, PR abiertas/todas, issues abiertas, workflow runs recientes y documentos vigentes. Se revisó el historial de conversaciones del proyecto y se contrastaron las decisiones de negocio con el código y la documentación actual. No se modificaron datos Wix, SharePoint, Entra ID, Power Automate, secretos, permisos, automatizaciones ni publicación.
+Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, rama principal, PR abiertas/todas, issues abiertas, workflow runs recientes y documentos vigentes. Se revisaron los hilos y resúmenes de conversaciones del proyecto disponibles en el contexto de esta sesión y se contrastaron con el código/documentación. No se dispuso del texto íntegro de todos los chats del proyecto; por tanto, no se afirma una revisión exhaustiva de conversaciones no visibles. No se modificaron datos Wix, SharePoint, Entra ID, Power Automate, secretos, permisos, automatizaciones ni publicación.
 
 ## Estado confirmado
 
 - Repositorio: `nachoortegazgz/marianmadridz`, rama por defecto `main`.
-- HEAD vigente: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`.
+- SHA de código post-merge de PR #2088 con CI completo: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`. El commit posterior `1a961c155dc7ed611378f28cb4963ca3a0dd9934` actualizó solo documentación.
 - PR abiertas: 0. Issues abiertas: 32.
 - PR #2088 integrada mediante merge commit `1cf909fc000bcbaabcedd142e106c5a5c6aec321`; restaura el gate fail-closed de escrituras SharePoint del dominio manual `executionTraces`.
 - PR #2084 fue integrada previamente y retiró el latch; el cambio de seguridad quedó revertido por #2088. La configuración vigente vuelve a ser `EXECUTION_TRACES_SYNC_ENABLED=false`.
