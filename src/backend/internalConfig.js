@@ -112,9 +112,9 @@ export const TPV_RUNTIME_POLICY = Object.freeze({
 // The developer ID is the stable Wix user ID returned by the connected Wix profile.
 export const ADMIN_PORTAL_ACCESS = Object.freeze({
   SITE_ID: TPV_RUNTIME_POLICY.SITE_ID,
-  DEVELOPER_WIX_USER_IDS: Object.freeze([
-    "ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
-  ]),
+  // Empty until a Wix Runtime token subjectId is verified as a USER ID.
+  // The connected Workspace profile ID is an accountId, not a Wix userId.
+  DEVELOPER_WIX_USER_IDS: Object.freeze([]),
 });
 
 /**
