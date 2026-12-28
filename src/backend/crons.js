@@ -378,7 +378,7 @@ if (kind === "CANCEL_BOOKING") {
  const transactionReconciliation = await _reconcileBookingCompensationByBookingId(
  bookingId,
  traceId,
- { compensationId: String(comp?._id || ""), phase: _safeTrim(payload.phase) || "UNKNOWN" }
+ { compensationId: String(comp?._id || ""), pairToken: _safeTrim(payload.pairToken || comp?.pairToken), phase: _safeTrim(payload.phase || comp?.phase) || "UNKNOWN" }
  );
  if (!transactionReconciliation?.ok) {
  throw new Error("BOOKING_TRANSACTION_RECONCILIATION_PENDING: " + String(transactionReconciliation?.reason || "UNKNOWN"));
