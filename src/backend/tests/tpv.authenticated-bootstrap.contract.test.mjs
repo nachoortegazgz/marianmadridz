@@ -152,7 +152,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
     assert.match(widget, /MANAGER_ONLY_CONTROLS/);
     assert.match(widget, /accessResult\?\.status === "SUCCESS"/);
     assert.match(widget, /state\.access\?\.isManager === true/);
-    assert.match(widget, /La configuración nativa de acceso de página debe verificarse en Wix Preview\/Runtime/);
+    assert.match(widget, /La ACL nativa de página se verifica aparte en Wix Preview\/Runtime/);
     assert.doesNotMatch(widget, /Permissions\.SiteMember/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
