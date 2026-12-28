@@ -33,7 +33,6 @@ const PUBLIC_ERROR_MESSAGES = Object.freeze({
     STAFF_UNAVAILABLE: "El profesional no está disponible en esa franja.",
     STAFF_NOT_AVAILABLE: "No hay profesionales disponibles para ese horario.",
     SERVICE_NOT_FOUND: "El servicio seleccionado no está disponible.",
-    SERVICE_CONFIG_MISSING: "La configuración del servicio no está disponible. Contacta con el centro.",
     SERVICE_NOT_AVAILABLE: "El servicio seleccionado no está disponible para reserva.",
     SERVICE_LOOKUP_AMBIGUOUS: "No se pudo identificar el servicio de forma inequívoca.",
     SERVICE_LINK_CYCLE: "La configuración del servicio no es válida.",

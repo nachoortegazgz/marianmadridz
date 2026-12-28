@@ -1,39 +1,3 @@
-# Reconciliación final del lote de serialización pública — 2026-12-28
-
-**Main:** `de12d79945998252103274f29424b89748b4bad0`. PR #1926 y #1928 integradas. Los workflows post-merge de Backend offline quality, Wix platform guards y Documentation quality están SUCCESS. Suite backend consolidada: 197 suites, 1.660 pruebas PASS, 0 FAIL.
-
-| Hallazgo | Estado | Evidencia |
-|---|---|---|
-| B0-02 | **INTEGRADO** | PR #1926; serializador compartido, mensajes públicos estables y filtrado de errores de proveedor en los principales WebMethods. |
-| B0-02b | **INTEGRADO** | PR #1928; se elimina el último reenvío detectado de `svcRes.error.message` en la rama de configuración de `reservas.web`. Se mantiene el código de dominio `SERVICE_NOT_FOUND` cuando el catálogo no contiene el servicio. |
-| B0-03 | **CERRADO POR ALCANCE** | `Permissions.SiteMember` para el endpoint de miembros; no se amplía a `Anyone` ni a USER collaborators. |
-
-**Obsolescencia:** no hay `.jsw` activos ni imports de `wix-data` en módulos de aplicación. No se eliminan módulos por antigüedad aparente. `wix-web-module` y `.web.js` son la superficie correcta documentada para Wix Editor clásico; los hooks Velo de `data.js` siguen siendo hooks, no módulos SDK alternativos.
-
-**Deuda de SDK:** el manifiesto está fijado en `@wix/sdk 1.21.17`, `@wix/data 1.0.527`, `@wix/bookings 1.0.1704`, `@wix/ecom 1.0.2539`, `@wix/stores 1.0.997`. El feed npm de Wix consultado el 28-12-2026 publicaba versiones superiores (respectivamente 1.21.20, 1.0.557, 1.0.1893, 1.0.2801 y 1.0.1044). No se cambian paquetes ni lockfile sin una PR de compatibilidad aislada y pruebas completas; no confundir versiones más nuevas con compatibilidad demostrada. Seguimiento: issue #1931 (P2).
-
-**Pendiente de aceptación real:** issue #291 (condición CMS de `removeById`) continúa abierto por falta de prueba Runtime Wix de la carrera read/delete. También permanecen los hallazgos de identidad/roles efectivos, escritores financieros/laborales, claims webhook, concurrencia de caja y conciliación. No se declara Capa 0 completa hasta resolver y verificar estos puntos.
-
-No se ejecutaron escrituras CMS, cambios de permisos/configuración, publicación Wix, pagos reales, automatizaciones, jobs, writers externos ni remisiones AEAT.
-
----
-
-# Revalidación post-merge — 2026-12-28
-
-**Main:** `a4d4e79ae3bd20e85ade521960a6bdd40294b680`, PR #1926. Post-merge CI: Backend offline quality gates SUCCESS (Layer 1: 819/819; Layer 2: 425/425; total consolidado 1.660/1.660), Wix platform guards SUCCESS y Documentation quality SUCCESS.
-
-| ID | Estado revalidado | Evidencia |
-|---|---|---|
-| B0-02 | **INTEGRADO / CI PASS** | `responseUtils._toPublicError` serializa los errores públicos con códigos/mensajes estables; filtra códigos y mensajes de proveedor desconocidos; conserva `ActionableError.userMessage`. Consumidores migrados en booking, reservas, seguridad y fichajes. Tests unitarios y contratos de frontera superados en CI. |
-| B0-03 | **CERRADO POR ALCANCE** | `ZONA MARIAN` necesita miembros autenticados; `Permissions.SiteMember` se mantiene. No se amplía a `Anyone` ni a colaboradores USER. |
-| B0-02b | **PENDIENTE DE CI/MERGE** | Revisión posterior detectó una segunda ruta de error en `reservas.web` que reenviaba `svcRes.error.message` al cliente si faltaba la configuración de servicio. Se cambia a `_toPublicError`, se añade mensaje estable `SERVICE_CONFIG_MISSING` y contrato de regresión en una PR aislada. |
-
-**Límite probatorio:** los checks ejecutados son estáticos/offline y CI de repositorio. No prueban Wix Runtime, permisos efectivos, colecciones del tenant, hooks, persistencia, lectura posterior ni E2E publicado. No hay autorización implícita para publicar, modificar configuración/permisos, ejecutar pagos, notificaciones, automatizaciones, writers externos o AEAT.
-
-**Deuda no cerrada:** quedan las demás áreas Capa 0 (integración transversal de identidad/autorización, políticas CMS y consumidores, concurrencia/idempotencia, trazabilidad, contratos de dominio nativo Wix, validación Runtime/tenant/E2E y alineación de paquetes SDK). Esta revalidación no declara Capa 0 completa.
-
----
-
 # Auditoría transversal Capa 0 — evaluación de hallazgos
 
 > **Reconciliación posterior con main — 2026-12-14**

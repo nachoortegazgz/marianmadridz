@@ -11,8 +11,8 @@
 
 ## Sustitución vigente
 
-El propietario ordenó preparar anotaciones y simulacros TPV con código operativo, manteniendo AEAT bloqueado y pagos simulados, pero no especificó el alcance de escrituras TPV LIVE. No ejecutar apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z ni devoluciones sin alcance expreso. Los nuevos marcadores serán `PRUEBA-AAAAMMDD-XXXXXXX`; se conserva compatibilidad con `QA-...` histórico y la generación automática permanece deshabilitada.
+La campaña manual TPV autorizada el 2026-12-28 usa los WebMethods de producción y las colecciones LIVE de negocio existentes. Los datos sintéticos llevan un marcador QA explícito y se registran en los propios registros operativos. La generación automática de marcadores debe permanecer deshabilitada; las operaciones normales sin marcador no pueden clasificarse como QA.
 
-La evidencia de ejecución y conciliación solo podrá custodiarse en la biblioteca real `MarianMadrid_RegistroFiscal` después de corregir la ACL P0 y verificar el writer app-only Graph desde Wix. No se sincronizan automáticamente anotaciones ni se activa el writer Graph.
+La evidencia de ejecución y conciliación se custodia en la biblioteca real `MarianMadrid_RegistroFiscal`, bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/{año}/{mes}`. No se sincronizan automáticamente anotaciones ni se activa el writer Graph.
 
 Ver el runbook vigente: [TPV-MANUAL-SIMULATION-RUNBOOK.md](../TPV-MANUAL-SIMULATION-RUNBOOK.md) y la política: [QA-TESTING-POLICY.md](../QA-TESTING-POLICY.md).

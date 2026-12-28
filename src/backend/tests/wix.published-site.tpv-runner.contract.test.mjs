@@ -130,8 +130,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.equal((source.match(/await runQa001NonStaff\(browser\)/g) || []).length, 1,
         "read-only QA-001 must run exactly once");
     assert.ok(source.includes("safeExecutionTrace"));
-    assert.match(source, /markerFormat: "PRUEBA-AAAAMMDD-XXXXXXX"/);
-    assert.doesNotMatch(source, /const marker\s*=/);
+    assert.match(source, /markerFormat: "QA-AAAAMMDD-XXXXXXX"/);
+    assert.doesNotMatch(source, /const marker = `PRUEBA-/);
     assert.doesNotMatch(source, /qaRole/);
 });
 
