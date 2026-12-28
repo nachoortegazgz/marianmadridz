@@ -1837,11 +1837,11 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 
 ## Estado consolidado RES-15–RES-28 (2026-12-28)
 
-- main actual: f4fdc0402e46701b4325019e65aa7162e01afc1d.
+- main actual al iniciar este lote: 1aaf834525b8e67fc4dc11c952c9bb33441c6858.
 - PR #2066, #2068, #2067, #2069 y #2070 están fusionadas; no quedan PRs abiertas en la comprobación de esta fecha.
 - Corregidos en código: RES-15 (ventana pública y onlineBooking nativo), RES-19 (cartId/lifecycle durable y CLEANUP_REQUIRED), RES-21 (preflight y relectura de reserva nativa), RES-26 (revision estricta), RES-28 (merge conservador). RES-18 ya tenía consumo lógico condicional CAS.
 - RES-27: se descarta la matriz propuesta para estados nativos; Wix admite todos los paymentStatus para todos los booking status. No se aplica una restricción que contradiga el contrato oficial.
-- Parciales/pendientes: RES-15 rate limit anónimo individual/IP; RES-16 DTO de staff/IDs internos; RES-17 transporte e invalidación del token; RES-19 reconciliador operativo de CLEANUP_REQUIRED; RES-20 importe total esperado con add-ons/impuestos; RES-22 DTO de confirmación; RES-23 idempotencia de sesión/URL; RES-24 monitorización y recuperación de locks; RES-25 respuesta tardía tras pérdida de lease; RES-27 reglas internas de CitasF2 si se requiere matriz propia.
+- Parciales/pendientes: RES-15 rate limit anónimo individual/IP; RES-17 transporte del token fuera de query, productor guest e invalidación al cancelar; RES-19 reconciliador operativo de CLEANUP_REQUIRED; RES-23 idempotencia de sesión/URL; RES-24 monitorización y recuperación de locks; RES-25 respuesta tardía tras pérdida de lease; RES-27 reglas internas de CitasF2 si se requiere matriz propia. RES-16 corregido en PR #2072; RES-20 y RES-22 en esta rama.
 - CI offline final por lote: PR #2067 197 suites/1.684 tests/0 fallos; PR #2069 197/1.686/0; PR #2070 197/1.688/0. Wix platform guards y Documentation quality PASS en sus SHA finales.
 - RELEASE reservas sigue NO-GO hasta Preview/Runtime/E2E autenticado, lectura posterior de Wix Bookings/Order, conciliación F1/F2 y aceptación TPV. No se publicó ni se ejecutaron cobros.
 
@@ -1854,3 +1854,12 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - Pruebas añadidas: DTO público sin IDs, token 256-bit y hash persistido sin bearer, y 20 consumidores concurrentes con un solo éxito. CI PASS sobre SHA `e73146eae031ce0704c1699f663b032df07285b1`: Layer 1 62/842, Layer 2 42/417, suite completa 197/1.689/0; Wix platform guards y Markdown local links PASS.
 - Pendiente RES-17: la página de confirmación todavía admite token por query; no se localizó productor anónimo ni llamada frontend a `generateDisplayToken`. No afirmar que el transporte es seguro hasta migrar a un canal sin query y validar el retorno real de checkout. Falta invalidación proactiva al cancelar.
 - No hay cambios en Wix Runtime/tenant, publicaciones, pagos, jobs ni datos productivos.
+
+
+## RES-20 / RES-22 — lote siguiente en rama (2026-12-28)
+
+- Rama: `fix/res20-res22-cart-amount-public-reference-20261228`, basada en main `1aaf834525b8e67fc4dc11c952c9bb33441c6858`.
+- RES-20: el backend pasa el importe completo esperado desde el snapshot nativo de servicio + add-ons; bloquea checkout si el snapshot requiere reconciliación; compara el subtotal Cart V2 en céntimos, rechaza descuentos/cupones/entrega/fees no contemplados y permite impuestos calculados por Wix. El total calculado debe seguir coincidiendo con payNow + payLater.
+- RES-22: DTO de confirmación devuelve referencia pública `MM-` + 12 hex, no el GUID nativo; la página y el widget sustituyen ID F1 por referencia y omiten ID F2. Se conserva `totalAmount` porque forma parte del ticket de confirmación.
+- Pruebas añadidas para mismatch, impuestos, descuentos, cupones, fees, snapshot reconciliado y ausencia de IDs nativos. CI pendiente.
+- No se ha ejecutado Runtime/Preview/tenant, no se ha publicado ni se han realizado pagos.
