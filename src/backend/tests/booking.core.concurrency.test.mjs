@@ -1078,3 +1078,25 @@ test("BOOKING-AMOUNT-02 rejects hexadecimal and exponent strings before persiste
   }
   assert.equal((wixDataMock._store.get(CITAS) || []).length, 0);
 });
+
+
+test('BCORE-TX-17 compensation repair state blocks replay without converting to FAILED', async () => {
+  wixDataMock._reset();
+  await BC._initTransaction('pt-repair-required', 'hash-repair-required', 'tr-repair-init', SVC);
+  const marked = await BC._markTransactionRepairRequired(
+    'pt-repair-required',
+    'synthetic cancellation failure',
+    { failedCompensations: [{ phase: 'F1', bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }] },
+    'tr-repair'
+  );
+  assert.equal(marked.ok, true);
+  const replay = await BC._inspectTransactionReplay('pt-repair-required', 'hash-repair-required');
+  assert.equal(replay.state, 'REPAIR_REQUIRED');
+  const retry = await BC._initTransaction('pt-repair-required', 'hash-repair-required', 'tr-retry', SVC);
+  assert.equal(retry.success, false);
+  assert.equal(retry.error, BC.ERROR_CODES.TRANSACTION_REPAIR_REQUIRED);
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-repair-required');
+  assert.equal(row.payload.status, 'REPAIR_REQUIRED');
+  assert.equal(row.payload.manualReconciliationRequired, true);
+  assert.equal(row.payload.error, 'synthetic cancellation failure');
+});
