@@ -1979,7 +1979,7 @@ export async function cleanAuditLogs() {
         }
         log.info("cleanAuditLogs completed", {
             removed: result.removed, retained: result.retained, skipped: result.skipped,
-            failed: result.failed, retentionDays: AUDIT_RETENTION_DAYS, traceId,
+            failed: result.failed, errors: result.errors, retentionDays: AUDIT_RETENTION_DAYS, traceId,
         });
     } catch (err) {
         result.failed++;
