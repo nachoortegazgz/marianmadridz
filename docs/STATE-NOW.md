@@ -1,11 +1,11 @@
 # Corte de consolidación GitHub — 2026-12-28 21:20 Europe/Madrid
 
 - HEAD vigente observado: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a` (`docs(state): supersede historical SharePoint latch references`).
-- PR abiertas: 1 — [#2087](https://github.com/nachoortegazgz/marianmadridz/pull/2087), restauración del gate explícito fail-closed para el writer SharePoint de trazas.
-- PR #2085 y #2086 cerradas sin merge por sustitución/obsolescencia; sus cambios no deben tratarse como integrados.
+- PR abiertas: 2 — [#2088](https://github.com/nachoortegazgz/marianmadridz/pull/2088), restauración del gate fail-closed de trazas; y [#2089](https://github.com/nachoortegazgz/marianmadridz/pull/2089), actualización documental de este corte.
+- PR #2085, #2086 y #2087 cerradas sin merge por sustitución/obsolescencia; PR #2088 es la rama vigente de restauración.
 - Issues abiertas: 32.
 - Checks de HEAD `f9be93f`: Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura.
-- Checks de PR #2087: en cola sobre el SHA `1f4592bd7725e2d910fb041e15c957576acab51f`. Se añadió guard para cualquier ejecución que incluya `executionTraces` y test de dominio mixto; no fusionar hasta CI SUCCESS y revalidación de base.
+- Checks de PR #2088: platform-guards y Markdown local links en cola sobre el SHA `c9fc73230797285d0ce3ebcd7c119d57c34a7676`; la rama está actualizada con `main` (`behind_by=0`). Se añadió guard para cualquier ejecución que incluya `executionTraces` y test de dominio mixto; no fusionar hasta CI SUCCESS.
 - `main` devuelve `protected=false` en la lectura de branch; issue #210 sigue abierta. No se ha modificado la protección porque requiere cambio administrativo sensible y verificación de required checks.
 - Wix GetSiteContext confirma Published, Editor clásico y Velo enabled. No acredita que el HEAD esté sincronizado ni aceptación Runtime.
 - **Decisión: RELEASE NO-GO; proyecto no cerrado.** No cerrar issues de aceptación técnica sin evidencia Runtime/tenant/fiscal. No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros o notificaciones para satisfacer este corte.
