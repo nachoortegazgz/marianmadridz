@@ -14,7 +14,7 @@ test("monthly Z export is manager-only, read-only and uses complete logical TICK
   assert.match(block, /wql\.gte\("operationDate", periodStart\)/);
   assert.match(block, /wql\.lt\("operationDate", periodEnd\)/);
   assert.match(block, /maxRecords: 1000/);
-  assert.match(block, /record\.closed === true/);
+  assert.match(block, /selectMonthlyZClosures\(closures, year, month\)/);
   assert.match(block, /generateZClosuresCsv\(closedRecords\)/);
   assert.doesNotMatch(block, /insertItem|updateItem|removeItem|insertTpvEvent|appendTpvAudit/);
 });
