@@ -17,7 +17,12 @@ import {
     obtenerEstadoVentaTPV,
 } from "backend/tpv/tpvVentas.web";
 import { registrarMovimientoCaja } from "backend/tpv/tpvMovimientos.web";
-import { exportarMovimientosCaja, exportarAuditoriaTPV } from "backend/tpv/tpvExport.web";
+import {
+    exportarMovimientosCaja,
+    exportarAuditoriaTPV,
+    exportarCierresZCsv,
+    getMonthlyZClosuresCsv,
+} from "backend/tpv/tpvExport.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarClientesTPV } from "backend/tpv/tpvCatalogo.web";
@@ -48,6 +53,8 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_LIST",
     "CASH_MOVEMENTS_EXPORT",
     "AUDIT_EXPORT",
+    "Z_CLOSURES_EXPORT",
+    "Z_MONTHLY_EXPORT",
     "EXECUTION_TRACE_CREATE",
     "BOOKING_BALANCES_LIST",
     "BOOKING_BALANCE_SETTLE",
@@ -1192,6 +1199,15 @@ async function dispatch(message) {
                 exportRunId: optionalString(payload.exportRunId, 32) || "",
                 cursor: optionalString(payload.cursor, 2048),
             });
+        case "Z_CLOSURES_EXPORT":
+            return exportarCierresZCsv({
+                sessionId: optionalString(payload.sessionId, 160) || "",
+            });
+        case "Z_MONTHLY_EXPORT":
+            return getMonthlyZClosuresCsv({
+                year: boundedInteger(payload.year, "Z_EXPORT_YEAR", 2000, 2100),
+                month: boundedInteger(payload.month, "Z_EXPORT_MONTH", 1, 12),
+            });
         default:
             throw new Error("UNKNOWN_MESSAGE");
     }
@@ -1259,6 +1275,7 @@ export function initializeTpvPage(widget) {
                     timeZone: config.status === "SUCCESS" ? config.data?.timeZone : null,
                     configurationStatus: config.status,
                     configurationError: config.error || null,
+                    isMarianManager: config.status === "SUCCESS" && config.data?.isMarianManager === true,
                     cashierStateStatus: cashierStateResult?.status || "ERROR",
                     bootstrap: {
                         cashierState: cashierStateResult,
