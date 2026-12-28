@@ -7,7 +7,7 @@
 > **PR #1924:** logging del widget de servicio saneado en repositorio; no registra DTO, payloads ni errores crudos. La copia manual a Wix Editor y Runtime sigue pendiente.
 > **PR #1926:** serialización segura de errores públicos integrada en main; los WebMethods revisados usan mensajes públicos estables y conservan userMessage explícito de ActionableError. Runtime sigue pendiente.
 > **B0-03:** cerrado por alcance; ZONA MARIAN mantiene `Permissions.SiteMember`. No se amplía a `Anyone` ni a colaboradores USER sin contrato de identidad y autorización equivalente.
-> **B0-17 / issue #1918:** P1 abierto. El settlement de saldo Bookings desde TPV conserva riesgos de tender fiscal, idempotencia entre renders y dependencia de `orderTransactions.addPayments` Developer Preview.
+> **B0-17 / issue #1918:** P1 abierto. El settlement de saldo Bookings desde TPV conserva riesgos de tender fiscal e idempotencia entre renders. La API Add Payments está documentada y no aparece como deprecated ni Developer Preview; no se ha verificado Runtime.
 >
 > Este addendum prevalece sobre las evaluaciones históricas que siguen. La Capa 0 **permanece AMARILLA / NO CERRADA**. CI offline no acredita Wix Runtime, tenant, sincronización Editor, persistencia real ni E2E.
 
@@ -102,7 +102,7 @@ Este criterio pertenece a la evaluación histórica del 13-12-2026. La revalidac
 
 **Riesgo confirmado en código:** clasificación fija del medio fiscal/contable sin leer la composición de pagos. **Condición de disparo sustentada por Wix:** el estado se recalcula asíncronamente y el evento de cambio de paymentStatus se dispara al cambiar ese estado. No se ha ejecutado una transacción en el tenant.
 
-**Riesgo adicional de plataforma:** Wix documenta `orderTransactions.addPayments` como Developer Preview y advierte que estas APIs están sujetas a cambios y no están destinadas a producción. La integración depende directamente de esa API. Debe obtenerse confirmación oficial de disponibilidad/soporte para el sitio o sustituirse por una ruta estable antes de considerar producción.
+**Estado de plataforma verificado:** el artículo oficial REST y la vista SDK de `orderTransactions.addPayments` no la etiquetan como Developer Preview; el API spec devuelve `deprecated=false`. Se retira la afirmación anterior de Developer Preview. Wix documenta que la operación no cobra fondos, solo añade registros y recalcula `paymentStatus` asíncronamente. El código actual no transmite una clave nativa de idempotencia para el pago offline y se apoya en el intent CMS y el timestamp; esa recuperación debe hacerse durable y probarse en Runtime.
 
 **Riesgo de idempotencia entre sesiones de UI:** `#htmlTPV.txt::renderBookingBalances` genera `paymentIntentId` al crear cada botón (`settle.dataset.paymentIntentId = bookingBalanceIntentId()`). Un retry sobre el mismo DOM conserva la clave, pero un refresh de lista o recarga genera otra. El backend usa el ID para la clave del intent y su timestamp para reconocer el pago nativo; `addTpvNativeOfflinePayment` no envía un `externalTransactionId` estable a Wix. Si el primer AddPayments se aplicó pero su read-back/estado quedó incierto y la UI se reconstruye, la clave de recuperación original se pierde. Con lecturas temporalmente retrasadas, puede no reconocerse el pago previo y existir riesgo de segundo AddPayments. No se ha reproducido en Runtime.
 
