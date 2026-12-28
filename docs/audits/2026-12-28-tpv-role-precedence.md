@@ -1,7 +1,9 @@
 # Auditoría P1 — precedencia de roles Wix TPV
 
 **Fecha:** 2026-12-28  
-**Baseline main:** `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`  
+**Baseline main antes del cambio:** `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`  
+**PR integrada:** #1978  
+**Merge commit main:** `3812332c97e9810f96fdc609f5ac766590b0aa7d`  
 **Rama:** `fix/tpv-role-precedence-main-latest-20261228`
 
 ## Causa raíz
@@ -36,4 +38,4 @@ No se modifican los guards, permisos WebMethod, ACL ni la configuración del ten
 
 Archivos de código/test: `tpvMemberRolesCore.js`, `tpv.member-roles.core.test.mjs`, `tpv.member-role-auth.integration.test.mjs`, `staff.identity.contract.test.mjs`. Contratos y estado actualizados en los documentos canónicos.
 
-CI final pendiente. No se ha probado Wix Runtime ni la configuración real del tenant. No se han modificado datos productivos ni se han activado pagos, jobs, notificaciones o efectos externos.
+CI final PASS: Backend offline quality gates #11449; Layer 1 62/829, Layer 2 43/419, suite completa 198/1.677, sin fallos; suites afectadas 3/3, 12/12 y 18/18. Wix platform guards #1336 SUCCESS y Documentation quality #4574 SUCCESS. `npm audit` SKIPPED en pull_request. No se ha probado Wix Runtime ni la configuración real del tenant. No se han modificado datos productivos ni se han activado pagos, jobs, notificaciones o efectos externos.
