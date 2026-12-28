@@ -6,6 +6,7 @@ const IC = await import('backend/internalConfig.js');
 const MU = await import('public/mmUtils.js');
 
 const SERVICE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11';
+const ONLINE_SERVICE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa12';
 const RESOURCE_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const SCHEDULE_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const LOCATION_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
@@ -48,13 +49,14 @@ mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::listAvailabil
   async (payload) => {
     slotsState.calls.push(payload);
     if (slotsState.failAvailability) throw new Error('completed replay must bypass staff availability');
-    return { timeSlots: [slotFixture] };
+    return { timeSlots: [{ ...slotFixture, serviceId: payload.serviceId || SERVICE_ID }] };
   });
 mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::getAvailabilityTimeSlot',
   async (...args) => {
     slotsState.getCalls.push(args);
     if (slotsState.failAvailability) throw new Error('completed replay must bypass staff availability');
-    return slotFixture;
+    const requested = args.flat().find((value) => value && typeof value === 'object' && value.serviceId);
+    return { ...slotFixture, serviceId: requested?.serviceId || SERVICE_ID };
   });
 mocks.sdk['bookings::staffMembers'] = {
   queryStaffMembers: async () => ({
@@ -91,6 +93,10 @@ mocks.sdk['@wix/bookings::services'] = {
       .find((row) => String(row.serviceId) === String(serviceId));
     const duration = Number(catalogRow?.phase1Duration);
     const nativeDuration = Number.isInteger(duration) && duration > 0 ? duration : 60;
+    const nativePrice = Number.isFinite(Number(catalogRow?.price)) ? Number(catalogRow.price) : 50;
+    const online = catalogRow?.onlinePayment === true;
+    const inPerson = catalogRow?.inPersonPayment === true;
+    const requiresDeposit = nativePrice > 100 && online && !inPerson;
     return {
       _id: serviceId,
       name: "QA Corte Simple",
@@ -100,7 +106,18 @@ mocks.sdk['@wix/bookings::services'] = {
           sessionDurations: [nativeDuration],
         },
       },
-      payment: { rateType: "FIXED", fixed: { price: { value: "50", currency: "EUR" } }, options: { online: true, inPerson: true } },
+      payment: {
+        rateType: "FIXED",
+        fixed: {
+          price: { value: String(nativePrice), currency: "EUR" },
+          ...(requiresDeposit ? {
+            deposit: { value: (Math.round(nativePrice * 30) / 100).toFixed(2), currency: "EUR" },
+            depositDetails: { percentage: "30" },
+            fullUpfrontPaymentAllowed: false,
+          } : {}),
+        },
+        options: { online, inPerson, ...(requiresDeposit ? { deposit: true, pricingPlan: false } : {}) },
+      },
       onlineBooking: { enabled: true },
     };
   },
@@ -132,7 +149,7 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
     linkedPhases: null,
     clientHidden: false,
     addOnOptions: [],
-    onlinePayment: true,
+    onlinePayment: false,
     inPersonPayment: true,
   }]);
 
@@ -226,11 +243,11 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
   slotsState.failAvailability = false;
 
   wixDataMock._seed('ServiciosCatalogo', [{
-    _id: SERVICE_ID,
-    serviceId: SERVICE_ID,
+    _id: ONLINE_SERVICE_ID,
+    serviceId: ONLINE_SERVICE_ID,
     slug: 'qa-corte-online',
     title: 'QA Corte Online',
-    price: 50,
+    price: 115,
     currency: 'EUR',
     location: 'QA Salon',
     locationId: LOCATION_ID,
@@ -243,7 +260,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
     clientHidden: false,
     addOnOptions: [],
     onlinePayment: true,
-    inPersonPayment: true,
+    inPersonPayment: false,
   }]);
 
   const cartId = '99999999-9999-4999-8999-999999999999';
@@ -276,7 +293,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
           businessInfo: { currencyCode: 'EUR' },
         },
         summary: {
-          priceSummary: { total: { amount: '50.00' } },
+          priceSummary: { total: { amount: '115.00' } },
           violations: [],
         },
       };
@@ -299,7 +316,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
     memberId: '11111111-1111-4111-8111-111111111111',
     contactId: '22222222-2222-4222-8222-222222222222',
     rgpdConsent: true,
-    serviceId: SERVICE_ID,
+    serviceId: ONLINE_SERVICE_ID,
     channelType: IC.CHANNEL_TYPE.ONLINE,
     slotF1: {
       localStartDate: SLOT_START,
@@ -347,7 +364,7 @@ test('QA-LEGACY-BOOKING-01 blocks a prior same-customer slot before querying sta
     linkedPhases: null,
     clientHidden: false,
     addOnOptions: [],
-    onlinePayment: true,
+    onlinePayment: false,
     inPersonPayment: true,
   }]);
   wixDataMock._seed('CitasF2', [{

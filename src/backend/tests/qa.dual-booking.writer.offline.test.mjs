@@ -5,6 +5,7 @@ const { wixDataMock, mocks } = await import('./loader.mjs');
 const IC = await import('backend/internalConfig.js');
 
 const F1_SERVICE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11';
+const F1_ONLINE_SERVICE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa12';
 const F2_SERVICE_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const RESOURCE_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const SCHEDULE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
@@ -66,13 +67,13 @@ const slotF2 = {
 mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::listAvailabilityTimeSlots',
   async (payload) => {
     slotsState.calls.push(payload);
-    const slot = payload.serviceId === F2_SERVICE_ID ? slotF2 : slotF1;
+    const slot = payload.serviceId === F2_SERVICE_ID ? slotF2 : { ...slotF1, serviceId: payload.serviceId || F1_SERVICE_ID };
     return { timeSlots: [slot] };
   });
 mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::getAvailabilityTimeSlot',
   async (...args) => {
     const requested = args.flat().find((value) => value && typeof value === 'object' && value.serviceId);
-    return requested?.serviceId === F2_SERVICE_ID ? slotF2 : slotF1;
+    return requested?.serviceId === F2_SERVICE_ID ? slotF2 : { ...slotF1, serviceId: requested?.serviceId || F1_SERVICE_ID };
   });
 
 mocks.sdk['bookings::staffMembers'] = {
@@ -159,9 +160,14 @@ mocks.sdk['@wix/bookings::services'] = {
       .find((row) => String(row.serviceId) === String(serviceId));
     const duration = Number(catalogRow?.phase1Duration);
     const nativeDuration = Number.isInteger(duration) && duration > 0 ? duration : 60;
+    const isF1 = serviceId !== F2_SERVICE_ID;
+    const nativePrice = Number.isFinite(Number(catalogRow?.price)) ? Number(catalogRow.price) : (isF1 ? 80 : 0);
+    const online = catalogRow?.onlinePayment === true;
+    const inPerson = catalogRow?.inPersonPayment === true;
+    const requiresDeposit = isF1 && nativePrice > 100 && online && !inPerson;
     return {
       _id: serviceId,
-      name: serviceId === F1_SERVICE_ID ? "QA Servicio Dual" : "QA Servicio Dual F2",
+      name: isF1 ? "QA Servicio Dual" : "QA Servicio Dual F2",
       schedule: {
         availabilityConstraints: {
           durations: [{ minutes: nativeDuration }],
@@ -169,18 +175,25 @@ mocks.sdk['@wix/bookings::services'] = {
         },
       },
       payment: {
-        rateType: "FIXED",
-        fixed: { price: { value: serviceId === F1_SERVICE_ID ? "80" : "0", currency: "EUR" } },
-        options: { online: serviceId === F1_SERVICE_ID, inPerson: true },
+        rateType: isF1 ? "FIXED" : "NO_FEE",
+        fixed: {
+          ...(isF1 ? { price: { value: String(nativePrice), currency: "EUR" } } : {}),
+          ...(requiresDeposit ? {
+            deposit: { value: (Math.round(nativePrice * 30) / 100).toFixed(2), currency: "EUR" },
+            depositDetails: { percentage: "30" },
+            fullUpfrontPaymentAllowed: false,
+          } : {}),
+        },
+        options: { online, inPerson, ...(requiresDeposit ? { deposit: true, pricingPlan: false } : {}) },
       },
-      onlineBooking: { enabled: serviceId === F1_SERVICE_ID },
+      onlineBooking: { enabled: isF1 },
     };
   },
 };
 
 const { executeBookingSaga } = await import('backend/booking/bookingSaga.js');
 
-function seedCatalog() {
+function seedCatalog({ serviceId = F1_SERVICE_ID, price = 80, onlinePayment = false, inPersonPayment = true } = {}) {
   wixDataMock._reset();
   writerCalls.length = 0;
   confirmationCalls.length = 0;
@@ -194,12 +207,12 @@ function seedCatalog() {
 
   wixDataMock._seed('ServiciosCatalogo', [
     {
-      _id: F1_SERVICE_ID,
-      serviceId: F1_SERVICE_ID,
+      _id: serviceId,
+      serviceId,
       slug: 'qa-servicio-dual',
       title: 'QA Servicio Dual',
       serviceType: 'APPOINTMENT',
-      price: 80,
+      price,
       currency: 'EUR',
       location: 'QA Salon',
       locationId: LOCATION_ID,
@@ -211,8 +224,8 @@ function seedCatalog() {
       linkedPhases: F2_SERVICE_ID,
       clientHidden: false,
       addOnOptions: [],
-      onlinePayment: true,
-      inPersonPayment: true,
+      onlinePayment,
+      inPersonPayment,
     },
     {
       _id: F2_SERVICE_ID,
@@ -238,7 +251,7 @@ function seedCatalog() {
   ]);
 }
 
-function bookingPayload(traceId) {
+function bookingPayload(traceId, serviceId = F1_SERVICE_ID) {
   return {
     traceId,
     firstName: 'Cliente',
@@ -248,10 +261,10 @@ function bookingPayload(traceId) {
     memberId: '33333333-3333-4333-8333-333333333333',
     contactId: '44444444-4444-4444-8444-444444444444',
     rgpdConsent: true,
-    serviceId: F1_SERVICE_ID,
+    serviceId,
     channelType: IC.CHANNEL_TYPE.PRESENCIAL,
     appointmentNote: 'Nota dual conservada en CMS QA',
-    slotF1: { localStartDate: F1_START, localEndDate: F1_END },
+    slotF1: { localStartDate: F1_START, localEndDate: F1_END, serviceId },
     slotF2: { localStartDate: F2_START, localEndDate: F2_END },
   };
 }
@@ -320,7 +333,7 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
 });
 
 test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates internal F2 without manual confirmation', async () => {
-  seedCatalog();
+  seedCatalog({ serviceId: F1_ONLINE_SERVICE_ID, price: 115, onlinePayment: true, inPersonPayment: false });
   const cartId = '99999999-9999-4999-8999-999999999999';
   mocks.sdk['@wix/ecom::cartV2'] = {
     createCart: async (payload) => {
@@ -351,7 +364,7 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
           businessInfo: { currencyCode: 'EUR' },
         },
         summary: {
-          priceSummary: { total: { amount: '80.00' } },
+          priceSummary: { total: { amount: '115.00' } },
           violations: [],
         },
       };
@@ -366,7 +379,7 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
     },
   };
 
-  const payload = bookingPayload('trace-qa-dual-online-success-001');
+  const payload = bookingPayload('trace-qa-dual-online-success-001', F1_ONLINE_SERVICE_ID);
   payload.channelType = IC.CHANNEL_TYPE.ONLINE;
   const result = await executeBookingSaga(payload);
 
@@ -389,7 +402,7 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
   const citaF1 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F1);
   const citaF2 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F2);
   assert.ok(citaF1 && citaF2);
-  assert.equal(citaF1.totalAmount, 80);
+  assert.equal(citaF1.totalAmount, 115);
   assert.equal(citaF2.totalAmount, 0);
   assert.equal(citaF1.pairToken, citaF2.pairToken);
   assert.notEqual(citaF1.paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
