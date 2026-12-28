@@ -451,6 +451,11 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /state\.access\?\.authorized === true/);
     assert.match(html, /state\.access\?\.isManager === true/);
     assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
+    assert.match(html, /\.session-bar\[hidden\], \.grid\[hidden\] \{ display: none !important; \}/);
+    assert.match(html, /const mainGrid = \$\("tpvApp"\)\?\.querySelector\("\.grid"\)/);
+    assert.match(html, /if \(mainGrid\) mainGrid\.hidden = !hasAccess/);
+    assert.match(html, /refresh\.hidden = !hasAccess/);
+    assert.doesNotMatch(html, /perfil activo de Bookings Staff autorizado/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
     assert.match(html, /Devolución en efectivo/);
