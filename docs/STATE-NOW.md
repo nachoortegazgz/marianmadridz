@@ -210,7 +210,7 @@ No se modificaron secretos, Entra, ACL, Wix Editor, flags, cron, CMS, Bookings, 
 - No se ejecutaron cobros reales, reservas reales, notificaciones, automatizaciones, writers externos, escrituras SharePoint ni remisiones AEAT.
 - No se ha obtenido el GUID efectivo del rol OWNER desde el tenant Wix.
 - La conciliación Graph/SharePoint, permisos app-only/ACL y upload/read-back desde Wix siguen pendientes.
-- Se conserva `RELEASE: NO-GO`, `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`.
+- Se conserva `RELEASE: NO-GO`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`. El gate global C3/SharePoint se retiró; los gates AEAT permanecen independientes.
 
 # Estado operativo actualizado — cierre de correcciones (2026-12-28)
 
