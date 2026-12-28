@@ -184,7 +184,6 @@ const selectedAddons=()=>addonOptions().filter(x=>state.addons.has(x.id));
 function isSelectedPaymentChannelAllowed() {
   const onlineAllowed = state.service?.onlinePayment === true;
   const inPersonAllowed = state.service?.inPersonPayment === true;
-  if (onlineAllowed === inPersonAllowed) return false;
   const selected = document.querySelector("input[name='channelType']:checked")?.value;
   return selected === "ONLINE" ? onlineAllowed : selected === "PRESENCIAL" ? inPersonAllowed : false;
 }
@@ -192,7 +191,7 @@ function isSelectedPaymentChannelAllowed() {
 function applyPaymentOptions() {
   const onlineAllowed = state.service?.onlinePayment === true;
   const inPersonAllowed = state.service?.inPersonPayment === true;
-  const hasAllowedPaymentChannel = onlineAllowed !== inPersonAllowed;
+  const hasAllowedPaymentChannel = onlineAllowed || inPersonAllowed;
   const paymentOptions = el("paymentOptions");
   const onlineInput = document.querySelector("input[name='channelType'][value='ONLINE']");
   const inPersonInput = document.querySelector("input[name='channelType'][value='PRESENCIAL']");
