@@ -2,7 +2,7 @@
 
 **Fecha de consolidación:** 2026-12-28  
 **Baseline GitHub:** `main@8908a08ae02ce070b55d425f8226ee9d0f0f1393`  
-**Estado:** diseño de negocio consolidado; Fase 2 pendiente; Fase 3 bloqueada.  
+**Estado:** diseño de negocio consolidado; Fase 2 pendiente; Fase 3 con runner/cron habilitados en código y aceptación Runtime pendiente.  
 **Release:** `NO-GO`. **Sincronización automática:** runner incremental y cron horario habilitados en código tras PR #2074; ejecución y aceptación Wix Runtime/Graph app-only aún no acreditadas.
 
 > Este documento incorpora el dossier de Dirección como decisión de diseño. No declara ejecutadas acciones en el tenant. Cuando el dossier nuevo discrepa con la topología física, el código o las ACL ya documentadas, se registra la discrepancia como gate de reconciliación; no se inventan IDs, permisos, campos ni evidencias.
@@ -134,9 +134,9 @@ El dossier la marca finalizada a nivel de diseño/primer aprovisionamiento. La a
 8. Asegurar endpoint de descarga manager-only en `/zona-marian`, sin introducir escrituras económicas ni fiscales.
 9. Evidencias: test report, muestras sintéticas, auditoría ACL JSON, read-back de configuración, aprobación de layout y documentación de rollback.
 
-**Criterio de cierre F2:** permisos efectivos demostrados, biblioteca documental disponible y aislada, exportables reconciliados con fuentes y aprobados por gestoría, pruebas completas y documentación de tenant actualizada. La sincronización general continúa OFF.
+**Criterio de cierre F2:** permisos efectivos demostrados, biblioteca documental disponible y aislada, exportables reconciliados con fuentes y aprobados por gestoría, pruebas completas y documentación de tenant actualizada. El runner general ya no depende de un latch global; la proyección sigue limitada por allowlists y controles de privacidad. La aceptación Runtime/Graph es un gate separado.
 
-### Fase 3 — Activación y sincronización (bloqueada)
+### Fase 3 — Sincronización (runner habilitado en código; aceptación pendiente)
 
 1. Prueba canario en ruta aprobada `QA_Annotations` con UUID, datos sintéticos, hash SHA-256 y read-back desde el writer Wix. No usarlo para enviar datos reales.
 2. Confirmar que el destino, ACL, app-only grant, aislamiento, retención, integridad, idempotencia, límites y rollback están aprobados.
@@ -206,7 +206,7 @@ No se incluyen valores personales/fiscales inventados ni secretos en documentaci
 ## 7. Referencias de implementación
 
 - `src/backend/internalConfig.js` — `SHAREPOINT_SYNC_CONFIG` conserva límites, ventana incremental y TTL del lock; ya no contiene `ENABLED`.
-- `src/backend/exports/sharePointSync.js` — motor general existente, cerrado por latch.
+- `src/backend/exports/sharePointSync.js` — motor general incremental habilitado en código; su aceptación Runtime/Graph sigue pendiente.
 - `src/backend/exports/sharePointGraph.js` — Graph app-only, target canónico y upload/read-back; no asumir habilitación Runtime.
 - `src/backend/exports/rawSharePointRouting.js` — resolver de rutas vigente; no equivale al árbol propuesto en el dossier sin reconciliación.
 - `src/backend/exports/csvGenerators.js` — generadores puros CSV existentes.
