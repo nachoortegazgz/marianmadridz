@@ -706,6 +706,112 @@ async function _recoverPendingPaymentStateAlerts(batchSize, traceId) {
     return summary;
 }
 
+export async function reconcileCompletedBookingCompensations() {
+    const traceId = makeTraceId("cron-completed-comp-reconcile");
+    const result = { scanned: 0, reconciled: 0, repairRequired: 0, failed: 0, skipped: 0, errors: [] };
+    try {
+        const batchSize = Math.max(
+            1,
+            Math.min(Number(SDK_CONFIG.JOBS.FISCAL_RECOVERY_BATCH_SIZE) || 50, 100)
+        );
+        const completedStatuses = ["COMPLETED", COMPENSATION_STATUS.EXECUTED];
+        const queryResults = await Promise.all(completedStatuses.map((status) =>
+            dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+                .eq("controlType", CONTROL_TYPE.COMPENSATION)
+                .eq("status", status)
+                .ascending("_updatedDate")
+                .limit(batchSize)
+                .find({ consistencyMode: "strong" })
+        ));
+        const seenIds = new Set();
+        const rows = queryResults
+            .flatMap((queryResult) => queryResult?.items || [])
+            .filter((item) => {
+                if (!item?._id || seenIds.has(item._id)) return false;
+                seenIds.add(item._id);
+                return true;
+            })
+            .sort((left, right) =>
+                new Date(left?._updatedDate || 0).getTime() -
+                new Date(right?._updatedDate || 0).getTime()
+            )
+            .slice(0, batchSize);
+        result.scanned = rows.length;
+
+        for (const comp of rows) {
+            const payload = readControlPayload(comp);
+            const kind = _safeTrim(payload.compensationKind || payload.kind || comp?.kind).toUpperCase();
+            const bookingId = _safeTrim(payload.bookingId || comp?.bookingId);
+            if (
+                kind !== "CANCEL_BOOKING" ||
+                !["COMPLETED", COMPENSATION_STATUS.EXECUTED].includes(payload.compensationStatus) ||
+                payload.transactionReconciledAt
+            ) {
+                result.skipped++;
+                continue;
+            }
+            if (!_looksLikeGuid(bookingId)) {
+                result.failed++;
+                if (result.errors.length < 10) result.errors.push({ compensationId: comp._id, reason: "INVALID_BOOKING_ID" });
+                continue;
+            }
+
+            try {
+                const outcome = await _reconcileBookingCompensationByBookingId(
+                    bookingId,
+                    traceId,
+                    {
+                        compensationId: String(comp._id || ""),
+                        pairToken: _safeTrim(payload.pairToken || comp?.pairToken),
+                        phase: _safeTrim(payload.phase || comp?.phase),
+                    }
+                );
+                if (!outcome?.ok) {
+                    throw new Error(outcome?.reason || "BOOKING_TRANSACTION_RECONCILIATION_FAILED");
+                }
+
+                const terminalStatus = outcome.transactionCompensated === true
+                    ? "COMPENSATED"
+                    : outcome.repairStatePersisted === true
+                        ? "REPAIR_REQUIRED"
+                        : "";
+                if (!terminalStatus) {
+                    throw new Error("BOOKING_TRANSACTION_RECONCILIATION_NOT_TERMINAL");
+                }
+
+                const updatedPayload = {
+                    ...payload,
+                    transactionReconciliationStatus: terminalStatus,
+                    transactionReconciledAt: new Date().toISOString(),
+                    transactionReconciliationReason: outcome.reason || null,
+                };
+                await dalUpdate(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, {
+                    ...comp,
+                    payload: updatedPayload,
+                    _updatedDate: new Date(),
+                });
+                if (terminalStatus === "COMPENSATED") result.reconciled++;
+                else result.repairRequired++;
+            } catch (error) {
+                result.failed++;
+                if (result.errors.length < 10) {
+                    result.errors.push({
+                        compensationId: comp._id,
+                        bookingId,
+                        reason: error?.message || "UNKNOWN",
+                    });
+                }
+            }
+        }
+    } catch (error) {
+        result.failed++;
+        result.errors.push({ query: "completed-booking-compensations", reason: error?.message || "UNKNOWN" });
+    }
+
+    log.info("reconcileCompletedBookingCompensations completed", { ...result, traceId });
+    return result;
+}
+
 export async function runPendingCompensationsJob() {
 const traceId = makeTraceId("cron-comp");
 const result = {
@@ -855,7 +961,6 @@ payload.attempts = attempts;
 payload.lastError = compErr?.message || "UNKNOWN";
 payload.status =
 attempts >= MAX_COMPENSATION_ATTEMPTS ? "FAILED" : "RETRYING";
-// Keep the nested operation state aligned with the queue state on every retry.
 payload.compensationStatus = payload.status;
 payload._updatedDate = new Date();
 
