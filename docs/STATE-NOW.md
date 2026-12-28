@@ -3,9 +3,11 @@
 **HEAD main:** `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
 
 **CI post-merge sobre ese SHA:**
-- Backend offline quality gates: SUCCESS. Layer 1: 62 suites / 819 tests; Layer 2: 44 suites / 425 tests; suite completa: 197 suites / 1.660 tests; 0 fallos.
-- Wix platform guards: SUCCESS.
-- Documentation quality: SUCCESS.
+- Backend offline quality gates: SUCCESS, run `52267204714`. Layer 1: 62 suites / 819 tests; Layer 2: 44 suites / 425 tests; suite completa: 197 suites / 1.660 tests; 0 fallos.
+- Wix platform guards: SUCCESS, run `52267205004`.
+- Documentation quality: SUCCESS, run `52267204834`.
+- PR #1924 CI sobre head `b642e32ce0db39778a2404a00d44d46bcbc84c7e`: Backend quality gates y platform guards SUCCESS. Merge commit `b8ee2b87d386510e9a44cffb5e0068ab52898ace`.
+- PR #1926 CI sobre head `f16ff018585e27032bcd6ddc2f22438242f24468`: Backend quality gates, Documentation quality y platform guards SUCCESS. Merge commit `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
 
 **Cambios integrados:**
 - PR #1924: redacción de diagnósticos del widget de servicio. No registra DTO de servicio, payloads ni objetos error crudos. La copia manual del HTML a Wix Editor clásico y Runtime siguen pendientes.
