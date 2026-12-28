@@ -1841,6 +1841,200 @@ export async function _markTransactionCompensatedIfSafe(pairToken, traceId) {
     }
 }
 
+async function _reconcileSiblingPhaseAfterCompensation(pairToken, compensatedPhase, traceId) {
+    const current = _readTransaction(await _getTransactionById(pairToken));
+    if (!current) return { ok: false, reason: "TRANSACTION_NOT_FOUND" };
+
+    const siblingPhase = compensatedPhase === "F1" ? "F2" : "F1";
+    const sibling = current.writerIntent?.phases?.[siblingPhase];
+    if (!sibling || typeof sibling !== "object") {
+        return { ok: false, reason: "SIBLING_PHASE_INTENT_MISSING", siblingPhase };
+    }
+
+    const siblingStatus = _safeTrim(sibling.status).toUpperCase();
+    if (["COMPENSATED", "NOT_CREATED"].includes(siblingStatus)) {
+        return { ok: true, siblingPhase, status: siblingStatus };
+    }
+
+    if (_looksLikeGuid(_safeTrim(sibling.bookingId))) {
+        const native = await _getNativeBookingById(
+            sibling.bookingId,
+            traceId,
+            "reconcileSiblingCompensatedBooking"
+        );
+        const nativeStatus = _safeTrim(native?.status).toUpperCase();
+        if (nativeStatus !== "CANCELED") {
+            return {
+                ok: false,
+                reason: "SIBLING_NATIVE_BOOKING_REQUIRES_MANUAL_REPAIR",
+                siblingPhase,
+                bookingId: sibling.bookingId,
+                nativeStatus,
+            };
+        }
+        const update = await updateBookingWriterIntent(
+            pairToken,
+            siblingPhase,
+            "COMPENSATED",
+            {
+                bookingId: sibling.bookingId,
+                nativeStatus: "CANCELED",
+                compensationVerifiedAt: new Date().toISOString(),
+                reconciledBy: "BOOKINGS_READER_V2",
+            },
+            traceId
+        );
+        return update?.ok
+            ? { ok: true, siblingPhase, status: "COMPENSATED", bookingId: sibling.bookingId }
+            : { ok: false, reason: update?.reason || "SIBLING_PHASE_UPDATE_FAILED", siblingPhase };
+    }
+
+    if (siblingStatus !== "INTENT") {
+        return {
+            ok: false,
+            reason: "SIBLING_PHASE_STATUS_NOT_RECONCILABLE",
+            siblingPhase,
+            siblingStatus,
+        };
+    }
+
+    const now = Date.now();
+    const expiresAt = current.expiresAt?.getTime?.() || 0;
+    const writerStartedAt = _toDateSafe(sibling.writerCallStartedAt || sibling.updatedAt);
+    const createdDateFrom = _toDateSafe(sibling.createdDateFrom);
+    const serviceId = _safeTrim(sibling.serviceId);
+    const resourceId = _safeTrim(sibling.resourceId);
+    const contactId = _safeTrim(sibling.contactId);
+    const startDate = _toDateSafe(sibling.startDate);
+    const endDate = _toDateSafe(sibling.endDate);
+
+    if (
+        expiresAt <= 0 ||
+        expiresAt > now ||
+        !writerStartedAt ||
+        now - writerStartedAt.getTime() < SDK_CONFIG.TIMEOUTS.API_MS * 2 ||
+        !createdDateFrom ||
+        !_looksLikeGuid(serviceId) ||
+        !_looksLikeGuid(resourceId) ||
+        !_looksLikeGuid(contactId) ||
+        !startDate ||
+        !endDate ||
+        endDate.getTime() <= startDate.getTime()
+    ) {
+        return {
+            ok: false,
+            reason: "SIBLING_PHASE_FINGERPRINT_OR_EXPIRY_INCOMPLETE",
+            siblingPhase,
+        };
+    }
+
+    const response = await withTimeout(
+        () => queryExtendedBookingsElevated({
+            filter: {
+                "booking.bookedEntity.slot.serviceId": serviceId,
+                "booking.startDate": startDate.toISOString(),
+                "booking.endDate": endDate.toISOString(),
+                "booking.contactDetails.contactId": contactId,
+            },
+            cursorPaging: { limit: 100 },
+        }),
+        SDK_CONFIG.TIMEOUTS.API_MS,
+        "reconcileUncreatedSiblingBooking"
+    );
+    const rows = Array.isArray(response?.extendedBookings) ? response.extendedBookings : [];
+    if (response?.pagingMetadata?.cursors?.next || response?.pagingMetadata?.hasNext === true) {
+        return { ok: false, reason: "SIBLING_NATIVE_QUERY_INCOMPLETE", siblingPhase };
+    }
+
+    const candidates = [];
+    for (const row of rows) {
+        const booking = row?.booking;
+        const bookingId = _safeTrim(booking?.id || booking?._id);
+        const slot = booking?.bookedEntity?.slot || {};
+        const nativeResourceId = _safeTrim(slot?.resource?.id || slot?.resource?._id);
+        const nativeStart = _toDateSafe(booking?.startDate || slot?.startDate);
+        const nativeEnd = _toDateSafe(booking?.endDate || slot?.endDate);
+        const nativeCreatedAt = _toDateSafe(booking?.createdDate || booking?._createdDate);
+        if (
+            !_looksLikeGuid(bookingId) ||
+            !nativeStart ||
+            !nativeEnd ||
+            !nativeCreatedAt
+        ) {
+            return { ok: false, reason: "SIBLING_NATIVE_CANDIDATE_INCOMPLETE", siblingPhase };
+        }
+        if (
+            nativeStart.getTime() !== startDate.getTime() ||
+            nativeEnd.getTime() !== endDate.getTime() ||
+            _safeTrim(slot?.serviceId) !== serviceId ||
+            _safeTrim(booking?.contactDetails?.contactId) !== contactId
+        ) {
+            return { ok: false, reason: "SIBLING_NATIVE_CANDIDATE_IDENTITY_MISMATCH", siblingPhase };
+        }
+        if (nativeCreatedAt.getTime() >= createdDateFrom.getTime()) {
+            if (nativeResourceId !== resourceId) {
+                return {
+                    ok: false,
+                    reason: "SIBLING_NATIVE_RESOURCE_MISMATCH",
+                    siblingPhase,
+                    bookingId,
+                };
+            }
+            candidates.push({ bookingId, status: _safeTrim(booking?.status).toUpperCase() });
+        }
+    }
+
+    if (candidates.length === 0) {
+        const update = await updateBookingWriterIntent(
+            pairToken,
+            siblingPhase,
+            "NOT_CREATED",
+            {
+                nativeAbsenceVerifiedAt: new Date().toISOString(),
+                nativeAbsenceVerification: "BOOKINGS_READER_V2_EXACT_FINGERPRINT",
+                nativeAbsenceFingerprint: {
+                    serviceId,
+                    resourceId,
+                    startDate: startDate.toISOString(),
+                    endDate: endDate.toISOString(),
+                    createdDateFrom: createdDateFrom.toISOString(),
+                },
+            },
+            traceId
+        );
+        return update?.ok
+            ? { ok: true, siblingPhase, status: "NOT_CREATED" }
+            : { ok: false, reason: update?.reason || "SIBLING_PHASE_UPDATE_FAILED", siblingPhase };
+    }
+
+    if (candidates.length === 1 && candidates[0].status === "CANCELED") {
+        const update = await updateBookingWriterIntent(
+            pairToken,
+            siblingPhase,
+            "COMPENSATED",
+            {
+                bookingId: candidates[0].bookingId,
+                nativeStatus: "CANCELED",
+                compensationVerifiedAt: new Date().toISOString(),
+                reconciledBy: "BOOKINGS_READER_V2_EXACT_FINGERPRINT",
+            },
+            traceId
+        );
+        return update?.ok
+            ? { ok: true, siblingPhase, status: "COMPENSATED", bookingId: candidates[0].bookingId }
+            : { ok: false, reason: update?.reason || "SIBLING_PHASE_UPDATE_FAILED", siblingPhase };
+    }
+
+    return {
+        ok: false,
+        reason: candidates.length > 1
+            ? "SIBLING_NATIVE_BOOKING_AMBIGUOUS"
+            : "SIBLING_NATIVE_BOOKING_ACTIVE_REQUIRES_MANUAL_REPAIR",
+        siblingPhase,
+        candidates,
+    };
+}
+
 export async function _reconcileBookingCompensationByBookingId(bookingId, traceId, metadata = {}) {
     const id = _safeTrim(bookingId);
     if (!_looksLikeGuid(id)) return { ok: false, reason: "INVALID_BOOKING_ID" };
@@ -1901,6 +2095,34 @@ export async function _reconcileBookingCompensationByBookingId(bookingId, traceI
         traceId
     );
     if (!intent?.ok) return { ok: false, reason: intent?.reason || "WRITER_INTENT_RECONCILIATION_FAILED" };
+
+    const siblingReconciliation = await _reconcileSiblingPhaseAfterCompensation(
+        match.pairToken,
+        match.phase,
+        traceId
+    );
+    if (!siblingReconciliation.ok) {
+        const repair = await _markTransactionRepairRequired(
+            match.pairToken,
+            siblingReconciliation.reason || "BOOKING_COMPENSATED_OTHER_PHASE_REQUIRES_RECONCILIATION",
+            {
+                bookingId: id,
+                compensatedPhase: match.phase,
+                siblingPhase: siblingReconciliation.siblingPhase || null,
+                siblingEvidence: siblingReconciliation,
+                ...metadata,
+            },
+            traceId
+        );
+        return {
+            ok: repair.ok === true,
+            pairToken: match.pairToken,
+            phase: match.phase,
+            transactionCompensated: false,
+            reason: siblingReconciliation.reason || "OTHER_PHASE_REQUIRES_RECONCILIATION",
+            repairStatePersisted: repair.ok === true,
+        };
+    }
 
     const completed = await _markTransactionCompensatedIfSafe(match.pairToken, traceId);
     if (completed.ok) return { ok: true, pairToken: match.pairToken, phase: match.phase, transactionCompensated: true };
