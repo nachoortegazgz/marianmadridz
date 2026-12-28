@@ -33,14 +33,16 @@ test("F1-T2 automatic marker disabled leaves TPV sale concept and Z close unmark
 test("F1-T2 enabled automatic synthesis creates a valid QA marker", () => {
     const marker = resolveQaRecordMarker(undefined, { ...options, enabled: true });
     assert.equal(isQaMarker(marker), true);
+    assert.match(marker, /^PRUEBA-/);
     assert.equal(withPruebaPrefix("Servicio", marker), marker + " Servicio");
 });
 
 test("F1-T2 explicit QA marker is preserved while automatic synthesis is disabled", () => {
-    const explicit = "QA-20261222-ABC1234";
+    const explicit = "PRUEBA-20261222-ABC1234";
     const marker = resolveQaRecordMarker(explicit, { ...options, enabled: false });
     assert.equal(marker, explicit);
     assert.equal(withPruebaPrefix("Servicio", marker), explicit + " Servicio");
+    assert.equal(resolveQaRecordMarker("QA-20261222-ABC1234", { ...options, enabled: false }), "QA-20261222-ABC1234");
     assert.throws(
         () => resolveQaRecordMarker("not-a-qa-marker", { ...options, enabled: false }),
         /QA_RECORD_MARKER_INVALID/,
@@ -60,6 +62,8 @@ test("F1-T2 physical ledger and TPV audit markers are opt-in, not automatic prod
 });
 test("F1-T2 manual TPV widget carries one explicit audit marker through operational write forms", () => {
     assert.match(widgetSource, /id="recordMarker"/);
+    assert.match(widgetSource, /maxlength="23"/);
+    assert.match(widgetSource, /placeholder="PRUEBA-AAAAMMDD-XXXXXXX"/);
     assert.match(widgetSource, /function currentRecordMarker\(\)/);
     assert.match(widgetSource, /recordMarker: currentRecordMarker\(\)/);
     assert.ok(widgetSource.includes("reason: annotateReason(openingConcept, 200)"));
