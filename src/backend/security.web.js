@@ -1,8 +1,8 @@
 /*
 =============================================================================
 MODULE: backend/security.web.js
-RESPONSIBILITY: webMethod de consulta de identidad/rol para la zona de
-administración. No implementa ni controla el acceso a la página TPV.
+RESPONSIBILITY: webMethods de consulta de identidad/rol para administración
+y capacidades TPV de presentación. No implementa la ACL nativa de página TPV.
 CONSUMER: src/pages/ZONA MARIAN.gn7mx.js
 =============================================================================
 */
