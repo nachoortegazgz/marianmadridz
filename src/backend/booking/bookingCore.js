@@ -130,6 +130,7 @@ export const ERROR_CODES = Object.freeze({
     TRANSACTION_WRITE_CONFLICT: "TRANSACTION_WRITE_CONFLICT",
     PAIR_TOKEN_PAYLOAD_MISMATCH: "PAIR_TOKEN_PAYLOAD_MISMATCH",
     TRANSACTION_PREVIOUSLY_FAILED: "TRANSACTION_PREVIOUSLY_FAILED",
+    TRANSACTION_REPAIR_REQUIRED: "TRANSACTION_REPAIR_REQUIRED",
     INVALID_SLOT_RECHECK: "INVALID_SLOT_RECHECK",
     DATABASE_ERROR: "DATABASE_ERROR",
     INVALID_DATES: "INVALID_DATES",
@@ -1424,6 +1425,13 @@ function _evaluatePendingTransaction(current, payloadHash) {
     if (current.status === "COMPLETED") {
         return { success: true, isNew: false, existing: current };
     }
+    if (current.status === "REPAIR_REQUIRED") {
+        return {
+            success: false,
+            error: ERROR_CODES.TRANSACTION_REPAIR_REQUIRED,
+            existing: current,
+        };
+    }
     if (
         current.status === "FAILED" ||
         current.status === "FAILED_RETRYABLE" ||
@@ -1448,6 +1456,9 @@ export async function _inspectTransactionReplay(pairToken, payloadHash) {
     }
     if (current.status === "COMPLETED") {
         return { state: "COMPLETED", result: current.result || null };
+    }
+    if (current.status === "REPAIR_REQUIRED") {
+        return { state: "REPAIR_REQUIRED", error: current.error || null };
     }
     if (["FAILED", "FAILED_RETRYABLE", "FAILED_FINAL"].includes(current.status)) {
         return { state: "FAILED", error: current.error || null };
@@ -1667,6 +1678,39 @@ export async function _completeTransaction(pairToken, result, traceId) {
             ok: false,
             error: (err && err.message) || "COMPLETE_FAILED",
         };
+    }
+}
+
+export async function _markTransactionRepairRequired(pairToken, errorMessage, recovery, traceId) {
+    const id = _safeTrim(pairToken);
+    if (!id) return { ok: false, error: "INVALID_PAIR_TOKEN" };
+    const current = _readTransaction(await _getTransactionById(id));
+    if (!current) return { ok: false, error: ERROR_CODES.TRANSACTION_NOT_INITIALIZED };
+    if (current.status === "COMPLETED") return { ok: false, error: "TX_ALREADY_COMPLETED" };
+    try {
+        await _writeTransaction(
+            id,
+            {
+                status: "REPAIR_REQUIRED",
+                serviceId: current.serviceId,
+                payloadHash: current.payloadHash,
+                ownerTraceId: _safeTrim(traceId) || current.ownerTraceId,
+                error: String(errorMessage || ERROR_CODES.TRANSACTION_REPAIR_REQUIRED),
+                writerIntent: current.writerIntent || null,
+                recovery: recovery && typeof recovery === "object" ? recovery : null,
+                manualReconciliationRequired: true,
+                repairRequiredAt: new Date().toISOString(),
+            },
+            current.doc
+        );
+        return { ok: true };
+    } catch (error) {
+        log.error("mark transaction repair required failed", {
+            pairToken: id,
+            traceId: _safeTrim(traceId),
+            error: error?.message || String(error),
+        });
+        return { ok: false, error: error?.message || "REPAIR_STATE_WRITE_FAILED" };
     }
 }
 
