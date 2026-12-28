@@ -1,3 +1,17 @@
+# Addendum vigente — compensación dual y reconciliación de fase F2 (2026-12-28)
+
+Este addendum supersede los snapshots anteriores de las cinco compensaciones descritas aquí cuando exista contradicción. La evidencia de este corte es read-only.
+
+- `ControlOperativo`: 130 registros leídos en dos páginas; cinco compensaciones `CANCEL_BOOKING` aparecen ahora `COMPLETED`, con `payload.compensationStatus=COMPLETED`, `lastError=null` y `bookingStatusAfterRepair=CANCELED`.
+- Bookings Reader V2: los cinco bookings F1 se verifican nativamente `CANCELED`, revisión 2, sin ausencias. IDs: `029b64eb-a850-40d1-97fe-a5d1db92a7e5`, `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`, `02235a5c-7405-4046-ab4e-4d97b66d9f39`, `48bebc28-1834-4d15-baea-5e873fcac617`, `875dd82d-3d79-4636-a436-3385a4f55036`.
+- Las cinco transacciones asociadas siguen `FAILED_RETRYABLE`; F1 `COMPENSATION_PENDING`, F2 `INTENT`. Cinco consultas nativas independientes por fingerprint exacto de F2 devolvieron cero resultados y sin cursor siguiente.
+- Las cinco proyecciones `CitasF2` tienen `bookingStatus=CANCELED`, pero conservan `bookingType=SIMPLE`, `pairToken=""`, `nativePhasePairUnknown=true` y metadato histórico `nativeBookingStatus=CREATED`. No son evidencia de la ausencia de F2.
+- Causa de código: el worker completa la compensación nativa de F1, pero el reconciliador deja F2 `INTENT` si no tiene bookingId; falta un job para revisar compensaciones ya completadas. PR #1846 prepara verificación de ausencia mediante Reader V2, lease expirado, fingerprint íntegro y job de reconciliación en minuto 40.
+- PR #1846 está abierta en borrador; CI pendiente. No se han modificado los registros, ejecutado crons manuales, cancelado ni creado reservas, ni realizado pagos o notificaciones.
+- RELEASE: NO-GO. La reparación transaccional requiere CI, integración autorizada, sincronización autorizada con Wix y read-back Runtime de las cinco transacciones.
+
+---
+
 # Estado vigente — reservas online simples/duales (2026-12-28)
 
 ## Integración GitHub
