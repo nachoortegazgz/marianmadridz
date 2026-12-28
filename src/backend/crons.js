@@ -1953,32 +1953,25 @@ export async function cleanAuditLogs() {
                 : [null];
             for (const status of statuses) {
                 if (remaining <= 0) break;
-                const query = (retired) => {
-                    let request = dalQuery(collection).eq("controlType", controlType);
-                    if (status) request = request.eq("status", status);
-                    if (retired) {
-                        request = request.eq("expiresAt", new Date(0)).lt("_updatedDate", cutoff);
-                    } else {
-                        request = request.gt("expiresAt", new Date(0)).lt("expiresAt", cutoff);
-                    }
-                    return request.ascending("_createdDate").limit(Math.min(remaining, 100));
-                };
-                for (const retired of [false, true]) {
+                const request = dalQuery(collection).eq("controlType", controlType);
+                const filtered = status ? request.eq("status", status) : request;
+                const response = await filtered
+                    .lt("expiresAt", cutoff)
+                    .ascending("_createdDate")
+                    .limit(Math.min(remaining, 100))
+                    .find({ consistencyMode: "strong" });
+                const rows = response?.items || [];
+                for (const item of rows) {
                     if (remaining <= 0) break;
-                    const response = await query(retired).find({ consistencyMode: "strong" });
-                    const rows = response?.items || [];
-                    for (const item of rows) {
-                        if (remaining <= 0) break;
-                        remaining--;
-                        try {
-                            const removed = await dalPurgeExpiredControlOperativoItem(item._id, controlType, cutoff);
-                            if (removed?.deleted === true) result.removed++;
-                            else result.retained++;
-                        } catch (error) {
-                            result.failed++;
-                            if (result.errors.length < 10) {
-                                result.errors.push({ code: error?.code || "CONTROL_OPERATIVO_PURGE_FAILED" });
-                            }
+                    remaining--;
+                    try {
+                        const removed = await dalPurgeExpiredControlOperativoItem(item._id, controlType, cutoff);
+                        if (removed?.deleted === true) result.removed++;
+                        else result.retained++;
+                    } catch (error) {
+                        result.failed++;
+                        if (result.errors.length < 10) {
+                            result.errors.push({ code: error?.code || "CONTROL_OPERATIVO_PURGE_FAILED" });
                         }
                     }
                 }
