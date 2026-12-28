@@ -89,3 +89,59 @@ No guardar `Error.message` completo si puede contener datos sensibles; usar cód
 - No conceder permisos de edición de archivos/carpetas RAW.
 - No ampliar permisos Graph de la aplicación Wix para que Power Automate funcione.
 - Revisar permisos efectivos y conexiones antes de activar.
+
+
+## Fase 3B - Power Automate observation-only and Teams Workflows (Standard)
+
+### PA-01..PA-05 execution boundary
+
+PA-01 through PA-05 are specified as `SHAREPOINT_OBSERVATION_ONLY`: their source trigger is a native SharePoint event (created/modified file or item, as appropriate), followed by path validation and writes only to the technical `MM_Integration*` lists. They must not call Wix, Graph HTTP actions, arbitrary HTTP endpoints, or premium HTTP connectors; they must not edit, move, delete, or upload RAW files. A reconciliation result must remain `SHAREPOINT_OBSERVATION_ONLY` or `INCOMPLETE_EVIDENCE` until authenticated Wix read-only evidence is separately approved and compared. This is a design constraint, not evidence that five flows are deployed or enabled.
+
+### Teams Workflows incoming alert payload (Standard)
+
+The incoming webhook contract is deliberately small and contains no customer, employee, invoice, tax-ID, payment-card, or file-content data. The Workflow trigger accepts this JSON; the flow formats a Teams Adaptive Card using standard Teams actions. Do not use the Premium HTTP action or an HTTP action to call external services.
+
+Required JSON fields:
+- `schemaVersion`: fixed string `1.0`.
+- `alertType`: `RECONCILIATION_DISCREPANCY` or `DEADLETTER_OPENED`.
+- `severity`: `WARNING` or `ERROR`.
+- `occurredAtUtc`: ISO-8601 UTC timestamp.
+- `environment`: fixed string `TEST_EXTERNAL`.
+- `flowName`: one of `PA-01`..`PA-05`.
+- `flowRunId`: Power Automate run identifier.
+- `observationKey`: technical SharePoint observation key; optional for a dead-letter without an observation.
+- `itemId`: SharePoint item identifier; optional if unavailable.
+- `relativePath`: normalized path, never a download URL.
+- `result`: one of `PATH_MISMATCH`, `ITEM_MISMATCH`, `MISSING_IN_SHAREPOINT`, `INCOMPLETE_EVIDENCE`, `SHAREPOINT_OBSERVATION_ONLY`.
+- `errorCode`: controlled code, no raw exception text.
+- `retryCount`: non-negative integer.
+- `traceId`: technical correlation ID.
+
+Example payload:
+```json
+{
+  "schemaVersion": "1.0",
+  "alertType": "RECONCILIATION_DISCREPANCY",
+  "severity": "WARNING",
+  "occurredAtUtc": "2026-12-28T12:00:00Z",
+  "environment": "TEST_EXTERNAL",
+  "flowName": "PA-04",
+  "flowRunId": "08585293847562000123456789000CU00",
+  "observationKey": "drive-id:item-id",
+  "itemId": "item-id",
+  "relativePath": "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12",
+  "result": "INCOMPLETE_EVIDENCE",
+  "errorCode": "WIX_EVIDENCE_NOT_APPROVED",
+  "retryCount": 0,
+  "traceId": "trace-canary-001"
+}
+```
+
+For `DEADLETTER_OPENED`, set `alertType` accordingly, use `severity: ERROR`, and populate `errorCode`, `retryCount`, `flowRunId`, and `traceId`; keep `observationKey`, `itemId`, and `relativePath` only when available. The Teams card should show the alert type, severity, flow, run ID, result/error code, and timestamp. Never render raw exception messages or personal data.
+
+### Fase 3 readiness gates
+
+- SharePoint sync in Wix remains disabled; this webhook is an alert-only destination and does not enable a Wix writer.
+- No Teams workflow URL, connection, or secret is stored in this repository.
+- Do not enable the flow until the owner validates the trigger, connector licensing, recipients, and a synthetic `PRUEBA` event.
+- A successful Teams post is not reconciliation evidence and does not change `RELEASE: NO-GO`.

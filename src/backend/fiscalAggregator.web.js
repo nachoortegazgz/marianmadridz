@@ -47,6 +47,7 @@ import { makeTraceId, _safeTrim, _roundMoney, parseFiniteNumber, withTimeout } f
 import { requireStaffCollaboratorAccess, requireMarianManager, getTpvIdentityContext, rateLimiter } from "backend/security";
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
+import { generateInvoiceRegisterCsv } from "backend/exports/csvGenerators";
 
 import { _toPublicError } from "backend/responseUtils";
 
@@ -508,6 +509,32 @@ export const getLibroRegistroFacturasExpedidas = webMethod(Permissions.SiteMembe
   } catch (err) {
     log.error("getLibroRegistroFacturasExpedidas authorization failed", { error: err?.message, traceId });
     return { status: "ERROR", data: null, error: { ..._toPublicError(err, "LIBRO_REGISTRO_FAIL"), traceId }, traceId };
+  }
+});
+
+export const getLibroRegistroFacturasExpedidasCsv = webMethod(Permissions.SiteMember, async (year, quarter, options = {}) => {
+  const traceId = options.traceId || makeTraceId("libro-registro-csv");
+  try {
+    await requireStaffCollaboratorAccess(traceId);
+    await requireMarianManager(traceId);
+    const identity = await getTpvIdentityContext(traceId);
+    await _rateLimitOrThrow("fiscal.getLibroRegistroFacturasExpedidasCsv", identity.operatorId, traceId);
+    const result = await getLibroRegistroFacturasExpedidasInternal(year, quarter, { ...options, traceId });
+    if (result.status !== "SUCCESS") return result;
+    return {
+      status: "SUCCESS",
+      data: {
+        filename: "libro-registro-" + Number(year) + "-T" + Number(quarter) + ".csv",
+        contentType: "text/csv; charset=utf-8",
+        csv: generateInvoiceRegisterCsv(result.data.filas),
+        totalRegistros: result.data.totalRegistros,
+      },
+      error: null,
+      traceId,
+    };
+  } catch (err) {
+    log.error("getLibroRegistroFacturasExpedidasCsv failed", { error: err?.message, traceId });
+    return { status: "ERROR", data: null, error: { ..._toPublicError(err, "LIBRO_REGISTRO_CSV_FAIL"), traceId }, traceId };
   }
 });
 
