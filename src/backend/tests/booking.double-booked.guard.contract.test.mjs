@@ -103,3 +103,18 @@ test("COMPENSATION-QUEUE-04 compensation reads native revision through Bookings 
   assert.doesNotMatch(source, /bookings\.getBooking/);
   assert.doesNotMatch(cron, /bookings\.getBooking/);
 });
+
+
+test("COMPENSATION-QUEUE-05 transaction remains blocked until every phase is compensated or definitively not created", () => {
+  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8').replace(/\\r\\n/g, '\\n');
+  assert.match(core, /_markTransactionCompensatedIfSafe/);
+  assert.match(core, /\["COMPENSATED", "NOT_CREATED"\]/);
+  assert.match(core, /status: "COMPENSATED"/);
+  assert.match(core, /duplicateState\?\.status === "COMPENSATED"/);
+  assert.match(core, /reopenedAfterCompensationAt/);
+  assert.match(source, /_markPhaseNotCreatedForSlotUnavailable\(pairToken, "F2", timeoutErr, traceId\)/);
+  assert.match(source, /writerErrorCode: code/);
+  assert.match(source, /pairToken: _safeTrim\(pairToken\)/);
+  assert.match(source, /replayAfterCompensation\?\.state === "COMPENSATED"/);
+  assert.match(cron, /_reconcileBookingCompensationByBookingId\(/);
+});
