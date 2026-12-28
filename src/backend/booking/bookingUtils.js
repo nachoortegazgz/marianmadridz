@@ -374,7 +374,8 @@ export function normalizeCatalogAddOn(addOn) {
     const name = _safeTrim(addOn.name || addOn.nameTranslated || addOn.title);
     const rawPrice = addOn.price && typeof addOn.price === "object" ? addOn.price.value : addOn.price;
     const price = parseFiniteNumber(rawPrice) ?? Number.NaN;
-    const currency = _safeTrim(addOn.currency || addOn.price?.currency || "EUR").toUpperCase();
+    const currency = _safeTrim(addOn.currency || addOn.price?.currency || "").toUpperCase();
+    const chargeUnit = _safeTrim(addOn.chargeUnit).toUpperCase();
     const rawDuration = addOn.durationInMinutes ?? addOn.addOnInfo?.durationInMinutes;
     const rawMaxQuantity = addOn.maxQuantity ?? addOn.addOnInfo?.maxQuantity;
     const durationInMinutes = rawDuration === undefined || rawDuration === null || rawDuration === "" ? null : Number(rawDuration);
@@ -388,7 +389,7 @@ export function normalizeCatalogAddOn(addOn) {
     const groupMaxNumberOfAddOns = groupLimitRaw === undefined || groupLimitRaw === null || groupLimitRaw === "" ? null : Number(groupLimitRaw);
     if (
         !_looksLikeGuid(addOnId) || !name || !Number.isFinite(price) || price < 0 ||
-        !/^[A-Z]{3}$/.test(currency) ||
+        !/^[A-Z]{3}$/.test(currency) || chargeUnit !== "ONCE" ||
         addOn.serviceSetupMismatch === true ||
         (hasDuration === hasMaxQuantity) ||
         (hasDuration && (!durationBased || durationInMinutes > 1440)) ||
@@ -400,7 +401,7 @@ export function normalizeCatalogAddOn(addOn) {
         addOnId, addonId: addOnId, id: addOnId, groupId: groupId || null,
         groupName: _safeTrim(addOn.groupName || addOn.groupNameTranslated) || null,
         groupPrompt: _safeTrim(addOn.groupPrompt || addOn.prompt || addOn.promptTranslated) || null,
-        groupMaxNumberOfAddOns, name, price, currency,
+        groupMaxNumberOfAddOns, name, price, currency, chargeUnit,
         durationInMinutes: durationBased ? durationInMinutes : null,
         maxQuantity: quantityBased ? resolvedMaxQuantity : null,
         serviceSetupMismatch: false,
@@ -419,7 +420,11 @@ export function normalizeCatalogAddOnGroup(group) {
         (maxNumberOfAddOns !== null && (!Number.isSafeInteger(maxNumberOfAddOns) || maxNumberOfAddOns < 0 || maxNumberOfAddOns > 7)) ||
         !Array.isArray(group.addOns) || group.addOns.length > 7
     ) return null;
-    const compatibleItems = group.addOns.filter((item) => item?.serviceSetupMismatch !== true);
+    // MVP price snapshots support only fixed ONCE charging. PER_HOUR/PER_DAY
+    // require a separate duration-range pricing contract and must not be underpriced.
+    const compatibleItems = group.addOns.filter((item) =>
+        item?.serviceSetupMismatch !== true && _safeTrim(item?.chargeUnit).toUpperCase() === "ONCE"
+    );
     const addOns = compatibleItems.map((item) => normalizeCatalogAddOn({
         ...item, groupId, groupName, groupPrompt: prompt, groupMaxNumberOfAddOns: maxNumberOfAddOns,
     }));
