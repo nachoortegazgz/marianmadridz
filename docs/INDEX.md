@@ -16,6 +16,7 @@
 
 - [Revalidación read-only de reservas Wix (2026-12-29)](audits/2026-12-29-live-wix-reservations-readback.md) — 24 pares duales, disponibilidad Bookings V2 en 15 días, estado de fianzas y límites Runtime.
 - [Auditoría de disponibilidad y fianzas de reservas (2026-12-29)](audits/2026-12-29-bookings-deposit-availability.md) — ventana 15 días, Bookings V2, siete servicios >100 EUR, acción Dashboard pendiente y cambios de interfaz integrados.
+- [Cierre de seguimiento de reservas y limpieza segura (2026-12-29)](audits/2026-12-29-reservations-followup-closeout.md) — actualización read-only de Wix, contrato nativo de depósitos parciales, PRs/CI integradas, limpieza no destructiva y bloqueos Runtime.
 - [Auditoría de cierre GitHub y bloqueos de proyecto (2026-12-28)](audits/2026-12-28-github-project-closeout.md) — corte HEAD, PR abiertas, issues, CI, branch protection y decisión RELEASE NO-GO.
 
 - [Auditoría de cierre SharePoint, TPV y GitHub (2026-12-28)](audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md) — evidencia histórica y límites de tenant; el addendum superior de STATE-NOW prevalece para el estado actual.
