@@ -12,6 +12,6 @@ test("invoice CSV is deterministic, escaped and includes NIF and IRPF", () => {
   assert.ok(csv.includes("15,00%") && csv.includes("15,07"));
 });
 test("Z CSV converts stored minor units into euros", () => {
-  const csv = generateZClosuresCsv([{ fecha:"2026-12-01", cierreNumero:"Z-12", cajaId:"Caja-1", totals:{ totalInvoicedMinor:12345,totalBaseMinor:10200,totalTaxMinor:2145,countedByPaymentMethodMinor:{EFECTIVO:5000,TARJETA:6000,BIZUM:1345},differenceMinor:-100 }, estado:"CERRADO" }]);
-  assert.ok(csv.includes("123,45;102,00;21,45;50,00;60,00;13,45;-1,00;CERRADO"));
+  const csv = generateZClosuresCsv([{ fecha:"2026-12-01", cierreNumero:"Z-12", cajaId:"Caja-1", totals:{ grossSalesMinor:12345,discountsMinor:0,taxMinor:2145,totalRefundsMinor:0,netSalesMinor:12345,totalCollectedMinor:12345,countedByPaymentMethodMinor:{EFECTIVO:5000,TARJETA:6000,BIZUM:1345},differenceMinor:-100 }, estado:"CERRADO" }]);
+  assert.ok(csv.includes("123,45;0,00;21,45;0,00;123,45;123,45;50,00;60,00;13,45;-1,00;CERRADO"));
 });
