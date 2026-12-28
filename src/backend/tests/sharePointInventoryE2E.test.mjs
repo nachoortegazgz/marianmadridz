@@ -8,13 +8,17 @@ const validDependencies = (overrides = {}) => ({
     fetchFn: async () => ({ ok: true, status: 200, json: async () => ({}) }),
     preflight: async () => ({ status: "OK" }),
     searchInventoryItems: async () => ({
-        inventoryItems: [{ _id: "live-inventory-id", product: { variantSku: "LIVE-SKU-DO-NOT-EXPORT" } }],
+        inventoryItems: [{
+            _id: "live-inventory-id",
+            updatedDate: "2026-11-09T05:38:45.542Z",
+            product: { variantSku: "LIVE-SKU-DO-NOT-EXPORT" },
+        }],
         pagingMetadata: { total: 30, cursors: { next: "next-cursor" } },
     }),
     uploadArtifact: async (artifact) => ({
         itemId: "sharepoint-item-id",
         fileName: artifact.fileName,
-        folderPath: "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2026/12",
+        folderPath: "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2026/11",
         contentChecksum: "a".repeat(64),
         webUrl: "https://sharepoint.invalid/qa-e2e.json",
         alreadyExisted: false,
@@ -30,7 +34,11 @@ test("SharePoint inventory E2E preflights app-only, probes Wix Catalog V3, and w
         searchInventoryItems: async (query) => {
             sourceQuery = query;
             return {
-                inventoryItems: [{ _id: "live-inventory-id", product: { variantSku: "LIVE-SKU-DO-NOT-EXPORT" } }],
+                inventoryItems: [{
+                    _id: "live-inventory-id",
+                    updatedDate: "2026-11-09T05:38:45.542Z",
+                    product: { variantSku: "LIVE-SKU-DO-NOT-EXPORT" },
+                }],
                 pagingMetadata: { total: 30, cursors: { next: "next-cursor" } },
             };
         },
@@ -46,7 +54,11 @@ test("SharePoint inventory E2E preflights app-only, probes Wix Catalog V3, and w
     assert.deepEqual(sourceQuery, { cursorPaging: { limit: 1 } });
     assert.equal(result.wixInventoryRead.recordsObserved, 1);
     assert.equal(result.wixInventoryRead.totalAvailable, 30);
+    assert.equal(result.wixInventoryRead.sourceTimestampUsedForRouting, true);
+    assert.equal(result.wixInventoryRead.occurredAt, "2026-11-09T05:38:45.542Z");
     assert.equal(result.sharePoint.readBackSha256Verified, true);
+    assert.match(result.sharePoint.folderPath, /2026\/11$/);
+    assert.equal(uploadedArtifact.occurredAt, "2026-11-09T05:38:45.542Z");
     assert.equal(uploadedArtifact.sourceDomain, "inventory");
     assert.match(uploadedArtifact.fileName, /^QA-E2E-INVENTORY-[0-9TZ]+\.json$/);
     assert.equal(uploadedArtifact.content.dataClassification, "SYNTHETIC_TEST");

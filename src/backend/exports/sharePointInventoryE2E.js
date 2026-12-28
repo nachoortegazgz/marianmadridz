@@ -30,11 +30,11 @@ export async function runSharePointInventoryE2E({
     if (!Number.isFinite(runAt.getTime())) {
         return { status: "ERROR", stage: "CLOCK", code: "SHAREPOINT_E2E_CLOCK_INVALID" };
     }
-    const occurredAt = runAt.toISOString();
+    const runTimestamp = runAt.toISOString();
     const preflightResult = await preflight({
         getSecret,
         fetchFn,
-        now: () => occurredAt,
+        now: () => runTimestamp,
     });
     if (preflightResult?.status !== "OK") {
         return {
@@ -63,7 +63,17 @@ export async function runSharePointInventoryE2E({
         };
     }
 
-    const testRunId = QA_ARTIFACT_PREFIX + occurredAt.replace(/[-:.]/g, "");
+    const sourceDate = [
+        rows[0]?.updatedDate,
+        rows[0]?._updatedDate,
+        rows[0]?.createdDate,
+        rows[0]?._createdDate,
+    ].map((value) => value ? new Date(value) : null)
+        .find((date) => date && Number.isFinite(date.getTime()));
+    // Route the synthetic marker into the same source month as a real inventory
+    // item, without exporting any fields from that item.
+    const occurredAt = sourceDate ? sourceDate.toISOString() : runTimestamp;
+    const testRunId = QA_ARTIFACT_PREFIX + runTimestamp.replace(/[-:.]/g, "");
     const artifact = {
         sourceDomain: "inventory",
         occurredAt,
@@ -81,6 +91,7 @@ export async function runSharePointInventoryE2E({
                     ? sourceResponse.pagingMetadata.total
                     : null,
                 hasNextCursor: Boolean(sourceResponse?.pagingMetadata?.cursors?.next),
+                sourceTimestampUsedForRouting: Boolean(sourceDate),
                 businessRecordsExported: 0,
             },
             sharePointWrite: {
@@ -129,6 +140,8 @@ export async function runSharePointInventoryE2E({
             recordsObserved: rows.length,
             totalAvailable: artifact.content.sourceRead.totalAvailable,
             hasNextCursor: artifact.content.sourceRead.hasNextCursor,
+            sourceTimestampUsedForRouting: artifact.content.sourceRead.sourceTimestampUsedForRouting,
+            occurredAt,
         },
         sharePoint: {
             status: "PASS",
