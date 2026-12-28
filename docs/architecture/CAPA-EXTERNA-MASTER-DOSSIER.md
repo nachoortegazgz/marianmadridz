@@ -1,3 +1,5 @@
+> **Reconciliación de código 2026-12-28:** `accountingLedger.js` se retiró en PR #2098 por ausencia de callers; no hay writer PGC activo, aunque se conserva `LibroAsientosContablesDetalle`. C3 SharePoint se habilitó fuera de AEAT en PR #2100, con `BUSINESS_ARCHIVE` solo para movimientos `INTERNAL` íntegros y estado `INTERNAL_DRAFT_ONLY`; AEAT mantiene flags propios. Graph Runtime/ACL/read-back pendiente.
+
 # Dossier operativo maestro — Capa Externa
 
 **Proyecto:** Marian Madrid · Wix Classic + Velo  
@@ -28,7 +30,7 @@ Decisión documental vigente: preservar el sitio y la biblioteca existente; no c
 - Existe src/backend/exports/exportContract.js: contrato JSON 1.1.0, serialización determinista, SHA-256, IDs deterministas y minimización. La versión 1.1.0 incorpora `transferencia` en `paymentBreakdownMinor`; 1.0.0 queda como versión histórica.
 - Existe src/backend/exports/exportService.web.js: WebMethod SiteMember con requireMarianManager, rate limit, preparación trimestral y alta idempotente de metadatos en RegistroIntegracion.
 - Existe src/backend/fiscalAggregator.web.js: agregación trimestral y generación de filas de un libro interno.
-- Existe src/backend/accountingLedger.js: primitiva append-only de líneas contables equilibradas, idempotencia, hash-chain y lock. No tiene mapeo automático de eventos a cuentas.
+- `src/backend/accountingLedger.js` fue retirado en PR #2098: no había callers de negocio. La colección `LibroAsientosContablesDetalle` y sus hooks CMS permanecen; no hay posting PGC automático.
 - Existe la colección RegistroIntegracion con campos de evento, origen, correlación, idempotencia, hash, estado, intentos, siguiente intento, entrega y último error.
 - Existen LibroAsientosContablesDetalle, MovimientosCaja, CajaActual, HistoricoCierresZ, RegistrosHorariosStaff, CitasF2, ControlOperativo, ServiciosCatalogo, ComplementosCatalogo, MapaStaff y TransaccionesTPV.
 - El contrato de exportación legado genera un artefacto determinista en memoria y registra su manifiesto minimizado en RegistroIntegracion mediante un evento C3 append-only e idempotente. Esto es un paquete derivado y no satisface el contrato de conservación de cada evento fuente. El transporte Graph ya está implementado en código: exige configuración de secretos, usa nombre de archivo versionado sin sobrescritura, verifica el drive asociado al site, descarga el archivo y compara SHA-256 antes de anexar C3_PACKAGE_VERIFIED. No hay evidencia de ejecución real en Runtime.
