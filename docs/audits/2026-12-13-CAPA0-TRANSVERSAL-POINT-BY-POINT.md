@@ -70,6 +70,14 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 | B0-14 | **PARCIALMENTE CERRADO; RUNTIME PENDIENTE** | _persistAuditRecord registra el fallo y propaga AUDIT_PERSISTENCE_FAILED; ya no es correcto el hallazgo histórico de que oculta el error. notifyOperationalAlert usa ID determinista, lectura previa, insert y relectura tras error. Se añaden pruebas offline para fallo de persistencia y entrega concurrente con la misma clave. El mock reproduce IDs duplicados con WDE0023; esto no sustituye una prueba de concurrencia en el CMS real. |
 | B0-15 | **ABIERTO / CONDICIONAL** | Claims usan lease de 10 minutos, versión y CAS/fencing al completar o liberar. No hay evidencia Runtime de solapamiento ni prueba exhaustiva de idempotencia de cada efecto de cada handler tras expirar el lease. No ampliar lease ni añadir heartbeat sin revisar límites de ejecución y todos los consumidores. |
 
+### B0-16 — logging de diagnóstico en widget publicado
+
+**Estado: P2 / corrección recomendada.** La inspección estática de `#htmlWidgetCustomService.txt` en `main` encontró registros de objetos completos en consola del navegador: `renderService` registra el objeto de entrada del servicio (línea 422); el handler de `MM_CONTEXT` registra `message.payload` (línea 705); y el handler de `MM_BOOK` registra el objeto `error` (línea 658). También hay logs de errores de transporte que pasan el objeto `error` completo (línea 581).
+
+No se ha demostrado que esos valores contengan datos personales de clientes. El riesgo confirmado es la exposición innecesaria de payloads y detalles internos en consola, y su disponibilidad en herramientas de diagnóstico del navegador.
+
+**Corrección recomendada:** retirar los logs de objetos completos o sustituirlos por campos allowlisted y acotados (tipo de mensaje, código técnico estable, identificador de correlación). No registrar DTO de servicio, payloads, errores crudos ni stack traces en producción. Mantener mensajes funcionales seguros al usuario. Añadir contrato estático para evitar regresiones.
+
 ### Revalidación de frontera CMS y APIs Wix
 
 - Búsqueda actual del código: las operaciones items.get/query/insert/update/remove/bulkPatch aparecen implementadas en src/backend/dataAccess.js; no se localizaron consumidores activos que ejecuten CRUD CMS directo fuera del DAL. src/backend/data.js conserva los hooks Velo requeridos por el sitio; no se sustituyen por un supuesto módulo SDK inexistente.
