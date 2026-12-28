@@ -23,6 +23,7 @@ import { resolveTpvMemberRole, isTpvMemberAuthorizedRole, isTpvMemberManagerRole
 import { auth } from "@wix/essentials";
 
 import {
+    ADMIN_PORTAL_ACCESS,
     BUSINESS_COLLECTIONS,
     CONTROL_STATUS,
     CONTROL_TYPE,
@@ -51,6 +52,7 @@ import {
     wql,
 } from "backend/dataAccess";
 import { hashSHA256 } from "backend/securityEngine";
+import { resolveAdminPortalPrincipal } from "backend/adminPortalAccessCore";
 import { logger } from "backend/logger";
 
 const log = logger;
@@ -898,4 +900,46 @@ export async function requireMarianManagerIdentity(traceId = null) {
         throw _createAccessDeniedError("MARIAN_MANAGER");
     }
     return true;
+}
+
+/**
+ * Authorizes exactly Marian's canonical MEMBER identity or the allowlisted
+ * Wix developer USER identity for this site. Never trusts browser-supplied roles.
+ */
+export async function requireAdminPortalAccess(traceId = null) {
+    let tokenInfo;
+    try {
+        tokenInfo = await auth.getTokenInfo();
+    } catch (_) {
+        throw _createAccessDeniedError("ADMIN_PORTAL", "TOKEN_INFO_UNAVAILABLE", traceId);
+    }
+
+    const principal = resolveAdminPortalPrincipal(tokenInfo, ADMIN_PORTAL_ACCESS);
+    if (!principal) {
+        throw _createAccessDeniedError("ADMIN_PORTAL", "IDENTITY_NOT_ALLOWLISTED", traceId);
+    }
+
+    if (principal.kind === "DEVELOPER") {
+        return Object.freeze({
+            authorized: true,
+            role: "DEVELOPER",
+            roleLabel: "DESARROLLADOR",
+        });
+    }
+
+    const access = await getStaffCollaboratorAccessContext(traceId);
+    if (access?.authorized !== true || access.memberId !== principal.memberId) {
+        throw _createAccessDeniedError("ADMIN_PORTAL", "MEMBER_IDENTITY_MISMATCH", traceId);
+    }
+
+    const marian = await findMarianStaff(traceId);
+    if (!isMarianManagerIdentity(access, marian)) {
+        throw _createAccessDeniedError("ADMIN_PORTAL", "OWNER_IDENTITY_MISMATCH", traceId);
+    }
+
+    return Object.freeze({
+        authorized: true,
+        role: "OWNER",
+        roleLabel: "PROPIETARIA",
+    });
 }
