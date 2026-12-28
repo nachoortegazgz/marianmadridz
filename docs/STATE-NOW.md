@@ -1,3 +1,38 @@
+# Estado operativo actualizado — 2026-12-28 15:45 Europe/Madrid
+
+> Este corte supersede los snapshots históricos que aparecen más abajo. Main y la evidencia Runtime más reciente son la autoridad.
+
+**HEAD de main verificado:** `7f3e8222614e3957b47f9973c298cf5fa40384a2` (firma verificada). PR #2008 y #2010 integradas mediante squash. PR #2004, #2005 y #2006 siguen integradas.
+
+## TPV — autorización USER
+
+- PR #1996 cerrada sin merge por divergencia; PR #2008 integrada en `c6cc0c996d8696aec297c4279968122563531c2f`.
+- USER requiere Bookings Staff único/CONNECTED, coincidencia exacta de `wixUserId` y rol explícito de `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`. No hereda roles Site Member ni recibe rol por defecto; manager exige mapping ADMIN explícito. MEMBER conserva su ruta de identidad y roles Wix.
+- Checks del head final #2008: Backend quality gates run `52317634585` SUCCESS; Wix platform guards run `52317634501` SUCCESS.
+- Issue #1616 permanece abierto: falta matriz Runtime autorizada y prueba de operaciones manager-only. CI offline no acredita Runtime.
+
+## SharePoint — inventario mensual
+
+- En las diez ramas RAW canónicas se verificaron los nombres exactos `2026/12` y `2027/01`; cada rama `2027` contiene meses `01`–`12`.
+- Excepción: `03_Cierres_Z_Diarios/2026` solo contiene `10`; faltan `2026/12` y `2027/01`, y no existe `2027`.
+- No se crearon carpetas: las acciones disponibles no permiten fijar el Drive ID canónico. Se evita escribir en una biblioteca predeterminada ambigua.
+- PR #2010 integra el respeto de `Retry-After` de Graph hasta 24 h; la regresión de 62 s y los checks de PR finalizaron SUCCESS.
+- Issue #173 permanece abierto para aprovisionamiento dirigido al Drive ID, ACL/grant app-only y upload/read-back desde Wix.
+
+Detalle: [auditoría física SharePoint, TPV y cierre](audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md).
+
+## Wix TPV y gobernanza
+
+- Contexto Wix: sitio Published, Editor clásico, Velo enabled. No se verificó que el SHA de main esté sincronizado con Wix Editor.
+- El HTTP 403 del runner sigue pendiente. La configuración de acceso de `/tpv` debe comprobarse en Wix Editor (Pages & Menu → More Actions → Settings → Access/Permissions). No se cambió la ACL de página; no se relajaron guards. La hipótesis de permiso nativo sigue sin demostración Runtime.
+- La lectura de `GET /branches/main/protection` devolvió 403 `Resource not accessible by integration`; no se puede certificar si branch protection está activa o ausente. No hay acción de escritura de rulesets disponible. Issue #210 abierto.
+- PR #2009 se cerró sin merge por quedar basada en el main anterior; su contenido se reaplicó sobre el main vigente en PR #2011.
+- `RawSourceOutbox` y el dispatcher duplicado siguen retirados. Wix CMS es SSOT.
+- Se preservan `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` y `RELEASE: NO-GO`.
+- Sin publicación Wix, Runtime, escrituras CMS/SharePoint, pagos, reservas, writers económicos/fiscales, automatizaciones, notificaciones ni purgas en esta intervención.
+
+---
+
 # Addendum — consolidación GitHub (2026-12-28)
 
 **HEAD de main inspeccionado:** `8a599e3da0d0b8deefd015f090d626b7a6b0fb1d`.  
