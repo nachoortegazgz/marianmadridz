@@ -1447,15 +1447,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
 
         const detectedAddonSelections = _detectAddonSelections(unsafePayload, metaCita, serviceConfig, traceId);
         const detectedAddonIds = Array.from(new Set(detectedAddonSelections.map((selection) => selection.addOnId)));
-        const amountStartUtc = getUtcDateFromMadridLocal(f1LocalStart);
-        const amountEndUtc = getUtcDateFromMadridLocal(f1LocalEnd);
-        const amountDurationMinutes = amountStartUtc && amountEndUtc && amountEndUtc.getTime() > amountStartUtc.getTime()
-            ? Math.round((amountEndUtc.getTime() - amountStartUtc.getTime()) / 60000)
-            : serviceConfig.phase1Duration;
-        const amountSnapshot = calculateBookingAmount(
-            { ...serviceConfig, phase1Duration: amountDurationMinutes },
-            detectedAddonSelections
-        );
+        const amountSnapshot = calculateBookingAmount(serviceConfig, detectedAddonSelections);
 
         // Resolve idempotency before querying current availability. A completed
         // booking has already consumed its slots; replay must return the stored
