@@ -54,6 +54,7 @@ test("Booking component failure diagnostics distinguish missing host, missing if
     assert.match(runner, /iframeHostnames/);
     assert.match(runner, /async function findBookingFrame\(page, timeoutMs = 20000\)/);
     assert.match(runner, /stage: "BOOKING_IFRAME_WAIT_TIMEOUT"/);
+    assert.match(runner, /diagnostics: error\?\.diagnostics/);
     assert.match(runner, /responseStatus: Number\.isInteger\(responseStatus\) \? responseStatus : null/);
     assert.match(runner, /collectBookingComponentDiagnostics\(page, response\?\.status\(\)\)/);
 });
