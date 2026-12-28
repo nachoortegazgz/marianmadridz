@@ -57,7 +57,7 @@ test("aggregateConfirmedTpvSales includes only fully paid, ledger-backed, reconc
             orderPaymentStatus: "PAID",
             requiresReconciliation: false,
             totalVentaMinor: 3000,
-            paymentSelection: [{ confirmed: true, ledgerMovementId: "ledger-previous", amountMinor: 3000 }],
+            paymentSelection: [{ confirmed: true, ledgerMovementId: "ledger-previous", importeAplicado: 30 }],
         },
         {
             _id: "sale-qa",
