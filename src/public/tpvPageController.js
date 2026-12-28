@@ -351,21 +351,21 @@ const ERROR_CATALOG = Object.freeze({
     TPV_PAYMENT_LEDGER_ID_INVALID: SIMPLE_VALIDATION_ERROR,
     AUTH_REQUIRED: Object.freeze({
         message: "Se requiere una sesión activa de colaborador Staff autorizado o de Dirección para esta operación.",
-        solution: "Inicia sesión con una cuenta Wix vinculada a Bookings Staff; para funciones de Dirección, solicita la autorización correspondiente.",
+        solution: "Inicia sesión con una identidad Wix autorizada: Desarrollador configurado, miembro con rol TPV Staff/Propietaria o colaborador con rol TPV de Bookings.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
     }),
     UNAUTHORIZED: Object.freeze({
         message: "Se requiere una sesión activa de colaborador Staff autorizado o de Dirección para esta operación.",
-        solution: "Inicia sesión con una cuenta Wix vinculada a Bookings Staff; para funciones de Dirección, solicita la autorización correspondiente.",
+        solution: "Inicia sesión con una identidad Wix autorizada: Desarrollador configurado, miembro con rol TPV Staff/Propietaria o colaborador con rol TPV de Bookings.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
     }),
     FORBIDDEN: Object.freeze({
-        message: "Tu cuenta no tiene permisos de colaborador Staff para esta operación.",
-        solution: "Solicita al administrador que vincule tu identidad con Bookings Staff y, si corresponde, que confirme tu autorización de Dirección. No es un problema de conciliación de caja.",
+        message: "Tu cuenta no tiene un rol TPV autorizado para esta operación.",
+        solution: "Solicita el rol Wix TPV Staff o Propietaria; si accedes como colaborador USER, el administrador debe vincular tu identidad con Bookings Staff y configurar su rol TPV.",
         recoverable: false,
         retryable: false,
         requiresReconciliation: false,
@@ -1258,10 +1258,10 @@ export function initializeTpvPage(widget) {
                 readContextSource(getTpvAccessContext, "TPV_ACCESS_CONTEXT_UNAVAILABLE"),
             ]);
             const config = envelope(configResult);
-            // Wix native page permissions control who can open the TPV page.
-            // Backend WebMethods independently require SiteMember and connected
-            // Bookings Staff authorization; denied bootstrap calls remain isolated
-            // so the bridge can report a stable context and preserve per-source errors.
+            // The native Wix page ACL is an outer page gate only.
+            // Backend WebMethods independently authorize MEMBER TPV roles, the
+            // exact allowlisted developer USER, or USER collaborators with a
+            // connected Bookings Staff record and configured website role.
             const contextStatus = "SUCCESS";
             return {
                 // Echo only the nonce from the READY request; it remains at the MM_CONTEXT envelope level.
