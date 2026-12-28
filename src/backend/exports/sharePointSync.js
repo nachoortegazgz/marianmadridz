@@ -1,5 +1,5 @@
 import { auth } from "@wix/essentials";
-import { bookings, extendedBookings } from "@wix/bookings";
+import { extendedBookings } from "@wix/bookings";
 import { orders, orderTransactions } from "@wix/ecom";
 import { inventoryItemsV3 } from "@wix/stores";
 import {
@@ -24,7 +24,6 @@ const LOCK_ID = "SHAREPOINT_SYNC_LOCK";
 const LOCK_DEDUPE_KEY = "SHAREPOINT_SYNC_LOCK";
 const SERVICE_ID = "00000000-0000-4000-8000-000000000001";
 const RESOURCE_ID = "00000000-0000-4000-8000-000000000002";
-const getBookingElevated = auth.elevate(bookings.getBooking);
 const queryExtendedBookingsElevated = typeof extendedBookings.queryExtendedBookings === "function"
     ? auth.elevate(extendedBookings.queryExtendedBookings) : null;
 function nativeBookingsQuery(deps) {
