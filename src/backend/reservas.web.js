@@ -3028,6 +3028,9 @@ export const generateDisplayToken = webMethod(
                     : DISPLAY_TOKEN_CONFIG.MAX_ATTEMPTS;
                 const credentialMatches = _isHighEntropyDisplayToken(credential) &&
                     priorCredentialRecord?.controlType === CT_DISPLAY_TOKEN &&
+                    priorCredentialRecord?.status === "ACTIVE" &&
+                    (!priorCredentialRecord?.payload?.purpose ||
+                        priorCredentialRecord.payload.purpose === "BOOKING_DISPLAY") &&
                     _safeTrim(priorCredentialRecord?.bookingId) === id &&
                     Number.isFinite(priorCredentialExpiresAtMs) &&
                     priorCredentialExpiresAtMs > Date.now() &&
