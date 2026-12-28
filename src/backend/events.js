@@ -1043,10 +1043,9 @@ async function _markCitasPartiallyPaidByBookingIds(
     orderId,
     traceId,
     paidAmountMinor,
-    balanceDueMinor,
-    amountByBookingId = {}
+    balanceDueMinor
 ) {
-    const { directIds, allIds: ids } = await _expandBookingIdsWithPair(bookingIds);
+    const { allIds: ids } = await _expandBookingIdsWithPair(bookingIds);
     const results = await Promise.allSettled(
         ids.map((bookingId) =>
             _updateCitaSafe(
@@ -1092,21 +1091,10 @@ async function _markCitasPartiallyPaidByBookingIds(
                         throw new Error("BOOKING_PARTIAL_PAYMENT_UNEXPECTED_EXEMPT_STATE");
                     }
 
-                    const rawLineAmount = directIds.includes(bookingId)
-                        ? amountByBookingId?.[bookingId]
-                        : null;
-                    const lineAmountCents = rawLineAmount == null
-                        ? null
-                        : toMinorUnitsExact(rawLineAmount, 2, true);
-                    const currentAmountCents = cita.totalAmount == null
-                        ? null
-                        : toMinorUnitsExact(cita.totalAmount, 2, true);
-                    const amountNeedsUpdate = lineAmountCents !== null &&
-                        currentAmountCents !== lineAmountCents;
-
+                    // Keep the canonical Citas service amount unchanged.
+                    // Wix Order totals (used for the balance) may include tax.
                     return {
                         ...cita,
-                        ...(amountNeedsUpdate ? { totalAmount: lineAmountCents / 100 } : {}),
                         [BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PARTIALLY_PAID,
                         [BOOKING_FIELDS.ORDER_ID]: orderId,
                         meta: {
