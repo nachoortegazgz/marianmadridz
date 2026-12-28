@@ -60,6 +60,8 @@ test("TPV server identity authentication is independent of page-role authorizati
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
     assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
     assert.doesNotMatch(identity, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.match(security, /identity\.siteId === ADMIN_PORTAL_ACCESS\.SITE_ID/);
+    assert.match(security, /ADMIN_PORTAL_ACCESS\.DEVELOPER_WIX_USER_IDS\.includes\(identity\.subjectId\)/);
     assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.doesNotMatch(identity, /tokenSiteId|expectedSiteId/);
 });

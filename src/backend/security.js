@@ -785,6 +785,28 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
         });
     }
 
+    if (
+        identity.subjectType === "USER" &&
+        identity.siteId === ADMIN_PORTAL_ACCESS.SITE_ID &&
+        ADMIN_PORTAL_ACCESS.DEVELOPER_WIX_USER_IDS.includes(identity.subjectId)
+    ) {
+        return Object.freeze({
+            authenticated: true,
+            authorized: true,
+            identityType: "USER",
+            subjectId: identity.subjectId,
+            wixUserId: identity.subjectId,
+            memberId: null,
+            contactId: null,
+            memberRole: null,
+            roleWebsite: ROL_WEBSITE.ADMIN,
+            staffMemberId: null,
+            resourceId: null,
+            displayName: "DESARROLLADOR",
+            isDeveloper: true,
+        });
+    }
+
     if (identity.subjectType === "USER") {
         // USER collaborator authorization is bound to the exact Wix user ID
         // recorded by Bookings Staff. Site Member roles are not a safe fallback:

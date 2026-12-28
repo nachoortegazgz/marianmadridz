@@ -12,9 +12,12 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(script);
     assert.doesNotThrow(() => new Script(script));
-    for (const id of ["openCash", "tabServicios", "tabProductos", "tabPersonalizada", "refreshCatalog", "selectClient", "clearTicket", "saveSale", "cashIn", "cashOut", "refund", "cashSummary", "audit", "exportMovements", "exportAudit", "printLast", "ticketX", "ticketZ"]) {
+    for (const id of ["openCash", "tabServicios", "tabProductos", "tabPersonalizada", "selectClient", "clearTicket", "saveSale", "cashIn", "cashOut", "refund", "cashSummary", "audit", "exportMovements", "exportAudit", "printLast", "ticketX", "ticketZ"]) {
         assert.ok(html.includes('id="' + id + '"'), "missing visible POS control " + id);
     }
+    assert.doesNotMatch(html, /id="refreshCatalog"|refreshCatalog/);
+    assert.match(script, /function refreshContextOnReturn\(\)/);
+    assert.match(script, /refresh: true/);
     assert.doesNotMatch(html, /id="refreshPermissions"|id="refreshAccess"/);
     assert.doesNotMatch(script, /partialCount|PARTIAL_CASH_COUNT|Arqueo parcial/);
     for (const type of ["SESSION_OPEN", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS", "CUSTOMERS_SEARCH", "SALE_REGISTER", "SALE_READBACK", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "SALE_VALIDATE", "CASH_MOVEMENT", "TICKET_X", "TICKET_Z", "SESSION_SUMMARY", "AUDIT_LIST"]) {
@@ -46,7 +49,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     assert.match(script, /ticket\.cashOut/);
     assert.match(script, /ticket\.cashRegisterStatus/);
     assert.match(script, /ticket\.incidences/);
-    assert.match(html, /id="tabPersonalizada" class="btn" disabled/);
+    assert.match(html, /id="tabPersonalizada" class="btn" type="button" disabled/);
     assert.match(html, /id="printLast" class="btn"[^>]*title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador"/);
     assert.match(html, /Reimprimir último comprobante/);
     assert.doesNotMatch(script, /La venta registrada permanece pendiente de pago/);

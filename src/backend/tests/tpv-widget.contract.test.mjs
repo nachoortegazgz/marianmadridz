@@ -504,8 +504,9 @@ test("TPV reads CajaActual on startup and bootstraps only through explicit SESSI
     assert.match(html, /async function executeSynchronizedCall\(type, payload, responseType\)[\s\S]*?await refreshCashState\(\);[\s\S]*?result = await callRaw\(type, payload, responseType\);[\s\S]*?await refreshCashState\(\)/);
     assert.match(html, /async function runOperation\(fn\)[\s\S]*?return await fn\(\)/);
     assert.doesNotMatch(html, /setInterval\s*\(/);
-    assert.match(html, /id="refreshCatalog"/);
-    assert.match(html, /\$\("refreshCatalog"\)\.onclick = \(\) => loadCatalog/);
+    assert.doesNotMatch(html, /id="refreshCatalog"|refreshCatalog/);
+    assert.match(html, /function refreshContextOnReturn\(\)/);
+    assert.match(html, /refresh: true/);
     assert.match(repository, /export async function initializeTpvCaja\(traceId = null\)[\s\S]*?_getCajaActual\(\)/);
     assert.match(repository, /saved = await insertItem\(BUSINESS_COLLECTIONS\.MOVIMIENTOS_CAJA, ledgerItem\)/);
     assert.match(repository, /await _projectPersistedTpvEvent\([\s\S]*?collection, record, item\._id, item\.hash, key, false/);
