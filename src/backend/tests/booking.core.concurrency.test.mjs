@@ -405,7 +405,7 @@ test('BCORE-TX-05 empty pairToken rejected immediately', async () => {
 
 test('BCORE-TX-09 completion without an initialized transaction fails closed', async () => {
   wixDataMock._reset();
-  const result = await completeCurrentTransaction('pt-missing', { bookingId: 'BK-MISSING' }, 'tr-missing');
+  const result = await BC._completeTransaction('pt-missing', { bookingId: 'BK-MISSING' }, 'tr-missing');
   assert.deepStrictEqual(result, {
     ok: false,
     error: BC.ERROR_CODES.TRANSACTION_NOT_INITIALIZED,
