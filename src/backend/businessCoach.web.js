@@ -28,6 +28,18 @@ const FEED_SOURCES = Object.freeze([
         ],
     },
     {
+        id: "boe-other-provisions",
+        publisher: "Boletín Oficial del Estado",
+        category: "Convenios y disposiciones",
+        url: "https://www.boe.es/rss/boe.php?s=3",
+        allowedHosts: ["boe.es"],
+        relevanceTerms: [
+            "peluqueria", "estetica", "cosmetica", "imagen personal", "salon de belleza",
+            "convenio colectivo", "trabajo", "empleo", "salario", "jornada", "seguridad social",
+            "autonomos", "consumo", "proteccion de datos", "productos cosmeticos", "sanidad",
+        ],
+    },
+    {
         id: "aeat-news",
         publisher: "Agencia Tributaria",
         category: "Fiscalidad · consulta oficial",
