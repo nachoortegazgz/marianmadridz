@@ -234,6 +234,7 @@ export const ERROR_CODES = Object.freeze({
     FISCAL_VIOLATION: "FISCAL_VIOLATION",
     BOOKING_CREATION_FAILED: "BOOKING_CREATION_FAILED",
     CHECKOUT_FAILED: "CHECKOUT_FAILED",
+    CHECKOUT_AMOUNT_MISMATCH: "CHECKOUT_AMOUNT_MISMATCH",
     INVALID_EMPLOYEE: "INVALID_EMPLOYEE",
     AUTH_REQUIRED: "AUTH_REQUIRED",
     ACCESS_DENIED: "ACCESS_DENIED",
@@ -381,6 +382,7 @@ export async function createBookingCartCheckout(
     traceId,
     memberIdentity,
     expectedDepositAmountMinor,
+    expectedBookingAmountMinor,
     lifecycleCallbacks = {}
 ) {
     const lifecycle = lifecycleCallbacks && typeof lifecycleCallbacks === "object"
@@ -414,6 +416,14 @@ export async function createBookingCartCheckout(
         throw createBookingError(
             ERROR_CODES.CHECKOUT_FAILED,
             "A validated positive deposit amount in EUR minor units is required for Cart V2 checkout.",
+            { traceId: _safeTrim(traceId) }
+        );
+    }
+
+    if (!Number.isSafeInteger(expectedBookingAmountMinor) || expectedBookingAmountMinor <= 0) {
+        throw createBookingError(
+            ERROR_CODES.CHECKOUT_FAILED,
+            "A validated full booking amount in EUR minor units is required for Cart V2 checkout.",
             { traceId: _safeTrim(traceId) }
         );
     }
@@ -504,6 +514,50 @@ export async function createBookingCartCheckout(
         const cartLineItems = Array.isArray(calculation?.cart?.lineItems)
             ? calculation.cart.lineItems
             : null;
+        const priceSummary = summary?.priceSummary || {};
+        const toMinorUnits = (money) => {
+            const raw = _safeTrim(money?.amount);
+            if (!raw) return null;
+            const value = Number(raw);
+            if (!Number.isFinite(value) || value < 0) return null;
+            const minor = Math.round(value * 100);
+            return Math.abs(value * 100 - minor) < 1e-7 ? minor : null;
+        };
+        const subtotalMinor = toMinorUnits(priceSummary.subtotal);
+        const discountMinor = toMinorUnits(priceSummary.discount);
+        const deliveryMinor = toMinorUnits(priceSummary.delivery);
+        const additionalFeesMinor = toMinorUnits(priceSummary.additionalFees);
+        const rawCoupons = calculation?.cart?.coupons;
+        const cartCoupons = rawCoupons == null ? [] : Array.isArray(rawCoupons) ? rawCoupons : null;
+        const rawGiftCards = calculation?.cart?.paymentInfo?.giftCards ?? calculation?.cart?.giftCards;
+        const cartGiftCards = rawGiftCards == null ? [] : Array.isArray(rawGiftCards) ? rawGiftCards : null;
+        const rawDiscounts = summary?.discounts;
+        const discounts = rawDiscounts == null ? [] : Array.isArray(rawDiscounts) ? rawDiscounts : null;
+        const rawAdditionalFees = summary?.additionalFees;
+        const additionalFees = rawAdditionalFees == null ? [] : Array.isArray(rawAdditionalFees) ? rawAdditionalFees : null;
+        const hasLineItemDiscounts = Array.isArray(cartLineItems) && cartLineItems.some((item) =>
+            item?.discounts != null &&
+            (!Array.isArray(item.discounts) || item.discounts.length > 0)
+        );
+        const priceBreakdownValid = [
+            subtotalMinor, discountMinor, deliveryMinor, additionalFeesMinor,
+        ].every(Number.isSafeInteger) &&
+            cartCoupons !== null &&
+            cartGiftCards !== null &&
+            discounts !== null &&
+            additionalFees !== null;
+        const checkoutAmountMismatch = priceBreakdownValid &&
+            cartLineItems?.length === 1 && (
+            subtotalMinor !== expectedBookingAmountMinor ||
+            discountMinor !== 0 ||
+            deliveryMinor !== 0 ||
+            additionalFeesMinor !== 0 ||
+            cartCoupons.length > 0 ||
+            cartGiftCards.length > 0 ||
+            discounts.length > 0 ||
+            additionalFees.length > 0 ||
+            hasLineItemDiscounts
+        );
         const matchingBookingItems = cartLineItems
             ? cartLineItems.filter((item) => {
                   const reference = item?.source?.catalogReference;
@@ -523,6 +577,21 @@ export async function createBookingCartCheckout(
                 summary.priceSummary.total &&
                 summary.priceSummary.total.amount
         );
+        if (checkoutAmountMismatch) {
+            throw createBookingError(
+                ERROR_CODES.CHECKOUT_AMOUNT_MISMATCH,
+                "Cart V2 subtotal does not match the validated Wix Bookings service and add-on amount.",
+                {
+                    traceId: _safeTrim(traceId),
+                    cartId,
+                    expectedBookingAmountMinor,
+                    subtotalMinor,
+                    discountMinor,
+                    deliveryMinor,
+                    additionalFeesMinor,
+                }
+            );
+        }
         const paymentSummary = summary && summary.paymentSummary;
         const payNowAmount = _safeTrim(paymentSummary && paymentSummary.payNow && paymentSummary.payNow.amount);
         const payLaterAmount = _safeTrim(paymentSummary && paymentSummary.payLater && paymentSummary.payLater.amount);
@@ -568,6 +637,7 @@ export async function createBookingCartCheckout(
             !Number.isFinite(calculatedAmountNumber) ||
             calculatedAmountNumber <= 0 ||
             !calculatedAmountHasCentPrecision ||
+            !priceBreakdownValid ||
             !payNowAmount ||
             !payLaterAmount ||
             !Number.isFinite(payNowNumber) ||
