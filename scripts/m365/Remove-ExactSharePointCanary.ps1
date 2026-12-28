@@ -18,7 +18,7 @@ if ([string]::IsNullOrWhiteSpace($DriveId) -or [string]::IsNullOrWhiteSpace($Ite
     throw 'Exact DriveId and ItemId are required.'
 }
 if ($GraphScopes.Count -ne 1 -or $GraphScopes[0] -ne 'Files.ReadWrite') {
-    throw 'Only the delegated Sites.Selected scope documented for DriveItem deletion is permitted.'
+    throw 'Only the delegated Files.ReadWrite scope documented for DriveItem deletion is permitted.'
 }
 $tempReadback = $null
 $connected = $false
