@@ -1802,11 +1802,10 @@ export async function _markTransactionCompensatedIfSafe(pairToken, traceId) {
         return { ok: false, reason: "WRITER_INTENT_PHASES_MISSING" };
     }
     const phaseRows = Object.entries(phases).filter(([phase]) => ["F1", "F2"].includes(phase));
-    const hasCompensated = phaseRows.some(([, phase]) => phase?.status === "COMPENSATED");
     const allSafe = phaseRows.length > 0 && phaseRows.every(([, phase]) =>
         ["COMPENSATED", "NOT_CREATED"].includes(_safeTrim(phase?.status).toUpperCase())
     );
-    if (!hasCompensated || !allSafe) {
+    if (!allSafe) {
         return {
             ok: false,
             reason: "PHASE_RECONCILIATION_PENDING",
