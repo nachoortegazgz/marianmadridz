@@ -1,3 +1,39 @@
+# Estado operativo actualizado — 2026-12-28 15:40 Europe/Madrid
+
+> Este corte supersede los snapshots históricos que aparecen más abajo. El repositorio `main` y la evidencia Runtime más reciente son la autoridad.
+
+**HEAD de main verificado:** `3146933201513a8d5bb2fcd9d55a48507d2a9282` (PR #2006 integrada; CI post-merge SUCCESS). PR #2004 y #2005 también están integradas. PR #1951 está integrada en `033d0b53f2cd7df38655a592f96019ba04f52a0f`; no debe seguir descrita como pendiente.
+
+## Seguridad TPV USER
+
+- La antigua PR #1996 se cerró sin merge: estaba Draft, divergida, 55 commits por detrás de main, no mergeable y sin checks. Su corrección se reaplicó sobre el HEAD actual en PR [#2008](https://github.com/nachoortegazgz/marianmadridz/pull/2008).
+- PR #2008 exige para USER un Bookings Staff único, CONNECTED, con `wixUserId` exacto y rol funcional explícito de `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`. MEMBER conserva el guard de identidad/rol Wix actual. USER no hereda roles Site Member ni obtiene un rol por defecto.
+- Head inicial #2008: `bff6d78d886b16a03ceedc3b2e96f0ae33331a3e`. Wix platform guards run `52317193131` SUCCESS; Backend offline quality gates run `52317193347` estaba en curso al corte. No fusionar hasta CI completo y revisión del diff.
+- Issue #1616 sigue abierto para aceptación Runtime de las identidades y operaciones manager-only. CI offline no acredita permisos efectivos en Wix.
+
+## SharePoint — particiones mensuales físicas
+
+Auditoría GET-only sobre el Drive ID canónico de `MarianMadrid_RegistroFiscal`:
+
+- Las diez ramas RAW canónicas tienen `2026/12` y `2027/01` presentes; se enumeraron los nombres exactos. En `2027` se encontraron los doce meses `01`–`12`.
+- Excepción única: `03_Cierres_Z_Diarios/2026` solo contiene `10`; faltan `03_Cierres_Z_Diarios/2026/12` y `03_Cierres_Z_Diarios/2027/01`, y no existe la carpeta `2027`.
+- No se crearon carpetas: las acciones de creación disponibles no permiten fijar el Drive ID canónico y una escritura por ruta podría dirigirse a otra biblioteca predeterminada. Se mantiene fail-closed.
+- No se modificaron ACL, archivos, writers, Power Automate ni datos de Wix. El 429 Graph y su Retry-After de 62 segundos se respetaron.
+
+Detalle y matriz: [auditoría física SharePoint y cierre de chat](audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md).
+
+## Gobierno, deuda y release
+
+- `main` sigue sin branch protection observada; issue #210 permanece abierto porque no hay acción de escritura de rulesets/branch protection disponible en esta integración.
+- Issue #173 permanece abierto: el inventario de carpetas no prueba grant app-only, ACL efectiva de aplicación ni upload/read-back desde Wix.
+- Runner TPV: HTTP 403 de navegación sigue sin resolver. La hipótesis de permiso nativo Wix es plausible, no demostrada; se requiere corregir/verificar la configuración de página en Wix Editor y repetir el runner. No aceptar 403 ni rebajar guards server-side.
+- No se ha sincronizado/publicado el SHA en Wix ni ejecutado Runtime, pagos, reservas, writers económicos/fiscales, automatizaciones o notificaciones.
+- `RawSourceOutbox` y el dispatcher duplicado siguen retirados. Wix CMS es SSOT.
+- Se preservan `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` y `RELEASE: NO-GO`.
+- No hay purga genérica ni bypass de hooks. `TransaccionesTPV`, `CitasF2`, CajaActual, ledgers y trazas operativas permanecen protegidos.
+
+---
+
 # Addendum — consolidación GitHub (2026-12-28)
 
 **HEAD de main inspeccionado:** `8a599e3da0d0b8deefd015f090d626b7a6b0fb1d`.  
