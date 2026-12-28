@@ -26,7 +26,8 @@ function makeDeps(overrides = {}) {
     const queries = [];
     let clock = 0;
     const deps = {
-        forceEnabled: true,
+        syncConfig: { ...SHAREPOINT_SYNC_CONFIG, ENABLED: true },
+        executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
         getItem: async (_collection, id) => rows.get(id) || null,
@@ -73,7 +74,7 @@ function makeDeps(overrides = {}) {
     return deps;
 }
 test("F1-T5 disabled sync fails closed without I/O", async () => {
-    const result = await runSharePointSync({ deps: { forceEnabled: false } });
+    const result = await runSharePointSync();
     assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
 });
 test("F1-T5 CMS pagination is bounded to 25 and uses strong reads", async () => {
