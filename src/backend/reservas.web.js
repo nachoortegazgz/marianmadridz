@@ -554,6 +554,15 @@ async function _queryNativeBookingAddOnGroups(serviceId, serviceCurrency) {
     const response = await withTimeout(listNativeAddOnGroupsElevated(serviceId, {}), WATCHDOG_TIMEOUT_MS, "listNativeBookingAddOnGroups");
     if (!Array.isArray(response?.addOnGroupsDetails)) throw new Error("NATIVE_BOOKING_ADDON_GROUPS_RESPONSE_INVALID");
     if (response.addOnGroupsDetails.length > 3) throw new Error("NATIVE_BOOKING_ADDON_GROUP_COUNT_INVALID");
+    const unsupportedChargeUnits = response.addOnGroupsDetails.reduce((count, group) =>
+        count + (Array.isArray(group?.addOns) ? group.addOns.filter((item) =>
+            item?.serviceSetupMismatch !== true && _safeTrim(item?.chargeUnit).toUpperCase() !== "ONCE"
+        ).length : 0), 0);
+    if (unsupportedChargeUnits > 0) {
+        log.warn("Native booking add-ons with unsupported charge units omitted from the MVP catalog", {
+            serviceId, unsupportedChargeUnits,
+        });
+    }
     const groups = response.addOnGroupsDetails.map(normalizeCatalogAddOnGroup);
     if (groups.some((group) => !group)) throw new Error("NATIVE_BOOKING_ADDON_GROUP_INVALID");
     const addOnOptions = groups.flatMap((group) => group.addOns);
