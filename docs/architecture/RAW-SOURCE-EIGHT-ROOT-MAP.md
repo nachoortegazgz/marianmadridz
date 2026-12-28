@@ -36,8 +36,10 @@ Cada evento se conserva individualmente y sin transformación semántica. El con
 
 ## Estado físico
 
-- Las diez particiones `2026/12` están creadas y vacías.
-- Las diez particiones `2027/01` están pendientes.
+- Lectura administrativa en vivo (2026-12-28, biblioteca y Drive ID canónicos): las ocho rutas RAW de `2026/12` existen; siete contienen un artefacto `QA-RAW-ROUTE-20261218-*.json` y la ruta documental contiene además dos archivos `PRUEBA-ROUNDTRIP-CAPA3`. Las particiones de Inventario y Laboral `2026/12` existen y están vacías.
+- Para `2027/01` existen las ocho rutas RAW, Inventario y Laboral; también existe la partición de `executionTraces` bajo `08_Documentos/Ejecuciones`. Las carpetas de los diez meses de 2027 existen en las rutas RAW e Inventario, y los doce meses existen en Laboral.
+- Excepción observada: `03_Cierres_Z_Diarios/2027` no existe; bajo `03_Cierres_Z_Diarios/2026` solo se observó la carpeta `10`. La partición mensual de cierres Z `2027/01` queda pendiente de creación. El conector administrativo usado permite listar por Drive ID exacto, pero sus acciones de creación disponibles no aceptan ese Drive ID de biblioteca; no se ha escrito en otra biblioteca ni se ha creado una ruta fuera del destino canónico.
+- La lectura anterior es delegated/admin read-back; no constituye prueba del writer App-Only de Wix ni habilita el sync.
 - Las cuatro listas técnicas de integración existen, están alineadas 1:1 con SCHEMAS, tienen índices únicos y herencia rota.
 - Las ACL de escritura, el rol append-only, NoCrawl, MFA y Break Glass requieren read-back de hardening antes de habilitar una entrega.
 
