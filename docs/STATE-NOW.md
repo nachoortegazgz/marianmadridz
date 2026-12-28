@@ -16,7 +16,7 @@
 - Seguridad: security.js mantiene la resolución común de identidad/roles; PR #1904 elimina lecturas duplicadas en security.web.js y reutiliza memberId/contactId y flags derivados del mismo contexto. Se mantienen Permissions.SiteMember y las reglas de rol existentes.
 - La búsqueda de código activo no encontró llamadas ejecutables a suppressAuth ni archivos .jsw activos. Las coincidencias de suppressAuth están en comentarios/documentación/tests.
 - Bookings, eCommerce, Members y otras APIs nativas siguen usando sus SDK de dominio; no se convierten en consumidores del DAL CMS.
-- Auditoría: audit.js ya aplica sanitizeContext antes de persistir data; tests actuales cubren email, teléfono, NIE, CIF, NIF y claves sensibles. _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; se añaden pruebas offline para carrera y fallo de persistencia en PR #1906 (pendiente CI/merge).
+- Auditoría: audit.js ya aplica sanitizeContext antes de persistir data; tests actuales cubren email, teléfono, NIE, CIF, NIF y claves sensibles. _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; se añaden pruebas offline para carrera y fallo de persistencia en PR #1907; CI offline SUCCESS sobre head b715238f3b5871ccbb6e2ad6ead53fd3cb4e94a9. La concurrencia real y la persistencia en CMS Runtime siguen pendientes.
 
 ## Hallazgos pendientes
 
