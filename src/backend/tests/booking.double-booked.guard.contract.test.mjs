@@ -104,7 +104,7 @@ test("COMPENSATION-QUEUE-04 compensation reads native revision through Bookings 
   assert.doesNotMatch(source, /bookings\.getBooking/);
   assert.match(cron, /const getBookingElevated = auth\.elevate\(bookings\.getBooking\)/);
   const compensationStart = cron.indexOf('if (kind === "CANCEL_BOOKING")');
-  const compensationEnd = cron.indexOf('if (kind === "UPDATE_CITA")', compensationStart);
+  const compensationEnd = cron.indexOf('if (kind === "FISCAL_LEDGER")', compensationStart);
   assert.ok(compensationStart >= 0 && compensationEnd > compensationStart);
   const compensation = cron.slice(compensationStart, compensationEnd);
   assert.match(compensation, /_getNativeBookingById\(bookingId, traceId, "cron:getBookingForCompensation"\)/);
