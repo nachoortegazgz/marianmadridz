@@ -58,6 +58,10 @@ export async function fetchGraphWithRetry(url, options = {}, {
             if (attempt + 1 >= maxAttempts) return response;
             const serverDelay = response.status === 429 ? retryAfterMs(response) : null;
             const exponential = Math.min(maxDelayMs, baseDelayMs * (2 ** attempt));
+            // Never shorten Graph's Retry-After and retry early. A long server
+            // delay exceeds this synchronous Wix request's retry budget, so
+            // return the 429 untouched for a higher-level deferred retry.
+            if (serverDelay !== null && serverDelay > maxDelayMs) return response;
             await sleepFn(serverDelay === null ? exponential : serverDelay);
             continue;
         }
