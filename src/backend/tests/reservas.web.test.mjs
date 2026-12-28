@@ -1087,6 +1087,8 @@ test('RES-LOOK-07 RAM cache hit: second lookup skips DB query (cache observabili
 test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips internal CMS fields', () => {
   const GID = '9f8e7d6c-5b4a-3210-fedc-ba9876543210';
   const addonId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const durationAddonId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const groupId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   const pub = RW._toPublicService({
     serviceId: GID, slug: 'corte', linkedPhases: 'y', allowCombine: false,
     phase1Duration: 30, totalDuration: 30, clientHidden: true,
@@ -1096,8 +1098,19 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
     margin: 90, precioCosteBase: 4, internalNotes: 'CONFIDENTIAL',
     ownerEmail: 'private@example.com', arbitraryPrivateField: 'private',
     addOnOptions: [
-      { addonId, name: 'Mascarilla', price: 5, internalNotes: 'PRIVATE', margin: 4 },
-      { addonId: 'not-a-guid', name: 'Invalid', price: 1 },
+      {
+        addonId, groupId, groupName: 'Tratamientos', groupPrompt: 'Elige un extra',
+        groupMaxNumberOfAddOns: 2, name: 'Mascarilla', price: 5, currency: 'EUR',
+        chargeUnit: 'ONCE', maxQuantity: 3, internalNotes: 'PRIVATE', margin: 4,
+      },
+      {
+        addonId: durationAddonId, groupId, groupName: 'Tratamientos', groupPrompt: 'Elige un extra',
+        groupMaxNumberOfAddOns: 2, name: 'Tiempo extra', price: 10, currency: 'EUR',
+        chargeUnit: 'ONCE', durationInMinutes: 15,
+      },
+      { addonId: 'not-a-guid', groupId, groupName: 'Tratamientos', name: 'Invalid', price: 1, currency: 'EUR', chargeUnit: 'ONCE', maxQuantity: 1 },
+      { addonId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', groupId, groupName: 'Tratamientos', name: 'Mismatch', price: 1, currency: 'EUR', chargeUnit: 'ONCE', maxQuantity: 1, serviceSetupMismatch: true },
+      { addonId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', name: 'No group', price: 1, currency: 'EUR', chargeUnit: 'ONCE', maxQuantity: 1 },
     ],
     recommendations: ['Public tip', { internalNotes: 'PRIVATE' }],
   });
@@ -1118,7 +1131,18 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
   assert.strictEqual(pub.serviceId, GID);
   assert.strictEqual(pub.onlinePayment, true);
   assert.strictEqual(pub.inPersonPayment, true);
-  assert.deepStrictEqual(pub.addOnOptions, [{ addonId, name: 'Mascarilla', price: 5, currency: 'EUR' }]);
+  assert.deepStrictEqual(pub.addOnOptions, [
+    {
+      addonId, groupId, groupName: 'Tratamientos', groupPrompt: 'Elige un extra',
+      groupMaxNumberOfAddOns: 2, name: 'Mascarilla', price: 5,
+      currency: 'EUR', chargeUnit: 'ONCE', durationInMinutes: null, maxQuantity: 3,
+    },
+    {
+      addonId: durationAddonId, groupId, groupName: 'Tratamientos', groupPrompt: 'Elige un extra',
+      groupMaxNumberOfAddOns: 2, name: 'Tiempo extra', price: 10,
+      currency: 'EUR', chargeUnit: 'ONCE', durationInMinutes: 15, maxQuantity: null,
+    },
+  ]);
   assert.deepStrictEqual(pub.recommendations, ['Public tip']);
   for (const key of ['margin', 'precioCosteBase', 'internalNotes', 'ownerEmail', 'arbitraryPrivateField', 'availableStaff', 'staffOptions', 'status']) {
     assert.ok(!(key in pub), key + ' must never be exposed');
