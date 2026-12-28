@@ -2342,7 +2342,7 @@ async function getPendingTpvBookingBalanceIntents(sessionId) {
         .filter((item) => {
             const payload = item?.payload || {};
             const key = String(payload.orderId || "") + ":" + String(payload.paymentIntentId || "");
-            return payload.orderId && payload.paymentIntentId && !completed.has(key);
+            return !completed.has(key);
         })
         .map((item) => {
             const payload = item.payload || {};
