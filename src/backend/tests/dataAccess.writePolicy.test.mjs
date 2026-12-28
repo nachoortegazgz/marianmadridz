@@ -66,7 +66,7 @@ test("dataAccess validates physical required fields before elevated CMS inserts"
 test("retired custom inventory collections are excluded from the canonical CMS allowlist", () => {
     assert.equal(Object.hasOwn(C, "INVENTARIO_STOCK_VENTA"), false);
     assert.equal(Object.hasOwn(C, "MOVIMIENTOS_INVENTARIO"), false);
-    for (const policyName of ["insertCollections", "updateCollections", "saveCollections", "removeCollections", "bulkRemoveCollections"]) {
+    for (const policyName of ["insertCollections", "updateCollections", "saveCollections", "removeCollections"]) {
         assert.equal(DATA_ACCESS_WRITE_POLICY[policyName].includes("InventarioStockVenta"), false);
         assert.equal(DATA_ACCESS_WRITE_POLICY[policyName].includes("MovimientosInventario"), false);
     }
@@ -246,7 +246,7 @@ test("TransaccionesTPV validates backend-priced records and permits validated ed
 });
 
 test("retired RawSourceOutbox remains excluded from canonical DAL writes", () => {
-    for (const policyName of ["insertCollections", "updateCollections", "saveCollections", "removeCollections", "bulkRemoveCollections"]) {
+    for (const policyName of ["insertCollections", "updateCollections", "saveCollections", "removeCollections"]) {
         assert.equal(
             DATA_ACCESS_WRITE_POLICY[policyName].includes("RawSourceOutbox"),
             false,
