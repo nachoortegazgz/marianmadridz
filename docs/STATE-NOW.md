@@ -1,12 +1,14 @@
 # Addendum — estado final tras PR #1971, #1972, #1978 y #1985 (2026-12-28)
 
-**Main actual:** `27c190859f37238ff663fea40280274c5069c9f7` (actualización documental posterior); último SHA de código `a9f969a4f0109f1894d9b54c4b0ecea28aacf028`. PR #1971 (Add-On DTO), #1972 (ControlOperativo CAS/read-back), #1978 (precedencia RBAC) y #1985 (retirada de E2E SharePoint sintético) integradas.
+**Main actual:** `35962e0c104598ced74794c7d8c4df29a05535db`; último SHA de código `a9f969a4f0109f1894d9b54c4b0ecea28aacf028`. PR #1971 (Add-On DTO), #1972 (ControlOperativo CAS/read-back), #1978 (precedencia RBAC), #1985 (retirada de E2E SharePoint sintético), #1979 (evidencia CI) y #1987 (auditoría documental) integradas.
 
 **CI:**
 - PR #1971: CI pre-merge y post-merge SUCCESS.
 - PR #1972: CI pre-merge SUCCESS; backend post-merge run `52284131610` CANCELLED.
 - PR #1978: Backend offline, platform guards y Documentation quality SUCCESS pre-merge; backend y documentación post-merge CANCELLED, platform guards post-merge SUCCESS.
 - PR #1985: Backend offline y Wix platform guards SUCCESS pre-merge; backend offline y platform guards SUCCESS post-merge sobre main `a9f969a4f0109f1894d9b54c4b0ecea28aacf028`.
+- PR #1979: Backend offline quality gates y Documentation quality SUCCESS.
+- PR #1987: Backend offline quality gates y Documentation quality SUCCESS pre-merge y post-merge (runs `52286850838`, `52287105812`; Documentation quality runs `52286850860`, `52287105856`).
 
 ## Cambios de código y aceptación pendiente
 
