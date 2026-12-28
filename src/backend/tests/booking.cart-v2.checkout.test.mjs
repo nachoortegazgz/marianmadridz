@@ -480,7 +480,7 @@ test('CARTV2-14 requires member and contact identity before creating any cart', 
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-14', {}, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-14', {}, 1455),
     (error) => error && error.code === 'AUTH_REQUIRED'
   );
   assert.equal(createCalls, 0);
