@@ -62,7 +62,9 @@ La consulta devolvió 94 servicios; 7 tienen precio superior a 100 EUR. Los siet
 
 ### Acción Wix Dashboard pendiente — no ejecutada
 
-- En los seis servicios con `pricingPlan=false`, configurar depósito del 30 % en EUR y conservar pago online y saldo presencial. Mantener `fullUpfrontPaymentAllowed=false`.
+Wix confirma que los depósitos son importes fijos y que no existe configuración porcentual automática ([solicitud oficial de depósitos basados en porcentajes](https://support.wix.com/es/article/solicitud-de-wix-bookings-dep%C3%B3sitos-basados-en-porcentajes)). La política del 30 % se materializa introduciendo manualmente el importe fijo calculado por servicio; el código valida el valor devuelto en `payment.fixed.deposit.value`.
+
+- En los seis servicios con `pricingPlan=false`, configurar un **importe fijo** en EUR equivalente al 30 % del precio de cada servicio y conservar pago online y saldo presencial. Wix Bookings no admite actualmente depósitos porcentuales automáticos; el importe calculado debe introducirse manualmente en el campo Depósito. Mantener `fullUpfrontPaymentAllowed=false`.
 - Para Pack Novia Completo, `pricingPlan=true` lo excluye de la política actual incluso después de activar el depósito. El propietario debe decidir si deshabilita pricing plan para admitir la fianza o mantiene el servicio fuera del canal online actual.
 - Tras cualquier cambio, consultar de nuevo Bookings V2 y comprobar `payment.options.deposit=true`, `online=true`, `inPerson=true`, ausencia de pricing plan y `fixed.deposit.value` igual al 30 % esperado. No se modificó ningún servicio ni configuración del tenant durante esta auditoría.
 
