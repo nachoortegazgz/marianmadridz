@@ -14,6 +14,7 @@ import {
     insertItem,
     getItem,
     updateItem,
+    updateCajaActualIfUnchanged,
     bulkPatchItems,
     queryItems,
     wql,
@@ -718,10 +719,43 @@ export async function reconcileUnverifiedCajaActual(traceId, { actorId } = {}) {
             now,
         });
         await assertFiscalLedgerLock(lock);
-        await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
+        try {
+            await updateCajaActualIfUnchanged(updated, caja);
+        } catch (error) {
+            const latest = await _getCajaActual();
+            const expectedUpdatedAt = new Date(caja._updatedDate).getTime();
+            const latestUpdatedAt = latest?._updatedDate
+                ? new Date(latest._updatedDate).getTime()
+                : Number.NaN;
+            if (
+                !latest ||
+                !Number.isFinite(expectedUpdatedAt) ||
+                latestUpdatedAt !== expectedUpdatedAt ||
+                !isLegacyUnverifiedCajaActualReconciliable(latest, {
+                    singletonId: SINGLETONS.CAJA_ACTUAL_ITEM_ID,
+                    singletonKey: SINGLETONS.CAJA_PRINCIPAL,
+                })
+            ) {
+                const conflict = new Error("TPV_CASH_REGISTER_RECONCILIATION_CONFLICT");
+                conflict.code = "TPV_CASH_REGISTER_RECONCILIATION_CONFLICT";
+                conflict.retryable = false;
+                throw conflict;
+            }
+            throw error;
+        }
 
         const saved = await _getCajaActual();
         if (!saved) throw new Error("TPV_CASH_REGISTER_RECONCILIATION_READBACK_MISSING");
+        if (
+            saved.traceId !== normalizedTraceId ||
+            saved.cashRegisterStatus !== "CERRADA" ||
+            saved.snapshotSource !== TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE
+        ) {
+            const conflict = new Error("TPV_CASH_REGISTER_RECONCILIATION_CONFLICT");
+            conflict.code = "TPV_CASH_REGISTER_RECONCILIATION_CONFLICT";
+            conflict.retryable = false;
+            throw conflict;
+        }
         assertTpvCajaIntegrity(saved, { allowBootstrap: true });
         const snapshot = await readTpvCajaSnapshot();
         if (

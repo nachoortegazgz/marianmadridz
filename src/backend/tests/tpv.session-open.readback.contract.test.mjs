@@ -67,7 +67,8 @@ test("CajaActual legacy reconciliation is locked, ledger-gated and read-back ver
     assert.match(block, /caja\._id \|\| ""\) !== SINGLETONS\.CAJA_ACTUAL_ITEM_ID/);
     assert.match(block, /_hasUnmarkedLedgerRows\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     assert.match(block, /_hasUnmarkedLedgerRows\(\s*BUSINESS_COLLECTIONS\.MOVIMIENTOS_CAJA\s*\)/);
-    assert.match(block, /updateItem\(BUSINESS_COLLECTIONS\.CAJA_ACTUAL, updated\)/);
+    assert.match(block, /updateCajaActualIfUnchanged\(updated, caja\)/);
+    assert.doesNotMatch(block, /updateItem\(BUSINESS_COLLECTIONS\.CAJA_ACTUAL, updated\)/);
     assert.match(block, /snapshot\.projectionStatus !== "CANONICAL_BOOTSTRAP"/);
     assert.match(block, /snapshot\.canStartSession !== true/);
     assert.match(repository, /function _isSyntheticLedgerRow\(item\)/);
