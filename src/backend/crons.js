@@ -335,6 +335,8 @@ if (kind === "CANCEL_BOOKING") {
  if (!Number.isInteger(currentRevision) || currentRevision < 1) {
  throw new Error("CANCEL_BOOKING current native revision unavailable; manual reconciliation required");
  }
+ let cancellationError = null;
+ try {
  await withTimeout(
  () =>
  cancelBookingElevated(bookingId, {
@@ -344,8 +346,20 @@ if (kind === "CANCEL_BOOKING") {
  API_TIMEOUT_MS,
  "cron:cancelBookingCompensation"
  );
+ } catch (error) {
+ // Wix may persist the cancellation and then fail while decoding the SDK
+ // response (for example an undefined __type). Treat the writer outcome as
+ // uncertain until a fresh native Reader V2 read proves the final status.
+ cancellationError = error;
+ log.warn("runPendingCompensationsJob: cancel writer returned an ambiguous result; verifying native state", {
+ bookingId,
+ error: error?.message || String(error),
+ traceId,
+ });
+ }
  const verifiedBooking = await _getNativeBookingById(bookingId, traceId, "cron:verifyBookingCompensation");
  if (_safeTrim(verifiedBooking?.status || "").toUpperCase() !== "CANCELED") {
+ if (cancellationError) throw cancellationError;
  throw new Error("NATIVE_CANCELLATION_NOT_CONFIRMED: Wix booking status is not CANCELED");
  }
  }

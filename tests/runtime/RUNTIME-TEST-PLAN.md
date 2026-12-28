@@ -1,6 +1,6 @@
 # Plan de pruebas Runtime — Marian Madrid
 
-**Estado:** CI offline de reservas simples/duales online SUCCESS en SHA `e89cbd3e6ea28f38d549c888f7bb64844150d924` (Layer 1 786/786; Layer 2 420/420); smoke público LIVE read-only ejecutado y fallido por HTTP 404; Preview Sandbox autenticado pendiente; escritura E2E bloqueada por CMS LIVE compartido.  
+**Estado:** PR #1840 MERGED en `main` (`4e14bcaf71eadc5a68a4f0192b5554681f76e527`); CI post-merge 3/3 SUCCESS. Layer 1 786/786; Layer 2 420/420. Sitio Wix Published, Editor clásico, sin despliegue de código. Smoke público LIVE read-only fallido por HTTP 404; Preview Sandbox autenticado pendiente; escritura E2E bloqueada por CMS LIVE compartido.  
 **Política:** [QA-TESTING-POLICY](../../docs/QA-TESTING-POLICY.md).  
 **Estado vivo:** [STATE-NOW](../../docs/STATE-NOW.md).
 
