@@ -43,6 +43,24 @@ test("ADMIN-PORTAL-ACCESS-02 rejects a different Wix USER identity", async () =>
     }
 });
 
+test("ADMIN-PORTAL-ACCESS-03 rejects a token from a different authenticated site", async () => {
+    mocks.members._current = null;
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        siteId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    };
+
+    try {
+        const result = await securityWeb.checkAdminPortalAccess();
+        assert.notEqual(result.status, "SUCCESS");
+    } finally {
+        mocks.members._current = null;
+        mocks.auth._tokenInfo = { active: false, subjectType: "UNKNOWN", subjectId: "" };
+    }
+});
+
 test("ADMIN-PORTAL-ACCESS-03 admits Marian only after exact MEMBER and Bookings Staff identity match", async () => {
     const memberId = "55555555-5555-4555-8555-555555555555";
     const contactId = "66666666-6666-4666-8666-666666666666";
