@@ -1,3 +1,14 @@
+# TPV — acceso, tipografía y sincronización automática (2026-12-28)
+
+- Se elimina el botón manual `Actualizar catálogo`; el catálogo se obtiene en el bootstrap inicial autenticado de Wix.
+- El widget vuelve a solicitar el bootstrap al recuperar foco/visibilidad, con límite de frecuencia de 5 s. La respuesta refresca catálogo y estado de caja a través del protocolo MM_READY/MM_CONTEXT existente.
+- El acceso de desarrollador TPV se limita al Wix USER ID exacto de `ADMIN_PORTAL_ACCESS.DEVELOPER_WIX_USER_IDS`, con token activo y siteId exacto. No se relaja el acceso de otros USER: siguen necesitando vinculación CONNECTED con Bookings Staff y rol de sitio explícito.
+- Los MEMBER mantienen los roles Wix canónicos existentes: STAFF por ID de rol exacto y PROPIETARIO/Admin por los contratos actuales. Los endpoints de cierre Z y migraciones conservan autorización de gerencia; el desarrollador allowlisted satisface ese nivel.
+- La interfaz aplica Avenir Light, mayúsculas y +2 pt a las declaraciones tipográficas explícitas; se refuerzan foco visible, estados anunciados y controles de catálogo nativos de teclado.
+- Sin cambios en cobros, ledger, AEAT, permisos CMS, roles Wix, datos productivos, secretos ni publicación. La configuración nativa de acceso de página TPV no se ha modificado desde este lote; requiere verificación del tenant Wix.
+
+---
+
 # #htmlAdmin — acceso privado y responsive (2026-12-28)
 
 - PR #2034 integra Business Coach, fuentes oficiales y métricas TPV de solo lectura; PR #2035 corrige el import de `queryTpvRecords`. PR #2031 y PR #2033 se cerraron como duplicadas/superadas, sin fusionar sus cambios.
