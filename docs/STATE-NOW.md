@@ -1,3 +1,14 @@
+# #htmlAdmin — acceso privado y responsive (2026-12-28)
+
+- PR #2034 integra Business Coach, fuentes oficiales y métricas TPV de solo lectura; PR #2035 corrige el import de `queryTpvRecords`. PR #2031 y PR #2033 se cerraron como duplicadas/superadas, sin fusionar sus cambios.
+- El portal admite únicamente dos principales: Marian mediante coincidencia exacta de MEMBER + contactId con el registro canónico Bookings Staff; desarrollador mediante token Wix activo de tipo USER, `subjectId` exacto allowlisted y `siteId` del sitio Marian.
+- La visibilidad de la página y el widget no son la frontera de seguridad. `checkAdminPortalAccess` y los WebMethods Business Coach usan `Permissions.Anyone` solo como transporte; la autorización efectiva se resuelve en backend y falla cerrada.
+- `#htmlAdmin` utiliza flujo vertical natural, sin scroll vertical anidado, grid de 12 columnas en escritorio, dos columnas en tablet y una columna en móvil; la navegación se envuelve en pantallas estrechas.
+- El resto de acciones de TPV, fiscalidad y documentos conserva sus guards de dominio existentes. No se amplían roles TPV ni se cambian permisos CMS.
+- No se ha sincronizado ni publicado código en Wix. Preview/Runtime autenticado para Marian y desarrollador, y rechazo de otras identidades, siguen pendientes.
+
+---
+
 # Auditoría — writer app-only Wix y Runtime autenticado (2026-12-28)
 
 **Baseline:** `main@859d07111eb1c4bc83caa76937d913838a51eee0`. Sitio Wix `188bed94-177c-4bc9-a9f0-35080d874f3e`.
