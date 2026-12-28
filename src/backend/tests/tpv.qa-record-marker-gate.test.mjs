@@ -42,7 +42,10 @@ test("F1-T2 explicit QA marker is preserved while automatic synthesis is disable
     const marker = resolveQaRecordMarker(explicit, { ...options, enabled: false });
     assert.equal(marker, explicit);
     assert.equal(withPruebaPrefix("Servicio", marker), explicit + " Servicio");
-    assert.equal(resolveQaRecordMarker("QA-20261222-ABC1234", { ...options, enabled: false }), "QA-20261222-ABC1234");
+    assert.throws(
+        () => resolveQaRecordMarker("QA-20261222-ABC1234", { ...options, enabled: false }),
+        /QA_RECORD_MARKER_INVALID/,
+    );
     assert.throws(
         () => resolveQaRecordMarker("not-a-qa-marker", { ...options, enabled: false }),
         /QA_RECORD_MARKER_INVALID/,
