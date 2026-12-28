@@ -1,3 +1,45 @@
+# Addendum — precedencia de roles Wix en TPV — 2026-12-28
+
+**Baseline main:** `2505d07b206cef5934a03e41358c23256dc2965b`.  
+**Rama:** `fix/tpv-role-precedence-20261228`.
+
+## Hallazgo P1 confirmado
+
+`resolveTpvMemberRole()` evaluaba STAFF antes que PROPIETARIO y Admin. Cuando Wix devuelve varios roles en una sola respuesta, STAFF podía ocultar una autoridad manager válida y hacer que `requireTpvMarianManager()` denegase cierres Z y operaciones administrativas a propietarios/administradores.
+
+La documentación oficial de Wix indica que `currentMember.getRoles()` devuelve los roles del miembro autenticado y, para propietarios/colaboradores con permisos administrativos, esos roles más `{ name: "Admin" }`; las demás identidades USER no pueden resolver la consulta. Por ello se conserva el guard Wix y no se crea un fallback de autorización por Bookings Staff.
+
+## Corrección
+
+- Prioridad canónica: `ADMIN > ROL MIEMBROS PROPIETARIO > STAFF`.
+- MEMBER y USER mantienen `currentMember.getRoles()` como fuente Wix de autorización.
+- Bookings Staff permanece como atribución opcional, no como RBAC.
+- Se corrigen pruebas que simulaban una identidad USER con roles STAFF aislados, sin representar la semántica documentada de Wix.
+- Se añade cobertura unitaria e integración para roles simultáneos, prioridad manager y denegación cuando el lookup Wix falla aunque exista atribución Bookings.
+
+## Archivos
+
+- `src/backend/tpv/tpvMemberRolesCore.js`
+- `src/backend/tests/tpv.member-roles.core.test.mjs`
+- `src/backend/tests/tpv.member-role-auth.integration.test.mjs`
+- `src/backend/tests/staff.identity.contract.test.mjs`
+- `docs/PROJECT-CANON.md`
+- `docs/TPV-DEVELOPMENT-GUIDE.md`
+- `docs/TPV-UNIFIED-FLOW.md`
+- `docs/PROJECT-DIRECTIVES.md`
+- `docs/REQUIREMENT-TRACEABILITY.md`
+- `docs/STATE-NOW.md`
+
+## Límites
+
+No se cambia `security.js`, `Permissions.Anyone`, roles del tenant, ACL, CMS, Bookings, pagos, cierres ni datos productivos. No se crea una vía de autorización Bookings. CI final pendiente; Wix Runtime/tenant sigue pendiente.
+
+**Release: NO-GO** hasta CI del SHA final y aceptación Runtime autorizada.
+
+**Fuente oficial Wix:** https://dev.wix.com/docs/velo/apis/wix-members-backend/current-member/get-roles
+
+---
+
 # Addendum — conciliación ControlOperativo y cierre Z (2026-12-28)
 
 **Baseline main verificado:** `a3163f0fb5c4fa9a6086aac666c1f103c6980194`. PR #1939 integrada en `48cf715a411c9bc7c598c5d6ed3d3272951085c3`; PR #1963 integrada en `11be7db847a99cd77a61887b93b7ae3a016a857d`.
