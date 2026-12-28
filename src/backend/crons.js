@@ -56,7 +56,7 @@ ESTADO DE VALIDACION:
 - dataAccess: suite offline PASS; Runtime Wix aislado sigue pendiente.
 =============================================================================
 */
-import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemoveById, purgeExpiredControlOperativoItem as dalPurgeExpiredControlOperativoItem } from "backend/dataAccess";
+import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, bulkPatchItems, removeById as dalRemoveById, purgeExpiredControlOperativoItem as dalPurgeExpiredControlOperativoItem } from "backend/dataAccess";
 import { bookings, extendedBookings } from "@wix/bookings";
 import { abandonedCheckouts, orders } from "@wix/ecom";
 import { auth } from "@wix/essentials";
@@ -2107,6 +2107,78 @@ return result;
 }
 
 
+/**
+ * Resolves a stale order-identity alert only after a strong read confirms the
+ * matching append-only ORDER_CREATED_RECONCILED marker. The alert transition
+ * is a status-CAS and is verified with a strong read-back.
+ */
+async function _resolveOrderCreatedReconciliationAlert(orderId, markerId, traceId) {
+    const alertId = `ALERT_ORDER_CREATED_RECONCILIATION_${orderId}`;
+    const alert = await dalGet(
+        OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+        alertId,
+        "strong"
+    );
+    if (!alert) return false;
+
+    const payload = readControlPayload(alert);
+    if (
+        alert.controlType !== CONTROL_TYPE.ALERT ||
+        alert.eventType !== "ORDER_CREATED_RECONCILIATION_REQUIRED" ||
+        _safeTrim(payload?.data?.orderId) !== orderId
+    ) {
+        throw new Error("ORDER_CREATED_RECONCILIATION_ALERT_IDENTITY_MISMATCH");
+    }
+    if (alert.status !== CONTROL_STATUS.OPEN) return false;
+
+    const resolvedAt = new Date().toISOString();
+    const resolvedPayload = {
+        ...payload,
+        resolvedAt,
+        resolution: {
+            reason: "NATIVE_ORDER_RECONCILIATION_MARKER_CONFIRMED",
+            markerId,
+            traceId,
+        },
+    };
+    const patch = await bulkPatchItems(
+        OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+        [alertId],
+        [[
+            { fieldPath: "status", action: "SET_FIELD", value: CONTROL_STATUS.RESOLVED },
+            { fieldPath: "payload", action: "SET_FIELD", value: resolvedPayload },
+            { fieldPath: "traceId", action: "SET_FIELD", value: traceId },
+        ]],
+        {
+            condition: {
+                filter: {
+                    controlType: { $eq: CONTROL_TYPE.ALERT },
+                    status: { $eq: CONTROL_STATUS.OPEN },
+                },
+            },
+        }
+    );
+    const updated = Array.isArray(patch?.updatedItemIds) &&
+        patch.updatedItemIds.includes(alertId);
+    const readBack = await dalGet(
+        OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+        alertId,
+        "strong"
+    );
+    const readBackPayload = readControlPayload(readBack);
+    if (
+        readBack?.status === CONTROL_STATUS.RESOLVED &&
+        readBackPayload?.resolution?.markerId === markerId
+    ) {
+        return updated;
+    }
+    throw new Error(
+        updated
+            ? "ORDER_CREATED_RECONCILIATION_ALERT_READBACK_MISMATCH"
+            : "ORDER_CREATED_RECONCILIATION_ALERT_CAS_CONFLICT"
+    );
+}
+
 // =============================================================================
 // CRON: reconcileUnmarkedOrderCreatedEvents - every 30 minutes
 // =============================================================================
@@ -2124,6 +2196,7 @@ export async function reconcileUnmarkedOrderCreatedEvents() {
         markersFound: 0,
         reconciled: 0,
         reviewRequired: 0,
+        alertsResolved: 0,
         skipped: 0,
         failed: 0,
         errors: [],
@@ -2197,6 +2270,7 @@ export async function reconcileUnmarkedOrderCreatedEvents() {
         }
 
         const markedOrderIds = new Set();
+        const reconciledOrderIds = new Set();
         for (const row of markerRows) {
             const payload = readControlPayload(row);
             const eventType = _safeTrim(payload?.eventType).toUpperCase();
@@ -2206,12 +2280,23 @@ export async function reconcileUnmarkedOrderCreatedEvents() {
             const orderId = _safeTrim(
                 row?.orderId || payload?.metadata?.orderId || payload?.orderId
             );
-            if (orderId) markedOrderIds.add(orderId);
+            if (orderId) {
+                markedOrderIds.add(orderId);
+                if (eventType === "ORDER_CREATED_RECONCILED") reconciledOrderIds.add(orderId);
+            }
         }
         result.markersFound = markedOrderIds.size;
 
         for (const [orderId, order] of ordersById.entries()) {
             if (markedOrderIds.has(orderId)) {
+                if (reconciledOrderIds.has(orderId)) {
+                    const resolved = await _resolveOrderCreatedReconciliationAlert(
+                        orderId,
+                        `ORDER_CREATED_RECONCILED_${orderId}`,
+                        traceId
+                    );
+                    if (resolved) result.alertsResolved++;
+                }
                 result.skipped++;
                 continue;
             }
@@ -2275,6 +2360,7 @@ export async function reconcileUnmarkedOrderCreatedEvents() {
                 try {
                     await dalInsert(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, record);
                     markedOrderIds.add(orderId);
+                    reconciledOrderIds.add(orderId);
                     result.reconciled++;
                 } catch (insertError) {
                     const existing = await dalGet(
@@ -2285,10 +2371,19 @@ export async function reconcileUnmarkedOrderCreatedEvents() {
                     if (existing?.payload?.eventType === "ORDER_CREATED_RECONCILED" &&
                         existing?.orderId === orderId) {
                         markedOrderIds.add(orderId);
+                        reconciledOrderIds.add(orderId);
                         result.skipped++;
                     } else {
                         throw insertError;
                     }
+                }
+                if (reconciledOrderIds.has(orderId)) {
+                    const resolved = await _resolveOrderCreatedReconciliationAlert(
+                        orderId,
+                        recordId,
+                        traceId
+                    );
+                    if (resolved) result.alertsResolved++;
                 }
                 continue;
             }
@@ -2328,6 +2423,7 @@ export async function reconcileUnmarkedOrderCreatedEvents() {
             markersFound: result.markersFound,
             reconciled: result.reconciled,
             reviewRequired: result.reviewRequired,
+            alertsResolved: result.alertsResolved,
             skipped: result.skipped,
             failed: result.failed,
             traceId,
