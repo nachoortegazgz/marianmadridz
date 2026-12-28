@@ -22,17 +22,16 @@ function decodeXml(value) {
 }
 
 function extractTag(block, tagName) {
-    const escaped = tagName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = new RegExp("<" + escaped + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + escaped + "\\s*>", "i").exec(block);
+    const match = new RegExp("<" + tagName + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tagName + "\\s*>", "i").exec(block);
     return match ? decodeXml(match[1]) : "";
 }
 
 function toPlainText(value) {
     return decodeXml(value)
-        .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
-        .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
         .replace(/<[^>]+>/g, " ")
-        .replace(/\\s+/g, " ")
+        .replace(/\s+/g, " ")
         .trim();
 }
 
@@ -64,7 +63,7 @@ export function parseRssFeed(xml, source) {
         throw new Error("BUSINESS_COACH_SOURCE_CONFIG_INVALID");
     }
 
-    const blocks = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\\/item>/gi)].slice(0, 20);
+    const blocks = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0, 20);
     const items = [];
     for (const match of blocks) {
         const block = match[1];
