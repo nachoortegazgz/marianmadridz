@@ -74,7 +74,7 @@ test('MEMBER-SDK-04 security.web delegates identity resolution to security.js', 
   assert.match(source, /getStaffCollaboratorAccessContext/);
   assert.doesNotMatch(
     source,
-    /import\\s+\\{\\s*members\\s*\\}\\s+from\\s+["']@wix\\/members["']|members\\.getCurrentMember\\s*\\(/,
+    /@wix\\/members|members\\.getCurrentMember/,
     'security.web.js must reuse the shared identity context instead of resolving the member again',
   );
 });
