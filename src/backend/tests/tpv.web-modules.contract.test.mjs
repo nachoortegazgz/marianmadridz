@@ -860,7 +860,7 @@ test("new TPV writes accept only QA markers and reject historical PRUEBA markers
     assert.equal(ensureQaRecordMarker("QA-20261219-00A1B2C", options), "QA-20261219-00A1B2C");
 });
 
-test("marker prefix helper preserves explicit input and historical PRUEBA classification", () => {
+test("marker prefix helper accepts canonical PRUEBA and historical QA classification", () => {
     const marker = "QA-20261204-00A1B2C";
     assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
     assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
@@ -874,7 +874,7 @@ test("marker prefix helper preserves explicit input and historical PRUEBA classi
 });
 
 
-test("TPV business writers preserve explicit QA markers and keep automatic generation disabled", async () => {
+test("TPV business writers preserve explicit PRUEBA markers and keep automatic generation disabled", async () => {
     const [sales, repository, marker, cierres] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
