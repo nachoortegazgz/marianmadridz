@@ -26,8 +26,8 @@
 | TPV venta/pago | Un pedido/venta; parciales secuenciales; efectivo, tarjeta externa, Bizum; sin captura PSP | `tpvVentas.web.js`, `tpvNativeCommerce.js`, cores de preparación/resolución | suites Layer 1/2 y contratos TPV | CODE + CI PASS en head PR #1637; Runtime NOT RUN |
 | Caja/Cierre Z | Ledger append-only; CajaActual proyección; único writer Z; HistoricoCierresZ read-only; segundo recuento prevalece | `tpvCaja.web.js`, `tpvCierres.web.js`, `tpvCierresCore.js`, `tpvRepository.js` | `tpv.z-close-session.regression.test.mjs`, contratos ledger/caja | CODE + CI PASS. Tenant read-only 24-12: CajaActual=0; MovimientosCaja=1 QA not-projected; TransaccionesTPV=8 simulated QA; ControlOperativo sin lock TPV/FISCAL. Bootstrap/open 300 EUR, concurrencia/read-back/cierre Runtime NOT RUN |
 | CMS propio ordinario | DAL único, validaciones y hooks de dominio; sin modo Draft ni CRUD administrativo paralelo | `dataAccess.js`, `dataAccessPolicy.js`, `data.js`; writer QA específico `qaE2eAnnotations.web.js` | contratos CMS ordinarios, singleton, append-only y anotaciones QA | CODE + CI; Runtime de permisos y operaciones específicas NOT RUN |
-| Graph minimización | No rawPayload ni datos de negocio; QA solo proyección allowlisted | `exports/sharePointSync.js`, `qaE2eAnnotationsCore.js`, config QA | `sharePointSync.test.mjs`, contratos Graph/QA | CODE + CI PASS; ruta/ACL/upload/read-back Runtime NOT RUN |
-| Sync general | Motor/cron existen; `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no activar | `exports/sharePointSync.js`, `crons.js`, config | `sharePointSync.test.mjs` | CODE parcial; worker/cron cerrados; Runtime NOT RUN |
+| Graph minimización | No rawPayload; proyección allowlisted y fallo cerrado para campos restringidos pendientes de revisión | `exports/sharePointSync.js`, proyecciones Wix CMS/native, `sharePointGraph.js` | `sharePointSync.test.mjs`, contratos Graph/QA | CODE + CI PR #2074 PASS; ruta/ACL app-only, upload/read-back SHA desde Wix Runtime y conciliación E2E NOT RUN |
+| Sync general | Runner incremental sin bandera global; cron horario invoca `runSharePointSync`; configuración de límites/locks permanece | `exports/sharePointSync.js`, `crons.js`, `jobs.config` | `sharePointSync.test.mjs`; PR #2074 | CODE + CI PR #2074 PASS; ejecución Wix Runtime, Graph app-only write/read-back SHA y conciliación E2E NOT RUN |
 | AEAT/Veri*Factu | Fuera del MVP operativo; solo TEST_EXTERNAL; producción bloqueada | módulos fiscales separados | contratos fiscales y [snapshot](architecture/AEAT-CANONICAL-FISCAL-SNAPSHOT.md) | aislado; aceptación legal/fiscal fuera del MVP |
 | Power Automate | Solo alertas/conciliación; no extrae Wix ni escribe archivos/libros | arquitectura externa | [arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) | decisión vigente; tenant/flows no revalidados |
 
@@ -45,7 +45,7 @@
 3. Validar create/read/cleanup exacto de anotaciones QA CMS con permisos y read-back.
 4. Disponer de entorno Bookings no productivo válido y verificar lifecycle F1/F2, expiración y pago tardío.
 5. Validar TPV, caja, concurrencia, arqueo X, cierre Z e histórico con read-back.
-6. Validar Graph QA mediante ruta/ACL, upload/read-back/checksum y conciliación; sync general permanece apagado.
+6. Validar Graph desde Wix Runtime mediante ruta/ACL app-only, upload/read-back/checksum y conciliación; el cron general ya no depende de la antigua bandera global.
 7. Verificar operaciones CMS ordinarias y proyecciones CitasF2 sin alterar reservas nativas ni históricos por heurística.
 8. Mantener AEAT/Veri*Factu aislado y producción fiscal bloqueada.
 9. Actualizar [STATE-NOW](STATE-NOW.md) solo con evidencia observada, SHA, entorno, identidad y resultado.

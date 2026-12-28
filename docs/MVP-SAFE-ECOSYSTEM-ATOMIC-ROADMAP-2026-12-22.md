@@ -97,7 +97,7 @@ Biblioteca canónica: `MarianMadrid_RegistroFiscal`, sitio `/sites/MarianMadridC
 **Estado real del código y brechas pendientes (revisión main @ `d2b9a592d82fa395d77ddf4fd005fb9e35108ba3`):**
 - El writer Graph C3 (`sharePointGraph.js`, `exportCore.js`, `integrationOutbox.js`) se conserva separado. C3 prepara paquetes fiscales trimestrales desde `fiscalAggregator.web`; permanece bajo sus propios gates de solo lectura y aislamiento fiscal. No se modificó ni se habilita en este lote.
 - **El exportador general ya existe en código:** `sharePointSync.js::runSharePointSync`, con ocho dominios (bookings, orders, payments, refunds, tpv, cash, invoices, labor), lectura Wix paginada, ventana incremental con overlap/safety lag, lock `ControlOperativo`, cursor CAS, presupuesto temporal y writer Graph create-only/read-back mediante `uploadAndVerifyCanonicalArtifact`.
-- **La exportación general no está autorizada para activación:** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron horario `syncSharePointRegistryJob` está declarado pero el worker devuelve `SKIPPED` con el flag cerrado. El WebMethod Admin-only `runSharePointSyncDryRun` hace lectura de origen y verificación de ruta/hash sin upload, lock ni cursor. No se ha ejecutado aquí en Wix Runtime.
+- **La ruta de ejecución general está habilitada en código:** PR #2074 retiró la bandera global y `syncSharePointRegistryJob` invoca el runner incremental cada hora. `runSharePointSyncDryRun` sigue siendo Admin-only y read-only. La ejecución Wix Runtime, el grant Graph app-only `write`, upload/read-back SHA-256 y conciliación E2E siguen NOT RUN; las proyecciones con campos restringidos continúan fallando cerradas.
 - **Privacidad del writer Graph — corregida en código:** `buildArtifact` ya no incluye `rawPayload`; los dominios de negocio emiten solo metadatos técnicos con referencia SHA-256 opaca, sin campos de cliente ni payloads. El dominio `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`. La exportación de datos de negocio permanece fuera del alcance y no se habilita.
 - Las pruebas offline de `sharePointSync.test.mjs` cubren paginación, idempotencia, CAS, dry-run, límites y fallos con adaptadores. No prueban el tenant ni el Graph upload/read-back desde Wix Runtime. El preflight app-only documentado el 22-12 acredita OAuth `Sites.Selected` y GET de raíz/drive con cero escrituras, no permisos efectivos completos por ruta ni E2E.
 - Excel sigue pendiente: no hay XLSX legal aprobado ni mapping campo→columna aceptado. Debe generarse como artefacto backend reproducible y subirse como binario Graph; no delegar escritura a Power Automate.
@@ -387,7 +387,7 @@ Este addendum corrige la sección 2.5 y F12 contra la arquitectura rectora `docs
 
 - Baseline previa: `main` @ `d2b9a592d82fa395d77ddf4fd005fb9e35108ba3`, con PR #1633 fusionada. La revalidación de checks post-merge se registra en STATE-NOW.
 - El worker general `sharePointSync.js` y el WebMethod Admin-only `runSharePointSyncDryRun` existen en código. Ocho dominios, lectura incremental, paginación, lock/CAS, dry-run, upload Graph y verificación de checksum están implementados en código; las suites offline usan adaptadores y no acreditan Runtime.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron horario está declarado, pero el worker permanece fail-closed. No se ha activado ni ejecutado el writer.
+- El cron horario invoca el runner sin bandera global; el writer Graph sigue sujeto a las proyecciones allowlisted y a la verificación de artefactos. No se ha acreditado la ejecución desde Wix Runtime.
 - Hallazgo crítico de privacidad: el artefacto actual conserva el registro completo en `rawPayload`, sin allowlist DTO por dominio. F12-03/F12-04 son P0 y bloquean la activación; no transmitir PII/ledger/laboral sin mapping y finalidad aprobados.
 - Graph app-only preflight del 22-12: OAuth `Sites.Selected` y GET raíz/drive PASS, `writesPerformed=0`. Upload/read-back real desde Wix Runtime, ACL efectiva por ruta y E2E: NOT RUN.
 - C3 fiscal permanece separado y no se modifica ni activa. Power Automate solo observación, alertas y conciliación auxiliar. No se han realizado escrituras Wix/SharePoint, cambios de permisos/secretos, activaciones ni publicaciones. RELEASE permanece NO-GO.
@@ -395,7 +395,7 @@ Este addendum corrige la sección 2.5 y F12 contra la arquitectura rectora `docs
 
 ### Reconciliación de seguridad Graph — 2026-12-23
 
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y cron general cerrado.
+- La bandera global fue retirada en PR #2074; el cron general está habilitado en código. La aceptación Runtime de Graph app-only permanece pendiente.
 - `QA_ANNOTATIONS_SYNC_ENABLED=false` mantiene bloqueado `syncQaE2eAnnotationsToSharePoint`; solo queda disponible el preflight read-only owner-only.
 - Ruta QA aislada: `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. No se crean carpetas automáticamente.
 - Las pruebas offline cubren proyección, omisión de filas heredadas, no exposición de payload y cursor. La carpeta física, ACL efectiva, upload/read-back y Runtime siguen sin ejecutarse.

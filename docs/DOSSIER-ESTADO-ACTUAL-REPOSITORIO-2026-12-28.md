@@ -206,7 +206,7 @@ Estado de aceptación:
 - SharePoint es capa documental y de evidencias; no autoridad transaccional.
 - Wix/Graph es el writer operativo de SharePoint.
 - Power Automate se limita a alertas y conciliación.
-- La arquitectura vigente conserva flags de sincronización cerrados; el corte anterior documenta `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada en PR #2074 y el cron horario invoca el runner incremental. `EXECUTION_TRACES_SYNC_ENABLED=false` sigue limitando solo el dominio independiente de trazas. Wix Runtime app-only, upload/read-back SHA y conciliación E2E siguen sin acreditarse.
 - Última evidencia documental de 2026-12-26: lectura delegada de rutas/ACL; preflight app-only desde Wix, upload/read-back/hash y sincronización operativa no demostrados.
 - Issue #173 mantiene pendiente ACL y upload/read-back Graph de anotaciones QA.
 - No activar escritores, uploads, flujos ni automatizaciones en esta consolidación.

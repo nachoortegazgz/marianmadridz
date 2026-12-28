@@ -1,5 +1,17 @@
 # Baseline operativo vigente — 2026-12-28 (revalidado)
 
+## SharePoint Wix → Graph — actualización 2026-12-28
+
+- PR #2074 fusionada en `main` mediante commit `815d18d154822a9c000001b37d4a7df6c994b5e3`: eliminado `SHAREPOINT_SYNC_CONFIG.ENABLED` y la respuesta `SHAREPOINT_SYNC_DISABLED`; el runner general ya no requiere esa bandera.
+- `syncSharePointRegistryJob` invoca directamente `runSharePointSync()`; el cron configurado es horario. Esto habilita el flujo en el código desplegado, no acredita que el nuevo código esté publicado en Wix.
+- `SHAREPOINT_SYNC_CONFIG` permanece como configuración de ventana, límites y lock; no es un interruptor de activación. Se conserva `EXECUTION_TRACES_SYNC_ENABLED` únicamente para el dominio separado de trazas.
+- La proyección de datos personales/restringidos continúa fallando cerrada cuando requiere revisión; no se elimina ese control ni se habilitan exportaciones no aprobadas. Se mantienen referencias hash, allowlists, CAS, idempotencia, destino canónico y read-back del writer.
+- CI de PR #2074: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS. CI post-merge: Wix platform guards SUCCESS; Backend offline quality gates en ejecución al último sondeo.
+- Wix Runtime app-only, grant `Sites.Selected` con `write`, upload/read-back SHA-256 desde Wix y conciliación E2E: NOT RUN / no acreditados. No afirmar sincronización productiva operativa hasta esa validación.
+- AEAT permanece aislado, sin cambios.
+
+---
+
 - **GitHub main**: PR #2062 y #2064 integradas por squash. La PR #2064 actualiza el plan de cuarentena: el filtro explícito `filterQaSyntheticDispositions` está implementado y probado offline; sigue pendiente el read-back actual de los tres controles y la persistencia de disposiciones por el WebMethod admin canónico.
 - **Wix tenant**: lectura directa GetSiteContext del 2026-12-28 devuelve **Draft**, Editor clásico, Velo enabled, locale ES, timezone Europe/Madrid y moneda EUR. Wix Bookings, Payments, Stores V3 y Members Area están instalados. Esta lectura prevalece sobre cualquier snapshot histórico que diga Published; no acredita sincronización del SHA de GitHub con Wix.
 - **Automations**: el inventario de 11 ACTIVE descrito en la PR #2052 procede de una lectura previa y no está revalidado contra esta lectura actual del tenant. No asumir que siga vigente. No disparar triggers, tareas Agent Maker ni jobs; obtener inventario read-only actualizado antes de QA.
@@ -109,7 +121,7 @@ La ruta física `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Document
 
 ## Gates de código
 
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`: sync general y cron permanecen cerrados.
+- La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada en PR #2074; el cron horario invoca `runSharePointSync()` en el código de `main`. La aceptación Wix Runtime/Graph app-only sigue pendiente.
 - `EXECUTION_TRACES_SYNC_ENABLED=false`: writer manual de trazas PII-free permanece cerrado.
 - El método manual `syncExecutionTracesToSharePoint` está protegido por `requireTpvMarianManager` (rol ADMIN o rol manager TPV); su dominio se limita a `executionTraces`.
 - El writer histórico de `QAE2ESimulaciones` está retirado; `QAE2ESimulaciones` no existe en Wix LIVE. No recrear la colección ni restaurar el writer QA antiguo.
@@ -130,7 +142,7 @@ Los workflows actuales son `wix-preview-readonly-battery.yml` y `wix-booking-pre
 2. En Entra, verificar que la aplicación de `MM_GRAPH_CLIENT_ID` conserva Microsoft Graph **Application** permission `Sites.Selected` con admin consent. No añadir `Sites.ReadWrite.All` ni `Sites.FullControl.All` a la app operativa.
 3. En el sitio `MarianMadridCumplimiento`, verificar el grant específico de esa aplicación. Para writer se requiere rol de sitio `write` (el permiso `read` basta solo para preflight GET). La concesión de `Sites.Selected` en Entra, por sí sola, no concede acceso a ningún sitio.
 4. La creación/lectura del grant específico requiere un administrador con permiso suficiente para crear permisos de sitio. No hay conector Entra/Graph admin disponible en esta sesión; el conector SharePoint delegado no puede certificar ni conceder este grant.
-5. Tras preflight PASS y grant `write` confirmado, habilitar únicamente el writer manual de trazas PII-free; mantener `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, cron y dominios de negocio cerrados.
+5. Tras preflight PASS y grant `write` confirmado, ejecutar el canario de upload/read-back SHA-256 desde Wix Runtime y conciliar el resultado. El cron de sync general ya está habilitado en código; no eliminar las proyecciones allowlisted ni los fallos cerrados de privacidad.
 6. Ejecutar una única traza sintética `SYNTHETIC_TEST` con UUID, `sourceMarker` explícito, SHA del commit y evidencia escalar allowlisted. Verificar respuesta de upload, GET del mismo item, SHA-256 de bytes leídos y conciliación Wix/SharePoint. No ejecutar TPV/Bookings transaccionales en esta prueba.
 7. Si el writer no admite reset exacto, no borrar el archivo; dejarlo como evidencia inmutable y documentar el item ID.
 
@@ -225,7 +237,7 @@ No se modificaron secretos, Entra, ACL, Wix Editor, flags, cron, CMS, Bookings, 
 ## Decisiones vinculantes incorporadas
 - Wix CMS/Wix Apps conservan la autoridad de los registros originales; SharePoint recibe copias documentales fieles y derivados aprobados, sin write-back.
 - `RawSourceOutbox`, dispatchers y flujos asociados permanecen retirados. No reconstruirlos.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron y writer normal cerrados. No se activan automatizaciones por esta actualización documental.
+- La bandera global fue retirada en PR #2074; el cron horario invoca el runner incremental. La publicación del código en Wix y su ejecución Graph app-only siguen sin acreditarse.
 - Writer externo único previsto: backend Wix → Microsoft Graph app-only. Power Automate queda limitado a observación, alertas y conciliación auxiliar; no extrae Wix ni escribe archivos/libros.
 - Se incorpora como objetivo aprobado la separación entre bóveda técnica RAW y biblioteca documental de gestoría. La biblioteca `02_Documentacion_Gestoria` no se considera creada: faltan IDs, ACL, propietario, retención y read-back. El Drive ID abreviado del dossier se resuelve al Drive ID completo de `MarianMadrid_RegistroFiscal`; no debe reutilizarse como ID de una biblioteca nueva.
 - Se mantienen las ACL protegidas ya definidas y no se amplían permisos de `Integrantes` en bloque. `08_Auditoria_y_Trazabilidad` permanece read-only; 05 y 07 conservan sus restricciones.
