@@ -41,6 +41,7 @@ import { getStaffEventsScheduleId } from "backend/staff";
 // MATRIZ v15: helper de lectura dual del payload canonico de ControlOperativo.
 import { readControlPayload } from "backend/data";
 import { logger } from "backend/logger";
+import { _toPublicError } from "backend/responseUtils";
 import { assertValidEnum } from "backend/validation";
 import {
     BUSINESS_COLLECTIONS,
@@ -610,10 +611,7 @@ export function _handleError(error, context, traceId, logFn) {
     return {
         status: "ERROR",
         data: null,
-        error: {
-            code: norm.code || ERROR_CODES.UNKNOWN_ERROR,
-            message: norm.message || "Unknown error",
-        },
+        error: _toPublicError(error, ERROR_CODES.UNKNOWN_ERROR),
     };
 }
 
