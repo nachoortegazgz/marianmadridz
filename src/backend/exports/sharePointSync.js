@@ -1,6 +1,7 @@
 import { auth } from "@wix/essentials";
 import { bookings, extendedBookings } from "@wix/bookings";
 import { orders, orderTransactions } from "@wix/ecom";
+import { inventoryItemsV3 } from "@wix/stores";
 import {
     bulkPatchItems, getItem, insertItem, queryItems, CONSISTENCY, wql,
 } from "backend/dataAccess";
@@ -31,6 +32,7 @@ function nativeBookingsQuery(deps) {
         ? deps.queryExtendedBookings : queryExtendedBookingsElevated;
 }
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
+const searchInventoryItemsElevated = auth.elevate(inventoryItemsV3.searchInventoryItems);
 const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
 const DOMAIN_SOURCES = Object.freeze({
     tpv: [BUSINESS_COLLECTIONS.TRANSACCIONES_TPV],
@@ -40,7 +42,7 @@ const DOMAIN_SOURCES = Object.freeze({
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
     executionTraces: [EXECUTION_TRACE_COLLECTION],
 });
-const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "closures", "invoices", "labor"]);
+const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "closures", "invoices", "labor", "inventory"]);
 const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "executionTraces"]);
 
 function fail(code) {
@@ -74,6 +76,7 @@ function documentReferenceTime(domain, record, fallback) {
         cash: [record?.workDate, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
         closures: [record?.closeDate, record?.workDate, record?.closedAt, record?.operationDate, record?.recordTimestamp, record?._createdDate, record?._updatedDate],
         invoices: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.generationTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
+        inventory: [record?.updatedDate, record?._updatedDate, record?.createdDate, record?._createdDate],
         labor: [record?.workDate, record?.recordedAt, record?.recordedTime, record?._createdDate, record?._updatedDate],
         executionTraces: [record?.occurredAt, record?._createdDate, record?._updatedDate],
     }[domain] || [record?.occurredAt, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate];
@@ -427,6 +430,59 @@ async function processNativeBookings(deps, window, state, cursor) {
     } while (pageCursor);
     return true;
 }
+async function processNativeInventory(deps, window, state, cursor) {
+    const search = deps.searchInventoryItems || searchInventoryItemsElevated;
+    if (typeof search !== "function") throw fail("SHAREPOINT_SYNC_INVENTORY_READER_UNAVAILABLE");
+    let pageCursor = null;
+    do {
+        if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        // Search cursors retain the initial filter and sort; subsequent pages
+        // must pass only cursorPaging, as required by the Catalog V3 contract.
+        const query = pageCursor
+            ? { cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, cursor: pageCursor } }
+            : {
+                filter: {
+                    $and: [
+                        { updatedDate: { $gte: window.start } },
+                        { updatedDate: { $lte: window.end } },
+                    ],
+                },
+                sort: [{ fieldName: "updatedDate", order: "ASC" }],
+                cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT },
+            };
+        const response = await search(query);
+        const rows = Array.isArray(response?.inventoryItems) ? response.inventoryItems : [];
+        let pageLast = null;
+        for (const inventoryItem of rows) {
+            if (!inventoryItem || typeof inventoryItem !== "object") {
+                throw fail("SHAREPOINT_SYNC_INVENTORY_ITEM_SHAPE_INVALID");
+            }
+            const occurredAt = recordTime(inventoryItem);
+            if (!occurredAt) throw fail("SHAREPOINT_SYNC_INVENTORY_TIMESTAMP_MISSING");
+            const timestamp = iso(occurredAt);
+            const id = recordId(inventoryItem);
+            if (timestamp < window.start || timestamp > window.end ||
+                timestamp < cursor.timestamp || (timestamp === cursor.timestamp && id <= cursor.id)) continue;
+            const sourceItem = {
+                ...inventoryItem,
+                _id: inventoryItem._id || inventoryItem.id,
+                __sharePointNativeSource: "WIX_STORES_INVENTORY_ITEM",
+            };
+            const item = await processRecord(deps, "inventory", sourceItem, occurredAt, state);
+            if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+            if (!pageLast || timestamp > pageLast.timestamp ||
+                (timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp, id: item.id };
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, "inventory_native", cursor, pageLast, state);
+                return false;
+            }
+        }
+        cursor = await checkpointPage(deps, "inventory_native", cursor, pageLast, state);
+        if (!cursor) return false;
+        pageCursor = response?.pagingMetadata?.cursors?.next || null;
+    } while (pageCursor);
+    return true;
+}
 async function processEcom(deps, domain, window, state, cursor) {
     const search = deps.searchOrders || searchOrdersElevated;
     const transactions = deps.listTransactionsForSingleOrder || listTransactionsElevated;
@@ -516,7 +572,7 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
             const domainState = { synced: 0, read: 0, preflighted: 0, skipped: 0, routes: new Map() };
             let complete = true;
             for (const [, collection] of sources) {
-                const cursorKey = domain === "cash" ? "cash_movimientos" : domain === "closures" ? "cash_cierres" : domain;
+                const cursorKey = domain === "cash" ? "cash_movimientos" : domain === "closures" ? "cash_cierres" : domain === "inventory" ? "inventory_native" : domain;
                 const cursor = await readCursor(deps, cursorKey);
                 const window = syncWindow(cursor, now);
                 const state = {
@@ -539,6 +595,8 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                             domainState.skipped += nativeState.skipped || 0;
                             if (!complete) state.cursorConflict = nativeState.cursorConflict;
                         }
+                    } else if (domain === "inventory") {
+                        complete = await processNativeInventory(deps, window, state, cursor);
                     } else if (["orders", "payments", "refunds"].includes(domain)) {
                         complete = await processEcom(deps, domain, window, state, cursor);
                     } else {
