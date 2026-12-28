@@ -5,7 +5,7 @@
 - PR #2085, #2086 y #2087 cerradas sin merge por sustitución/obsolescencia; PR #2088 es la rama vigente de restauración.
 - Issues abiertas: 32.
 - Checks de HEAD `f9be93f`: Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura.
-- Checks de PR #2088: platform-guards y Markdown local links en cola sobre el SHA `c9fc73230797285d0ce3ebcd7c119d57c34a7676`; la rama está actualizada con `main` (`behind_by=0`). Se añadió guard para cualquier ejecución que incluya `executionTraces` y test de dominio mixto; no fusionar hasta CI SUCCESS.
+- Checks de PR #2088: el HEAD vigente es `946b3fbb0c600b24f2028524a26145f1db11f83a`; los runs correspondientes aún no aparecen en la consulta. El SHA anterior `c9fc732...` quedó supersedido. La rama incluye el guard para cualquier ejecución que contenga `executionTraces` y override solo de test; no fusionar hasta CI SUCCESS sobre el HEAD final.
 - `main` devuelve `protected=false` en la lectura de branch; issue #210 sigue abierta. No se ha modificado la protección porque requiere cambio administrativo sensible y verificación de required checks.
 - Wix GetSiteContext confirma Published, Editor clásico y Velo enabled. No acredita que el HEAD esté sincronizado ni aceptación Runtime.
 - **Decisión: RELEASE NO-GO; proyecto no cerrado.** No cerrar issues de aceptación técnica sin evidencia Runtime/tenant/fiscal. No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros o notificaciones para satisfacer este corte.
