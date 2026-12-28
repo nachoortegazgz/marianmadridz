@@ -64,7 +64,7 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 4. Implementar cambio mínimo y actualizar tests/documentación que reflejen el contrato vigente.
 5. Ejecutar validación proporcional: tests focalizados, Layer 1/2, suite, SDK checks y lint según aplique.
 6. Runtime Wix Preview/dominio público solo cuenta cuando el flujo real se ejecuta y deja evidencia. CI offline, mocks, análisis estático o HTTP público no equivalen a Runtime.
-7. Revisar diff, workflows del SHA final, PR y post-merge. No fusionar si checks requeridos fallan.
+7. Revisar diff, workflows del SHA final, PR y post-merge. No fusionar si checks requeridos fallan. Cuando todos los checks requeridos estén SUCCESS, la PR esté actualizada con `main` y GitHub confirme `mergeable_state=clean`, fusionar automáticamente sin pedir validación humana adicional; esta es una autorización permanente del propietario. Si `main` avanza, reconciliar y repetir CI sobre el SHA resultante. Verificar después el merge SHA y el estado de `main`.
 8. Actualizar STATE-NOW, RELEASE-READINESS y documentos afectados. Marcar los documentos anteriores como históricos/supersedidos; no mantener instrucciones contradictorias activas.
 
 ## 7. Lenguaje de certeza obligatorio
