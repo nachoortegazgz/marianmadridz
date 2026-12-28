@@ -115,7 +115,12 @@ function setUserIdentity(userId) {
     mocks.members._current = null;
     mocks.memberRoles._roles = [];
     mocks.memberRoles._error = new Error("currentMember roles are not bound to USER collaborator identity");
-    mocks.auth._tokenInfo = { active: true, subjectType: "USER", subjectId: userId };
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: userId,
+        siteId: "188bed94-177c-4bc9-a9f0-35080d874f3e",
+    };
 }
 
 function mockConnectedStaff(userId, resourceId = STYLIST_RESOURCE_ID) {
@@ -136,6 +141,25 @@ function mockConnectedStaff(userId, resourceId = STYLIST_RESOURCE_ID) {
         }),
     };
 }
+
+test("TPV developer USER allowlist grants all TPV and manager operations on the exact site", async () => {
+    const userId = "ab7708e9-6471-441e-b5f9-93a9e02bf4b3";
+    setUserIdentity(userId);
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-developer-allowlist");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, true);
+        assert.equal(context.identityType, "USER");
+        assert.equal(context.wixUserId, userId);
+        assert.equal(context.isDeveloper, true);
+        assert.equal(context.roleWebsite, "ADMIN");
+        assert.equal(context.displayName, "DESARROLLADOR");
+        await requireTpvStaffCollaboratorAccess("tpv-developer-staff-guard");
+        assert.equal(await requireTpvMarianManager("tpv-developer-manager-guard"), true);
+    } finally {
+        reset();
+    }
+});
 
 test("TPV USER is authorized only by exact CONNECTED Bookings identity and explicit website role", async () => {
     const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
