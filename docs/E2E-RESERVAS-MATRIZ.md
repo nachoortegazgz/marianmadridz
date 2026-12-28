@@ -158,3 +158,12 @@ La documentación de Wix indica que no se puede previsualizar el checkout de ser
 La trazabilidad de cartId en F1 permite correlacionar el checkout con Wix Abandoned Checkouts; F2 se enlaza por pairToken/linkedF1BookingId. La compensación automática de reservas abandonadas sigue pendiente de definir periodo de gracia y política de recuperación. No cancelar por estado CREATED, PENDING, NOT_PAID ni por una primera lectura ABANDONED; volver a consultar el checkout y el pedido antes de cualquier futura compensación. Esta PR no implementa ni ejecuta cancelaciones.
 
 Resultado de revisión: el diseño de cobro F1/validación de pareja es coherente en el código inspeccionado, pero su aceptación Runtime no está demostrada. Las guardas de Preview e identidad QA quedaron integradas por PR #1227 (squash `3b0ceb7c37e63cbb037081bae71bb987ebc3358a`); el workflow no se ha despachado. No se modifica la lógica de reservas ni de pagos en esta intervención.
+
+
+## Resultado CI actualizado — simple y dual online (2026-12-28)
+
+- SHA `e89cbd3e6ea28f38d549c888f7bb64844150d924`: Wix platform guards SUCCESS; Documentation quality SUCCESS; Backend offline quality gates SUCCESS.
+- Layer 1: 61 suites / 786 PASS / 0 FAIL. Layer 2: 44 suites / 420 PASS / 0 FAIL.
+- Reserva simple online Cart V2: 3/3 pruebas PASS. Dual online: 9/9 PASS; solo F1 entra en Cart V2, F2 queda OFFLINE/sin cargo y se confirma tras pago por el flujo de eventos; F2 oculto/no reservable se consulta como fase interna.
+- Parser de `SLOT_NOT_AVAILABLE` anidado, compensación y transición `COMPENSATED` verificada offline: PASS.
+- CI/offline no acredita Runtime ni escritura E2E. No hay reserva online real de prueba creada.
