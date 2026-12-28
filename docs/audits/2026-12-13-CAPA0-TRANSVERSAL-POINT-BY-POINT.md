@@ -83,7 +83,7 @@ Este criterio pertenece a la evaluación histórica del 13-12-2026. La revalidac
 
 ### B0-16 — logging de diagnóstico en widget publicado
 
-<badge>Corregido en repositorio (PR #1924)</badge>
+**Corregido en repositorio (PR #1924).**
 
 **Estado: RESUELTO EN CÓDIGO / SINCRONIZACIÓN EDITOR Y RUNTIME PENDIENTES.** `#htmlWidgetCustomService.txt` ya no registra el DTO de servicio, `message.payload`, objetos `error` ni el origen del mensaje no confiable. Los diagnósticos restantes usan códigos técnicos acotados y campos allowlisted. Se añade contrato estático de no-regresión. Backend offline quality gates y Wix platform guards: SUCCESS sobre el SHA de PR; CI post-merge también SUCCESS en main@a4d4e79.
 
