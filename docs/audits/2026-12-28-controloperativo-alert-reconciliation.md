@@ -2,7 +2,7 @@
 
 **Tenant:** Marian Madrid · Wix Editor clásico / Velo  
 **Ejecución:** consultas CMS, Bookings Reader V2 y eCommerce Payments exclusivamente de lectura.  
-**Repositorio:** `main` observado en `abef4a7d9eaedd19ff4a3659e8ddbf98468ff98d`; PR #1939 ya integrada en `48cf715a411c9bc7c598c5d6ed3d3272951085c3`.
+**Repositorio:** `main` observado en `a3163f0fb5c4fa9a6086aac666c1f103c6980194`; PR #1939 y PR #1963 integradas.
 
 ## Resultado ejecutivo
 
@@ -62,7 +62,7 @@ El pedido 10018 contiene dos líneas con referencias de catálogo completas y un
 - CI post-merge sobre commit `48cf715a411c9bc7c598c5d6ed3d3272951085c3`: Backend offline quality gates SUCCESS (run 52271197868) y Wix platform guards SUCCESS (run 52271197944).
 - La alerta CMS de pedido 10018 continúa abierta porque el marcador nativo `ORDER_CREATED_RECONCILED` todavía no se ha generado en Runtime. GitHub integrado no equivale a código desplegado en Wix.
 
-La auditoría de código detectó además que el reconciliador creaba el marcador pero no cerraba la alerta previa. Esta rama incorpora resolución mediante CAS `ALERT + OPEN`, condicionada a la existencia/identidad del marcador, y lectura fuerte posterior. No se ha desplegado ni ejecutado en el tenant.
+La auditoría de código detectó que el reconciliador creaba el marcador pero no cerraba la alerta previa. PR #1963 integra en main la resolución mediante CAS `ALERT + OPEN`, condicionada a la identidad del pedido y a un marcador `ORDER_CREATED_RECONCILED` confirmado, con lectura fuerte posterior. PR head `2047ae7b343a00a090dca8044e17e5a655b300be`: 198 suites, 1.670 tests, 0 fallos; Wix platform guards, Documentation quality y ESLint SUCCESS. CI post-merge sobre `11be7db847a99cd77a61887b93b7ae3a016a857d`: SUCCESS (run `52282325583`, Layer 1 62/826, Layer 2 43/419, total 198/1.670, 0 fallos). No se ha sincronizado ni ejecutado en Runtime Wix; la alerta CMS continúa OPEN.
 
 ## 3. Cierre Z del 27/12/2026
 

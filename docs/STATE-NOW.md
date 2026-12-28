@@ -1,12 +1,14 @@
 # Addendum — conciliación ControlOperativo y cierre Z (2026-12-28)
 
-**Baseline main verificado:** `abef4a7d9eaedd19ff4a3659e8ddbf98468ff98d`; último commit de código de la corrección #1939 `48cf715a411c9bc7c598c5d6ed3d3272951085c3`. PR #1939 integrada y CI post-merge SUCCESS.
+**Baseline main verificado:** `a3163f0fb5c4fa9a6086aac666c1f103c6980194`. PR #1939 integrada en `48cf715a411c9bc7c598c5d6ed3d3272951085c3`; PR #1963 integrada en `11be7db847a99cd77a61887b93b7ae3a016a857d`.
+
+**CI de PR #1963:** head `2047ae7b343a00a090dca8044e17e5a655b300be`; Backend offline quality gates SUCCESS (run `52282061856`, 198 suites / 1.670 tests / 0 fallos), Wix platform guards SUCCESS (run `52282061794`) y Documentation quality SUCCESS (run `52282061821`). En main, Wix platform guards SUCCESS (run `52282325565`) y Documentation quality SUCCESS (run `52282325418`). Backend offline quality gates post-merge SUCCESS (run `52282325583`): Layer 1 = 62 suites / 826 tests; Layer 2 = 43 suites / 419 tests; total = 198 suites / 1.670 tests; 0 fallos. SDK guards y ESLint SUCCESS.
 
 **Tenant read-only:** 19 alertas de reservas canceladas/pagadas siguen OPEN; seis tienen pedidos eCommerce (cinco pagos APPROVED por 347,25 €, uno totalmente reembolsado por 18,15 €) y trece no tienen pedido/transacción eCommerce. Ninguna de las 19 tiene proyección CitasF2 correlacionada. El pedido 10033 está FULLY_REFUNDED con refund SUCCEEDED, pero su reserva sigue PAID. No se alteran pagos ni estados.
 
 **Caja 27/12:** HistoricoCierresZ=0, CajaActual=0, MovimientosCaja=1 (evidencia sintética QA, 22/12), cero movimientos del 27/12. La alerta Z permanece OPEN; no se crea un cierre ficticio. Siete DAYS invalidados y caducados se conservan.
 
-**Pedido 10018:** PR #1939 corrige la identidad de customLineItem. La alerta sigue OPEN hasta que Runtime Wix genere y lea de vuelta el marcador. La rama `fix/orders-reconcile-close-alert-20261228-r4` añade resolución CAS de la alerta solo después de confirmar el marcador y verificar read-back. Pendiente CI, merge y Runtime.
+**Pedido 10018:** PR #1939 corrige la identidad de customLineItem. PR #1963 integra en main la resolución CAS de la alerta, condicionada a marcador `ORDER_CREATED_RECONCILED` confirmado y read-back fuerte. La alerta Wix sigue OPEN porque el código no se ha sincronizado ni ejecutado en Runtime. El sitio publicado seguía mostrando última actualización 28/12/2026 10:18 al consultar GetSiteContext; no se publicó ni sincronizó código.
 
 **Release: NO-GO.** No hubo escrituras en Wix ni publicación. Detalle y evidencia: [conciliación ControlOperativo](audits/2026-12-28-controloperativo-alert-reconciliation.md).
 
