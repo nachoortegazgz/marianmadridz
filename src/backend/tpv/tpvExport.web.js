@@ -15,7 +15,7 @@ import {
     queryTpvExportRecordsPage,
 } from "backend/tpv/tpvRepository";
 import { fromMinorUnits } from "backend/tpv/tpvUtils";
-import { generateZClosuresCsv } from "backend/exports/csvGenerators";
+import { generateZClosuresCsv, selectMonthlyZClosures } from "backend/exports/csvGenerators";
 
 const ACTIVE_EXPORT_PAGE_SIZE = 250;
 const MOVEMENT_EXPORT_COLLECTIONS = Object.freeze([
@@ -383,10 +383,7 @@ export const getMonthlyZClosuresCsv = webMethod(
                 ),
                 { limit: 1000, maxRecords: 1000, sort: ["generatedAt ASC"] }
             );
-            const closedRecords = closures.filter((record) =>
-                record.closed === true &&
-                String(record.operationDate || "").slice(0, 7) === monthKey
-            );
+            const closedRecords = selectMonthlyZClosures(closures, year, month);
             return exportSuccess({
                 filename: "cierres-z-" + monthKey + ".csv",
                 contentType: "text/csv; charset=utf-8",
