@@ -546,7 +546,8 @@ export async function createBookingCartCheckout(
             cartGiftCards !== null &&
             discounts !== null &&
             additionalFees !== null;
-        const checkoutAmountMismatch = priceBreakdownValid && (
+        const checkoutAmountMismatch = priceBreakdownValid &&
+            cartLineItems?.length === 1 && (
             subtotalMinor !== expectedBookingAmountMinor ||
             discountMinor !== 0 ||
             deliveryMinor !== 0 ||
