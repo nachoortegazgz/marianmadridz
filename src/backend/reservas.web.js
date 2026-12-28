@@ -2782,6 +2782,7 @@ function _toCustomerVisibleSlots(result, traceId = null) {
 export const getCertifiedDualSlots = webMethod(
     Permissions.Anyone,
     async (serviceId, resourceId, dateYMD, addonIds = []) => {
+        void resourceId; // Legacy positional argument; public callers cannot filter by an internal staff resource.
         try {
             if (!_isPublicBookingDateAllowed(dateYMD)) {
                 return { status: "ERROR", data: null, error: { code: "DATE_OUT_OF_RANGE", message: "Booking date is outside the public booking window." } };
@@ -2800,6 +2801,7 @@ export const getCertifiedDualSlots = webMethod(
 export const getAvailableSlots = webMethod(
     Permissions.Anyone,
     async (serviceId, resourceId, dateYMD, addonIds = []) => {
+        void resourceId; // Legacy positional argument; public callers cannot filter by an internal staff resource.
         try {
             if (!_isPublicBookingDateAllowed(dateYMD)) {
                 return { status: "ERROR", data: null, error: { code: "DATE_OUT_OF_RANGE", message: "Booking date is outside the public booking window." } };
@@ -2807,7 +2809,7 @@ export const getAvailableSlots = webMethod(
             const visitor = await _getVisitorIdentity();
             const rateKey = _buildRateLimitKey("availability", visitor.memberId, "");
             await _rateLimitOrThrow("availability", rateKey);
-            const result = await _getCertifiedDualSlotsInternal(serviceId, resourceId, dateYMD, addonIds);
+            const result = await _getCertifiedDualSlotsInternal(serviceId, null, dateYMD, addonIds);
             return _toCustomerVisibleSlots(result);
         } catch (err) {
             return { status: "ERROR", data: null, error: _toPublicError(err, "SLOTS_QUERY_FAILED") };
