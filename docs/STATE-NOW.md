@@ -1,17 +1,28 @@
-# Addendum — Capa 0: serialización pública y validación posterior al merge (2026-12-28)
+# Addendum Capa 0 — estado vigente posterior a PR #1924, #1926 y #1928 (2026-12-28)
 
-**Main verificado:** merge commit `a4d4e79ae3bd20e85ade521960a6bdd40294b680` (PR #1926). Los tres workflows post-merge del SHA de main finalizaron SUCCESS: Backend offline quality gates, Wix platform guards y Documentation quality. La ejecución de backend registró Layer 1: 819 PASS / 0 FAIL; Layer 2: 425 PASS / 0 FAIL; total consolidado: 1.660 PASS / 0 FAIL.
+**HEAD main:** `de12d79945998252103274f29424b89748b4bad0`.
 
-- **B0-02 — integrado y CI PASS:** PR #1926 centralizó la serialización de errores públicos en `responseUtils._toPublicError`; los mensajes de proveedor Wix y errores desconocidos no se devuelven al navegador. `ActionableError.userMessage` se conserva como texto de usuario. Consumidores migrados: `bookingCore`, `citasManager.web`, `security.web`, `horario.web` y `reservas.web`; `exportService.web` y `fiscalAggregator.web` ya usaban el serializador.
-- **B0-03 — cerrado por alcance:** `ZONA MARIAN` permanece en `Permissions.SiteMember`; se mantienen los guards de negocio en servidor. No se amplía a `Anyone` ni a colaboradores USER.
-- **Deuda adicional detectada tras el merge:** otra rama de `reservas.web` aún reenviaba `svcRes.error.message` al cliente cuando faltaba o fallaba la configuración de servicio. Se corrige en PR posterior aislada y se añade contrato de regresión; no se considera integrada hasta CI y merge.
-- **Wix Editor clásico:** `.web.js` + `wix-web-module` son la superficie Velo documentada; `.jsw` está deprecated. No se sustituye automáticamente por `@wix/web-methods`, que es otra superficie.
-- **Alcance de validación:** CI offline y guards estáticos superados. No demuestra Wix Runtime, permisos efectivos del tenant, persistencia real, hooks ni E2E. No se ha publicado ni desplegado Wix.
-- **No tocar:** roles/ACL, configuración Wix, pagos reales, automatizaciones/jobs, writers externos, datos productivos o remisiones AEAT sin gate y autorización independientes.
+**CI post-merge sobre ese SHA:**
+- Backend offline quality gates: SUCCESS, run `52268391923`. Layer 1: 62 suites / 819 tests; Layer 2: 44 suites / 425 tests; suite completa: 197 suites / 1.660 tests; 0 fallos.
+- Wix platform guards: SUCCESS, run `52268391951`.
+- Documentation quality: SUCCESS, run `52268391920`.
 
-Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+**Cambios integrados:**
+- PR #1924: redacción de diagnósticos de `#htmlWidgetCustomService.txt`; no registra DTO de servicio, payloads ni errores crudos. Pendiente copiar manualmente el HTML a Wix Editor clásico y validar Runtime.
+- PR #1926: serialización segura de errores públicos en las fronteras WebMethod revisadas.
+- PR #1928: cierra la última ruta de configuración de servicio en `reservas.web` que reenviaba `svcRes.error.message`; usa `_toPublicError` y `SERVICE_CONFIG_MISSING`.
+- B0-03 cerrado por alcance: `ZONA MARIAN` conserva `Permissions.SiteMember`; no se amplía a `Anyone` ni colaboradores USER sin requisito y autorización server-side equivalentes.
+
+**B0-17 / issue #1918 — P1 abierto:** la rama PAID de `events.js` asigna `WIX_PAYMENTS` sin conciliar pagos offline EFECTIVO/TARJETA/BIZUM; el `paymentIntentId` se genera en cada render y no se conserva tras refresh/recarga. El repo importa `@wix/ecom`; su Add Payments SDK no está marcado como Developer Preview ni deprecated. La API Velo homónima `wix-ecom-backend` sí es Preview, pero no es la importación usada. Add Payments no cobra fondos y recalcula `paymentStatus` asíncronamente.
+
+**Wix tenant — lectura actual:** GetSiteContext devuelve Published, Wix Editor clásico, Velo habilitado, zona horaria Europe/Madrid, moneda EUR y Wix Bookings instalado. Invoices es V1 y Stores es V3. Esta lectura de metadatos no demuestra sincronización de main con Editor ni ejecución Runtime.
+
+**Pendientes críticos:** B0-14/B0-15 (concurrencia, persistencia y recuperación webhook en CMS Runtime); B0-17 (#1918); revisión controlada de deriva SDK; sincronización manual del widget y smoke Wix Runtime/tenant/E2E.
+
+**Release: NO-GO.** No publicar, activar pagos/capturas reales, notificaciones, automatizaciones, jobs, writers externos ni remisiones AEAT por el hecho de que CI offline esté verde.
 
 ---
+
 # Addendum de estado vigente — Capa 0 después de PR #1910 (2026-12-28)
 
 **Este bloque prevalece sobre snapshots anteriores.** El SHA de código verificado antes de este cambio documental es 4e2a034867fa90416ef20b6cc758ebf5624c7129. Esta PR solo actualiza documentación; no modifica código de aplicación.
@@ -33,8 +44,8 @@ Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-w
 - Seguridad: security.js resuelve identidad y roles; security.web.js reutiliza el contexto común sin volver a leer al mismo miembro varias veces. No se modifican Permissions.SiteMember ni los roles.
 - Código activo: no se localizaron llamadas ejecutables a suppressAuth ni módulos .jsw activos. Las operaciones auth.elevate se mantienen donde las requieren CMS o APIs nativas; no se eliminan indiscriminadamente.
 - Auditoría: audit.js sanitiza el contexto antes de persistir; _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; los tests offline verifican duplicado concurrente y fallo de persistencia.
-- **B0-16 (P2):** `#htmlWidgetCustomService.txt` registra DTO de servicio, `message.payload` y objetos `error` completos en consola (líneas 422, 705, 658 y 581). No se ha demostrado PII; retirar o allowlistar esos logs. Detalle en el informe Capa 0.
-- **B0-17 (P1 / issue #1918):** el settlement de saldo Bookings en TPV añade pagos offline Wix EFECTIVO/TARJETA/BIZUM, pero la rama PAID de `events.js` escribe el movimiento con `WIX_PAYMENTS` sin conciliar los medios nativos. Wix documenta `orderTransactions.addPayments` como Developer Preview. Además, la UI genera `paymentIntentId` en cada render; refresh/recarga pierde la clave previa y debilita la recuperación tras write incierto. No aceptar el flujo en producción hasta resolver tender mixto, intent durable y compatibilidad de plataforma, y validar Runtime.
+- **B0-16:** corregido en el repositorio por PR #1924; el widget ya no registra DTO, payloads ni errores crudos. Pendiente copiar el HTML a Wix Editor clásico y validar Runtime.
+- **B0-17 (P1 / issue #1918):** el settlement de saldo Bookings en TPV añade pagos offline Wix EFECTIVO/TARJETA/BIZUM, pero la rama PAID de `events.js` escribe el movimiento con `WIX_PAYMENTS` sin conciliar los medios nativos. El repo usa `@wix/ecom` Add Payments (no marcado como Preview/deprecated); la API Velo homónima `wix-ecom-backend` sí es Preview pero no se importa aquí. Add Payments recalcula `paymentStatus` asíncronamente y no cobra fondos. La UI regenera `paymentIntentId` en cada render; refresh/recarga pierde la clave previa.
 
 ## ACL CMS LIVE — consulta GET-only 2026-12-28
 
@@ -44,7 +55,7 @@ Issue #261 permanece abierta hasta probar en Wix Runtime que los escritores back
 
 ## Pendientes que impiden declarar Capa 0 completa
 
-- **B0-02 — errores públicos:** _toPublicError conserva error.message; faltan catálogo de códigos/mensajes y revisión de todos los envelopes públicos. También hay consumidores que devuelven normalizeError.message directamente. No exponer mensajes brutos de proveedores.
+- **B0-02/B0-02b:** corregidos en main por PR #1926/#1928 para las fronteras WebMethod revisadas; CI post-merge SUCCESS. Runtime/tenant pendiente.
 - **B0-03 — identidad USER/MEMBER:** security.web.js conserva Permissions.SiteMember. No está demostrado que ZONA MARIAN deba aceptar colaboradores USER. No abrir a Anyone sin autorización equivalente de servidor.
 - **B0-14 — alertas y auditoría:** contratos offline correctos; falta concurrencia, persistencia y read-back en CMS Runtime.
 - **B0-15 / issue #290 (P0):** claims deterministas, lease, versionado y CAS/fencing implementados en ocho handlers. Falta validar entregas/replays y recuperación entre instancias en Runtime.
@@ -62,9 +73,9 @@ GetSiteContext confirma Published, Wix Editor clásico y Velo habilitado para Ma
 
 ---
 
-# Addendum de estado vigente — Capa 0 transversal (2026-12-28)
+## Snapshot histórico — Capa 0 transversal (antes de PR #1926 y #1928)
 
-**Precedencia:** este bloque es la referencia más reciente para Capa 0, HEAD y evidencia CI. Las secciones inferiores se conservan como historial; no deben prevalecer sobre este addendum.
+**Histórico:** este snapshot se conserva como evidencia anterior a PR #1926/#1928. La referencia vigente es el primer addendum de este documento.
 
 ## F0 — baseline GitHub y CI
 
@@ -105,7 +116,7 @@ La enumeración actual contiene 45 colecciones y no incluye PaquetesGestoria. La
 
 ## Hallazgos pendientes
 
-- B0-02: _toPublicError sigue propagando error.message; falta inventario de códigos y catálogo de mensajes públicos estables.
+- B0-02/B0-02b: serialización pública corregida en main para las fronteras WebMethod revisadas (PR #1926/#1928); Runtime pendiente.
 - B0-03: Permissions.SiteMember en ZONA MARIAN se conserva. La necesidad de admitir colaboradores USER no está demostrada; no abrir el WebMethod a Anyone sin identidad/autorización equivalente.
 - B0-14: persistencia y deduplicación tienen contratos offline, pero falta comprobar la concurrencia y lectura posterior en CMS Runtime real.
 - B0-15: claims de webhook usan lease de 10 minutos, versionado y CAS/fencing. Falta demostrar idempotencia de todos los side effects ante expiración y solapamiento en Runtime.
