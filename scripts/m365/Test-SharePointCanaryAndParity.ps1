@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory = $true)][string]$TenantId,
     [Parameter(Mandatory = $true)][string]$DriveId,
     [string]$ParentPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12',
-    [string[]]$GraphScopes = @('Sites.Selected')
+    [string[]]$GraphScopes = @('Files.ReadWrite')
 )
 $ErrorActionPreference = 'Stop'
 $GraphRoot = 'https://graph.microsoft.com/v1.0'
