@@ -1189,6 +1189,6 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 ## 2026-12-28 — CMS removeById: condición y lectura posterior
 
 - La auditoría estática detectó que el retiro condicional de `ControlOperativo` comprobaba `updatedItemIds`, pero no ejecutaba una lectura fuerte posterior. La prueba vigente tampoco simulaba una mutación de `controlType` entre la lectura inicial y el patch.
-- La rama `fix/cms-remove-by-id-conditional-readback-20261228-v2` centraliza la allowlist mediante `assertRemoveAllowed`, mantiene la lectura STRONG, conserva el filtro condicional por `controlType` y `expiresAt`/`version`, y verifica el estado persistido mediante read-back STRONG.
+- La rama `fix/cms-remove-by-id-conditional-readback-20261228-v3` centraliza la allowlist mediante `assertRemoveAllowed`, mantiene la lectura STRONG, conserva el filtro condicional por `controlType` y `expiresAt`/`version`, y verifica el estado persistido mediante read-back STRONG.
 - Añade tres pruebas offline: carrera de cambio de tipo antes del patch, read-back divergente después del patch y rechazo de `expiresAt=null`.
-- PR #1954 pendiente de CI e integración. Issue #291 permanece abierto hasta validar la operación condicional en Wix Runtime controlado; no se ejecutan borrados ni limpiezas productivas.
+- PR #1954 supersedida por PR #1955; PR #1955 pendiente de CI e integración. Issue #291 permanece abierto hasta validar la operación condicional en Wix Runtime controlado; no se ejecutan borrados ni limpiezas productivas.
