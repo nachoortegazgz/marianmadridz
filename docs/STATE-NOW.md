@@ -1,17 +1,50 @@
-# Addendum — Capa 0: serialización pública y validación posterior al merge (2026-12-28)
+# Addendum — Capa 0: estado tras PR #1926 y #1928 (2026-12-28)
 
-**Main verificado:** merge commit `a4d4e79ae3bd20e85ade521960a6bdd40294b680` (PR #1926). Los tres workflows post-merge del SHA de main finalizaron SUCCESS: Backend offline quality gates, Wix platform guards y Documentation quality. La ejecución de backend registró Layer 1: 819 PASS / 0 FAIL; Layer 2: 425 PASS / 0 FAIL; total consolidado: 1.660 PASS / 0 FAIL.
+**Main verificado:** merge commit `de12d79945998252103274f29424b89748b4bad0` (PR #1928). Post-merge workflows sobre este SHA: Backend offline quality gates SUCCESS; Wix platform guards SUCCESS; Documentation quality SUCCESS. Backend: Layer 1 819 PASS / 0 FAIL; Layer 2 425 PASS / 0 FAIL; suite consolidada 1.660 PASS / 0 FAIL.
 
-- **B0-02 — integrado y CI PASS:** PR #1926 centralizó la serialización de errores públicos en `responseUtils._toPublicError`; los mensajes de proveedor Wix y errores desconocidos no se devuelven al navegador. `ActionableError.userMessage` se conserva como texto de usuario. Consumidores migrados: `bookingCore`, `citasManager.web`, `security.web`, `horario.web` y `reservas.web`; `exportService.web` y `fiscalAggregator.web` ya usaban el serializador.
-- **B0-03 — cerrado por alcance:** `ZONA MARIAN` permanece en `Permissions.SiteMember`; se mantienen los guards de negocio en servidor. No se amplía a `Anyone` ni a colaboradores USER.
-- **Deuda adicional detectada tras el merge:** otra rama de `reservas.web` aún reenviaba `svcRes.error.message` al cliente cuando faltaba o fallaba la configuración de servicio. Se corrige en PR posterior aislada y se añade contrato de regresión; no se considera integrada hasta CI y merge.
-- **Wix Editor clásico:** `.web.js` + `wix-web-module` son la superficie Velo documentada; `.jsw` está deprecated. No se sustituye automáticamente por `@wix/web-methods`, que es otra superficie.
-- **Alcance de validación:** CI offline y guards estáticos superados. No demuestra Wix Runtime, permisos efectivos del tenant, persistencia real, hooks ni E2E. No se ha publicado ni desplegado Wix.
-- **No tocar:** roles/ACL, configuración Wix, pagos reales, automatizaciones/jobs, writers externos, datos productivos o remisiones AEAT sin gate y autorización independientes.
+## Cambios integrados
+- **PR #1926 — B0-02:** serializador común `responseUtils._toPublicError` para errores públicos; no expone mensajes/códigos de proveedor no reconocidos; conserva `ActionableError.userMessage`. Consumidores migrados: `bookingCore`, `citasManager.web`, `security.web`, `horario.web` y `reservas.web`. `exportService.web` y `fiscalAggregator.web` ya utilizaban la frontera segura.
+- **PR #1928 — B0-02b:** corregida una segunda ruta en `reservas.web` que reenviaba `svcRes.error.message`; ahora usa `_toPublicError`, código/mensaje estable `SERVICE_CONFIG_MISSING` y contrato de regresión. Se preserva el comportamiento de dominio `SERVICE_NOT_FOUND` frente a configuración ausente.
+- **B0-03:** cerrado por alcance. `ZONA MARIAN` permanece en `Permissions.SiteMember`; se conservan guards de negocio en servidor. No se amplía a `Anyone` ni a colaboradores USER.
+- PR #1926 y #1928 están fusionadas; PRs intermedias #1917, #1920, #1922 y #1925 se cerraron como iteraciones supersedidas, no como entregas integradas.
 
-Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+## Auditoría de obsolescencia
+- Búsqueda en código activo: cero archivos `.jsw`; cero imports de `wix-data` en módulos de aplicación. Las apariciones encontradas corresponden a documentación histórica, comentarios de hooks Velo o harness de pruebas.
+- `src/backend/dataAccess.js` continúa como frontera CMS mediante `@wix/data`; los dominios Bookings/eCommerce/Stores usan sus SDK de dominio. No se introduce un DAL universal para APIs nativas.
+- `wix-web-module` + `.web.js` es la superficie Velo documentada para Wix Editor clásico. No migrar mecánicamente a `@wix/web-methods`, que es una superficie distinta del SDK.
+- No se eliminaron módulos de aplicación sin evidencia de que fueran código muerto. Los helpers internos de ledger/booking conservan contratos de error para consumidores backend; cada WebMethod debe sanitizar en su frontera pública.
+
+## Deuda de versiones SDK detectada (no modificada)
+El manifiesto fija versiones anteriores a las publicadas por el publisher oficial Wix consultadas el 28-12-2026:
+
+| Paquete | package.json | Publicación Wix consultada |
+|---|---:|---:|
+| `@wix/sdk` | 1.21.17 | 1.21.20 |
+| `@wix/data` | 1.0.527 | 1.0.557 |
+| `@wix/bookings` | 1.0.1704 | 1.0.1893 |
+| `@wix/ecom` | 1.0.2539 | 1.0.2801 |
+| `@wix/stores` | 1.0.997 | 1.0.1044 |
+
+No se actualizaron versiones ni `package-lock.json`: las diferencias requieren lote aislado, revisión de changelogs/contratos de API, instalación reproducible, suite completa y validación de compatibilidad con Wix Editor clásico. La versión más nueva no demuestra por sí sola compatibilidad del tenant.
+
+Fuentes de publicación:
+- https://www.npmjs.com/package/@wix/sdk
+- https://www.npmjs.com/package/@wix/data
+- https://www.npmjs.com/package/@wix/bookings
+- https://www.npmjs.com/package/@wix/ecom
+- https://www.npmjs.com/package/@wix/stores
+- https://www.npmjs.com/~wix-org-headless
+
+## Límites y próximos bloqueos
+- CI acredita validación estática/offline, no Wix Runtime, permisos efectivos, CMS read-after-write, hooks, concurrencia real ni E2E publicado.
+- Issue #291 permanece abierto: la condición de `dataAccess.removeById` y su carrera read/delete aún requieren Runtime Wix autorizado.
+- Permanecen abiertos los issues P0/P1 de identidad CMS, escritores financieros/laborales, claims de webhooks, caja y conciliación; no se cierran sin evidencia específica.
+- No se ha publicado ni desplegado Wix. No se modificaron ACL/permisos, automatizaciones, jobs, writers externos, pagos reales, datos productivos ni remisiones AEAT.
+
+Fuente Velo Editor clásico: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
 
 ---
+
 # Addendum de estado vigente — Capa 0 después de PR #1910 (2026-12-28)
 
 **Este bloque prevalece sobre snapshots anteriores.** El SHA de código verificado antes de este cambio documental es 4e2a034867fa90416ef20b6cc758ebf5624c7129. Esta PR solo actualiza documentación; no modifica código de aplicación.
