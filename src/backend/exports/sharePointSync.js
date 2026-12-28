@@ -64,9 +64,6 @@ function patchSucceeded(result, id) {
     if (Array.isArray(result?.errors) && result.errors.length) return false;
     return Array.isArray(result?.updatedItemIds) && result.updatedItemIds.includes(id);
 }
-function payloadOf(row) {
-    return row?.payload && typeof row.payload === "object" && !Array.isArray(row.payload) ? row.payload : {};
-}
 function iso(value) {
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) throw fail("SHAREPOINT_SYNC_TIMESTAMP_INVALID");
@@ -127,6 +124,7 @@ function fileNameFor(domain, id, revision) {
 }
 function readPageResponse(response) {
     if (!Array.isArray(response?.items)) throw fail("SHAREPOINT_SYNC_CMS_RESPONSE_INVALID");
+    if (typeof response.hasNext !== "boolean") throw fail("SHAREPOINT_SYNC_CMS_PAGINATION_INVALID");
     return response.items;
 }
 async function alertFailure(deps, domain, error, traceId) {
