@@ -1,6 +1,7 @@
 # #htmlAdmin — acceso privado y responsive (2026-12-28)
 
 - PR #2034 integra Business Coach, fuentes oficiales y métricas TPV de solo lectura; PR #2035 corrige el import de `queryTpvRecords`. PR #2031 y PR #2033 se cerraron como duplicadas/superadas, sin fusionar sus cambios.
+- PR #2037 integrada mediante squash en `3115382a49ab00bd8e0bbe9482b208a411629a14`. Checks del head `832fe889761dbbeca16fbd7dcf635d634991348b`: Backend offline quality gates SUCCESS (run `52342232783`), Wix platform guards SUCCESS (`52342233050`) y Documentation quality SUCCESS (`52342232776`). Checks post-merge sobre `main`/`3115382a49ab00bd8e0bbe9482b208a411629a14`: Backend offline quality gates SUCCESS (`52342477211`), Wix platform guards SUCCESS (`52342477195`) y Documentation quality SUCCESS (`52342477184`).
 - El portal admite únicamente dos principales: Marian mediante coincidencia exacta de MEMBER + contactId con el registro canónico Bookings Staff; desarrollador mediante token Wix activo de tipo USER, `subjectId` exacto allowlisted y `siteId` del sitio Marian.
 - La visibilidad de la página y el widget no son la frontera de seguridad. `checkAdminPortalAccess` y los WebMethods Business Coach usan `Permissions.Anyone` solo como transporte; la autorización efectiva se resuelve en backend y falla cerrada.
 - `#htmlAdmin` utiliza flujo vertical natural, sin scroll vertical anidado, grid de 12 columnas en escritorio, dos columnas en tablet y una columna en móvil; la navegación se envuelve en pantallas estrechas.
