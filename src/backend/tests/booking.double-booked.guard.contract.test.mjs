@@ -50,7 +50,7 @@ test('COMPENSATION-QUEUE-01 producer matches cron query and lifecycle contract',
   assert.match(producer, /attempts:\s*0/);
   assert.match(producer, /revision:\s*revisionForQueue/);
   assert.doesNotMatch(producer, /hasValidRevision/);
-  assert.match(source, /getBookingForCompensationElevated/);
+  assert.match(source, /_getNativeBookingById\(String\(bookingId\), traceId, "getBookingForCompensation"\)/);
   assert.match(source, /currentRevision\s*=\s*Number\(nativeBooking\?\.revision\)/);
 
   const jobStart = cron.indexOf('export async function runPendingCompensationsJob()');
@@ -64,7 +64,7 @@ test('COMPENSATION-QUEUE-01 producer matches cron query and lifecycle contract',
   assert.match(job, /status:\s*payload\.status/);
   assert.match(job, /attempts,/);
   assert.match(cron, /CANCEL_BOOKING current native revision unavailable/);
-  assert.match(cron, /getBookingElevated\(bookingId\)/);
+  assert.match(cron, /_getNativeBookingById\(bookingId, traceId, "cron:getBookingForCompensation"\)/);
   assert.match(cron, /revision:\s*String\(currentRevision\)/);
   assert.doesNotMatch(cron, /Number\(payload\.revision\s*\|\|\s*comp\?\.revision\)/);
 });
@@ -94,7 +94,8 @@ test("COMPENSATION-QUEUE-03 pending compensation escalates transaction to REPAIR
 });
 
 test("COMPENSATION-QUEUE-04 compensation reads native revision through Bookings Reader V2", () => {
-  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8').replace(/\r\n/g, '\n');
+  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8');
+  const cron = readFileSync(join(here, '..', 'crons.js'), 'utf8');
   assert.match(core, /extendedBookings\.queryExtendedBookings/);
   assert.match(core, /filter:\s*\{\s*"booking\.id":\s*id\s*\}/);
   assert.match(core, /cursorPaging:\s*\{\s*limit:\s*2\s*\}/);
@@ -106,7 +107,8 @@ test("COMPENSATION-QUEUE-04 compensation reads native revision through Bookings 
 
 
 test("COMPENSATION-QUEUE-05 transaction remains blocked until every phase is compensated or definitively not created", () => {
-  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8').replace(/\\r\\n/g, '\\n');
+  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8');
+  const cron = readFileSync(join(here, '..', 'crons.js'), 'utf8');
   assert.match(core, /_markTransactionCompensatedIfSafe/);
   assert.match(core, /\["COMPENSATED", "NOT_CREATED"\]/);
   assert.match(core, /status: "COMPENSATED"/);
