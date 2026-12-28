@@ -21,7 +21,7 @@ test("SharePoint role preflight covers canonical RAW and execution trace paths",
     "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones",
   ]) {
     assert.ok(roles.includes("'" + path + "'"), "role preflight missing " + path);
-    assert.ok(provisioner.includes("'" + path + "'") || path.endsWith("/Ejecuciones") && provisioner.includes("08_Documentos/Ejecuciones"),
+    assert.ok(provisioner.includes("'" + path + "'") || provisioner.includes(path + "/"),
       "monthly provisioner missing " + path);
   }
   assert.match(routing, /executionTraces:\s*"08_Auditoria_y_Trazabilidad\/01_Fuentes_Atomicas_Raw\/08_Documentos\/Ejecuciones"/);
