@@ -113,6 +113,7 @@
     .coach-section{margin:0 0 16px;padding:18px;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow-sm);scroll-margin-top:12px}
     .coach-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
     .coach-section h3{font-size:16px;font-weight:850;color:#263340}
+    .coach-section-head .badge{padding:4px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
     .coach-section-head p{margin-top:4px;color:var(--muted);font-size:12px}
     .coach-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
     .coach-kpi{padding:14px;border:1px solid var(--line);border-radius:11px;background:#fbfcfd}
@@ -643,7 +644,6 @@
 
       function renderCoachOverview(data) {
         const current = data?.current || {};
-        const previous = data?.previous || {};
         if (data?.status !== 'AVAILABLE' ||
             !Number.isSafeInteger(Number(current.grossSalesMinor)) ||
             !Number.isSafeInteger(Number(current.ticketCount))) {
