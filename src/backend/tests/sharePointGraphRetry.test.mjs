@@ -35,6 +35,18 @@ test("honors bounded Retry-After for 429", async () => {
     assert.deepEqual(delays, [3000]);
 });
 
+test("honors long Graph Retry-After values without shortening them to the exponential cap", async () => {
+    const delays = [];
+    let calls = 0;
+    const result = await fetchGraphWithRetry("https://graph.test/items", {}, {
+        fetchFn: async () => (++calls === 1 ? response(429, "62") : response(200)),
+        getToken: async () => "token",
+        sleepFn: async (ms) => delays.push(ms),
+    });
+    assert.equal(result.status, 200);
+    assert.deepEqual(delays, [62000]);
+});
+
 test("backs off on 5xx and returns the final response at the attempt bound", async () => {
     const delays = [];
     let calls = 0;
