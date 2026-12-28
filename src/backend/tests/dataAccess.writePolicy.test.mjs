@@ -247,6 +247,25 @@ test("TransaccionesTPV validates backend-priced records and permits validated ed
     }), /state or metadata invalid/);
 });
 
+test("retired RawSourceOutbox remains excluded from canonical DAL writes", () => {
+    for (const policyName of ["insertCollections", "updateCollections", "saveCollections", "removeCollections", "bulkRemoveCollections"]) {
+        assert.equal(
+            DATA_ACCESS_WRITE_POLICY[policyName].includes("RawSourceOutbox"),
+            false,
+            "the retired RawSourceOutbox must not be reintroduced into the DAL policy"
+        );
+    }
+    assert.throws(
+        () => assertInsertAllowed("RawSourceOutbox", {
+            eventId: "a".repeat(64),
+            traceId: "retired-outbox-regression-test",
+            occurredAt: new Date("2026-12-28T08:00:00.000Z"),
+            payload: { marker: "PRUEBA" },
+        }),
+        { code: "CMS_INSERT_COLLECTION_DENIED" }
+    );
+});
+
 test("WEBHOOK_EVENT is neither mutable nor removable", () => {
     assert.throws(() => assertUpdateAllowed(O.CONTROL_OPERATIVO, {
         _id: "event-1",

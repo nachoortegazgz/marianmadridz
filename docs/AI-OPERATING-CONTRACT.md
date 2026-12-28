@@ -134,7 +134,9 @@ Informar qué se inspeccionó, qué cambió, qué se ejecutó y resultado, qué 
 
 Autónomo: lectura, búsqueda, análisis, documentación, tests offline, cambios reversibles en ramas, correcciones dentro del alcance, revisión de diffs, PR y consultas read-only permitidas.
 
-Requiere gate/autorización específica: merge cuando lo exija el propietario; publicación/despliegue; cambios de permisos/roles; escritura/borrado de datos reales; cambios destructivos CMS/SharePoint; cargos/capturas; notificaciones a terceros; activar jobs, cron, writers o automatizaciones; remisiones AEAT; operaciones irreversibles o con impacto legal.
+**Merge de PR:** autorizado permanentemente por el propietario el 2026-12-28. Fusionar sin pedir aprobación adicional cuando el SHA final esté probado, todos los checks requeridos estén SUCCESS, la rama esté actualizada con `main` y GitHub confirme `mergeable_state=clean`. Reconciliar y repetir CI si `main` avanza; verificar merge SHA y `main` después.
+
+Requiere gate/autorización específica independiente: publicación/despliegue; cambios de permisos/roles; escritura/borrado de datos reales; cambios destructivos CMS/SharePoint; cargos/capturas; notificaciones a terceros; activar jobs, cron, writers o automatizaciones; remisiones AEAT; operaciones irreversibles o con impacto legal.
 
 Una autorización genérica para desarrollar no autoriza efectos externos. Si el propietario autoriza una operación, comprobar destino, identidad, alcance, reversibilidad y procedimiento. No convertir limitaciones técnicas en prohibiciones legales inexistentes ni eludir controles de seguridad.
 
