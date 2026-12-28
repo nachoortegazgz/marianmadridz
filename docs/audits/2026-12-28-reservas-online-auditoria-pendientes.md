@@ -115,4 +115,4 @@ Los puntos siguientes se incorporan al backlog. “Pendiente” significa que fa
 - La prueba de concurrencia pasa de 2 a 20 consumidores simultáneos; se añade prueba de DTO público sin identificadores internos y de token CSPRNG/hash/purpose.
 - Límite RES-17 todavía abierto: `ConfirmacionReserva.q5vps.js` sigue leyendo `displayToken` desde `location.query()`. No se cambia a fragment/session storage sin validar el contrato real de retorno del checkout y el productor del token. No se localizó productor anónimo ni invocación frontend de `generateDisplayToken` en el repositorio. La exposición de URL/logs/analytics y la invalidación proactiva por cancelación requieren cierre adicional.
 - No se ejecutó Wix Preview/Runtime, no se cambió configuración del tenant, no se publicó y no se realizaron reservas ni pagos.
-- Estado de CI: pendiente para el SHA final de esta rama.
+- CI PASS sobre SHA `e73146eae031ce0704c1699f663b032df07285b1`: Layer 1 62 suites / 842 tests; Layer 2 42 / 417; suite completa 197 / 1.689 / 0 fallos; Wix platform guards y Markdown local links PASS. Este SHA es el validado; cualquier cambio posterior requiere nueva CI.
