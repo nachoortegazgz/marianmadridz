@@ -419,23 +419,12 @@ test("TPV HTML component scripts parse as JavaScript", () => {
   }
 });
 
-test("legacy CajaActual reconciliation is visible only for the unverified projection and requires explicit confirmation", () => {
-  assert.match(tpvHtml, /id="reconcileCash"/);
-  assert.ok(tpvHtml.includes('const legacyProjection = state.session?.cajaActual?.projectionStatus === "LEGACY_UNVERIFIED"'));
-  assert.ok(tpvHtml.includes('$("reconcileCash").hidden = !legacyProjection'));
-  assert.match(tpvHtml, /Regularizar caja inicial/);
-  assert.match(tpvHtml, /Esta acción no abre la caja, no declara fondo inicial y no registra movimientos/);
-  assert.match(tpvHtml, /auditPersisted !== true/);
-  assert.match(tpvHtml, /projectionStatus !== "CANONICAL_BOOTSTRAP"/);
-  assert.match(tpvHtml, /cashRegisterStatus !== "CERRADA"/);
-  assert.match(tpvHtml, /SESSION_RECONCILE/);
-  const writeStart = tpvHtml.indexOf("const WRITE_OPERATIONS");
-  const writeEnd = tpvHtml.indexOf("]);", writeStart);
-  const synchronizedStart = tpvHtml.indexOf("const STATE_SYNCHRONIZED_OPERATIONS");
-  const synchronizedEnd = tpvHtml.indexOf("]);", synchronizedStart);
-  assert.ok(writeStart >= 0 && writeEnd > writeStart);
-  assert.ok(tpvHtml.slice(writeStart, writeEnd).includes("SESSION_RECONCILE"));
-  assert.ok(tpvHtml.slice(synchronizedStart, synchronizedEnd).includes("SESSION_RECONCILE"));
+test("TPV cash state is synchronized automatically and exposes no manual reconciliation button", () => {
+  assert.doesNotMatch(tpvHtml, /id="reconcileCash"|SESSION_RECONCILE|Regularizar caja inicial|Actualizar caja/);
+  assert.match(tpvHtml, /function refreshCashState\\(/);
+  assert.match(tpvHtml, /refreshCashState\\(\\)/);
+  assert.match(tpvHtml, /const STATE_SYNCHRONIZED_OPERATIONS/);
+  assert.match(tpvHtml, /"SESSION_OPEN"/);
 });
 
 
