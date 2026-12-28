@@ -15,7 +15,7 @@
 - #2007: Backend quality gates falló porque un test contractual seguía exigiendo el antiguo `tpvUrl.searchParams.set`; corrección reaplicada y test actualizado en #2013.
 - #2009: rama documental basada en main antiguo; contenido actualizado y fusionado en #2011.
 
-Los cambios no ejecutaron Runtime Wix, escrituras CMS/SharePoint, pagos, automatizaciones ni AEAT. El fix `rc=test-site` corrige un defecto de navegación demostrable, pero no demuestra por sí solo la causa del 403 anterior. La aceptación Runtime sigue abierta. Los hallazgos físicos de particiones RAW y Cierres Z no cambian: 20/20 particiones RAW presentes; Cierres Z 0/2; no se crearon carpetas por falta de un create-folder dirigido al Drive ID exacto.
+Los cambios no ejecutaron Runtime Wix, escrituras CMS/SharePoint, pagos, automatizaciones ni AEAT. El fix `rc=test-site` corrige un defecto de navegación demostrable, pero no demuestra por sí solo la causa del 403 anterior. La aceptación Runtime sigue abierta. Los hallazgos físicos de particiones no cambian en Cierres Z: 22/22 particiones presentes entre las diez ramas RAW/Inventario/Ejecuciones y Laboral; Cierres Z 0/2; no se crearon carpetas por falta de un create-folder dirigido al Drive ID exacto.
 
 ---
 
@@ -43,8 +43,9 @@ Se enumeraron las diez ramas RAW en el Drive ID canónico. Cada una tiene el mes
 | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos` | Presente | Presente |
 | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones` | Presente | Presente |
 | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` | Presente | Presente |
+| `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales` | Presente | Presente |
 
-**Resultado RAW: 20/20 particiones presentes.** La subrama `Ejecuciones` conserva su propio árbol anual/mensual.
+**Resultado: 22/22 particiones presentes** en las diez ramas RAW/Inventario/Ejecuciones y la rama Laboral. Las diez rutas de la allowlist PA-01 (ocho RAW + Inventario + Laboral) tienen `2026/12` y `2027/01` presentes. La subrama `Ejecuciones` conserva su propio árbol anual/mensual; no forma parte de las diez rutas PA-01.
 
 ### Excepción: Cierres Z
 
