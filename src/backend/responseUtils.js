@@ -85,7 +85,7 @@ const PUBLIC_ERROR_MESSAGES = Object.freeze({
     INTERNAL: "No se pudo completar la operación.",
 });
 
-const PROVIDER_ERROR_CODE = /^(?:WDE\\d{4}|WD_[A-Z0-9_]+|WIX_[A-Z0-9_]+)$/i;
+const PROVIDER_ERROR_CODE = /^(?:WDE\d{4}|WD_[A-Z0-9_]+|WIX_[A-Z0-9_]+)$/i;
 
 // Internal helpers.
 
