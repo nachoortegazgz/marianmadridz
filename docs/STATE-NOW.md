@@ -1153,3 +1153,13 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - Los marcadores `QA-` históricos siguen reconocibles para lectura y conciliación. No se clasifican registros por fecha, estado, importe o entorno.
 - El widget TPV acepta `PRUEBA-` como entrada nueva; `QA_RECORD_MARKERS_ENABLED=false` sigue desactivando la generación automática.
 - La raíz de SharePoint `MarianMadrid_RegistroFiscal` y el subárbol RAW 06 presentan ACL P0. No modificar ACL ni habilitar writers sin autorización y read-back.
+
+## 2026-12-28 — Reservas online: grupos nativos de complementos y limpieza QA
+- Baseline de `main` al iniciar el lote: `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
+- Rama de trabajo: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r3-r2`.
+- Implementación en curso: normalización de Wix Bookings Add-On Groups, validación grupo/cantidad, transmisión `addOnSelections` desde widget y Velo, precio por cantidad/unidad y payload Writer V2 `{ id, groupId, quantity? }`.
+- Eliminada la restricción global artificial de cinco; límite técnico compartido actualizado a 21 (3 grupos × 7 opciones), con límites reales de grupo aplicados por servidor.
+- La lectura del catálogo Wix publicada consultó 94 servicios; todos devolvieron `addOnGroups=[]` y `addOnDetails=[]`. No se alteró configuración comercial ni se inventaron servicios, precios o duraciones.
+- Se está retirando el endpoint/probe de concurrencia webhook creado exclusivamente para QA. Se conserva `qaRecordMarker` porque etiqueta explícitamente datos `PRUEBA` y no bloquea reservas.
+- Estado de validación a esta anotación: CI y pruebas todavía pendientes. No declarar reservas online GO ni add-ons Runtime verificados hasta completar CI y probar con un servicio Wix que tenga grupos reales configurados.
+- Sin cambios en `main`, publicación Wix, pagos reales, notificaciones, AEAT ni configuración del catálogo.
