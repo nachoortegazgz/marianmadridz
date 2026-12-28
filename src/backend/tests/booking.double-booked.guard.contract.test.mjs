@@ -80,3 +80,15 @@ test("COMPENSATION-QUEUE-02 transaction intent failure cannot bypass durable que
   assert.ok(intentCatch > intentUpdate, "writer-intent persistence must be isolated as best-effort");
   assert.ok(queueInsert > intentCatch, "durable compensation queue must still be attempted after intent update failure");
 });
+
+test("COMPENSATION-QUEUE-03 pending compensation escalates transaction to REPAIR_REQUIRED", () => {
+  assert.match(source, /const failures = \[\];/);
+  assert.match(source, /failures\.push\(\{ phase: booking\.phase \|\| "UNKNOWN", bookingId: String\(bookingId\), queuePersisted: true \}\)/);
+  assert.match(source, /error\.recoveryRequired = true/);
+  assert.match(source, /_markTransactionRepairRequired\(/);
+  assert.match(source, /status: "REPAIR_REQUIRED"/);
+  assert.match(source, /TRANSACTION_REPAIR_REQUIRED/);
+  assert.match(source, /replay\.state === "REPAIR_REQUIRED"/);
+  assert.match(source, /if \(!retainSlotLocksForRepair\)/);
+  assert.match(source, /retaining slot locks until lease expiry/);
+});
