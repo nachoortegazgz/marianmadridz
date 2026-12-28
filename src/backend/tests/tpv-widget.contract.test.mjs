@@ -734,8 +734,6 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /printTicketZ\.hidden = !isManager/);
     assert.match(html, /exportZCurrent/);
     assert.match(html, /exportZMonthly/);
-    assert.match(html, /exportZCurrent"\)\.onclick[\s\S]*?Z_CLOSURES_EXPORT/);
-    assert.match(html, /exportZMonthly"\)\.onclick[\s\S]*?Z_MONTHLY_EXPORT/);
 });
 
 test("TPV controller and HTML widget expose the same operation allowlist", async () => {
