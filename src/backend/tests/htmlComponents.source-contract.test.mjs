@@ -579,3 +579,23 @@ test("TPV modal content uses an allowlisted DOM builder and no HTML parsing sink
     assert.equal(tpvHtml.includes(sink), false, "forbidden modal rendering sink: " + sink);
   }
 });
+
+
+test("booking calendar discloses the native online deposit and remaining in-person balance", () => {
+  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: validThirtyPercentDeposit \\? depositMinor : null/);
+  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: service\\.onlineDepositAmountMinor/);
+  assert.match(calendarPage, /return \\{[\\s\\S]*?\\.\\.\\.service/);
+
+  assert.match(calendarHtml, /id="onlineDepositBreakdown"/);
+  assert.match(calendarHtml, /onlineDepositAmountMinor/);
+  assert.match(calendarHtml, /id="sumDeposit"/);
+  assert.match(calendarHtml, /id="sumBalance"/);
+
+  const summaryStart = calendarHtml.indexOf("function updateSummary()");
+  const summaryEnd = calendarHtml.indexOf("\\nfunction clearSlots", summaryStart);
+  assert.ok(summaryStart >= 0 && summaryEnd > summaryStart);
+  const summary = calendarHtml.slice(summaryStart, summaryEnd);
+  assert.match(summary, /onlineDepositAmountMinor/);
+  assert.match(summary, /sumDeposit/);
+  assert.match(summary, /sumBalance/);
+});
