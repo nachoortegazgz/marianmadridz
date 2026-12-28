@@ -203,6 +203,7 @@ test("order payment read-back retries a transient pending state and returns PAID
         "(" + source.slice(start, end) + ")",
         {
             readTpvNativeOrder: async () => ({ paymentStatus: ++reads === 1 ? "NOT_PAID" : "PAID" }),
+            TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
             setTimeout: (callback, ms) => { delays.push(ms); callback(); return 0; },
             fail: (code) => { throw new Error(code); },
         }
