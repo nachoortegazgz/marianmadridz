@@ -15,7 +15,7 @@
 - La revisión adicional RES-15–RES-28 se reconcilió contra el main vigente y quedó registrada en el mismo backlog. PR #2067 contiene las correcciones RES-15 (ventana de fechas públicas y bloqueo de servicios Bookings sin onlineBooking.enabled), RES-26 (revision estricta) y RES-28 (merge conservador de proyecciones). RES-18 ya estaba protegido por retirada lógica condicional CAS en dataAccess.
 - PR #2067 fusionada en `3ca99c678f15360a0a3ea06a796fa92782dc7e4a`; CI del SHA final `3ddd36d3f48e4a168bfde1b8d797693305d1e551`: Layer 1 62/837, Layer 2 42/417, suite 197/1.684, 0 fallos; Wix platform guards y Documentation quality PASS.
 - PR #2068 (límites de duplicidad Bookings) fusionada en `b01360c2b12545ee4bacd70d28867c42154d12e4`.
-- PR #2069 (RES-19 Cart V2 lifecycle) supera CI en SHA `aebe6c7ebb5d1d5d5aa9dfa0ae8f271e4029dd84`: Layer 1 62/839, Layer 2 42/417, suite 197/1.686, 0 fallos; Wix platform guards y Documentation quality PASS. PR pendiente de merge.
+- PR #2069 (RES-19 Cart V2 lifecycle) fusionada en `fb4b0ca33f22c6e9fc678686fde10ee7101304ee`; CI del SHA `aebe6c7ebb5d1d5d5aa9dfa0ae8f271e4029dd84`: Layer 1 62/839, Layer 2 42/417, suite 197/1.686, 0 fallos; Wix platform guards y Documentation quality PASS.
 - Pendientes de reservas: rate limiting anónimo por visitante/IP, DTO público de staff, transporte/invalidez de tokens, carritos huérfanos con cleanup fallido, importe total esperado, revalidación nativa antes del checkout, minimización de DTO de confirmación, idempotencia de checkout, monitorización/reconciliación de locks, respuestas tardías tras pérdida de lease y matriz reserva/pago. No se declaran resueltos por la CI offline.
 - RELEASE de reservas continúa NO-GO: sin Preview/Runtime/E2E autenticado, lectura posterior de Wix Bookings/Order ni aceptación de flujos F1/F2 y pagos.
 - P0 de aceptación: timeout/resultado desconocido, integridad/recuperación F1-F2, checkout abandonado y confirmación de pago real.
@@ -1825,3 +1825,10 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - PR de seguimiento pendiente: Cart V2 persiste el cartId en writerIntent F1 antes de calcular checkout, marca CHECKOUT_READY al obtener URL y CLEANUP_REQUIRED cuando falla deleteCart. La evidencia queda en ControlOperativo mediante updateBookingWriterIntent.
 - No se activa un job ni se cancela booking por un error de cleanup. Falta un reconciliador explícito, lectura del estado del carrito/pedido y prueba Runtime de pago tardío.
 - No se ejecutan cobros ni cambios de datos productivos; CI offline no acredita comportamiento del tenant.
+
+
+## Checkout — revalidación de reserva nativa (2026-12-28)
+
+- PR de seguimiento pendiente: Cart V2 solo puede continuar si la reserva nativa existe, sigue en CREATED, selectedPaymentOption ONLINE, paymentStatus NOT_PAID/UNDEFINED, no ha empezado y mantiene revision, servicio, contacto y slot. Se vuelve a leer antes de devolver la URL.
+- La matriz de estado nativa reserva/pago se ajusta a la documentación Wix: todos los paymentStatus son válidos para todos los booking status. Las reglas internas CitasF2 deben definirse aparte si procede.
+- Pendiente CI final y Runtime Wix; no se ha hecho checkout real.
