@@ -827,6 +827,8 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
             });
         }
 
+        // An absent or unknown canonical role stays empty and fails the allowlist;
+        // never infer ESTILISTA (or any other privilege) from a missing assignment.
         const roleWebsite = _readStaffRole(staff);
         const authorized = Boolean(
             staff &&
