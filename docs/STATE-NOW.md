@@ -1,3 +1,30 @@
+# Addendum de validación — simple/dual online (2026-12-28)
+
+## SHA y CI
+
+- HEAD de la rama `fix/booking-compensation-repair-required-20261228`: `e89cbd3e6ea28f38d549c888f7bb64844150d924`.
+- PR #1840 abierta, no integrada.
+- Wix platform guards: SUCCESS (run 928).
+- Documentation quality: SUCCESS (run 4184).
+- Backend offline quality gates: SUCCESS (run 10944).
+- Layer 1: 61 suites, 786 passed, 0 failed.
+- Layer 2: 44 suites, 420 passed, 0 failed.
+- `qa.simple-booking.writer.offline.test.mjs`: 3/3 PASS, incluyendo reserva simple online con Cart V2.
+- `qa.dual-booking.writer.offline.test.mjs`: 9/9 PASS, incluyendo dual online con checkout F1-only, F2 OFFLINE/sin cargo, no confirmación manual antes del pago y F2 interno `bookable=false` con `bookOnlineDisabled=true`.
+- QA-DUAL-BOOKING-08: el JSON real anidado `details.applicationError.code=SLOT_NOT_AVAILABLE` deja F2 `NOT_CREATED`, compensa F1 y permite estado `COMPENSATED` solo tras verificación.
+- Changed P0 tests, Wix eCommerce SDK checks y ESLint: SUCCESS.
+- CI/offline no equivale a Runtime Wix ni a E2E con escrituras.
+
+## Pendiente Runtime y despliegue
+
+- Wix sigue `Published`; no se ha desplegado el SHA anterior ni modificado el sitio.
+- Booking `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`: estado nativo `CREATED`, revision 1, payment `UNDEFINED`; compensación `RETRYING` attempts 1, revision null; transacción F1 `COMPENSATION_PENDING` y F2 `INTENT`. Última relectura consistente sin cambios desde 00:31.
+- `runPendingCompensationsJob` figura programado en `jobs.config` cada hora en el minuto 30, máximo 3 intentos; no se ha ejecutado manualmente. El estado de la configuración cron cargada en Runtime no se ha verificado.
+- Escrituras Runtime siguen bloqueadas: `?rc=test-site` comparte CMS LIVE y el aislamiento de notificaciones no está acreditado. El booking afectado no tiene marcador `PRUEBA`; no cancelar ni reintentar como si fuera QA.
+- No hay merge, deploy, publish, cancelación, booking write, cobro ni notificación ejecutados.
+
+---
+
 # Addendum operativo — reserva dual 9fd6 y disponibilidad nativa (2026-12-28)
 
 ## Evidencia tenant de solo lectura
