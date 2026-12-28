@@ -374,9 +374,11 @@ test("calendar preserves an intentionally empty add-on selection across same-ser
 });
 
 test("service widget diagnostics never log raw service DTOs, message payloads or error objects", () => {
-  assert.doesNotMatch(serviceHtml, /console\\.log\\s*\\(/);
-  assert.doesNotMatch(serviceHtml, /console\\.(?:warn|error)\\([^;]*(?:message\\.payload|ctxError|\\berror\\b)\\s*[,)]/s);
-  assert.match(serviceHtml, /function safeDiagnosticCode\\(/);
+  assert.doesNotMatch(serviceHtml, /console\.log\s*\(/);
+  assert.doesNotMatch(serviceHtml, /payload:\s*message\.payload/);
+  assert.doesNotMatch(serviceHtml, /console\.(?:warn|error)\([\s\S]{0,160},\s*(?:error|ctxError|message\.payload)\s*\)/);
+  assert.doesNotMatch(serviceHtml, /renderService input/);
+  assert.match(serviceHtml, /function safeDiagnosticCode\(/);
   assert.match(serviceHtml, /MM_CONTEXT_RECEIVED/);
   assert.match(serviceHtml, /MM_BOOK_ERROR/);
 });
