@@ -108,6 +108,67 @@
       input, select, textarea { font-size: 16px; }
     }
   </style>
+
+<style id="mm-viewport-layout">
+  :root { color-scheme: light; }
+  html, body { width:100%; height:100%; min-height:0; margin:0; }
+  body { overflow:hidden; }
+  .widget-container {
+    width:100%; max-width:none; height:100dvh; max-height:100dvh;
+    overflow:auto; overscroll-behavior:contain;
+    padding:clamp(10px,1.35vw,20px);
+    display:grid; grid-template-columns:repeat(12,minmax(0,1fr));
+    align-content:start; gap:clamp(8px,1vw,14px);
+  }
+  .widget-container > .hero,
+  .widget-container > .banner,
+  .widget-container > .footer { grid-column:1 / -1; margin:0; }
+  .hero { min-height:96px; padding:clamp(14px,1.8vw,24px); }
+  h1 { font-size:clamp(24px,2.4vw,36px); }
+  .subtitle { margin-top:6px; font-size:clamp(12px,1vw,14px); }
+  .panel { min-width:0; margin:0; padding:clamp(12px,1.25vw,18px); }
+  #cashPanel { grid-column:1 / -1; }
+  #fiscalPanel { grid-column:span 4; }
+  #documentsPanel { grid-column:span 8; }
+  .state-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+  .state-item { min-width:0; padding:9px 11px; }
+  .state-value { font-size:clamp(17px,1.5vw,22px); overflow-wrap:anywhere; }
+  .cash-detail { max-height:116px; overflow:auto; overscroll-behavior:contain; }
+  .btn-group { align-items:stretch; }
+  .btn-group .btn { flex:1 1 145px; }
+  .form-group { min-width:0; }
+  #documentsPanel .scroll { max-height:clamp(100px,18vh,180px); overflow:auto; }
+  .footer { padding-top:8px; margin-top:0; }
+  .z-modal-backdrop { height:100dvh; overflow:auto; }
+  .z-modal { max-height:calc(100dvh - 24px); }
+  @media (max-width:900px) {
+    .widget-container { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .widget-container > .hero,
+    .widget-container > .banner,
+    #cashPanel,
+    .widget-container > .footer { grid-column:1 / -1; }
+    #fiscalPanel, #documentsPanel { grid-column:span 1; }
+  }
+  @media (max-width:620px) {
+    html, body { height:auto; min-height:100%; }
+    body { overflow:auto; }
+    .widget-container {
+      display:flex; flex-direction:column; height:auto; max-height:none;
+      min-height:100dvh; overflow:visible; padding:12px; gap:12px;
+    }
+    .hero { align-items:flex-start; flex-direction:column; gap:10px; }
+    .role-badge { min-width:0; }
+    .state-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .cash-detail { max-height:180px; }
+    #fiscalPanel, #documentsPanel { width:100%; }
+    .btn-group .btn { flex:1 1 100%; }
+    .cash-detail-row { grid-template-columns:minmax(0,1fr); gap:2px; }
+    .z-modal-backdrop { padding:8px; }
+    .z-modal { max-height:calc(100dvh - 16px); }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
+</style>
+
 </head>
 <body>
   <div class="widget-container">
