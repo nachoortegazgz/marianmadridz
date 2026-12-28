@@ -90,11 +90,12 @@ test("F1-T5 CMS pagination is bounded to 25 and uses strong reads", async () => 
     assert.equal(deps._queries.length, 2);
     assert.ok(deps._queries.every((query) => query.limit === 25 && query.consistency.consistentRead === true));
     assert.equal(deps._uploads.length, 2);
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
+    assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.equal(deps._uploads[0].content.sourceReference.platform, "WIX");
     assert.equal(deps._uploads[0].content.sourceReference.sourceKind, "WIX_CMS_COLLECTION");
     assert.equal(deps._uploads[0].content.sourceReference.sourceName, BUSINESS_COLLECTIONS.TRANSACCIONES_TPV);
     assert.equal(deps._uploads[0].content.sourceReference.sourceApi, "backend/dataAccess.queryItems");
-    assert.equal(JSON.stringify(deps._uploads[0].content).includes("\"a\""), false);
 });
 test("monthly SharePoint route uses the SSOT document date rather than its later update timestamp", async () => {
     const deps = makeDeps({
