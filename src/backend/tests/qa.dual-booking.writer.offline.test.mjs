@@ -12,11 +12,12 @@ const SCHEDULE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const LOCATION_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const BOOKING_F1_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
 const BOOKING_F2_ID = '11111111-1111-4111-8111-111111111112';
-const QA_START = new Date(Date.now() + 24 * 60 * 60 * 1000);
-const F1_START = QA_START.toISOString().slice(0, 19);
-const F1_END = new Date(QA_START.getTime() + 30 * 60 * 1000).toISOString().slice(0, 19);
-const F2_START = new Date(QA_START.getTime() + 60 * 60 * 1000).toISOString().slice(0, 19);
-const F2_END = new Date(QA_START.getTime() + 100 * 60 * 1000).toISOString().slice(0, 19);
+const QA_DATE = new Date(Date.now() + 24 * 60 * 60 * 1000)
+  .toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+const F1_START = `${QA_DATE}T12:00:00`;
+const F1_END = `${QA_DATE}T12:30:00`;
+const F2_START = `${QA_DATE}T13:00:00`;
+const F2_END = `${QA_DATE}T13:40:00`;
 
 const writerCalls = [];
 const confirmationCalls = [];
