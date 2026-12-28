@@ -3,8 +3,9 @@
 ## Alcance y baseline
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Baseline inicial del análisis: `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
-- Reconciliación de la rama con main: `e9074bd07c64ec20484d2efe9c440bdf4e745483` (incluye el fencing de transacciones de PR #1933).
-- Rama aislada: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r2`.
+- Reconciliación inicial con main: `e9074bd07c64ec20484d2efe9c440bdf4e745483` (incluye el fencing de transacciones de PR #1933).
+- Integración final: PR #1949, merge commit `736774f5d7302baed56fd77ed04f5b76855e7059`.
+- Rama integrada: `fix/bookings-addons-qa-cleanup-20261228-v8`.
 - Alcance: capa de reservas online, selección de complementos Wix Bookings V2 y eliminación de un probe de concurrencia exclusivo de QA.
 - Sin publicación Wix, cambios de catálogo, pagos reales, notificaciones ni remisiones fiscales.
 
@@ -25,15 +26,19 @@
 - Validación fail-closed en Velo, disponibilidad y Saga: catálogo, pertenencia al grupo, cantidad, límite por grupo y límite técnico global.
 - Writer V2 normalizado a `{ id, groupId, quantity? }`.
 - Cálculo de importe según el modelo Wix: precio unitario × cantidad; los add-ons de duración se cobran una vez y amplían la duración de la reserva.
+- Se expone únicamente `chargeUnit=ONCE`; las opciones `PER_HOUR` y `PER_DAY` se omiten y registran hasta que exista un contrato de cálculo compatible con la duración real.
 - Límite global del cliente alineado a 21, sin truncado a cinco.
 - El resumen de reserva muestra grupo, cantidad y precio calculado.
-- Retirada prevista del probe QA y sus pruebas/harness exclusivos. Se conserva el marcador explícito `PRUEBA`, porque clasifica datos de ensayo y no impide la reserva.
+- Retirados el endpoint `webhookClaimConcurrencyProbe`, su test offline y su harness Runtime, exclusivos de QA. Se conserva el marcador explícito `PRUEBA`, porque clasifica datos de ensayo y no impide la reserva.
 
 ## Límites y aceptación pendiente
 - No hay grupos nativos configurados en el catálogo Wix publicado; por ello no es posible demostrar la selección real de complementos en Runtime con los datos actuales.
 - Debe verificarse en Preview/Test Site, con un servicio autorizado que tenga Add-On Groups reales: selección, límite de grupo, cantidad, duración adicional, F1.end y desplazamiento F2, importe del carrito, payNow/payLater y lectura posterior de la reserva.
-- El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada. Wix modela los complementos como opciones de cantidad o duración; no se presupone una tarifa por hora/día que no figure en el contrato nativo.
-- El CI debe ejecutarse sobre el SHA final de la PR reconciliada; E2E Runtime y read-back siguen pendientes.
+- El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada. Wix modela los complementos como opciones de cantidad o duración. El MVP no expone `PER_HOUR` ni `PER_DAY` para evitar asumir tarifas o prorrateos no implementados.
+- CI pre-merge sobre `4bce138f8a2f70652202c0e1bf6398f04dc7f817`: Layer 1 825/0, Layer 2 414/0, suite consolidada 197 suites / 1.660 PASS / 0 FAIL; Documentation quality y Wix platform guards SUCCESS.
+- CI post-merge sobre `736774f5d7302baed56fd77ed04f5b76855e7059`: Backend quality gates, Documentation quality y Wix platform guards SUCCESS.
+- Se conserva `_toPublicError` en la rama de configuración de `reservas.web`; el contrato `publicErrors.contract.test.mjs` pasó en el SHA final.
+- La PR de seguimiento añade un contrato F1/F2 para verificar que un add-on de duración desplaza F2 a F1.end + exposición. E2E Runtime y read-back siguen pendientes.
 - No se cambia configuración comercial ni se crea ningún grupo/add-on sin definición y aprobación del propietario.
 
 ## Invariantes preservados
