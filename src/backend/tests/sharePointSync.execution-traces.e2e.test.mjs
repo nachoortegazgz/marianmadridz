@@ -109,6 +109,26 @@ test("Wix DAL -> QA-marked execution annotation -> canonical SharePoint writer E
     assert.equal(created.trace.environment, "CI");
     assert.equal(created.trace.sourceMarker, SOURCE_MARKER);
 
+    const duplicate = await appendOperationalExecutionTrace({
+        executionId: "7f5a1b2c-3d4e-4f60-8a91-1234567890ab",
+        executionType: "SHAREPOINT_E2E",
+        scenarioId: "QA-SP-E2E-001",
+        status: "PASS",
+        environment: "CI",
+        commitSha: COMMIT_SHA,
+        traceId: "QA-SP-E2E-WIX-MOCK-001",
+        sourceMarker: SOURCE_MARKER,
+        occurredAt: OCCURRED_AT,
+        evidenceJson: {
+            runtimeLayer: "E2E",
+            recordCount: 1,
+            graphReadBack: true,
+            libraryReadBack: true,
+        },
+    });
+    assert.equal(duplicate.status, "OK");
+    assert.equal(duplicate.idempotent, true);
+
     const traceId = "TRACE_7f5a1b2c3d4e4f608a911234567890ab_QA-SP-E2E-001_PASS";
     const persisted = await getItem(EXECUTION_TRACE_COLLECTION, traceId, CONSISTENCY.STRONG);
     assert.ok(persisted, "the real Wix DAL writer must persist the annotation in the mocked CMS");
