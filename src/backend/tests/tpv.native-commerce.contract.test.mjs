@@ -84,7 +84,7 @@ test("approved online deposit and offline TPV payments are reconciled as prior o
     ]) {
         assert.throws(() => summarize([invalid]));
     }
-    assert.match(source, /typeof prior\.regularPaymentDetails\.offlinePayment !== "boolean"/);
+    assert.match(source, /summarizeTpvNativeOrderPayments\(priorPayments\)/);
 });
 
 test("unpaid native order cancellation follows Wix inventory trigger and refuses paid orders", async () => {
