@@ -139,6 +139,91 @@ export async function _getNativeBookingById(bookingId, traceId, timeoutLabel = "
     return booking;
 }
 
+function _buildCheckoutBookingSnapshot(booking, bookingId, expectedContactId, traceId) {
+    const returnedId = _safeTrim(booking?.id || booking?._id);
+    const status = _safeTrim(booking?.status).toUpperCase();
+    const paymentStatus = _safeTrim(booking?.paymentStatus).toUpperCase();
+    const selectedPaymentOption = _safeTrim(booking?.selectedPaymentOption).toUpperCase();
+    const revision = Number(booking?.revision);
+    const serviceId = _safeTrim(
+        booking?.bookedEntity?.slot?.serviceId ||
+        booking?.bookedEntity?.schedule?.serviceId
+    );
+    const contactId = _safeTrim(booking?.contactDetails?.contactId);
+    const startMs = new Date(booking?.startDate).getTime();
+    const endMs = new Date(booking?.endDate).getTime();
+
+    // Wix Bookings Reader V2: before eCommerce checkout the booking is CREATED;
+    // after checkout it may transition to PENDING/CONFIRMED. All native payment
+    // statuses are valid for every booking status, so this checkout-specific
+    // gate only accepts an unpaid, not-yet-checked-out booking.
+    if (
+        returnedId !== bookingId ||
+        status !== "CREATED" ||
+        !["NOT_PAID", "UNDEFINED"].includes(paymentStatus) ||
+        selectedPaymentOption !== "ONLINE" ||
+        booking?.bookedForSomeoneElse === true ||
+        contactId !== expectedContactId ||
+        !_looksLikeGuid(serviceId) ||
+        !Number.isSafeInteger(revision) ||
+        revision < 1 ||
+        !Number.isFinite(startMs) ||
+        !Number.isFinite(endMs) ||
+        startMs <= Date.now() ||
+        endMs <= startMs
+    ) {
+        throw createBookingError(
+            ERROR_CODES.CHECKOUT_FAILED,
+            "Native booking is not eligible for online checkout.",
+            {
+                traceId: _safeTrim(traceId),
+                bookingId,
+                bookingStatus: status || "UNKNOWN",
+                paymentStatus: paymentStatus || "UNKNOWN",
+                selectedPaymentOption: selectedPaymentOption || "UNKNOWN",
+            }
+        );
+    }
+
+    return {
+        bookingId: returnedId,
+        status,
+        paymentStatus,
+        selectedPaymentOption,
+        revision,
+        serviceId,
+        contactId,
+        startMs,
+        endMs,
+    };
+}
+
+function _assertCheckoutBookingUnchanged(initial, latest, traceId) {
+    const fields = [
+        "bookingId",
+        "status",
+        "paymentStatus",
+        "selectedPaymentOption",
+        "revision",
+        "serviceId",
+        "contactId",
+        "startMs",
+        "endMs",
+    ];
+    const changed = fields.filter((field) => initial[field] !== latest[field]);
+    if (changed.length > 0) {
+        throw createBookingError(
+            ERROR_CODES.CHECKOUT_FAILED,
+            "Native booking changed while checkout was being prepared.",
+            {
+                traceId: _safeTrim(traceId),
+                bookingId: initial.bookingId,
+                changedFields: changed,
+            }
+        );
+    }
+}
+
 // =============================================================================
 // BLOQUE 1 - CODIGOS DE ERROR
 // =============================================================================
@@ -333,6 +418,18 @@ export async function createBookingCartCheckout(
         );
     }
 
+    const nativeBookingBeforeCheckout = await _getNativeBookingById(
+        normalizedBookingId,
+        traceId,
+        "checkoutBookingPreflight"
+    );
+    const initialBookingSnapshot = _buildCheckoutBookingSnapshot(
+        nativeBookingBeforeCheckout,
+        normalizedBookingId,
+        expectedContactId,
+        traceId
+    );
+
     const checkoutTimeoutMs = SDK_CONFIG.TIMEOUTS.CHECKOUT_MS;
     const apiTimeoutMs = SDK_CONFIG.TIMEOUTS.API_MS;
 
@@ -516,6 +613,19 @@ export async function createBookingCartCheckout(
                 { traceId: _safeTrim(traceId), cartId: cartId }
             );
         }
+
+        const nativeBookingBeforeReturn = await _getNativeBookingById(
+            normalizedBookingId,
+            traceId,
+            "checkoutBookingFinalRevalidation"
+        );
+        const latestBookingSnapshot = _buildCheckoutBookingSnapshot(
+            nativeBookingBeforeReturn,
+            normalizedBookingId,
+            expectedContactId,
+            traceId
+        );
+        _assertCheckoutBookingUnchanged(initialBookingSnapshot, latestBookingSnapshot, traceId);
 
         const checkoutUrlCreatedAt = new Date().toISOString();
         await notifyLifecycle("onCheckoutReady", { cartId, checkoutUrlCreatedAt });
