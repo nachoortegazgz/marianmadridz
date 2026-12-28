@@ -282,6 +282,13 @@ $w.onReady(async function () {
  * directos no existen. Resultado: payload plano y completo que el
  * HTML #html2 puede renderizar sin transformaciones adicionales.
  */
+function _toPublicBookingReference(value) {
+    const raw = _safeTrim(value, 120).toUpperCase();
+    if (/^MM-[A-F0-9]{12}$/.test(raw)) return raw;
+    const compact = raw.replace(/-/g, "");
+    return /^[A-F0-9]{32}$/.test(compact) ? `MM-${compact.slice(-12)}` : "";
+}
+
 function buildConfirmationWidgetPayload(context, displayData) {
     const booking =
         context && context.booking && typeof context.booking === "object"
@@ -297,7 +304,7 @@ function buildConfirmationWidgetPayload(context, displayData) {
         ? booking.bookingIds
         : [];
 
-    const bookingIdF1 = safeText(
+    const rawBookingIdF1 = safeText(
         booking.bookingIdF1 ||
             booking.bookingId ||
             booking.id ||
@@ -306,11 +313,15 @@ function buildConfirmationWidgetPayload(context, displayData) {
             context.bookingId,
         120
     );
-    const bookingIdF2 = safeText(
+    const bookingIdF1 = _toPublicBookingReference(rawBookingIdF1);
+    const rawBookingIdF2 = safeText(
         booking.bookingIdF2 ||
             (bookingIdsArr.length > 1 ? bookingIdsArr[1] : ""),
         120
     );
+    const hasBookingIdF2 = Boolean(rawBookingIdF2);
+    // F2 is internal-only; retain the dual-phase flag, never its native ID.
+    const bookingIdF2 = "";
 
     let fecha = safeText(booking.fecha || context.fecha || "", 80);
     let hora = safeText(booking.hora || context.hora || "", 20);
@@ -397,7 +408,7 @@ function buildConfirmationWidgetPayload(context, displayData) {
         isCombined:
             booking.isCombined === true ||
             booking.isDual === true ||
-            Boolean(bookingIdF2),
+            hasBookingIdF2,
         serviceName: safeText(
             displayData.serviceName || service.title,
             160
@@ -411,7 +422,7 @@ function mapContextToUI(booking, service) {
     const slotStart =
         booking.slotStart || booking.startDate || booking.slotF1?.localStartDate;
     return {
-        bookingId: booking.bookingId || booking.id,
+        bookingId: _toPublicBookingReference(booking.bookingId || booking.id),
         serviceName: service?.title || "Servicio Reservado",
         dateTime: formatDateTime(slotStart),
         totalAmount: booking.total ?? booking.totalAmount ?? service?.price ?? 0,
@@ -425,7 +436,7 @@ function mapBackendResultToUI(data) {
         ? Number(data.totalAmount)
         : 0;
     return {
-        bookingId: (data && data.bookingId) || "",
+        bookingId: _toPublicBookingReference(data && data.bookingReference),
         serviceName: "Servicio Confirmado",
         dateTime: formatDateTime(data && data.slotStart),
         totalAmount: safeAmount,
@@ -437,7 +448,7 @@ function renderConfirmation(data) {
     _safeSetText(ELEMENTS.TITLE, "¡Reserva Confirmada!");
     _safeSetText(
         ELEMENTS.BOOKING_ID,
-        `ID: ${_safeTrim(data && data.bookingId)}`
+        `Referencia: ${_safeTrim(data && data.bookingId)}`
     );
     _safeSetText(ELEMENTS.SERVICE_NAME, data && data.serviceName);
     _safeSetText(ELEMENTS.DATE_TIME, data && data.dateTime);
