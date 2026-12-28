@@ -1,9 +1,39 @@
+# Estado vigente — reservas online simples/duales (2026-12-28)
+
+## Integración GitHub
+
+- PR #1840 `fix(bookings): reconcile partial dual-booking compensation` MERGED mediante squash.
+- `main` HEAD: `4e14bcaf71eadc5a68a4f0192b5554681f76e527`.
+- Post-merge CI en ese SHA: Wix platform guards SUCCESS; Documentation quality SUCCESS; Backend offline quality gates SUCCESS.
+- Layer 1: 61 suites / 786 PASS / 0 FAIL. Layer 2: 44 suites / 420 PASS / 0 FAIL.
+- Reserva simple online Cart V2: 3/3 PASS. Reserva dual online: 9/9 PASS. EVENT-BOOKING-04 confirma F2 tras pago F1 como EXEMPT y sin notificación. QA-DUAL-BOOKING-08 cubre el error anidado real SLOT_NOT_AVAILABLE.
+- El merge no despliega ni sincroniza Wix Editor clásico.
+
+## Estado vivo Wix — última relectura 2026-12-28
+
+- Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: Published, Editor clásico, Velo enabled.
+- Booking parcial F1 `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`: `CREATED`, revision 1, paymentStatus `UNDEFINED`, selectedPaymentOption `OFFLINE`; 2026-12-29 14:30–15:10 Europe/Madrid, recurso Andrea.
+- Transacción `d374b87d19d63970`: `FAILED_RETRYABLE`; F1 `COMPENSATION_PENDING`, F2 `INTENT`, sin bookingId ni error persistido.
+- Compensación `c23ec3aa-d416-4d5e-b312-54c217b0068d`: `RETRYING`, attempts 1, revision null; error `Cannot read properties of undefined (reading '__type')`; sin cambios desde 00:31.
+- Reader V2 consultó F2 con serviceId, start/end exactos, recurso, contactId y createdDate desde el inicio de la transacción: cero reservas coincidentes. Unido al rechazo explícito `SLOT_NOT_AVAILABLE` y `resultUncertain:false`, evidencia fuerte de que F2 no se creó. No se ha actualizado el CMS ni cancelado F1.
+- Disponibilidad leída: Corte Clásico reservable; Balayage F1/F2 comparten Andrea y gap 40 min; F2 `bookOnlineDisabled=true`, no reservable directamente, pero disponible como fase interna.
+- `runPendingCompensationsJob` figura programado en `jobs.config` a minuto 30 de cada hora, máximo 3 intentos. El estado de la configuración cargada en Runtime no está verificado; no se ejecutó manualmente.
+
+## Gate pendiente — Runtime E2E
+
+- La escritura E2E sigue bloqueada fail-closed. El Test Site `?rc=test-site` comparte CMS LIVE y no es un entorno de escritura aislado.
+- No se ha acreditado que Wix Editor Preview use CMS Sandbox ni que pagos/notificaciones estén contenidos. No crear/cancelar reservas en LIVE como si fueran QA; el booking afectado no tiene marcador `PRUEBA`.
+- Para completar E2E: sincronizar los tres ficheros backend de `main` en Wix Editor Preview (`bookingCore.js`, `bookingSaga.js`, `crons.js`); activar y verificar CMS Sandbox separado de LIVE; configurar Wix Payments TEST; contener notificaciones; fixture explícito `PRUEBA-RUNTIME`; después probar creación simple/dual, pago F1-only, confirmación F2 EXEMPT, read-back nativo/CMS, compensación inducida e idempotencia.
+- RELEASE Runtime: NO-GO hasta esas pruebas. Sin despliegue, publicación, cancelación, booking write, cobro ni notificación ejecutados por esta intervención.
+
+---
+
 # Addendum de validación — simple/dual online (2026-12-28)
 
 ## SHA y CI
 
 - SHA de código probado: `e89cbd3e6ea28f38d549c888f7bb64844150d924`; los addenda documentales posteriores forman parte del mismo PR y quedan sujetos a sus workflows de validación antes de integrar.
-- PR #1840 abierta, no integrada.
+- PR #1840 se integró mediante squash en `main` (`4e14bcaf71eadc5a68a4f0192b5554681f76e527`); los snapshots que la describían abierta son históricos.
 - Wix platform guards: SUCCESS (run 928).
 - Documentation quality: SUCCESS (run 4184).
 - Backend offline quality gates: SUCCESS (run 10944).
@@ -79,7 +109,7 @@ Este addendum prevalece sobre snapshots anteriores cuando exista contradicción.
 
 ## Verificación y límites
 
-- PR #1840 está abierta y lista para revisión, sin integrar. En el SHA de implementación inicial `3c51c08043a94f9fe4cab63e6ca25a658a3dcd8c`, Documentation y Wix platform guards finalizaron SUCCESS; Backend offline quedó cancelado al avanzar el HEAD. En el SHA de código `c254845cc5166dd11868b7e360de992a886f5de0`, Backend offline y Documentation estaban IN_PROGRESS y Wix platform guards en cola; el cambio documental posterior exige confirmar checks sobre el HEAD final.
+- Snapshot histórico previo al merge de PR #1840: los checks de SHA intermedios fueron sustituidos por CI verde en el SHA de PR `8deee2b19055413a654fcf03aa7dcf699571660d` y post-merge `main` `4e14bcaf71eadc5a68a4f0192b5554681f76e527`.
 - Estado combinado de commit: sin statuses publicados en la consulta realizada.
 - Tests offline, Runtime Wix, cron de compensación, cancelación nativa, actualización CMS y E2E: no declarados PASS/no ejecutados en este corte.
 - F2 antiguo no conserva `SLOT_NOT_AVAILABLE` ni `resultUncertain`; no se puede clasificar automáticamente como `NOT_CREATED`. Tras la cancelación de F1, debe verificarse F2 antes de cerrar la transacción o permitir reintento.

@@ -1,3 +1,14 @@
+# Estado vigente post-merge — 2026-12-28
+
+- PR #1840 integrada por squash en `main`, commit `4e14bcaf71eadc5a68a4f0192b5554681f76e527`.
+- CI post-merge: Wix platform guards, Documentation quality y Backend offline quality gates SUCCESS.
+- Reserva simple online: Cart V2 3/3 PASS. Dual online: 9/9 PASS. EVENT-BOOKING-04 confirma F2 EXEMPT después del pago F1; QA-DUAL-BOOKING-08 valida la compensación de SLOT_NOT_AVAILABLE.
+- Runtime Wix no actualizado: sitio Published, Editor clásico. La disponibilidad nativa fue comprobada en lectura, pero no se ha creado ni cancelado una reserva de prueba.
+- Booking F1 `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a` continúa CREATED; compensación RETRYING attempts 1 revision null; transacción F1 COMPENSATION_PENDING / F2 INTENT. F2 no tiene coincidencia nativa por identidad exacta.
+- El workflow de escritura E2E sigue deshabilitado fail-closed por CMS LIVE compartido; no desplegar ni escribir hasta verificar CMS Sandbox, pagos TEST y contención de notificaciones.
+
+---
+
 # Matriz E2E de reservas — Test Site read-only / escrituras bloqueadas
 
 Estado actual: Wix Published confirmado por GetSiteContext (2026-12-28). Los probes públicos simple/dual usan `expected_site_state=draft` por defecto y deben terminar como `SKIPPED_SITE_DRAFT`, nunca como PASS. En la batería de Preview, el job TPV sí usa Wix Editor external_preview autenticado; el job Bookings usa dominio público `?rc=test-site` y se omite en Draft. Workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; `rc=test-site` no aísla escrituras.
