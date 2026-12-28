@@ -85,6 +85,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
         "tpvExport.web.js",
         "tpvMovimientos.web.js",
         "tpvRefunds.web.js",
+        "tpvReservas.web.js",
         "tpvAdminMigrations.web.js",
         "tpvUtils.web.js",
         "tpvVentas.web.js",
@@ -138,6 +139,27 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const operatorIndex = closeMethod.indexOf("resolveTpvContext(traceId)");
             assert.ok(managerIndex >= 0 && operatorIndex > managerIndex,
                 "Z close must require manager authorization before resolving the operator");
+        }
+    }
+
+    const managerOnlyMethods = [
+        ["tpvAuditoria.web.js", ["obtenerAuditoriaTPV"]],
+        ["tpvRefunds.web.js", ["obtenerOpcionesDevolucionTPV", "calcularDevolucionTPV", "solicitarDevolucionTPV"]],
+        ["tpvExport.web.js", ["exportarMovimientosCaja", "exportarAuditoriaTPV", "exportarCierresZCsv", "getMonthlyZClosuresCsv"]],
+        ["tpvCierres.web.js", ["generarCierreZ"]],
+    ];
+    for (const [filename, names] of managerOnlyMethods) {
+        const moduleSource = await source("tpv/" + filename);
+        const methods = [...moduleSource.matchAll(/export const\\s+(\\w+)\\s*=\\s*webMethod\\(/g)];
+        for (const name of names) {
+            const match = methods.find((entry) => entry[1] === name);
+            assert.ok(match, filename + ":" + name + " must exist");
+            const start = match.index;
+            const index = methods.indexOf(match);
+            const end = index + 1 < methods.length ? methods[index + 1].index : moduleSource.length;
+            const block = moduleSource.slice(start, end);
+            assert.match(block, /requireTpvMarianManager\\(traceId\\)|requireTpvZCloseManagerAccess\\(traceId\\)/,
+                filename + ":" + name + " must require manager authorization server-side");
         }
     }
 
