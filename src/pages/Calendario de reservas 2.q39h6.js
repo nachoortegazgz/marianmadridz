@@ -79,6 +79,7 @@ import {
     CHANNEL_TYPE,
     PAYMENT_METHOD,
     makeTraceId,
+    getUtcDateFromMadridLocal,
     _safeTrim,
     mergeLocationQuery,
     _looksLikeGuid,
@@ -102,7 +103,7 @@ let activeBookingMessageId = "";
 let bookingInFlight = false;
 
 const MAX_ADDONS_PER_BOOKING =
-    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 5;
+    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21;
 
 async function ensureBookingMemberSession() {
     return ensureBookingMemberSessionShared({
@@ -812,41 +813,57 @@ function normalizeAvailabilityResult(result) {
     );
 }
 
-function validateAllowedAddonIds(ids, service) {
-    const catalog = Array.isArray(
-        service?.addOnOptions
-    )
-        ? service.addOnOptions
-        : [];
-
-    const allowed = new Set(
-        catalog
-            .map((item) => {
-                if (typeof item === "string") {
-                    return _safeTrim(item);
-                }
-
-                return _safeTrim(
-                    item?.addonId || ""
-                );
-            })
-            .filter(Boolean)
-    );
-
-    const invalidIds = ids.filter(
-        (id) => !allowed.has(id)
-    );
-
-    if (invalidIds.length > 0) {
-        const error = new Error(
-            "Uno o más complementos no están disponibles."
+function validateAllowedAddonSelections(rawSelections, service) {
+    const catalog = Array.isArray(service?.addOnOptions) ? service.addOnOptions : [];
+    const selections = Array.isArray(rawSelections) ? rawSelections : [];
+    const normalized = [], seen = new Set(), groupCounts = new Map();
+    for (const raw of selections) {
+        const selection = typeof raw === "string" ? { addOnId: raw } : (raw || {});
+        const addOnId = _safeTrim(selection.addOnId || selection.addonId || selection.id);
+        const requestedGroupId = _safeTrim(selection.groupId);
+        const matches = catalog.filter((item) =>
+            _safeTrim(item?.addonId || item?.addOnId || item?.id) === addOnId &&
+            (!requestedGroupId || _safeTrim(item?.groupId) === requestedGroupId)
         );
-
-        error.code = "INVALID_ADDON_SELECTION";
+        if (matches.length !== 1) {
+            const error = new Error("El complemento no pertenece a un grupo válido del servicio.");
+            error.code = "INVALID_ADDON_SELECTION";
+            throw error;
+        }
+        const option = matches[0], groupId = _safeTrim(option.groupId);
+        const duration = Number(option.durationInMinutes || option.addOnInfo?.durationInMinutes);
+        const maxQuantity = Number(option.maxQuantity || option.addOnInfo?.maxQuantity);
+        const durationBased = Number.isSafeInteger(duration) && duration > 0;
+        const quantity = durationBased ? 1 : Number(selection.quantity === undefined ? 1 : selection.quantity);
+        if (!groupId || !_looksLikeGuid(groupId) || !Number.isSafeInteger(quantity) || quantity < 1 ||
+            (!durationBased && Number.isSafeInteger(maxQuantity) && maxQuantity > 0 && quantity > maxQuantity) ||
+            (durationBased && selection.quantity !== undefined && Number(selection.quantity) !== 1) ||
+            option.serviceSetupMismatch === true) {
+            const error = new Error("La cantidad o configuración del complemento no es válida.");
+            error.code = "INVALID_ADDON_QUANTITY";
+            throw error;
+        }
+        const key = groupId + ":" + addOnId;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        normalized.push({ addOnId, groupId, ...(durationBased ? {} : { quantity }) });
+        groupCounts.set(groupId, (groupCounts.get(groupId) || 0) + 1);
+    }
+    if (normalized.length > MAX_ADDONS_PER_BOOKING) {
+        const error = new Error("Se ha superado el máximo de complementos permitido por Wix.");
+        error.code = "TOO_MANY_ADDONS";
         throw error;
     }
-
-    return ids;
+    for (const [groupId, count] of groupCounts.entries()) {
+        const option = catalog.find((item) => _safeTrim(item?.groupId) === groupId);
+        const max = option?.groupMaxNumberOfAddOns ?? option?.maxNumberOfAddOns;
+        if (max !== undefined && max !== null && count > Number(max)) {
+            const error = new Error("Has superado el máximo de complementos del grupo " + (_safeTrim(option?.groupName) || "") + ".");
+            error.code = "ADDON_GROUP_LIMIT_EXCEEDED";
+            throw error;
+        }
+    }
+    return normalized;
 }
 
 function resolveChannelType(bookingData) {
@@ -1045,13 +1062,10 @@ function buildBookingRequestPayload(
         ""
     );
 
-    const addOnIds = validateAllowedAddonIds(
-        normalizeAddOnIds(
-            bookingData.addOnIds,
-            MAX_ADDONS_PER_BOOKING
-        ),
-        currentService
-    );
+    const rawAddonSelections = Array.isArray(bookingData.addOnSelections) ? bookingData.addOnSelections :
+        normalizeAddOnIds(bookingData.addOnIds, MAX_ADDONS_PER_BOOKING).map((addOnId) => ({ addOnId }));
+    const addOnSelections = validateAllowedAddonSelections(rawAddonSelections, currentService);
+    const addOnIds = Array.from(new Set(addOnSelections.map((selection) => selection.addOnId)));
 
     const channelType = resolveChannelType(
         bookingData
@@ -1074,6 +1088,7 @@ function buildBookingRequestPayload(
         slotF1,
         slotF2,
         addOnIds,
+        addOnSelections,
         email: _safeTrim(
             bookingData.email || ""
         ),
@@ -1146,13 +1161,12 @@ async function handleAvailability(
     const requestSequence =
         Number(payload.requestSequence) || 0;
 
-    let addOnIds;
+    let addOnSelections;
 
     try {
-        addOnIds = validateAllowedAddonIds(
-            normalizeAddOnIds(payload.addOnIds, MAX_ADDONS_PER_BOOKING),
-            currentService
-        );
+        const rawAddonSelections = Array.isArray(payload.addOnSelections) ? payload.addOnSelections :
+            normalizeAddOnIds(payload.addOnIds, MAX_ADDONS_PER_BOOKING).map((addOnId) => ({ addOnId }));
+        addOnSelections = validateAllowedAddonSelections(rawAddonSelections, currentService);
     } catch (error) {
         reply(MESSAGE_TYPES.AVAIL, {
             ...resultError(
@@ -1190,7 +1204,7 @@ async function handleAvailability(
                             null,
                             year,
                             month,
-                            addOnIds
+                            addOnSelections
                         ),
                         "getAvailableDays"
                     ),
@@ -1240,13 +1254,13 @@ async function handleAvailability(
                                           currentServiceId || currentSlug,
                                           null,
                                           recommendedDay,
-                                          addOnIds
+                                          addOnSelections
                                       )
                                     : getAvailableSlots(
                                           currentServiceId || currentSlug,
                                           null,
                                           recommendedDay,
-                                          addOnIds
+                                          addOnSelections
                                       );
 
                             const slotsResult = await withTimeout(
@@ -1305,13 +1319,13 @@ async function handleAvailability(
                         currentServiceId || currentSlug,
                         null,
                         dateYmd,
-                        addOnIds
+                        addOnSelections
                     )
                     : getAvailableSlots(
                         currentServiceId || currentSlug,
                         null,
                         dateYmd,
-                        addOnIds
+                        addOnSelections
                     );
 
                 result = await withTimeout(
@@ -1567,26 +1581,36 @@ async function handleBooking(
            - LIGHTBOX-03: también `fecha`/`hora`/`horaF2` ya formateadas
              (DD/MM/YYYY, HH:MM) para que el Velo no tenga que parsear
              slotStart con new Date() (posible desfase de TZ). */
-        const addOnsRich = (Array.isArray(requestPayload.addOnIds)
-            ? requestPayload.addOnIds
-            : []
-        ).map((id) => {
-            const fromCatalog = (currentService?.addOnOptions || []).find(
-                (a) => a.addonId === id
-            );
-            return {
-                addonId: id,
-                name: fromCatalog?.name || id,
-                price: Number(fromCatalog?.price) || 0,
-            };
-        });
+        const addonF1Start = getUtcDateFromMadridLocal(requestPayload.slotF1?.localStartDate);
+        const addonF1End = getUtcDateFromMadridLocal(requestPayload.slotF1?.localEndDate);
+        const addonPhase1Minutes = addonF1Start && addonF1End && addonF1End.getTime() > addonF1Start.getTime()
+            ? (addonF1End.getTime() - addonF1Start.getTime()) / 60000
+            : Number(currentService?.phase1Duration) || 0;
+        const addOnsRich = (Array.isArray(requestPayload.addOnSelections) ? requestPayload.addOnSelections : [])
+            .map((selection) => {
+                const fromCatalog = (currentService?.addOnOptions || []).find((option) =>
+                    _safeTrim(option?.addonId || option?.addOnId || option?.id) === selection.addOnId &&
+                    _safeTrim(option?.groupId) === selection.groupId
+                );
+                const quantity = Number(selection.quantity) || 1;
+                const unitPrice = Number(fromCatalog?.price) || 0;
+                const chargeUnit = _safeTrim(fromCatalog?.chargeUnit || "ONCE").toUpperCase();
+                const multiplier = chargeUnit === "PER_HOUR" ? addonPhase1Minutes / 60 :
+                    chargeUnit === "PER_DAY" ? addonPhase1Minutes / 1440 : 1;
+                return {
+                    addonId: selection.addOnId, groupId: selection.groupId, groupName: fromCatalog?.groupName || "",
+                    name: fromCatalog?.name || selection.addOnId, quantity, chargeUnit,
+                    durationInMinutes: Number(fromCatalog?.durationInMinutes) || 0,
+                    unitPrice, price: unitPrice * quantity * multiplier,
+                };
+            });
 
         const extrasText =
             addOnsRich.length > 0
                 ? addOnsRich
                       .map((a) =>
                           a.price > 0
-                              ? `${a.name} (+${a.price.toFixed(2)} €)`
+                              ? `${a.name}${a.quantity > 1 ? ` ×${a.quantity}` : ""} (+${a.price.toFixed(2)} €)`
                               : a.name
                       )
                       .join(", ")
