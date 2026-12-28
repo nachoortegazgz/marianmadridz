@@ -18,12 +18,14 @@ export function resolveTpvMemberRole(roles) {
     const titles = new Set(roleList.map((role) => normalizeRoleTitle(role?.title)).filter(Boolean));
     const systemNames = new Set(roleList.map((role) => normalizeRoleTitle(role?.name)).filter(Boolean));
 
+    // Manager roles must win when Wix returns several roles together. In
+    // particular, currentMember.getRoles() adds { name: "Admin" } for site
+    // owners/contributors with admin permissions.
+    if (systemNames.has("ADMIN")) return "ADMIN";
+    if (titles.has(TPV_MEMBER_ROLES.OWNER)) return TPV_MEMBER_ROLES.OWNER;
     if (roleList.some((role) => String(role?._id || "").trim() === TPV_MEMBER_ROLES.STAFF_ID)) {
         return TPV_MEMBER_ROLES.STAFF;
     }
-    if (titles.has(TPV_MEMBER_ROLES.OWNER)) return TPV_MEMBER_ROLES.OWNER;
-    // Wix returns the system role as { name: "Admin" }, not as a custom title.
-    if (systemNames.has("ADMIN")) return "ADMIN";
     return null;
 }
 
