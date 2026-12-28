@@ -18,12 +18,12 @@
 
 ## Correcciones en la rama
 - Adaptador de catálogo basado en `services.listAddOnGroupsByServiceId`, con validación de estructura, moneda, grupos y opciones.
-- DTO de complemento enriquecido con `groupId`, nombre/prompt de grupo, límite, precio, moneda, chargeUnit, durationInMinutes y maxQuantity.
+- DTO de complemento enriquecido con `groupId`, nombre/prompt de grupo, límite, precio, moneda, durationInMinutes y maxQuantity.
 - Widget agrupado por grupo, con prompt, límite de selección y selector de cantidad cuando corresponde.
 - Transporte de `addOnSelections` (addOnId + groupId + quantity opcional) en disponibilidad y reserva; la lista de IDs se conserva para el parámetro nativo de disponibilidad.
 - Validación fail-closed en Velo, disponibilidad y Saga: catálogo, pertenencia al grupo, cantidad, límite por grupo y límite técnico global.
 - Writer V2 normalizado a `{ id, groupId, quantity? }`.
-- Cálculo de importe con cantidades y unidad ONCE/PER_HOUR/PER_DAY; la duración real de F1 se usa en el snapshot.
+- Cálculo de importe según el modelo Wix: precio unitario × cantidad; los add-ons de duración se cobran una vez y amplían la duración de la reserva.
 - Límite global del cliente alineado a 21, sin truncado a cinco.
 - El resumen de reserva muestra grupo, cantidad y precio calculado.
 - Retirada prevista del probe QA y sus pruebas/harness exclusivos. Se conserva el marcador explícito `PRUEBA`, porque clasifica datos de ensayo y no impide la reserva.
@@ -31,7 +31,7 @@
 ## Límites y aceptación pendiente
 - No hay grupos nativos configurados en el catálogo Wix publicado; por ello no es posible demostrar la selección real de complementos en Runtime con los datos actuales.
 - Debe verificarse en Preview/Test Site, con un servicio autorizado que tenga Add-On Groups reales: selección, límite de grupo, cantidad, duración adicional, F1.end y desplazamiento F2, importe del carrito, payNow/payLater y lectura posterior de la reserva.
-- El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada. Wix modela los complementos como opciones de cantidad o duración; no se presupone una tarifa por hora/día que no figure en el contrato nativo.
+- El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada. Wix modela los complementos como opciones de cantidad o duración; no se presupone una tarifa por hora/día que no figure en el contrato nativo. Wix modela los complementos como opciones de cantidad o duración; no se presupone una tarifa por hora/día que no figure en el contrato nativo.
 - CI, E2E Runtime y read-back siguen pendientes hasta completar los checks del SHA final.
 - No se cambia configuración comercial ni se crea ningún grupo/add-on sin definición y aprobación del propietario.
 
