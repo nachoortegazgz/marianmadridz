@@ -59,6 +59,44 @@ test("COMPENSATION-03 original sale replay checks current Wix payment status bef
   assert.match(crons, /MANUAL_RECONCILIATION_REQUIRED/);
 });
 
+test("COMPENSATION-05 sibling phase is NOT_CREATED only after expired writer lease and exact native Reader V2 absence", () => {
+  const core = readBackend("booking/bookingCore.js");
+  const start = core.indexOf("async function _reconcileSiblingPhaseAfterCompensation(");
+  const end = core.indexOf("export async function _reconcileBookingCompensationByBookingId(", start);
+  const block = core.slice(start, end);
+
+  assert.ok(start >= 0 && end > start, "sibling phase reconciler must exist");
+  assert.match(block, /expiresAt\s*<=\s*0\s*\|\|\s*expiresAt\s*>\s*now/);
+  assert.match(block, /writerStartedAt\.getTime\(\)\s*<\s*SDK_CONFIG\.TIMEOUTS\.API_MS\s*\*\s*2/);
+  assert.match(block, /"booking\.bookedEntity\.slot\.serviceId"/);
+  assert.match(block, /"booking\.startDate"/);
+  assert.match(block, /"booking\.endDate"/);
+  assert.match(block, /"booking\.contactDetails\.contactId"/);
+  assert.match(block, /if\s*\(candidates\.length\s*===\s*0\)/);
+  assert.match(block, /"NOT_CREATED"/);
+  assert.match(block, /SIBLING_NATIVE_BOOKING_ACTIVE_REQUIRES_MANUAL_REPAIR/);
+  assert.match(block, /SIBLING_NATIVE_QUERY_INCOMPLETE/);
+});
+
+test("COMPENSATION-06 completed native cancellations reconcile their idempotency transaction on a scheduled job", () => {
+  const crons = readBackend("crons.js");
+  const jobs = JSON.parse(readBackend("jobs.config"));
+  const start = crons.indexOf("export async function reconcileCompletedBookingCompensations()");
+  const end = crons.indexOf("export async function runPendingCompensationsJob()", start);
+  const block = crons.slice(start, end);
+  const job = jobs.jobs.find((entry) => entry.functionName === "reconcileCompletedBookingCompensations");
+
+  assert.ok(start >= 0 && end > start, "completed compensation reconciler must exist");
+  assert.match(block, /\.eq\("controlType",\s*CONTROL_TYPE\.COMPENSATION\)/);
+  assert.match(block, /"COMPLETED",\s*COMPENSATION_STATUS\.EXECUTED/);
+  assert.match(block, /\.eq\("status",\s*status\)/);
+  assert.match(block, /_reconcileBookingCompensationByBookingId\(/);
+  assert.match(block, /transactionReconciliationStatus/);
+  assert.match(block, /transactionReconciledAt/);
+  assert.ok(job, "scheduled Wix job must be declared");
+  assert.equal(job.executionConfig.cronExpression, "40 * * * *");
+});
+
 test("COMPENSATION-04 retry and terminal failure keep nested and queue statuses in parity", () => {
   const crons = readBackend("crons.js");
   const start = crons.indexOf("const attempts = Number(payload.attempts ?? comp.attempts ?? 0) + 1;");
