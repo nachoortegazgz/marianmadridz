@@ -12,6 +12,25 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 **Regla de precedencia:** este documento mantiene el contrato técnico; el backlog ordena el trabajo pendiente; STATE-NOW acredita lo realmente integrado/ejecutado. No marcar una tarea como resuelta por CI offline ni por snapshots históricos. No crear un segundo ledger ni reimportar operaciones históricas.
 
+## Addendum de dominio — saldo pendiente de reservas Bookings (integrado 2026-12-28)
+
+PR #1891 conecta el widget TPV con dos operaciones del backend `tpvReservas.web.js`:
+
+- `BOOKING_BALANCES_LIST` → `obtenerReservasConSaldoTPV()`: lectura de reservas con saldo pendiente.
+- `BOOKING_BALANCE_SETTLE` → `registrarCobroSaldoReservaTPV()`: registra un pago presencial en el pedido Wix Bookings original.
+
+**Invariantes de la liquidación:**
+
+1. Debe existir una sesión de caja abierta y válida.
+2. El operador confirma explícitamente la recepción del efectivo o el pago externo; el frontend no puede declarar un pago por mera selección del medio.
+3. Cada intención lleva un `paymentIntentId` estable e idempotente para sus reintentos.
+4. El pago se añade al pedido nativo original mediante el adaptador de pago offline de Wix; no crear una orden POS independiente ni un segundo pedido.
+5. Se registra auditoría de intención y resultado en `ControlOperativo`. El estado incierto `PAID_AWAITING_SYNC` requiere reconciliación; mostrar la instrucción de no volver a cobrar hasta verificar el resultado.
+6. F2 no es liquidable por separado: el backend rechaza ese caso (`TPV_BOOKING_BALANCE_F2_NOT_PAYABLE`).
+7. Cierre Z bloquea si existe una intención de saldo sin resultado TPV verificado (PR #1885). No eludir el bloqueo ni inferir resultado por la UI.
+
+**Separación de evidencia:** el flujo está integrado en GitHub y cubierto por contratos/tests offline. No se ha acreditado ejecución autenticada en Wix Runtime, persistencia real, read-back nativo ni conciliación E2E. Mantener NO-GO hasta esas pruebas y los gates globales.
+
 ## 1. Runtime único
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
