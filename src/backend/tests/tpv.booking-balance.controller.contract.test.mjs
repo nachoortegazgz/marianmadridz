@@ -1,9 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const repoRoot = new URL("../../../", import.meta.url);
-const read = (path) => readFile(new URL(path, repoRoot), "utf8");
+const repoRootPath = fileURLToPath(repoRoot);
+const read = (path) => readFile(
+    path.startsWith("#") ? resolve(repoRootPath, path) : new URL(path, repoRoot),
+    "utf8"
+);
 
 test("TPV booking balance WebMethods are exposed through the authenticated widget controller", async () => {
     const [controller, backend, html] = await Promise.all([
