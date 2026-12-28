@@ -423,7 +423,8 @@ async function processNativeBookings(deps, window, state, cursor) {
                 cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT },
             };
         const response = await queryExtendedBookings(query, {});
-        const rows = Array.isArray(response?.extendedBookings) ? response.extendedBookings : [];
+        if (!Array.isArray(response?.extendedBookings)) throw fail("SHAREPOINT_SYNC_BOOKINGS_RESPONSE_INVALID");
+        const rows = response.extendedBookings;
         let pageLast = null;
         for (const extendedBooking of rows) {
             const booking = extendedBooking?.booking;
@@ -471,7 +472,8 @@ async function processNativeInventory(deps, window, state, cursor) {
                 cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT },
             };
         const response = await search(query);
-        const rows = Array.isArray(response?.inventoryItems) ? response.inventoryItems : [];
+        if (!Array.isArray(response?.inventoryItems)) throw fail("SHAREPOINT_SYNC_INVENTORY_RESPONSE_INVALID");
+        const rows = response.inventoryItems;
         let pageLast = null;
         for (const inventoryItem of rows) {
             if (!inventoryItem || typeof inventoryItem !== "object") {
@@ -506,6 +508,8 @@ async function processNativeInventory(deps, window, state, cursor) {
 async function processEcom(deps, domain, window, state, cursor) {
     const search = deps.searchOrders || searchOrdersElevated;
     const transactions = deps.listTransactionsForSingleOrder || listTransactionsElevated;
+    if (typeof search !== "function") throw fail("SHAREPOINT_SYNC_ECOM_READER_UNAVAILABLE");
+    if (domain !== "orders" && typeof transactions !== "function") throw fail("SHAREPOINT_SYNC_ECOM_TRANSACTIONS_READER_UNAVAILABLE");
     let pageCursor = null;
     do {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
@@ -522,7 +526,8 @@ async function processEcom(deps, domain, window, state, cursor) {
             sort: [{ fieldName: "_updatedDate", order: "ASC" }],
             cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
         });
-        const rows = Array.isArray(response?.orders) ? response.orders : [];
+        if (!Array.isArray(response?.orders)) throw fail("SHAREPOINT_SYNC_ECOM_ORDERS_RESPONSE_INVALID");
+        const rows = response.orders;
         let pageLast = null;
         for (const order of rows) {
             const orderTime = recordTime(order);
@@ -537,8 +542,11 @@ async function processEcom(deps, domain, window, state, cursor) {
             } else {
                 const transactionResult = await transactions(orderId);
                 const orderTransactions = transactionResult?.orderTransactions || transactionResult?.data?.orderTransactions || transactionResult?.data || transactionResult;
-                const records = domain === "payments" ? orderTransactions?.payments : orderTransactions?.refunds;
-                for (const record of Array.isArray(records) ? records : []) {
+                if (!Array.isArray(orderTransactions?.payments) || !Array.isArray(orderTransactions?.refunds)) {
+                    throw fail("SHAREPOINT_SYNC_ECOM_TRANSACTIONS_RESPONSE_INVALID");
+                }
+                const records = domain === "payments" ? orderTransactions.payments : orderTransactions.refunds;
+                for (const record of records) {
                     const normalized = {
                         ...record,
                         _id: record.id || record._id,
