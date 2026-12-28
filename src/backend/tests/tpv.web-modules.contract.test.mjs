@@ -1,5 +1,5 @@
 import test from "node:test";
-import { buildQuarterlyRegistryPackage, classifyExportRows, C3_EXPORT_SCHEMA_VERSION } from "../exports/exportContract.js";
+import { buildQuarterlyRegistryPackage, classifyExportRows, classifyFiscalSourceMovement, selectBusinessArchiveMovements, C3_EXPORT_SCHEMA_VERSION } from "../exports/exportContract.js";
 import { ensureQaRecordMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -844,12 +844,35 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
 
 
 
-test("C3 archive classification is independent of AEAT approval and rejects mixed records", () => {
-    const realRow = { concepto: "Servicio profesional sin marcador" };
-    const syntheticRow = { concepto: "PRUEBA-20261214-00A1B2C operación" };
-    assert.equal(classifyExportRows([syntheticRow]), "SYNTHETIC_TEST");
-    assert.equal(classifyExportRows([realRow]), "BUSINESS_ARCHIVE");
-    assert.throws(() => classifyExportRows([syntheticRow, realRow]), /C3_EXPORT_MIXED_RECORD_CLASSIFICATION/);
+test("C3 archive classification is independent of AEAT approval and requires verified source provenance", () => {
+    const realSource = {
+        recordSource: "INTERNAL",
+        sequenceNumber: 1,
+        recordTimestamp: "2026-12-22T11:00:00.000Z",
+        hash: "a".repeat(64),
+        previousRecordHash: "0".repeat(64),
+        schemaVersion: "LEDGER_V5_FISCAL",
+        traceId: "trace-business-1",
+        transactionId: "tx-business-1",
+        fiscalPeriod: "2026-12",
+    };
+    const syntheticSource = {
+        ...realSource,
+        recordSource: "qa",
+        recordNature: "qa-evidence",
+        environment: "synthetic",
+        testRunId: "TPV-QA-001",
+        fixtureId: "TPV-QA-001",
+    };
+    assert.equal(classifyFiscalSourceMovement(realSource), "BUSINESS_ARCHIVE");
+    assert.equal(classifyFiscalSourceMovement(syntheticSource), "SYNTHETIC_TEST");
+    assert.equal(classifyFiscalSourceMovement({ recordSource: "INTERNAL", sequenceNumber: 1 }), "UNCLASSIFIED");
+    const selected = selectBusinessArchiveMovements([realSource, syntheticSource]);
+    assert.deepEqual(selected.items, [realSource]);
+    assert.equal(selected.excludedSyntheticCount, 1);
+    assert.throws(() => selectBusinessArchiveMovements([{ recordSource: "INTERNAL" }]), /FISCAL_SOURCE_RECORD_UNCLASSIFIED/);
+    assert.equal(classifyExportRows([{ sourceClassification: "BUSINESS_ARCHIVE" }]), "BUSINESS_ARCHIVE");
+    assert.throws(() => classifyExportRows([{ sourceClassification: "SYNTHETIC_TEST" }, { sourceClassification: "BUSINESS_ARCHIVE" }]), /C3_EXPORT_MIXED_RECORD_CLASSIFICATION/);
     assert.equal(C3_EXPORT_SCHEMA_VERSION, "1.1.0");
 });
 
