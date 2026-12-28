@@ -6,13 +6,15 @@ const root = new URL("../../", import.meta.url);
 async function source(path) { return readFile(new URL(path, root), "utf8"); }
 
 test("execution traces use the ordinary CMS DAL, Wix permissions and append-only policy", async () => {
-    const [writer, operationalWriter, dal, policy, internalConfig] = await Promise.all([
+    const [writer, operationalWriter, config, dal, policy, internalConfig] = await Promise.all([
         source("backend/executionTraces.web.js"),
         source("backend/executionTraceWriter.js"),
+        source("backend/executionTracesConfig.js"),
         source("backend/dataAccess.js"),
         source("backend/dataAccessPolicy.js"),
         source("backend/internalConfig.js"),
     ]);
+    assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
     assert.ok(writer.includes("createExecutionTrace = webMethod("));
     assert.ok(writer.includes("Permissions.Anyone"));
     assert.ok(writer.includes("requireTpvStaffCollaboratorAccess()"));
