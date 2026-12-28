@@ -4,7 +4,6 @@
  * external publication, customer data, or third-party AI processing.
  */
 import { Permissions, webMethod } from "wix-web-module";
-import { fetch } from "wix-fetch";
 import { requireMarianManagerIdentity } from "backend/security";
 import { aggregateConfirmedTpvSales, parseRssFeed } from "backend/businessCoachCore";
 import { queryTpvRecords } from "backend/tpv/tpvRepository";
@@ -55,6 +54,7 @@ const FEED_SOURCES = Object.freeze([
 
 async function readFeed(source) {
     try {
+        // Use the native backend Fetch API; do not introduce the legacy wix-fetch module.
         const xml = await withTimeout(async () => {
             const response = await fetch(source.url, {
                 method: "get",
