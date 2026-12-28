@@ -40,5 +40,5 @@ test("TPV connection and cash status are announced to assistive technology", () 
 });
 
 test("TPV buttons declare non-submit behavior explicitly", () => {
-    assert.doesNotMatch(widget, /<button(?![^>]*\\btype=)[^>]*>/);
+    assert.doesNotMatch(widget, /<button(?![^>]*\btype=)[^>]*>/);
 });
