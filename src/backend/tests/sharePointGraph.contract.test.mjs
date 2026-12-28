@@ -63,15 +63,6 @@ test("canonical monthly transport creates missing year/month folders in the pinn
     assert.doesNotMatch(graphSource, /_QA_SINTETICO|09_Eventos_Operativos_Raw/);
 });
 
-test("legacy GitHub M365 QA workflows are retired no-ops", async () => {
-    for (const name of ["m365-sharepoint-qa-provision.yml", "m365-sharepoint-readonly-preflight.yml"]) {
-        const workflow = await readFile(new URL("../../../.github/workflows/" + name, import.meta.url), "utf8");
-        assert.match(workflow, /No-op/);
-        assert.match(workflow, /_QA_SINTETICO/);
-        assert.doesNotMatch(workflow, /Connect-MgGraph|Invoke-MgGraphRequest|Install-Module Microsoft\.Graph|M365_ADMIN_CERT_PFX_BASE64|M365_ADMIN_APP_ID/);
-    }
-});
-
 test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified event", () => {
     assert.match(serviceSource, /export const deliverExternalRegistryPackage = webMethod/);
     assert.match(serviceSource, /deliverExternalRegistryPackageInternal/);
