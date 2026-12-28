@@ -1,3 +1,14 @@
+# Reservas online — backlog de auditoría incorporado (2026-12-28)
+
+- Se incorpora la auditoría RES-01–RES-14 en [backlog de reservas online](audits/2026-12-28-reservas-online-auditoria-pendientes.md).
+- P0 de aceptación: timeout/resultado desconocido, integridad/recuperación F1-F2, checkout abandonado y confirmación de pago real.
+- Lectura preliminar del código actual: hay mecanismos existentes para `RESULT_UNKNOWN`, intents/compensaciones, revalidación de slots, identidad Wix server-side y reconciliación de checkout/eventos. No se declaran aceptados hasta probarlos.
+- RES-04 no se clasifica como defecto: el contrato vigente exige mismo recurso F1/F2 y F2 auxiliar con exposición; cambiarlo requiere modificación expresa del requisito.
+- Baseline citado por el informe: `02e52b6feadf7eb505f91808768b26b08a6cb0ea`. Debe reconciliarse con HEAD antes de implementar. Esta incorporación no modifica código productivo.
+- Pruebas ejecutadas en este lote: inspección estática focalizada. Preview, Runtime, tenant y E2E no ejecutados. Estado de reservas online: NO-GO hasta completar gates P0.
+
+---
+
 # Cierre Z — autorización de operador TPV (2026-12-28)
 
 - El cierre Z manual está autorizado para todo operador TPV que supera el guard backend compartido: desarrollador allowlisted, MEMBER con rol STAFF o PROPIETARIO y USER colaborador con vinculación Bookings Staff CONNECTED + rol de sitio explícito.
