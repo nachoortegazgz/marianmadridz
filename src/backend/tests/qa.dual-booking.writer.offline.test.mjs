@@ -376,7 +376,14 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
           businessInfo: { currencyCode: 'EUR' },
         },
         summary: {
-          priceSummary: { total: { amount: '115.00' } },
+          priceSummary: {
+            subtotal: { amount: '115.00' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '115.00' },
+          },
           paymentSummary: {
             payNow: { amount: '34.50' },
             payLater: { amount: '80.50' },
