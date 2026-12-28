@@ -2,7 +2,7 @@
 
 **Baseline main verificado:** `a3163f0fb5c4fa9a6086aac666c1f103c6980194`. PR #1939 integrada en `48cf715a411c9bc7c598c5d6ed3d3272951085c3`; PR #1963 integrada en `11be7db847a99cd77a61887b93b7ae3a016a857d`.
 
-**CI de PR #1963:** head `2047ae7b343a00a090dca8044e17e5a655b300be`; Backend offline quality gates SUCCESS (run `52282061856`, 198 suites / 1.670 tests / 0 fallos), Wix platform guards SUCCESS (run `52282061794`) y Documentation quality SUCCESS (run `52282061821`). En main, Wix platform guards SUCCESS (run `52282325565`) y Documentation quality SUCCESS (run `52282325418`). El backend push del merge se relanzó tras cancelación por concurrencia; el resultado de ese relanzamiento no se afirma aquí.
+**CI de PR #1963:** head `2047ae7b343a00a090dca8044e17e5a655b300be`; Backend offline quality gates SUCCESS (run `52282061856`, 198 suites / 1.670 tests / 0 fallos), Wix platform guards SUCCESS (run `52282061794`) y Documentation quality SUCCESS (run `52282061821`). En main, Wix platform guards SUCCESS (run `52282325565`) y Documentation quality SUCCESS (run `52282325418`). Backend offline quality gates post-merge SUCCESS (run `52282325583`): Layer 1 = 62 suites / 826 tests; Layer 2 = 43 suites / 419 tests; total = 198 suites / 1.670 tests; 0 fallos. SDK guards y ESLint SUCCESS.
 
 **Tenant read-only:** 19 alertas de reservas canceladas/pagadas siguen OPEN; seis tienen pedidos eCommerce (cinco pagos APPROVED por 347,25 €, uno totalmente reembolsado por 18,15 €) y trece no tienen pedido/transacción eCommerce. Ninguna de las 19 tiene proyección CitasF2 correlacionada. El pedido 10033 está FULLY_REFUNDED con refund SUCCEEDED, pero su reserva sigue PAID. No se alteran pagos ni estados.
 
