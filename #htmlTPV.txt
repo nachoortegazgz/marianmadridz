@@ -701,6 +701,16 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
         </div>
       </section>
 
+      <!-- Saldos pendientes de reservas: usa siempre el pedido Bookings original. -->
+      <section class="panel" id="bookingBalancesPanel">
+        <h2>Reservas con saldo pendiente</h2>
+        <p class="status">Consulta el pedido original de Wix. El TPV registra el pago presencial en ese pedido; no crea una orden POS independiente.</p>
+        <button id="refreshBookingBalances" class="btn" type="button">Actualizar reservas pendientes</button>
+        <div id="bookingBalancesList" aria-live="polite" aria-busy="false">
+          <p>Consulta las reservas con saldo pendiente.</p>
+        </div>
+      </section>
+
       <!-- Operaciones de caja -->
       <section class="panel operations-panel">
         <h2>Operaciones de caja</h2>
@@ -1053,13 +1063,13 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   /* ---------- Allowlist de mensajes por categoria ---------- */
   const READ_OPERATIONS = Object.freeze(new Set([
     "CASHIER_STATE", "CATALOG_SERVICES", "CATALOG_PRODUCTS", "CATALOG_VARIANTS",
-    "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK",
+    "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK", "BOOKING_BALANCES_LIST",
     "REFUND_OPTIONS", "REFUND_CALCULATE",
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
     "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
   ]));
   const WRITE_OPERATIONS = Object.freeze(new Set([
-    "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND",
+    "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND", "BOOKING_BALANCE_SETTLE",
     "TICKET_Z"
   ]));
   const AUXILIARY_WRITE_OPERATIONS = Object.freeze(new Set([
@@ -1661,6 +1671,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     $("saveSale").disabled = state.busy ||
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
       state.quoteLoading === true || state.saleQuote?.saleReady !== true;
+    syncBookingBalanceControls(isOpen);
   }
 
   function renderSession(session) {
@@ -1711,6 +1722,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     "AUDIT_LIST",
     "CASH_MOVEMENTS_EXPORT",
     "AUDIT_EXPORT",
+    "BOOKING_BALANCE_SETTLE",
   ]);
   let stateSyncQueue = Promise.resolve();
 
@@ -1742,6 +1754,168 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       .catch((retryError) => error(retryError))
       .finally(() => { $("retryCashState").disabled = false; });
   };
+  function bookingBalanceIntentId() {
+    const raw = randomToken();
+    if (!/^[0-9a-f]{32}$/i.test(raw)) throw new Error("TPV_SECURE_RANDOM_INVALID");
+    return raw.slice(0, 8) + "-" + raw.slice(8, 12) + "-" + raw.slice(12, 16) + "-" +
+      raw.slice(16, 20) + "-" + raw.slice(20);
+  }
+
+  function syncBookingBalanceControls(isOpen = (state.session?.operationalStatus || state.session?.status) === "ABIERTA") {
+    const refresh = $("refreshBookingBalances");
+    if (refresh) refresh.disabled = state.busy;
+    $("bookingBalancesList")?.querySelectorAll("[data-settle-booking]").forEach((button) => {
+      button.disabled = state.busy || !isOpen || !state.session?.sessionId;
+    });
+  }
+
+  function renderBookingBalances(items) {
+    const list = $("bookingBalancesList");
+    list.replaceChildren();
+    if (!Array.isArray(items) || items.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "No hay reservas con saldo pendiente verificable.";
+      list.appendChild(empty);
+      return;
+    }
+    for (const item of items) {
+      const card = document.createElement("article");
+      card.className = "booking-balance-card";
+      const heading = document.createElement("strong");
+      heading.textContent = String(item.displayName || "Cliente") + " · " +
+        (Number.isSafeInteger(item.pendingBalanceMinor) ? (item.pendingBalanceMinor / 100).toFixed(2) + " €" : "saldo no verificable");
+      card.appendChild(heading);
+      const detail = document.createElement("p");
+      detail.textContent = "Reserva: " + String(item.bookingId || "—") + " · Estado: " + String(item.status || "UNKNOWN");
+      card.appendChild(detail);
+      if (item.status !== "READY" || !Number.isSafeInteger(item.pendingBalanceMinor) || item.pendingBalanceMinor <= 0) {
+        const warning = document.createElement("p");
+        warning.textContent = item.status === "PAID_AWAITING_SYNC"
+          ? "El pedido Wix figura pagado; falta conciliar la proyección. No vuelvas a cobrar."
+          : "No se puede cobrar esta reserva. Requiere revisión y conciliación.";
+        card.appendChild(warning);
+        list.appendChild(card);
+        continue;
+      }
+
+      const amount = document.createElement("input");
+      amount.type = "text";
+      amount.inputMode = "decimal";
+      amount.className = "field";
+      amount.setAttribute("aria-label", "Importe del saldo a cobrar");
+      amount.value = (item.pendingBalanceMinor / 100).toFixed(2);
+      amount.maxLength = 16;
+
+      const method = document.createElement("select");
+      method.className = "field";
+      method.setAttribute("aria-label", "Medio de pago del saldo");
+      for (const value of ["EFECTIVO", "TARJETA", "BIZUM"]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value === "EFECTIVO" ? "Efectivo" : value === "TARJETA" ? "Tarjeta externa" : "Bizum";
+        method.appendChild(option);
+      }
+
+      const reference = document.createElement("input");
+      reference.type = "text";
+      reference.className = "field";
+      reference.maxLength = 100;
+      reference.placeholder = "Referencia del datáfono/Bizum";
+      reference.setAttribute("aria-label", "Referencia de pago externo");
+      reference.hidden = true;
+
+      const confirmationLabel = document.createElement("label");
+      confirmationLabel.style.display = "flex";
+      confirmationLabel.style.alignItems = "center";
+      confirmationLabel.style.gap = "8px";
+      const confirmation = document.createElement("input");
+      confirmation.type = "checkbox";
+      const confirmationText = document.createElement("span");
+      confirmationText.textContent = "Confirmo la recepción física del efectivo.";
+      confirmationLabel.append(confirmation, confirmationText);
+
+      method.addEventListener("change", () => {
+        const external = method.value !== "EFECTIVO";
+        reference.hidden = !external;
+        confirmation.checked = false;
+        confirmationText.textContent = external
+          ? "Confirmo que el cobro externo está aprobado y completado."
+          : "Confirmo la recepción física del efectivo.";
+      });
+
+      const settle = document.createElement("button");
+      settle.type = "button";
+      settle.className = "btn primary";
+      settle.textContent = "Registrar saldo";
+      settle.dataset.settleBooking = item.bookingId;
+      settle.dataset.paymentIntentId = bookingBalanceIntentId();
+      settle.addEventListener("click", () => {
+        if (state.busy) return;
+        const amountValue = num(amount.value);
+        const scaled = amountValue * 100;
+        const amountMinor = Math.round(scaled);
+        if (!Number.isFinite(scaled) || Math.abs(scaled - amountMinor) > 1e-7 ||
+            !Number.isSafeInteger(amountMinor) || amountMinor <= 0 || amountMinor > item.pendingBalanceMinor) {
+          toast("El importe debe ser válido y no superar el saldo pendiente del pedido original.");
+          return;
+        }
+        const external = method.value !== "EFECTIVO";
+        const externalReference = String(reference.value || "").trim();
+        if (external && (externalReference.length < 4 || externalReference.length > 100)) {
+          toast("Introduce una referencia externa válida (4–100 caracteres).");
+          return;
+        }
+        if (confirmation.checked !== true) {
+          toast(external
+            ? "Confirma el pago externo solo después de comprobar que está aprobado."
+            : "Confirma la recepción física del efectivo antes de registrar el pago.");
+          return;
+        }
+        const payload = {
+          bookingId: item.bookingId,
+          sessionId: state.session?.sessionId,
+          paymentIntentId: settle.dataset.paymentIntentId,
+          method: method.value,
+          amount: amountMinor / 100,
+          externalReference: external ? externalReference : "",
+          cashReceivedConfirmed: !external,
+          externalPaymentConfirmed: external,
+        };
+        runOperation(async () => {
+          const result = await call("BOOKING_BALANCE_SETTLE", payload, "BOOKING_BALANCE_SETTLE_RES");
+          toast("Pago registrado en el pedido original de Wix. Saldo restante: " +
+            ((Number(result.pendingBalanceMinor || 0)) / 100).toFixed(2) + " €.");
+          await loadBookingBalances();
+          return result;
+        });
+      });
+      card.append(amount, method, reference, confirmationLabel, settle);
+      list.appendChild(card);
+    }
+    syncBookingBalanceControls();
+  }
+
+  async function loadBookingBalances() {
+    const list = $("bookingBalancesList");
+    list.setAttribute("aria-busy", "true");
+    try {
+      const result = await call("BOOKING_BALANCES_LIST", {}, "BOOKING_BALANCES_LIST_RES");
+      renderBookingBalances(result?.items || []);
+      return result;
+    } catch (loadError) {
+      list.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = "No se pudo consultar el saldo de las reservas. Verifica el pedido original en Wix antes de cobrar.";
+      list.appendChild(message);
+      throw loadError;
+    } finally {
+      list.setAttribute("aria-busy", "false");
+      syncBookingBalanceControls();
+    }
+  }
+
+  $("refreshBookingBalances").onclick = () => runOperation(loadBookingBalances);
+
 
   async function executeSynchronizedCall(type, payload, responseType) {
     // A write is never sent using a stale local cash/session snapshot.
