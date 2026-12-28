@@ -193,7 +193,7 @@ $w.onReady(async () => {
 
                 // ── Feature flags ─────────────────────────────────────
                 // La lectura de caja se muestra también cuando está CERRADA para
-                // consultar apertura/cierre y la última sesión. SIMULACION sigue bloqueada.
+                // consultar apertura/cierre y la última sesión.
                 enableCashier: cashierRes?.status === "SUCCESS",
                 enableFiscal: true,
                 enableDocuments: true,
