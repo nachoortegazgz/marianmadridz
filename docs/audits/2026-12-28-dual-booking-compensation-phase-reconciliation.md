@@ -51,6 +51,6 @@ PR #1847 (borrador, no integrada):
 ## Límites y aceptación
 
 - Esta intervención no ha escrito en Wix CMS, no ha ejecutado cron manual, no ha cancelado reservas, no ha creado reservas, no ha enviado notificaciones ni ha ejecutado pagos.
-- La corrección no está desplegada en Wix Runtime. CI de PR #1847 pendiente.
+- La corrección no está desplegada en Wix Runtime. CI PASS en SHA de código `8ce9e6b7b142396ecedbbf6ae36ef106c2c7c193`: Backend offline quality gates #10964, Wix platform guards #943 y Documentation quality #4202.
 - Las cinco transacciones existentes no se declaran reparadas hasta ejecutar el job con el SHA integrado y hacer read-back de las cinco fases F1/F2 y del estado terminal de cada transacción.
-- RELEASE: NO-GO hasta CI, integración autorizada, sincronización autorizada de Wix y verificación Runtime.
+- RELEASE: NO-GO. CI está verde; faltan integración autorizada, sincronización Wix autorizada y verificación Runtime.
