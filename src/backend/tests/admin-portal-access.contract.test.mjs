@@ -6,21 +6,19 @@ const staff = await import("../staff.js");
 const securityWeb = await import("../security.web.js");
 const { ADMIN_PORTAL_ACCESS, STAFF } = await import("../internalConfig.js");
 
-test("ADMIN-PORTAL-ACCESS-01 admits the exact developer Wix USER identity", async () => {
+test("ADMIN-PORTAL-ACCESS-01 rejects the Workspace accountId as a Wix USER identity", async () => {
     mocks.members._current = null;
     mocks.auth._tokenInfo = {
         active: true,
         subjectType: "USER",
-        subjectId: ADMIN_PORTAL_ACCESS.DEVELOPER_WIX_USER_IDS[0],
+        subjectId: "ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
         siteId: ADMIN_PORTAL_ACCESS.SITE_ID,
     };
 
     try {
         const result = await securityWeb.checkAdminPortalAccess();
-        assert.equal(result.status, "SUCCESS");
-        assert.equal(result.data.authorized, true);
-        assert.equal(result.data.role, "DEVELOPER");
-        assert.equal(result.data.roleLabel, "DESARROLLADOR");
+        assert.notEqual(result.status, "SUCCESS");
+        assert.deepEqual(ADMIN_PORTAL_ACCESS.DEVELOPER_WIX_USER_IDS, []);
     } finally {
         mocks.members._current = null;
         mocks.auth._tokenInfo = { active: false, subjectType: "UNKNOWN", subjectId: "" };
