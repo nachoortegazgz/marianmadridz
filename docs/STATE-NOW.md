@@ -935,9 +935,11 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 
 **Baseline main verificada para esta rama:** `07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662`. **Rama aislada:** `fix/tpv-marker-opt-in-20261228-v2`. PR nueva pendiente de crear; no integrada ni desplegada.
 
-### Autorización y límites
+### Alcance autorizado y límites
 
-El propietario autoriza simulacros manuales TPV con escrituras sintéticas anotadas en las colecciones LIVE existentes, usando los WebMethods y lógica de producción. Pagos exclusivamente offline/simulados, sin PSP ni movimiento real de fondos. Se mantienen bloqueados AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, writers externos y liquidación de reservas reales. No se autoriza sincronizar/publicar Wix en esta intervención.
+El propietario ordenó preparar anotaciones en colecciones LIVE y biblioteca real, retirar lógica paralela QA y utilizar código operativo para simulacros realistas, con AEAT bloqueado y pagos simulados. No definió el conjunto exacto de escrituras TPV que autoriza (apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z, devoluciones). Esta orden no se interpreta como autorización para ejecutar esas operaciones. No se han ejecutado escrituras TPV ni sincronizado/publicado Wix.
+
+Marcador canónico nuevo: `PRUEBA-AAAAMMDD-XXXXXXX`; compatibilidad de lectura con `QA-...` histórico. `QA_RECORD_MARKERS_ENABLED=false`. La ACL P0 de SharePoint impide nuevos uploads/writers hasta corrección autorizada y read-back. AEAT/SIF/Veri*Factu, notificaciones, automatizaciones y writers externos permanecen bloqueados.
 
 ### Baseline Wix CMS LIVE — lectura consistente, sin escrituras
 
