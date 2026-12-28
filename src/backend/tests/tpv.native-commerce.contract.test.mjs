@@ -42,6 +42,51 @@ test("offline cash, card and Bizum payments are recorded in Wix and read back", 
     assert.match(source, /if \(!allowCreate\)[\s\S]*?TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE/);
 });
 
+test("approved online deposit and offline TPV payments are reconciled as prior order payments", async () => {
+    const source = await readFile(adapterUrl, "utf8");
+    const start = source.indexOf("export function summarizeTpvNativeOrderPayments(");
+    const end = source.indexOf("\n}", start) + 2;
+    assert.ok(start >= 0 && end > start, "payment summary helper must exist");
+    const summarize = runInNewContext(
+        "(" + source.slice(start, end).replace("export function ", "function ") + ")",
+        {
+            fail: (code) => { throw new Error(code); },
+            paymentAmountMinor: (payment) => payment.amountMinor,
+            paymentMethod: (payment) => payment.method || "",
+        }
+    );
+
+    const result = summarize([
+        {
+            id: "online-deposit",
+            amountMinor: 3450,
+            status: "APPROVED",
+            regularPaymentDetails: { offlinePayment: false },
+            method: "CREDIT CARD",
+        },
+        {
+            id: "prior-cash",
+            amountMinor: 2000,
+            status: "APPROVED",
+            regularPaymentDetails: { offlinePayment: true },
+            method: "CASH",
+        },
+    ]);
+    assert.equal(result.count, 2);
+    assert.equal(result.totalMinor, 5450);
+    assert.deepEqual(result.payments.map((payment) => payment.offlinePayment), [false, true]);
+
+    for (const invalid of [
+        { amountMinor: 3450, status: "PENDING", regularPaymentDetails: { offlinePayment: false } },
+        { amountMinor: 3450, status: "APPROVED", regularPaymentDetails: { offlinePayment: null } },
+        { amountMinor: 3450, status: "APPROVED", giftcardPaymentDetails: { giftCardPaymentId: "gift-1" } },
+        { amountMinor: 0, status: "APPROVED", regularPaymentDetails: { offlinePayment: false } },
+    ]) {
+        assert.throws(() => summarize([invalid]));
+    }
+    assert.match(source, /typeof prior\.regularPaymentDetails\.offlinePayment !== "boolean"/);
+});
+
 test("unpaid native order cancellation follows Wix inventory trigger and refuses paid orders", async () => {
     const source = await readFile(adapterUrl, "utf8");
     assert.match(source, /TPV_WIX_ORDER_HAS_PAYMENTS_REQUIRES_REFUND/);
