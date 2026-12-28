@@ -175,10 +175,10 @@ function errorCode(error) {
     return safeText(error?.code || error?.message || "TPV_BOOKING_BALANCE_FAILED", 100).toUpperCase();
 }
 
-function paymentIntentPayload(paymentIntentId, orderId, sessionId, amountMinor, method, externalReference) {
+function paymentIntentPayload(paymentIntentId, bookingId, orderId, sessionId, amountMinor, method, externalReference) {
     return {
         paymentIntentId,
-        bookingId: input.bookingId,
+        bookingId,
         orderId,
         sessionId,
         amountMinor,
@@ -313,6 +313,8 @@ export const registrarCobroSaldoReservaTPV = webMethod(
             if (!openSession || openSession.sessionId !== sessionId) fail("TPV_SESSION_NOT_OPEN");
 
             return await withTpvSessionLock(sessionId, traceId, async () => {
+                const lockedOpenSession = await latestOpenTpvSession();
+                if (!lockedOpenSession || lockedOpenSession.sessionId !== sessionId) fail("TPV_SESSION_NOT_OPEN");
                 const cita = await getCitaByBookingId(bookingId);
                 if (!cita) fail("TPV_BOOKING_BALANCE_BOOKING_NOT_FOUND");
                 if (isF2(cita)) fail("TPV_BOOKING_BALANCE_F2_NOT_PAYABLE");
@@ -341,7 +343,7 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                     entityId: orderId,
                     traceId,
                     eventType: "TPV_BOOKING_BALANCE_INTENT",
-                    payload: paymentIntentPayload(paymentIntentId, orderId, sessionId, amountMinor, method, externalReference),
+                    payload: paymentIntentPayload(paymentIntentId, bookingId, orderId, sessionId, amountMinor, method, externalReference),
                 });
                 const intentCreatedAt = intent?.item?._createdDate || intent?.item?.createdAt;
                 const paymentCreatedDate = dateValue(intentCreatedAt);
