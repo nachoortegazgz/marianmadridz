@@ -336,6 +336,48 @@ export function assertSaveAllowed(collection, item) {
     }
 }
 
+export function assertControlOperativoPurgeAllowed(collection, id, existingItem, options = {}) {
+    const allowedTypes = new Set([
+        CONTROL_TYPE.SLOT_LOCK,
+        CONTROL_TYPE.RATE_LIMIT,
+        CONTROL_TYPE.DISPLAY_TOKEN,
+        CONTROL_TYPE.DUAL_CACHE,
+        CONTROL_TYPE.DAYS_CACHE,
+        CONTROL_TYPE.ALERT,
+    ]);
+    const expectedType = String(options.expectedControlType || "");
+    const cutoff = options.cutoff instanceof Date ? options.cutoff : new Date(options.cutoff);
+    if (collection !== BUSINESS_COLLECTIONS.CONTROL_OPERATIVO ||
+        typeof id !== "string" || !id.trim() ||
+        !_isRecord(existingItem) || existingItem._id !== id ||
+        existingItem.controlType !== expectedType || !allowedTypes.has(expectedType) ||
+        Number.isNaN(cutoff.getTime())) {
+        throw _policyError("CONTROL_OPERATIVO_PURGE_SCOPE_INVALID");
+    }
+    if (expectedType === CONTROL_TYPE.ALERT &&
+        !["COMPLETED", "CLOSED", "RESOLVED"].includes(String(existingItem.status || "").toUpperCase())) {
+        throw _policyError("CONTROL_OPERATIVO_PURGE_ALERT_NOT_TERMINAL");
+    }
+    const expiresAt = existingItem.expiresAt instanceof Date
+        ? existingItem.expiresAt
+        : new Date(existingItem.expiresAt);
+    if (!Number.isFinite(expiresAt.getTime())) {
+        throw _policyError("CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID");
+    }
+    const retiredAtEpoch = expiresAt.getTime() === 0;
+    if (retiredAtEpoch) {
+        const updatedAt = existingItem._updatedDate instanceof Date
+            ? existingItem._updatedDate
+            : new Date(existingItem._updatedDate);
+        if (!Number.isFinite(updatedAt.getTime()) || updatedAt.getTime() >= cutoff.getTime()) {
+            throw _policyError("CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH");
+        }
+    } else if (expiresAt.getTime() >= cutoff.getTime()) {
+        throw _policyError("CONTROL_OPERATIVO_PURGE_NOT_EXPIRED");
+    }
+    return true;
+}
+
 export function assertRemoveAllowed(collection, id, expectedControlType, existingItem) {
     if (!id) {
         throw _policyError("CMS_REMOVE_SCOPE_DENIED");

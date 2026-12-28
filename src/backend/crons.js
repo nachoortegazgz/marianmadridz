@@ -55,7 +55,7 @@ ESTADO DE VALIDACION:
 - dataAccess: suite offline PASS; Runtime Wix aislado sigue pendiente.
 =============================================================================
 */
-import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemoveById } from "backend/dataAccess";
+import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemoveById, purgeExpiredControlOperativoItem as dalPurgeExpiredControlOperativoItem } from "backend/dataAccess";
 import { bookings, extendedBookings } from "@wix/bookings";
 import { abandonedCheckouts, orders } from "@wix/ecom";
 import { auth } from "@wix/essentials";
@@ -1937,30 +1937,56 @@ export async function cleanAuditLogs() {
     try {
         const cutoff = new Date(Date.now() - AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
         const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
-        const retentionGroups = [
-            { controlType: CONTROL_TYPE.ALERT, statuses: ["COMPLETED", ...PURGABLE_TERMINAL_ALERT_STATUSES] },
-            { controlType: CONTROL_TYPE.COMPENSATION, statuses: [CONTROL_STATUS.EXECUTED] },
+        const purgeTypes = [
+            CONTROL_TYPE.SLOT_LOCK,
+            CONTROL_TYPE.RATE_LIMIT,
+            CONTROL_TYPE.DISPLAY_TOKEN,
+            CONTROL_TYPE.DUAL_CACHE,
+            CONTROL_TYPE.DAYS_CACHE,
+            CONTROL_TYPE.ALERT,
         ];
-        for (const group of retentionGroups) {
-            for (const status of group.statuses) {
-                for (let page = 0; page < 10; page++) {
-                    const res = await dalQuery(collection)
-                        .eq("controlType", group.controlType)
-                        .eq("status", status)
-                        .lt("_createdDate", cutoff)
-                        .ascending("_createdDate")
-                        .limit(500)
-                        .skip(page * 500)
-                        .find({ consistencyMode: "strong" });
-                    const rows = res?.items || [];
-                    result.retained += rows.length;
-                    if (rows.length < 500) break;
+        let remaining = 100;
+        for (const controlType of purgeTypes) {
+            if (remaining <= 0) break;
+            const statuses = controlType === CONTROL_TYPE.ALERT
+                ? ["COMPLETED", "CLOSED", "RESOLVED"]
+                : [null];
+            for (const status of statuses) {
+                if (remaining <= 0) break;
+                const query = (retired) => {
+                    let request = dalQuery(collection).eq("controlType", controlType);
+                    if (status) request = request.eq("status", status);
+                    if (retired) {
+                        request = request.eq("expiresAt", new Date(0)).lt("_updatedDate", cutoff);
+                    } else {
+                        request = request.gt("expiresAt", new Date(0)).lt("expiresAt", cutoff);
+                    }
+                    return request.ascending("_createdDate").limit(Math.min(remaining, 100));
+                };
+                for (const retired of [false, true]) {
+                    if (remaining <= 0) break;
+                    const response = await query(retired).find({ consistencyMode: "strong" });
+                    const rows = response?.items || [];
+                    for (const item of rows) {
+                        if (remaining <= 0) break;
+                        remaining--;
+                        try {
+                            const removed = await dalPurgeExpiredControlOperativoItem(item._id, controlType, cutoff);
+                            if (removed?.deleted === true) result.removed++;
+                            else result.retained++;
+                        } catch (error) {
+                            result.failed++;
+                            if (result.errors.length < 10) {
+                                result.errors.push({ code: error?.code || "CONTROL_OPERATIVO_PURGE_FAILED" });
+                            }
+                        }
+                    }
                 }
             }
         }
         log.info("cleanAuditLogs completed", {
-            retained: result.retained, skipped: result.skipped, failed: result.failed,
-            retentionDays: AUDIT_RETENTION_DAYS, traceId,
+            removed: result.removed, retained: result.retained, skipped: result.skipped,
+            failed: result.failed, retentionDays: AUDIT_RETENTION_DAYS, traceId,
         });
     } catch (err) {
         result.failed++;
@@ -1969,7 +1995,6 @@ export async function cleanAuditLogs() {
     }
     return result;
 }
-
 // =============================================================================
 // CRON 13: retryCompletionRequired - 55 * * * * (NUEVO)
 // =============================================================================
