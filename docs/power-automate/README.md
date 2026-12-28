@@ -1,5 +1,13 @@
 # Power Automate — Capa externa PA-01..PA-05
 
+## Revalidación física — 2026-12-28
+
+- Allowlist PA-01: 10/10 rutas con `2026/12` y 10/10 con `2027/01` presentes (ocho dominios RAW, Inventario y Laboral), verificado por enumeración del Drive canónico.
+- `08_Documentos/Ejecuciones` también tiene `2026/12` y `2027/01`; no es una ruta PA-01 adicional.
+- `03_Cierres_Z_Diarios` es una ruta separada e incompleta: falta `2026/12` y `2027/01`. No se crearon carpetas porque el conector de creación no permite seleccionar el Drive ID exacto.
+- No se ejecutó PowerShell local. No se modificaron flujos; su inventario/estado actual no se revalidó en esta intervención. PA-01..PA-05 no se declaran desplegados ni activos por tener las carpetas presentes.
+
+
 **Entorno:** `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5` · **Solución no administrada:** `MM_RawSource_Integration` · **Release:** **NO-GO**.
 **Licencia objetivo:** 0 € incremental; solo conectores estándar SharePoint y Child Flows. PA-02 no usa HTTP/Premium.
 
