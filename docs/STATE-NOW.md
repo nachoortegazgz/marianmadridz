@@ -1,16 +1,29 @@
-# Addendum — B0-02 y permisos Web Module (2026-12-28)
+# Addendum de estado — Capa 0 posterior a PR #1924 y #1926 (2026-12-28)
 
-**Código base:** 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación está preparada en rama aislada fix/capa0-safe-public-errors-20261228, último SHA de esta iteración b9649a3ed3312209df600f8cfe3a31bb446f0054. CI y merge pendientes; no declarar cerrado hasta validarlos.
+**HEAD main:** `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
 
-- B0-02: responseUtils centraliza serialización pública segura; ActionableError conserva userMessage; los errores Wix/proveedor no reconocidos reciben fallback estable. bookingCore, citasManager, security.web, horario.web y reservas.web usan el serializador común. exportService.web y fiscalAggregator.web ya lo utilizaban. Tests unitarios y contractuales añadidos.
-- B0-03: resuelto por alcance. ZONA MARIAN requiere roles de miembro del sitio; se mantiene Permissions.SiteMember. La documentación Velo distingue SiteMember (miembros autenticados) de Admin (propietario y colaboradores). No se amplía a Anyone ni a colaboradores USER.
-- Wix Editor clásico: wix-web-module y .web.js son la superficie Velo documentada; .jsw está deprecated. No migrar automáticamente a @wix/web-methods, que es otra superficie del SDK.
-- El cambio solo altera envelopes de error y documentación; no cambia permisos, roles, APIs de reserva/pago, CMS, datos ni configuración Wix.
-- Runtime/tenant/E2E siguen pendientes; la sanitización offline no demuestra el mensaje observado por el usuario en el sitio publicado.
+**CI post-merge sobre ese SHA:**
+- Backend offline quality gates: SUCCESS. Layer 1: 62 suites / 819 tests; Layer 2: 44 suites / 425 tests; suite completa: 197 suites / 1.660 tests; 0 fallos.
+- Wix platform guards: SUCCESS.
+- Documentation quality: SUCCESS.
 
-Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+**Cambios integrados:**
+- PR #1924: redacción de diagnósticos del widget de servicio. No registra DTO de servicio, payloads ni objetos error crudos. La copia manual del HTML a Wix Editor clásico y Runtime siguen pendientes.
+- PR #1926: serialización segura de errores públicos en las fronteras WebMethod revisadas; ActionableError conserva su userMessage explícito y errores Wix/proveedor reciben mensajes estables.
+- B0-03 cerrado por alcance: se conserva `Permissions.SiteMember`; no se amplía a `Anyone` ni a colaboradores USER.
+
+**Wix tenant — lectura actual:** GetSiteContext devuelve Published, Wix Editor clásico, Velo habilitado, zona horaria Europe/Madrid, moneda EUR y Wix Bookings instalado. Invoices es V1 y Stores es V3. El contexto del sitio no demuestra que el código de main esté sincronizado ni activo en Runtime.
+
+**Pendientes críticos:**
+- B0-16: sincronización manual de `#htmlWidgetCustomService.txt` a Wix Editor y smoke Runtime.
+- B0-17 / issue #1918: medio de pago fiscal fijo WIX_PAYMENTS, intent no durable entre renders y dependencia de `orderTransactions.addPayments` Developer Preview.
+- B0-14/B0-15: concurrencia, persistencia y recuperación webhook en CMS Runtime.
+- Revisión controlada de deriva SDK y pruebas autenticadas Wix Preview/Runtime/E2E.
+
+**Release: NO-GO.** No publicar, activar pagos/capturas reales, notificaciones, automatizaciones, jobs, writers externos ni remisiones AEAT por el hecho de que CI offline esté verde.
 
 ---
+
 
 # Addendum de estado vigente — Capa 0 después de PR #1910 (2026-12-28)
 
@@ -33,7 +46,7 @@ Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-w
 - Seguridad: security.js resuelve identidad y roles; security.web.js reutiliza el contexto común sin volver a leer al mismo miembro varias veces. No se modifican Permissions.SiteMember ni los roles.
 - Código activo: no se localizaron llamadas ejecutables a suppressAuth ni módulos .jsw activos. Las operaciones auth.elevate se mantienen donde las requieren CMS o APIs nativas; no se eliminan indiscriminadamente.
 - Auditoría: audit.js sanitiza el contexto antes de persistir; _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; los tests offline verifican duplicado concurrente y fallo de persistencia.
-- **B0-16 (P2):** `#htmlWidgetCustomService.txt` registra DTO de servicio, `message.payload` y objetos `error` completos en consola (líneas 422, 705, 658 y 581). No se ha demostrado PII; retirar o allowlistar esos logs. Detalle en el informe Capa 0.
+- **B0-16:** corregido en el repositorio por PR #1924; el widget ya no registra DTO, payloads ni errores crudos. Pendiente copiar el HTML a Wix Editor clásico y validar Runtime.
 - **B0-17 (P1 / issue #1918):** el settlement de saldo Bookings en TPV añade pagos offline Wix EFECTIVO/TARJETA/BIZUM, pero la rama PAID de `events.js` escribe el movimiento con `WIX_PAYMENTS` sin conciliar los medios nativos. Wix documenta `orderTransactions.addPayments` como Developer Preview. Además, la UI genera `paymentIntentId` en cada render; refresh/recarga pierde la clave previa y debilita la recuperación tras write incierto. No aceptar el flujo en producción hasta resolver tender mixto, intent durable y compatibilidad de plataforma, y validar Runtime.
 
 ## ACL CMS LIVE — consulta GET-only 2026-12-28
@@ -44,8 +57,8 @@ Issue #261 permanece abierta hasta probar en Wix Runtime que los escritores back
 
 ## Pendientes que impiden declarar Capa 0 completa
 
-- **B0-02 — errores públicos:** _toPublicError conserva error.message; faltan catálogo de códigos/mensajes y revisión de todos los envelopes públicos. También hay consumidores que devuelven normalizeError.message directamente. No exponer mensajes brutos de proveedores.
-- **B0-03 — identidad USER/MEMBER:** security.web.js conserva Permissions.SiteMember. No está demostrado que ZONA MARIAN deba aceptar colaboradores USER. No abrir a Anyone sin autorización equivalente de servidor.
+- **B0-02:** corregido en main para las fronteras WebMethod revisadas por PR #1926; Runtime pendiente.
+- **B0-03:** cerrado por alcance; se mantiene Permissions.SiteMember y no se amplía a Anyone/USER sin contrato de identidad equivalente.
 - **B0-14 — alertas y auditoría:** contratos offline correctos; falta concurrencia, persistencia y read-back en CMS Runtime.
 - **B0-15 / issue #290 (P0):** claims deterministas, lease, versionado y CAS/fencing implementados en ocho handlers. Falta validar entregas/replays y recuperación entre instancias en Runtime.
 - **Issue #525 (P0):** CajaActual ya comparte lock fiscal y CAS; falta concurrencia real, read-back y recuperación Runtime.
