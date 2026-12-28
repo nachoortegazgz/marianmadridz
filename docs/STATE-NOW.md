@@ -1,6 +1,6 @@
 # Corte de consolidación GitHub — 2026-12-28 (post-merge)
 
-- HEAD vigente de `main`: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`.
+- HEAD de código verificado en el corte post-merge: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`; la actualización documental final se integró después mediante PR #2091.
 - PR abiertas: 0. Issues abiertas: 32; se mantienen abiertas cuando requieren evidencia de Runtime, tenant, seguridad, pagos o aceptación fiscal.
 - PR #2088 integrada mediante merge commit `1cf909fc000bcbaabcedd142e106c5a5c6aec321`: restaurado `EXECUTION_TRACES_SYNC_ENABLED=false` y el guard fail-closed para cualquier llamada cuyo conjunto de dominios incluya `executionTraces`, también en llamadas mixtas.
 - CI post-merge sobre el HEAD final: Backend offline quality gates SUCCESS (run 52379097578); Wix platform guards SUCCESS (run 52379097546); Documentation quality SUCCESS (run 52379097558).
