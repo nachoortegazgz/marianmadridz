@@ -1064,7 +1064,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   function currentRecordMarker() {
     const value = String($("recordMarker")?.value || "").trim().toUpperCase();
     if (!value) return "";
-    if (!/^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/.test(value)) {
+    if (!/^PRUEBA-\d{8}-[A-Z0-9]{7}$/.test(value)) {
       throw new Error("QA_RECORD_MARKER_INVALID");
     }
     return value;
@@ -1080,7 +1080,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 
   function updateRecordMarkerPresentation() {
     const raw = String($("recordMarker")?.value || "").trim().toUpperCase();
-    const simulated = /^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/.test(raw);
+    const simulated = /^PRUEBA-\d{8}-[A-Z0-9]{7}$/.test(raw);
     const notice = $("paymentNotice");
     if (notice) {
       notice.textContent = simulated
