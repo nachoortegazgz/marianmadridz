@@ -11,7 +11,7 @@ on:
         options:
           - draft
           - published
-        default: draft
+        default: published
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_RUNTIME_URL: https://www.marianmadrid.es
-      WIX_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'draft' }}
+      WIX_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'published' }}
       PLAYWRIGHT_CHANNEL: msedge
       WIX_TPV_TARGET: published
       WIX_TPV_E2E_MODE: read-only
