@@ -150,7 +150,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
     ];
     for (const [filename, names] of managerOnlyMethods) {
         const moduleSource = await source("tpv/" + filename);
-        const methods = [...moduleSource.matchAll(/export const\\s+(\\w+)\\s*=\\s*webMethod\\(/g)];
+        const methods = [...moduleSource.matchAll(/export const\s+(\w+)\s*=\s*webMethod\(/g)];
         for (const name of names) {
             const match = methods.find((entry) => entry[1] === name);
             assert.ok(match, filename + ":" + name + " must exist");
@@ -158,7 +158,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const index = methods.indexOf(match);
             const end = index + 1 < methods.length ? methods[index + 1].index : moduleSource.length;
             const block = moduleSource.slice(start, end);
-            assert.match(block, /requireTpvMarianManager\\(traceId\\)|requireTpvZCloseManagerAccess\\(traceId\\)/,
+            assert.match(block, /requireTpvMarianManager\(traceId\)|requireTpvZCloseManagerAccess\(traceId\)/,
                 filename + ":" + name + " must require manager authorization server-side");
         }
     }
