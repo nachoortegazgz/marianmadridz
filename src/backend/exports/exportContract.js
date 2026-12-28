@@ -51,6 +51,30 @@ function dateOnly(value, code) {
     return normalized;
 }
 
+function optionalString(value, code, maxLength = 256) {
+    if (value === null || value === undefined || value === "") return null;
+    return requiredString(value, code, maxLength);
+}
+
+function optionalNumber(value, code) {
+    if (value === null || value === undefined || value === "") return null;
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) throw new Error(code);
+    return parsed;
+}
+
+function optionalMinorUnits(value, code) {
+    return value === null || value === undefined || value === ""
+        ? null
+        : toMinorUnits(value, code);
+}
+
+function optionalBasisPoints(value) {
+    return value === null || value === undefined || value === ""
+        ? null
+        : toBasisPoints(value);
+}
+
 function countValue(value, code) {
     const count = Number(value);
     if (!Number.isSafeInteger(count) || count < 0) throw new Error(code);
@@ -108,19 +132,30 @@ export function classifyExportRows(rows, productionApproved = AEAT_ENVIRONMENT_C
 
 function normalizeRecord(row) {
     const recordHash = requiredString(row.hashCompleto, "C3_EXPORT_RECORD_HASH_MISSING", 64).toLowerCase();
+    const taxValuesNotApplicable = row.taxTreatment === "PENDIENTE_VALIDACION";
     if (!/^[a-f0-9]{64}$/.test(recordHash)) throw new Error("C3_EXPORT_RECORD_HASH_INVALID");
 
     return {
         invoiceNumber: requiredString(row.invoiceNumber, "C3_EXPORT_INVOICE_NUMBER_MISSING", 100),
+        issuerTaxId: optionalString(row.issuerTaxId, "C3_EXPORT_ISSUER_TAX_ID_INVALID", 32),
+        recipientTaxId: optionalString(row.recipientTaxId, "C3_EXPORT_RECIPIENT_TAX_ID_INVALID", 32),
+        irpfWithholdingRate: optionalNumber(row.irpfWithholdingRate, "C3_EXPORT_IRPF_RATE_INVALID"),
+        irpfWithholdingAmountMinor: optionalMinorUnits(row.irpfWithholdingAmount, "C3_EXPORT_IRPF_AMOUNT_INVALID"),
         issueDate: dateOnly(row.fechaExpedicion, "C3_EXPORT_ISSUE_DATE_INVALID"),
         invoiceType: requiredString(row.tipoFactura, "C3_EXPORT_INVOICE_TYPE_MISSING", 40),
         movementType: requiredString(row.movementType, "C3_EXPORT_MOVEMENT_TYPE_MISSING", 40),
         operationNature: requiredString(row.operationNature, "C3_EXPORT_OPERATION_NATURE_MISSING", 40),
         taxTreatment: requiredString(row.taxTreatment, "C3_EXPORT_TAX_TREATMENT_MISSING", 60),
         paymentMethod: requiredString(row.paymentMethod, "C3_EXPORT_PAYMENT_METHOD_MISSING", 40),
-        taxableAmountMinor: toMinorUnits(row.taxableAmount, "C3_EXPORT_TAXABLE_AMOUNT_INVALID"),
-        taxRateBasisPoints: toBasisPoints(row.taxRate),
-        taxAmountMinor: toMinorUnits(row.taxAmount, "C3_EXPORT_TAX_AMOUNT_INVALID"),
+        taxableAmountMinor: taxValuesNotApplicable
+            ? optionalMinorUnits(row.taxableAmount, "C3_EXPORT_TAXABLE_AMOUNT_INVALID")
+            : toMinorUnits(row.taxableAmount, "C3_EXPORT_TAXABLE_AMOUNT_INVALID"),
+        taxRateBasisPoints: taxValuesNotApplicable
+            ? optionalBasisPoints(row.taxRate)
+            : toBasisPoints(row.taxRate),
+        taxAmountMinor: taxValuesNotApplicable
+            ? optionalMinorUnits(row.taxAmount, "C3_EXPORT_TAX_AMOUNT_INVALID")
+            : toMinorUnits(row.taxAmount, "C3_EXPORT_TAX_AMOUNT_INVALID"),
         totalAmountMinor: toMinorUnits(row.totalAmount, "C3_EXPORT_TOTAL_AMOUNT_INVALID"),
         correctionReference: row.referenciaRectificativa == null
             ? null

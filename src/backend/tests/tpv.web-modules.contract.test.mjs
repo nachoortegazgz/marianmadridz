@@ -1567,3 +1567,52 @@ test("Wix deployment files declare ES2021 globals locally for the Velo no-undef 
     assert.match(marker, /^\/\* global BigInt \*\//);
     assert.match(fiscalSnapshot, /^\/\* global BigInt \*\//);
 });
+
+
+test("C3 manager export preserves physical tax identity and withholding fields and permits non-taxable tip rows", () => {
+    const summary = {
+        nifEmisor: "B12345678",
+        totalOperaciones: 1,
+        totalOperacionesFiscales: 0,
+        conteo: { ventas: 0, reembolsos: 0, propinas: 1, ajustes: 0 },
+        borradorIva: { estado: "REVISION_PROFESIONAL_REQUERIDA", baseImponibleRegistrada: 0, cuotaIvaRegistrada: 0 },
+        totales: {
+            totalVentasBrutas: 0, totalReembolsos: 0, totalFacturadoNeto: 1,
+            totalPropinasSeparadas: 1, totalAjustesSeparados: 0,
+        },
+        desgloseFormaPago: { efectivo: 1, tarjeta: 0, bizum: 0, online: 0, transferencia: 0 },
+    };
+    const row = {
+        invoiceNumber: "QA-TIP-1",
+        fechaExpedicion: "2026-10-01",
+        tipoFactura: "BORRADOR_INTERNO",
+        movementType: "PROPINA",
+        operationNature: "PROPINA",
+        taxTreatment: "PENDIENTE_VALIDACION",
+        paymentMethod: "efectivo",
+        taxableAmount: null,
+        taxRate: null,
+        taxAmount: null,
+        totalAmount: 1,
+        hashCompleto: "c".repeat(64),
+        fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
+        transactionId: "qa-tip-1",
+        issuerTaxId: "B12345678",
+        recipientTaxId: "12345678Z",
+        irpfWithholdingRate: 0.15,
+        irpfWithholdingAmount: 0.15,
+        concepto: "PRUEBA-20261001-ABC1234 tip",
+    };
+    const result = buildQuarterlyRegistryPackage({
+        year: 2026, quarter: 4, generatedAt: new Date("2026-10-02T00:00:00.000Z"),
+        traceId: "c3-tax-fields-test", summary, rows: [row],
+    });
+    const exported = result.content.records[0];
+    assert.equal(exported.issuerTaxId, "B12345678");
+    assert.equal(exported.recipientTaxId, "12345678Z");
+    assert.equal(exported.irpfWithholdingRate, 0.15);
+    assert.equal(exported.irpfWithholdingAmountMinor, 15);
+    assert.equal(exported.taxableAmountMinor, null);
+    assert.equal(exported.taxRateBasisPoints, null);
+    assert.equal(exported.taxAmountMinor, null);
+});
