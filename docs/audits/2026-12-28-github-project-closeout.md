@@ -9,7 +9,7 @@ Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, ra
 - Repositorio: `nachoortegazgz/marianmadridz`, público y no archivado.
 - Rama por defecto: `main`.
 - HEAD vigente al corte: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a` (`docs(state): supersede historical SharePoint latch references`).
-- PR abiertas: 1 (#2087, gate fail-closed de executionTraces; CI en cola). PR #2085 y #2086 cerradas sin merge por sustitución/obsolescencia.
+- PR abiertas: 2 (#2088, gate fail-closed de executionTraces; y #2089, actualización documental). PR #2085, #2086 y #2087 cerradas sin merge por sustitución/obsolescencia.
 - Issues abiertas: 32 (consulta paginada de la colección de issues; se excluyen PR por su campo `pull_request`).
 - PR #2084 integrada en HEAD `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
 - PR #2083 integrada en `22a2a3e7b94d118db0504195522afd9fbbb87f50`.
@@ -21,13 +21,13 @@ Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, ra
 ## CI sobre HEAD y PR actual
 
 - HEAD `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`: Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura.
-- PR #2087 head `1f4592bd7725e2d910fb041e15c957576acab51f`: Backend quality gates y platform-guards QUEUED en la última lectura.
+- PR #2088 head `c9fc73230797285d0ce3ebcd7c119d57c34a7676`: platform-guards y Markdown local links QUEUED en la última lectura; base actualizada con `main`.
 - Los checks PR de #2084 sobre head `3b334c906438d58dc11840eefffe44b3632ed805`: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS.
 - El check del head PR no sustituye la verificación post-merge del SHA final. Debe conservarse el estado de run post-merge.
 
 ## Revisión del último cambio SharePoint
 
-- PR #2087 restaura `EXECUTION_TRACES_SYNC_ENABLED=false` y el gate fail-closed específico. Durante la revisión se detectó y corrigió en su rama una evasión por mezcla de dominios: el guard ahora se aplica si `domains.includes("executionTraces")`, con prueba de `executionTraces` + `orders`. La PR sigue abierta y no está integrada; no declarar el fix en `main`.
+- PR #2088 restaura `EXECUTION_TRACES_SYNC_ENABLED=false` y el gate fail-closed específico. Durante la revisión se detectó y corrigió una evasión por mezcla de dominios: el guard ahora se aplica si `domains.includes("executionTraces")`, con prueba de `executionTraces` + `orders`. La PR sigue abierta y no está integrada; no declarar el fix en `main`.
 
 PR #2084 retira `EXECUTION_TRACES_SYNC_ENABLED` y la rama `SKIPPED` para el dominio manual `executionTraces`. Su descripción afirma que el writer sigue manual, protegido por `requireTpvMarianManager`, fuera del cron y de los dominios de negocio por defecto. El diff elimina la configuración y las referencias en pruebas.
 
@@ -63,12 +63,12 @@ La lectura de `GET /branches/main/protection` devolvió HTTP 403 `Resource not a
 
 ## Decisión
 
-**Consolidación GitHub parcial: PR abiertas = 1 (#2087); repositorio no cerrado como proyecto. RELEASE = NO-GO.**
+**Consolidación GitHub parcial: PR abiertas = 2 (#2088 y #2089); repositorio no cerrado como proyecto. RELEASE = NO-GO.**
 
 Criterios todavía no satisfechos:
 1. Resolver o aceptar formalmente las 32 issues abiertas con evidencia y responsables.
 2. Obtener protección efectiva de `main` y required checks.
-3. Obtener SUCCESS del SHA final de PR #2087, integrar solo con base actualizada y checks verdes, y verificar CI post-merge sobre el nuevo HEAD.
+3. Obtener SUCCESS del SHA final de PR #2088, integrar solo con base actualizada y checks verdes, y verificar CI post-merge sobre el nuevo HEAD.
 4. Completar Preview/Runtime/E2E autorizado de Wix para reservas, TPV, roles, pagos, webhooks y reconciliaciones.
 5. Validar app-only Graph `Sites.Selected`, ACL efectiva, upload/read-back y SHA-256 sin abrir escritores productivos.
 6. Completar validación fiscal oficial AEAT/VeriFactu; no confundir XML/XSD offline con conformidad.
