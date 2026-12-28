@@ -189,6 +189,37 @@ test("TPV-416 repository writer persists closed CajaActual bootstrap and operato
     );
 });
 
+test("CajaActual reconciliation compare-and-set rejects a concurrent legacy snapshot change", async () => {
+    seedEmptyLedgers();
+    wixDataMock._beforeConditionalUpdate = async ({ collection, item }) => {
+        const row = wixDataMock._store.get(collection).find((entry) => entry._id === item._id);
+        row.lastOperationType = "CONCURRENT_OPERATION";
+        row._updatedDate = new Date("2026-12-28T11:00:00.000Z");
+    };
+
+    await assert.rejects(
+        () => reconcileUnverifiedCajaActual("trace-tpv-cas-stale", {
+            actorId: "MEMBER:qa-operator",
+        }),
+        (error) => error?.code === "TPV_CASH_REGISTER_RECONCILIATION_CONFLICT"
+    );
+
+    const caja = wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0];
+    assert.equal(caja.cashRegisterStatus, "OPEN");
+    assert.equal(caja.lastOperationType, "CONCURRENT_OPERATION");
+    assert.equal(
+        wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO)
+            .some((row) => row.controlType === CONTROL_TYPE.TPV_AUDIT_EVENT &&
+                row.payload?.action === "CAJA_LEGACY_PROJECTION_RECONCILED"),
+        false
+    );
+    assert.equal(
+        wixDataMock._calls.some((call) => call.op === "update" &&
+            call.collection === BUSINESS_COLLECTIONS.CAJA_ACTUAL && call.conditional === true),
+        true
+    );
+});
+
 test("TPV-416 repository writer fails closed when either physical ledger contains an unmarked row", async () => {
     for (const collection of [
         BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
