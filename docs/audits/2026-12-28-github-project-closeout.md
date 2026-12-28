@@ -9,7 +9,7 @@ Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, ra
 - Repositorio: `nachoortegazgz/marianmadridz`, público y no archivado.
 - Rama por defecto: `main`.
 - HEAD vigente al corte: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a` (`docs(state): supersede historical SharePoint latch references`).
-- PR abiertas: 2 (#2090, gate fail-closed de executionTraces; y #2089, actualización documental). PR #2085, #2086, #2087 y #2088 cerradas sin merge por sustitución/obsolescencia.
+- PR abiertas: 2 (#2090, gate fail-closed de executionTraces; y #2089, actualización documental). PR #2085, #2086, #2087 y #2090 cerradas sin merge por sustitución/obsolescencia.
 - Issues abiertas: 32 (consulta paginada de la colección de issues; se excluyen PR por su campo `pull_request`).
 - PR #2084 integrada en HEAD `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
 - PR #2083 integrada en `22a2a3e7b94d118db0504195522afd9fbbb87f50`.
