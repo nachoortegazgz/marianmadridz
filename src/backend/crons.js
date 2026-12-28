@@ -56,7 +56,7 @@ ESTADO DE VALIDACION:
 =============================================================================
 */
 import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemoveById } from "backend/dataAccess";
-import { bookings, extendedBookings } from "@wix/bookings";
+import { extendedBookings } from "@wix/bookings";
 import { abandonedCheckouts, orders } from "@wix/ecom";
 import { auth } from "@wix/essentials";
 import { assessDualCancellationState } from "backend/booking/dualCancellationState";
@@ -80,7 +80,7 @@ import { logger } from "backend/logger";
 import { notifyOperationalAlert } from "backend/audit";
 import { verifyFiscalHashChainIntegrity } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
-import { _completeTransaction, cancelBookingElevated, _updateCitaSafe, _getNativeBookingById } from "backend/booking/bookingCore";
+import { _completeTransaction, cancelBookingElevated, _updateCitaSafe, _getNativeBookingById, _reconcileBookingCompensationByBookingId } from "backend/booking/bookingCore";
 import {
     reconcileUnknownTransaction,
     reconcilePaidCitasFromLedgerInternal,
@@ -375,11 +375,22 @@ if (kind === "CANCEL_BOOKING") {
  throw new Error("CITA_COMPENSATION_PROJECTION_PENDING: native booking canceled but CitasF2 update not confirmed");
  }
 
+ const transactionReconciliation = await _reconcileBookingCompensationByBookingId(
+ bookingId,
+ traceId,
+ { compensationId: String(comp?._id || ""), phase: _safeTrim(payload.phase) || "UNKNOWN" }
+ );
+ if (!transactionReconciliation?.ok) {
+ throw new Error("BOOKING_TRANSACTION_RECONCILIATION_PENDING: " + String(transactionReconciliation?.reason || "UNKNOWN"));
+ }
+
  return {
  ok: true,
  action: "CANCEL_BOOKING",
  bookingId,
  alreadyCanceled: nativeStatus === "CANCELED",
+ transactionCompensated: transactionReconciliation.transactionCompensated === true,
+ transactionRepairRequired: transactionReconciliation.transactionCompensated !== true,
  };
 }
 
