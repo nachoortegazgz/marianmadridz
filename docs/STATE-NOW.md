@@ -1,6 +1,6 @@
 # Addendum de cierre de intervención — 2026-12-28 12:45 Europe/Madrid
 
-**PR #1990 MERGED** en `b7771c938ae9011e0d55acc1641df06fd1037e86` (squash). El PR actualizó la trazabilidad de Bookings/Add-On DTO, limpieza QA y los límites Runtime. Checks exactos del head `cb3a5b56f298a2967a1f8b29f7c7e561604fc380`: Backend offline quality gates SUCCESS (run `52288013052`) y Documentation quality SUCCESS (run `52288013011`). En el merge SHA, Documentation quality post-merge SUCCESS (run `52288267418`); Backend offline quality gates post-merge run `52288267494` se encontraba IN_PROGRESS en el último sondeo de esta intervención y no se declara PASS.
+**PR #1990 MERGED** en `b7771c938ae9011e0d55acc1641df06fd1037e86` (squash). El PR actualizó la trazabilidad de Bookings/Add-On DTO, limpieza QA y los límites Runtime. Checks exactos del head `cb3a5b56f298a2967a1f8b29f7c7e561604fc380`: Backend offline quality gates SUCCESS (run `52288013052`) y Documentation quality SUCCESS (run `52288013011`). En el merge SHA, Documentation quality post-merge SUCCESS (run `52288267418`) y Backend offline quality gates post-merge SUCCESS (run `52288267494`). En el job backend completaron SUCCESS: instalación y auditoría de dependencias, Layer 1, Layer 2, suite offline completa, pruebas P0 modificadas, guards SDK Wix y ESLint; el paso `Publish required commit status` quedó SKIPPED, por lo que se conserva la evidencia del workflow SUCCESS y no se infiere un status separado.
 
 ## Comprobación actual de SharePoint y E2E
 
