@@ -1861,5 +1861,5 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - Rama: `fix/res20-res22-cart-amount-public-reference-20261228`, basada en main `1aaf834525b8e67fc4dc11c952c9bb33441c6858`.
 - RES-20: el backend pasa el importe completo esperado desde el snapshot nativo de servicio + add-ons; bloquea checkout si el snapshot requiere reconciliación; compara el subtotal Cart V2 en céntimos, rechaza descuentos/cupones/entrega/fees no contemplados y permite impuestos calculados por Wix. El total calculado debe seguir coincidiendo con payNow + payLater.
 - RES-22: DTO de confirmación devuelve referencia pública `MM-` + 12 hex, no el GUID nativo; la página y el widget sustituyen ID F1 por referencia y omiten ID F2. Se conserva `totalAmount` porque forma parte del ticket de confirmación.
-- Pruebas añadidas para mismatch, impuestos, descuentos, cupones, fees, snapshot reconciliado y ausencia de IDs nativos. CI pendiente.
+- Pruebas añadidas para mismatch, impuestos, descuentos, cupones, fees, snapshot reconciliado y ausencia de IDs nativos. CI PASS sobre SHA `bbb2644dc54d85eb011075692517f1ce1733dea4`: Layer 1 62/849, Layer 2 42/417, suite completa 197/1.696/0; Wix platform guards y Documentation quality PASS.
 - No se ha ejecutado Runtime/Preview/tenant, no se ha publicado ni se han realizado pagos.
