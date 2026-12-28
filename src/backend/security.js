@@ -748,10 +748,11 @@ export async function getTpvIdentityContext(traceId = null) {
  * legacy member-only staff guard used by non-TPV WebMethods.
  *
  * MEMBER: the active Site Member identity and approved Wix role are required.
- * USER: an approved Wix role is preferred; otherwise an exact CONNECTED Bookings
- * Staff record matching wixUserId and carrying an allowlisted website role is
- * required. A USER token alone is never authorization.
- * Manager-only operations additionally require PROPIETARIO or Admin.
+ * USER: only an exact CONNECTED Bookings Staff identity matching wixUserId and
+ * carrying an explicitly configured website role is authorized. Site Member
+ * roles are not reused for USER tokens because they are not bound to that subject.
+ * Manager-only operations additionally require PROPIETARIO or an explicitly
+ * configured ADMIN Bookings Staff identity.
  */
 export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     const identity = await getTpvIdentityContext(traceId);
@@ -808,65 +809,23 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     }
 
     if (identity.subjectType === "USER") {
-        // USER is a Wix user identity, not an authorization grant. Prefer an
-        // approved Site Member role when available; Editor/Dashboard USER
-        // sessions may not have a Site Member context, so fall back to the
-        // exact CONNECTED Bookings Staff identity mapping.
-        let memberRole = null;
-        try {
-            memberRole = resolveTpvMemberRole(await currentMember.getRoles());
-        } catch (cause) {
-            log.warn("TPV Wix USER member-role lookup unavailable; checking connected Bookings Staff identity", {
-                traceId: traceId || null,
-                errorCode: String(cause?.code || "WIX_USER_ROLES_UNAVAILABLE"),
-            });
-        }
-
-        if (isTpvMemberAuthorizedRole(memberRole)) {
-            if (memberRole === "ADMIN") {
-                return Object.freeze({
-                    authenticated: true,
-                    authorized: true,
-                    identityType: "USER",
-                    subjectId: identity.subjectId,
-                    wixUserId: identity.subjectId,
-                    memberId: null,
-                    contactId: identity.contactId || null,
-                    memberRole,
-                    roleWebsite: ROL_WEBSITE.ADMIN,
-                    staffMemberId: null,
-                    resourceId: null,
-                    displayName: "Wix Admin",
-                });
-            }
-            return Object.freeze({
-                authenticated: true,
-                authorized: true,
-                identityType: "USER",
-                subjectId: identity.subjectId,
-                wixUserId: identity.subjectId,
-                memberId: null,
-                contactId: identity.contactId || null,
-                memberRole,
-                roleWebsite: "WIX_COLLABORATOR",
-                staffMemberId: null,
-                resourceId: null,
-                displayName: "Wix collaborator",
-            });
-        }
-
+        // A USER token is a Wix collaborator identity, not a Site Member identity.
+        // currentMember.getRoles() is not bound to this USER subject and must not
+        // grant access here. Require an exact, fresh CONNECTED Bookings Staff
+        // mapping and an explicit role from the canonical resource-role map.
         let staff = null;
         try {
             staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
         } catch (cause) {
-            // The mapping is an authorization source in this fallback path.
+            // Bookings is the authorization source for USER collaborators.
             // Provider failure therefore denies access rather than granting it.
             log.warn("TPV USER connected Bookings Staff authorization lookup failed closed", {
                 traceId: traceId || null,
                 errorCode: String(cause?.code || "STAFF_IDENTITY_LOOKUP_UNAVAILABLE"),
             });
         }
-        const roleWebsite = staff?.roleWebsite || ROL_WEBSITE.ESTILISTA;
+
+        const roleWebsite = _readStaffRole(staff);
         const authorized = Boolean(
             staff &&
             staff.identityStatus === "CONNECTED" &&
@@ -881,12 +840,12 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
             subjectId: identity.subjectId,
             wixUserId: identity.subjectId,
             memberId: null,
-            contactId: authorized ? staff.contactId || identity.contactId || null : null,
+            contactId: authorized ? staff.contactId || null : null,
             memberRole: null,
             roleWebsite: authorized ? roleWebsite : null,
-            staffMemberId: authorized ? staff.staffMemberId : null,
+            staffMemberId: authorized ? staff.staffMemberId || null : null,
             resourceId: authorized ? staff.resourceId : null,
-            displayName: authorized ? staff.displayName : null,
+            displayName: authorized ? staff.displayName || null : null,
         });
     }
 
