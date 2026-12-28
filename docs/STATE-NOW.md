@@ -56,6 +56,11 @@ Las dos identidades delegadas conectadas (Primary/Admin y Marian) resuelven el m
 
 - Power Platform `marianmadrid (default)` está en estado `Succeeded` y la identidad Primary tiene `isAdmin=true`. La enumeración actual de flujos `FLUJO CIERRE Z DIARIO` y `FLUJO REGISTRO CONTA` quedó bloqueada por límite de plan de FlowStudio MCP; su estado efectivo no está verificado en esta intervención. No asumir OFF a partir de snapshots históricos, no disparar ni activar flujos.
 
+**ACL P0 (lectura Graph GET-only):**
+- `06_Inventario_y_Stock` y `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw` devuelven permisos para `Visitantes=read`, `Integrantes=write`, `Admin Marian Madrid=write`, `Marian Madrid=write`, `Propietarios=owner`.
+- `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` devuelve `Integrantes=read`, Admin y Marian write, Owners owner; no se observó Visitors en la respuesta.
+- El subárbol RAW bajo 06 expone fuentes a Visitantes y permite edición a Integrantes; bloquea cualquier writer o ingestión RAW. No se modificaron ACLs; requieren autorización explícita y read-back posterior. Ver issue #173.
+
 Dictamen: sitio, bibliotecas y estructura PASS_READ_ONLY para ambas identidades. No se descargaron RAW de clientes ni se modificó ningún elemento. Capa 3 sigue NO-GO para writer operativo hasta probar app-only Graph con mínimo privilegio y escritura/read-back desde Wix backend. No crear bibliotecas QA paralelas, no activar Power Automate, no modificar ACLs y no usar el conector delegado como writer de negocio. Los artefactos QA y la carpeta `2026/T4` quedan preservados hasta reconciliación y autorización de reset.
 
 ## P0 — bloqueos y decisiones
