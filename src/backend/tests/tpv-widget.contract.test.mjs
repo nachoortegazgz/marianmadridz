@@ -437,7 +437,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /toMinorUnitsExact\(amount, 2, true\)/);
 });
 
-test("TPV widget actions are not gated by a static role-capability endpoint", async () => {
+test("TPV widget gates manager-only controls using server-resolved access context", async () => {
     const html = await source("#htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
@@ -445,6 +445,12 @@ test("TPV widget actions are not gated by a static role-capability endpoint", as
     assert.doesNotMatch(html, /obtenerPermisosTPV|BUTTON_CAPABILITIES/);
     assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
     assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
+    assert.match(controller, /getTpvAccessContext/);
+    assert.match(controller, /access: accessResult/);
+    assert.match(html, /MANAGER_ONLY_CONTROLS/);
+    assert.match(html, /state\.access\?\.authorized === true/);
+    assert.match(html, /state\.access\?\.isManager === true/);
+    assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
     assert.match(html, /Devolución en efectivo/);
@@ -453,7 +459,7 @@ test("TPV widget actions are not gated by a static role-capability endpoint", as
     assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /closePendingAction = id === "ticketZ" && isClosePending/);
-    assert.match(html, /element\.disabled = state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
+    assert.match(html, /element\.disabled = !hasAccess \|\| state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
