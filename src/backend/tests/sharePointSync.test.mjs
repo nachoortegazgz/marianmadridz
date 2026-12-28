@@ -570,14 +570,16 @@ test("C3 Wix Stores Catalog V3 inventory is a native SSOT source with cursor pag
     }));
     const searchCalls = [];
     const deps = makeDeps({
-        searchInventoryItems: async (query) => {
-            searchCalls.push(structuredClone(query));
-            const secondPage = Boolean(query.cursorPaging?.cursor);
-            const rows = inventoryItems.slice(secondPage ? 25 : 0, secondPage ? 30 : 25);
-            return {
-                inventoryItems: rows,
-                pagingMetadata: { cursors: { next: secondPage ? undefined : "inventory-next" } },
-            };
+        deps: {
+            searchInventoryItems: async (query) => {
+                searchCalls.push(structuredClone(query));
+                const secondPage = Boolean(query.cursorPaging?.cursor);
+                const rows = inventoryItems.slice(secondPage ? 25 : 0, secondPage ? 30 : 25);
+                return {
+                    inventoryItems: rows,
+                    pagingMetadata: { cursors: { next: secondPage ? undefined : "inventory-next" } },
+                };
+            },
         },
     });
     const result = await runSharePointSync({ domains: ["inventory"], deps });
