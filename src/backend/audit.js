@@ -45,6 +45,7 @@ import {
 } from "public/mmUtils";
 
 import { logger } from "backend/logger";
+import { sanitizeContext } from "backend/errors/actionableError";
 
 const log = logger;
 
@@ -104,7 +105,7 @@ function _normalizeData(data) {
         throw error;
     }
     try {
-        return _cloneDeep(data);
+        return sanitizeContext(_cloneDeep(data));
     } catch (cause) {
         const error = new TypeError("AUDIT_DATA_CLONE_FAILED");
         error.code = "AUDIT_DATA_CLONE_FAILED";
