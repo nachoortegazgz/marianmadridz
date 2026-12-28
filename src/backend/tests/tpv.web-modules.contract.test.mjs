@@ -867,6 +867,11 @@ test("C3 archive classification is independent of AEAT approval and requires ver
     };
     assert.equal(classifyFiscalSourceMovement(realSource), "BUSINESS_ARCHIVE");
     assert.equal(classifyFiscalSourceMovement(syntheticSource), "SYNTHETIC_TEST");
+    assert.equal(classifyFiscalSourceMovement({
+        ...realSource, recordSource: "", movementType: "SIMULATED_PAYMENT",
+        recordNature: "", environment: "", testRunId: "", fixtureId: "",
+    }), "SYNTHETIC_TEST");
+    assert.equal(classifyFiscalSourceMovement({ ...realSource, sourceType: "QA" }), "BUSINESS_ARCHIVE");
     assert.equal(classifyFiscalSourceMovement({ recordSource: "INTERNAL", sequenceNumber: 1 }), "UNCLASSIFIED");
     const selected = selectBusinessArchiveMovements([realSource, syntheticSource]);
     assert.deepEqual(selected.items, [realSource]);
