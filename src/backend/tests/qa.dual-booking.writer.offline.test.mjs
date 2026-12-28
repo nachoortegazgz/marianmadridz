@@ -179,6 +179,7 @@ function seedCatalog() {
   writerCalls.length = 0;
   confirmationCalls.length = 0;
   cancellationCalls.length = 0;
+  cartCalls.length = 0;
   failGetBookingForId = null;
   slotsState.calls.length = 0;
   slotsState.failAt = null;
