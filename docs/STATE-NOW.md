@@ -1,3 +1,19 @@
+# Addendum — consolidación GitHub (2026-12-28)
+
+**HEAD de main inspeccionado:** `8a599e3da0d0b8deefd015f090d626b7a6b0fb1d`.  
+**PR abiertas tras la consolidación:** #1996 (Draft; contrato USER TPV pendiente de evidencia).  
+**PR cerradas sin merge:** #1994 (resolución CAS ya integrada en main por #1963), #1995 (duplicada de #1994), #1997 (precedencia de roles, tests y auditoría ya presentes en main). No se fusionó ninguna PR ni se modificó main.
+
+**CI de main:** Backend offline quality gates SUCCESS (run `52289489419`) y Documentation quality SUCCESS (run `52289489405`). No hay checks/workflow runs de evento pull_request publicados para los cuatro heads revisados; el CI de main no se atribuye a las ramas PR ni demuestra Runtime.
+
+**Issues:** 32 abiertas; ninguna se cierra en bloque. Se mantienen los gates de Runtime, CMS, Bookings F1/F2, automatizaciones, SharePoint app-only/ACL/writer, ledgers y fiscalidad. La consolidación y el detalle de las decisiones están en [auditoría GitHub](audits/2026-12-28-github-consolidation.md).
+
+**Bloqueo de autorización:** #1996 permanece Draft para determinar si las sesiones USER no-admin pueden autorizarse mediante identidad Bookings Staff exacta/CONNECTED y rol funcional explícito, sin confundir identidad USER y MEMBER. La documentación oficial Wix de `currentMember.getRoles()` añade `{name: Admin}` a owner/contributor con permisos administrativos y rechaza otras identidades; esto no resuelve por sí solo la vinculación de todos los contextos USER. Mantener fail-closed y no fusionar hasta tener matriz de identidad y pruebas Runtime.
+
+**Salvaguardas:** `RELEASE: NO-GO`; no se ejecutaron acciones Runtime ni escrituras CMS/financieras/SharePoint/AEAT; `RawSourceOutbox` y sus flujos siguen retirados.
+
+---
+
 # Addendum — revalidación de evidencia SharePoint y campaña Runtime (2026-12-28)
 
 **Baseline inspeccionado:** `main@b7771c938ae9011e0d55acc1641df06fd1037e86`; después se integró PR #1991, documental, en `main@9659ade53eae49beda2f55ded26277dbf753f47a`. El SHA de código funcional permanece `a9f969a4f0109f1894d9b54c4b0ecea28aacf028`. No hay PR abiertas en el baseline inspeccionado y hay 32 issues abiertas. Checks del SHA de código/documentación: Backend quality gates SUCCESS, Markdown local links SUCCESS y Documentation quality run `52288267418` SUCCESS. Esto acredita CI GitHub, no Runtime Wix.
