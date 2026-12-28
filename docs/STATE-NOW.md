@@ -1165,14 +1165,16 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - [EJECUTADO EN CI — SHA main exacto] Post-merge Backend offline quality gates run [52271197868](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52271197868): SUCCESS; Wix platform guards [52271197944](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52271197944): SUCCESS. SHA: `48cf715a411c9bc7c598c5d6ed3d3272951085c3`.
 - No se ejecutó read-back del pedido existente en Wix ni se cerró ninguna alerta productiva. La corrección es código + pruebas offline; la reconciliación real sigue pendiente.
 
-## 2026-12-28 — Reservas: grupos nativos de complementos y retirada de probe QA
+## 2026-12-28 — Reservas: complementos nativos Wix Bookings V2
 
-- Rama de trabajo: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r2`; cambios todavía no integrados.
-- Baseline de integración: `e9074bd07c64ec20484d2efe9c440bdf4e745483` (main, tras PR #1933).
-- Wix Bookings V2: el adaptador usa `services.listAddOnGroupsByServiceId` y la respuesta `addOnGroupsDetails`; el Writer V2 recibe `bookedAddOns` con `id`, `groupId` y `quantity` cuando procede.
-- La consulta del catálogo publicado encontró 94 servicios sin `addOnGroups` ni `addOnDetails`. Por tanto, actualmente no hay complementos nativos configurados que el cliente pueda elegir. No se han creado ni alterado servicios, grupos, add-ons, precios ni duraciones.
-- La rama incorpora DTO agrupado, selección por grupo, validación de pertenencia/cantidad/límites, cálculo auxiliar de importe y transporte de selecciones hasta F1.
-- Retirada el probe de concurrencia webhook exclusivo de QA y sus pruebas/harness; se conserva el marcador explícito `PRUEBA` y sus controles productivos.
-- CI del SHA final de esta rama y revisión del diff pendientes. Runtime Wix/Preview, reserva con grupo real, checkout, depósito, persistencia y read-back no ejecutados.
+- **Integración:** PR #1949 fusionada en main mediante merge commit `736774f5d7302baed56fd77ed04f5b76855e7059`.
+- **CI sobre el SHA de la PR** `4bce138f8a2f70652202c0e1bf6398f04dc7f817`: Layer 1, 62 suites / 825 PASS / 0 FAIL; Layer 2, 43 suites / 414 PASS / 0 FAIL; suite consolidada, 197 suites / 1.660 PASS / 0 FAIL. Documentation quality y Wix platform guards SUCCESS.
+- **CI post-merge sobre main** `736774f5d7302baed56fd77ed04f5b76855e7059`: Backend quality gates, Documentation quality y Wix platform guards SUCCESS.
+- Wix Bookings V2: el adaptador usa `services.listAddOnGroupsByServiceId` y `addOnGroupsDetails`; Writer V2 recibe `bookedAddOns` con `id`, `groupId` y `quantity` cuando procede.
+- La consulta del catálogo publicado encontró 94 servicios sin `addOnGroups` ni `addOnDetails`. No hay complementos nativos configurados para mostrar; no se han creado ni alterado servicios, grupos, add-ons, precios ni duraciones.
+- El MVP solo expone `chargeUnit=ONCE`; PER_HOUR/PER_DAY se omiten y registran hasta disponer de contrato de cálculo compatible. Se evita subestimar el importe.
+- F1 consulta disponibilidad con `customerChoices.addOnIds`; el endDate devuelto por Wix incorpora la duración adicional y se utiliza para calcular F2 = F1.end + exposición. El test contractual de esta relación se añade en la PR de seguimiento actual.
+- Retirados el probe webhook QA y su test/harness aislado. Se conserva el marcador explícito `PRUEBA` y la serialización pública segura `_toPublicError`.
+- **Pendiente:** test de regresión F1/F2 con add-on de duración (PR de seguimiento), verificación del export `listAddOnGroupsByServiceId` en la versión fijada `@wix/bookings@1.0.1704` (issue #1931), Preview/Runtime con grupo real, checkout, depósito, persistencia y read-back.
 - No se ha publicado Wix ni cambiado permisos, datos productivos, cobros reales, notificaciones, automatizaciones, jobs, writers externos ni AEAT.
-- Release de reservas: **NO-GO** hasta completar CI, prueba autorizada con un servicio que tenga grupos nativos reales y read-back/conciliación.
+- Release de reservas: **NO-GO** hasta verificar la API en la versión/tenant real y completar E2E/read-back autorizados.
