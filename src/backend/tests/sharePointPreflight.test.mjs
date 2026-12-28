@@ -37,7 +37,7 @@ function configuredSecrets(overrides = {}) {
     };
 }
 
-function oauthToken(claims = { roles: ["Sites.Selected"] }) {
+function oauthToken(claims = { roles: ["Sites.Selected"], appid: CANONICAL_CLIENT_ID, azp: CANONICAL_CLIENT_ID }) {
     return response(200, {
         token_type: "Bearer",
         access_token: jwt(claims),
@@ -111,9 +111,9 @@ test("preflight blocks when JWT role claims cannot be decoded", async () => {
 
 test("preflight blocks delegated tokens and app tokens without least-privilege Sites.Selected", async (t) => {
     const cases = [
-        { name: "delegated scopes", claims: { scp: "Sites.Read.All" }, code: "OAUTH_TOKEN_IS_DELEGATED_NOT_APP_ONLY" },
-        { name: "broad application role", claims: { roles: ["Sites.Read.All"] }, code: "GRAPH_APP_ROLE_MISSING_SITES_SELECTED" },
-        { name: "Sites.Selected plus broad role", claims: { roles: ["Sites.Selected", "Sites.Read.All"] }, code: "GRAPH_APP_ROLES_OVERPRIVILEGED" },
+        { name: "delegated scopes", claims: { scp: "Sites.Read.All", appid: CANONICAL_CLIENT_ID, azp: CANONICAL_CLIENT_ID }, code: "OAUTH_TOKEN_IS_DELEGATED_NOT_APP_ONLY" },
+        { name: "broad application role", claims: { roles: ["Sites.Read.All"], appid: CANONICAL_CLIENT_ID, azp: CANONICAL_CLIENT_ID }, code: "GRAPH_APP_ROLE_MISSING_SITES_SELECTED" },
+        { name: "Sites.Selected plus broad role", claims: { roles: ["Sites.Selected", "Sites.Read.All"], appid: CANONICAL_CLIENT_ID, azp: CANONICAL_CLIENT_ID }, code: "GRAPH_APP_ROLES_OVERPRIVILEGED" },
     ];
     for (const item of cases) {
         await t.test(item.name, async () => {
