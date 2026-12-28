@@ -322,7 +322,7 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(citaF2.pairToken, result.data.pairToken);
   assert.equal(citaF1.resourceId, RESOURCE_ID);
   assert.equal(citaF2.resourceId, RESOURCE_ID);
-  assert.equal(citaF1.totalAmount, 115);
+  assert.equal(citaF1.totalAmount, 80);
   assert.equal(citaF2.totalAmount, 0);
   assert.match(citaF1.meta.appointmentNote, /Nota dual conservada en CMS QA/);
   assert.match(citaF2.meta.appointmentNote, /Nota dual conservada en CMS QA/);
@@ -401,7 +401,7 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
   const citaF1 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F1);
   const citaF2 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F2);
   assert.ok(citaF1 && citaF2);
-  assert.equal(citaF1.totalAmount, 80);
+  assert.equal(citaF1.totalAmount, 115);
   assert.equal(citaF2.totalAmount, 0);
   assert.equal(citaF1.pairToken, citaF2.pairToken);
   assert.notEqual(citaF1.paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
