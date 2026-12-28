@@ -1870,8 +1870,16 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 
 ## RES-20 / RES-22 — lote siguiente en rama (2026-12-28)
 
-- Rama: `fix/res20-res22-cart-amount-public-reference-20261228-v2`, basada en main `815d18d154822a9c000001b37d4a7df6c994b5e3`.
+- PR #2077 fusionada en `ff50a13c5e24bbe1a25e57b18c02f51bba23fdc0`.
 - RES-20: el backend pasa el importe completo esperado desde el snapshot nativo de servicio + add-ons; bloquea checkout si el snapshot requiere reconciliación; compara el subtotal Cart V2 en céntimos, rechaza descuentos/cupones/entrega/fees no contemplados y permite impuestos calculados por Wix. El total calculado debe seguir coincidiendo con payNow + payLater.
 - RES-22: DTO de confirmación devuelve referencia pública `MM-` + 12 hex, no el GUID nativo; la página y el widget sustituyen ID F1 por referencia y omiten ID F2. Se conserva `totalAmount` porque forma parte del ticket de confirmación.
-- Pruebas añadidas para mismatch, impuestos, descuentos, cupones, fees, snapshot reconciliado y ausencia de IDs nativos. CI pendiente para el SHA final de esta rama.
-- No se ha ejecutado Runtime/Preview/tenant, no se ha publicado ni se han realizado pagos.
+- CI PASS en SHA de PR `d8717583e761aba0f941b6ecd990fc3a67bd47fb`: Layer 1 62/849, Layer 2 42/417, suite completa 197/1.696/0; Wix platform guards y Documentation quality PASS. El merge commit de main es `ff50a13c5e24bbe1a25e57b18c02f51bba23fdc0`.
+- RELEASE reservas sigue NO-GO hasta Preview/Runtime/E2E autenticado, lectura posterior de Wix Bookings/Order, conciliación F1/F2 y aceptación TPV. No se publicó ni se ejecutaron cobros.
+
+
+## Reconciliación tras merge RES-20/RES-22 (2026-12-28)
+
+- Main verificado: `ff50a13c5e24bbe1a25e57b18c02f51bba23fdc0` (PR #2077).
+- El PR #2079 era una duplicación creada durante la actualización de la rama; se cerró como supersedido. Ningún cambio de #2079 fue integrado.
+- La integración conserva como padre el commit anterior de main `a1969f8e1ce10d25ba2e451771c78ca22b5d6416`, que incluía las actualizaciones de documentación de SharePoint. No se sobrescribió ese cambio.
+- CI del head de PR #2077 `d8717583e761aba0f941b6ecd990fc3a67bd47fb`: Layer 1 62/849, Layer 2 42/417, suite 197/1.696/0; Wix platform guards y Documentation quality PASS. No se afirma que el merge commit haya sido ejecutado de nuevo por CI.
