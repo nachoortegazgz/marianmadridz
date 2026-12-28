@@ -1721,3 +1721,37 @@ No se ha ejecutado ni se ha preparado una eliminación de registros CMS. `CAJA_P
 ### Deuda y backlog
 
 La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incidencias de Runtime, fiscalidad, seguridad, reservas, pagos, ACL o conciliación por el mero hecho de integrar código. Permanecen como backlog de aceptación los issues P0/P1/P2 activos; deben cerrarse únicamente con evidencia del criterio específico. El bloqueo P1 de protección de `main` (#210) sigue abierto: la API del repositorio no acredita branch protection ni required checks, por lo que la política de merge no queda técnicamente impuesta.
+
+
+## Iteración técnica 1 — 2026-12-28 (revalidación tras main 559e719)
+
+### Baseline y gobierno GitHub
+
+- Baseline verificada: `main@559e71903f109d5fcdef06894cd79ea47bd5b302` (commit documental de consolidación TPV #2042).
+- PR #2043 cerrada sin merge como duplicada de #2044. PR #2044 es la única continuación del Radar/retención; su head actual `a38b6b430d74d79b7e54ac251b9a52c11399d8cc` compara con main como **4 ahead / 0 behind**. Documentation quality SUCCESS; Backend offline quality gates IN_PROGRESS al corte. No integrar antes del resultado del SHA exacto y revisión final.
+- PR #2041 (linaje SharePoint/Wix) conserva checks Backend y Wix platform guards SUCCESS en su head `dbd8b3f4d329043597e297322a01b8baaa151056`, pero la comparación contra main actual es **3 ahead / 2 behind** (divergida); requiere reconciliación/rebase y CI nuevo antes de considerar integración. No activar SharePoint sync ni cron.
+- Los workflows push de main `559e71903f109d5fcdef06894cd79ea47bd5b302` se observaron IN_PROGRESS; no atribuir PASS hasta read-back de conclusión.
+
+### Hallazgo estático P0 — recuperación automática
+
+- Código actual leído en main: `src/backend/jobs.config` programa `runPendingCompensationsJob` a `22 * * * *` (minuto 22 de cada hora), no al minuto 30 que aparece en referencias históricas. Se corrige esta discrepancia documental en esta fotografía; no se cambia el cron.
+- `src/backend/crons.js::runPendingCompensationsJob` ejecuta primero recuperación de alertas de estado de pago y proyecciones `CitasF2`; después consulta compensaciones PENDING/RETRYING/PENDING_RECOVERY y aplica `QA_SYNTHETIC_DISPOSITION` exclusivamente a esa lista de compensaciones.
+- `src/backend/events.js::reconcilePendingCitasPaymentProjectionInternal` verifica el pedido nativo Wix, canal y líneas Bookings; puede actualizar el estado operativo de `CitasF2` a pagado/reembolsado. No crea por sí mismo un movimiento fiscal: consulta `MovimientosCaja` y separa el estado fiscal como PENDING_RECOVERY/MANUAL_REVIEW_REQUIRED.
+- Para compensaciones `FISCAL_LEDGER`, `_runOneCompensation` solo llega a `registrarEventoEconomico` si hay payload fiscal completo, procesador/origen compatible y pedido Wix autoritativo WEB/PAID; los casos legacy/incompletos se derivan a revisión manual. La configuración fiscal de Runtime no se ha leído en esta iteración.
+- Wix GetSiteContext confirma el sitio **Published** a las 17:xx Europe/Madrid del 2026-12-28. Esto no demuestra que la revisión de código de GitHub esté sincronizada ni que el cron esté cargado/activo en Runtime. No se consultó ni ejecutó el job, no se escribieron CMS, no se cambiaron automatizaciones y no se emitieron comunicaciones.
+- **Bloqueo no resuelto:** #416 y #520 siguen abiertos. Hace falta lectura autenticada y read-back del tenant para confirmar el estado actual de compensaciones, proyecciones y cron; las referencias de snapshots anteriores no prueban el estado actual. No reintentar ni clasificar registros por heurística; mantener bloqueados los efectos fiscales y externos.
+
+### Bloqueos de aceptación críticos
+
+- #1210 y #1204: ciclo de vida nativo F1/F2 y carrera de pago tardío requieren checkout Bookings en entorno no productivo soportado; no se simula con test purchase genérico ni se ejecutan pagos reales.
+- #525: concurrencia real y read-back de CajaActual no se sustituyen por tests offline.
+- #290 y #441: entrega/replay Runtime de webhooks y recuperación fiscal histórica siguen pendientes; no ejecutar escritores.
+- #520: Wix mantiene siete automatizaciones PREINSTALLED protegidas ACTIVE según última lectura registrada; no disparar sus triggers ni eludir disableStatusChange.
+- #210: protección de main/required checks no verificada; no afirmar que GitHub impide merges sin gates.
+
+### Resultado de iteración
+
+- Corrección ejecutada: cierre de PR duplicada #2043 y registro de la PR canónica #2044; comentario de consolidación añadido a #2044.
+- Corrección documental: prevalece el cron exacto del archivo versionado `jobs.config` (`22 * * * *`) frente a las menciones históricas a minuto 30. El histórico no se reescribe.
+- No se detectó en esta pasada evidencia suficiente para alterar código de compensaciones sin riesgo de bloquear recuperaciones legítimas. No se fusionó PR ni se modificó main, Wix Runtime, CMS, secretos, permisos, automatizaciones, jobs, pagos, AEAT o SharePoint.
+- **Parada técnica de esta tanda:** el siguiente avance de los P0 exige lectura Runtime autenticada/aislada y confirmación de la revisión realmente instalada; esas evidencias no están disponibles en esta iteración. Reanudar desde el HEAD vigente y no repetir los análisis estáticos ya cerrados.
