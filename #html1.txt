@@ -181,37 +181,37 @@ function slotGapMinutes(slot){
 const sameSlot=(a,b)=>Boolean(a&&b)&&slotStart(a)===slotStart(b)&&text(a?.slotF2?.localStartDate)===text(b?.slotF2?.localStartDate);
 const selectedAddons=()=>addonOptions().filter(x=>state.addons.has(x.id));
 
-function isSelectedPaymentChannelAllowed(){
-  const onlineAllowed=state.service?.onlinePayment===true;
-  const inPersonAllowed=state.service?.inPersonPayment===true;
-  if(onlineAllowed===inPersonAllowed)return false;
-  const selected=document.querySelector("input[name='channelType']:checked")?.value;
-  return selected==="ONLINE"?onlineAllowed:selected==="PRESENCIAL"?inPersonAllowed:false;
+function isSelectedPaymentChannelAllowed() {
+  const onlineAllowed = state.service?.onlinePayment === true;
+  const inPersonAllowed = state.service?.inPersonPayment === true;
+  if (onlineAllowed === inPersonAllowed) return false;
+  const selected = document.querySelector("input[name='channelType']:checked")?.value;
+  return selected === "ONLINE" ? onlineAllowed : selected === "PRESENCIAL" ? inPersonAllowed : false;
 }
 
-function applyPaymentOptions(){
-  const onlineAllowed=state.service?.onlinePayment===true;
-  const inPersonAllowed=state.service?.inPersonPayment===true;
-  const hasAllowedPaymentChannel=onlineAllowed!==inPersonAllowed;
-  const fieldset=el("paymentOptions");
-  const onlineInput=document.querySelector("input[name='channelType'][value='ONLINE']");
-  const inPersonInput=document.querySelector("input[name='channelType'][value='PRESENCIAL']");
-  const onlineLabel=onlineInput?.closest(".radio-option");
-  const inPersonLabel=inPersonInput?.closest(".radio-option");
+function applyPaymentOptions() {
+  const onlineAllowed = state.service?.onlinePayment === true;
+  const inPersonAllowed = state.service?.inPersonPayment === true;
+  const hasAllowedPaymentChannel = onlineAllowed !== inPersonAllowed;
+  const paymentOptions = el("paymentOptions");
+  const onlineInput = document.querySelector("input[name='channelType'][value='ONLINE']");
+  const inPersonInput = document.querySelector("input[name='channelType'][value='PRESENCIAL']");
+  const onlineLabel = onlineInput?.closest(".radio-option");
+  const inPersonLabel = inPersonInput?.closest(".radio-option");
 
-  if(onlineInput)onlineInput.disabled=!onlineAllowed;
-  if(inPersonInput)inPersonInput.disabled=!inPersonAllowed;
-  if(onlineLabel)onlineLabel.hidden=!onlineAllowed;
-  if(inPersonLabel)inPersonLabel.hidden=!inPersonAllowed;
-  if(fieldset)fieldset.hidden=!hasAllowedPaymentChannel;
+  if (onlineInput) onlineInput.disabled = !onlineAllowed;
+  if (inPersonInput) inPersonInput.disabled = !inPersonAllowed;
+  if (onlineLabel) onlineLabel.hidden = !onlineAllowed;
+  if (inPersonLabel) inPersonLabel.hidden = !inPersonAllowed;
+  if (paymentOptions) paymentOptions.hidden = !hasAllowedPaymentChannel;
 
-  if(hasAllowedPaymentChannel){
-    if(onlineAllowed)onlineInput.checked=true;
-    else inPersonInput.checked=true;
+  if (hasAllowedPaymentChannel) {
+    if (onlineAllowed) onlineInput.checked = true;
+    else inPersonInput.checked = true;
     hideError();
-  }else{
-    if(onlineInput)onlineInput.checked=false;
-    if(inPersonInput)inPersonInput.checked=false;
+  } else {
+    if (onlineInput) onlineInput.checked = false;
+    if (inPersonInput) inPersonInput.checked = false;
     showError("El servicio no tiene un método de pago único configurado. Contacta con el salón.");
   }
   updateConfirmButton();
