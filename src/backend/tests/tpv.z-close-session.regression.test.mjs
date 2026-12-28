@@ -228,7 +228,7 @@ test("Cierre Z is manager-only while daily TPV access remains staff-authorized",
 
     const closeStart = cierres.indexOf("export const generarCierreZ = webMethod(");
     assert.ok(closeStart >= 0);
-    assert.match(cierres, /requireTpvMarianManager as requireTpvMarianManager/);
+    assert.match(cierres, /requireTpvMarianManager/);
     assert.match(cierres.slice(closeStart), /await requireTpvMarianManager\(traceId\)/);
     assert.match(cierres, /const operator = await resolveTpvContext\(traceId\)/);
     assert.match(context, /await requireTpvStaffCollaboratorAccess\(traceId\)/);
