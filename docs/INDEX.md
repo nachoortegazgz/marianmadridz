@@ -89,3 +89,4 @@
 - [Auditoría global y dossier de continuidad (2026-12-01)](audits/2026-12-01-global-audit-and-handoff.md) — fotografía histórica; para continuidad actual usar [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) y [STATE-NOW](STATE-NOW.md).
 - [Dossier de continuidad histórico (2026-12-01)](archive/2026-12/DOSSIER-CONTINUACION-HISTORY-2026-12-01.md) — archivo histórico, no operativo.
 - [Dossier técnico y checklist de despliegue (2026-12-22)](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — snapshot histórico, no estado vigente.
+- [Auditoría de reservas online y complementos nativos (2026-12-28)](audits/2026-12-28-reservations-addons-cleanup.md) — selección de Add-On Groups, validación y retirada de probe QA.

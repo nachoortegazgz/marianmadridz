@@ -61,12 +61,13 @@ import {
     _normalizeLocalIsoStr,
     _executeWithRetry,
     withTimeout,
+    BOOKINGS_ADDON_CONFIG,
 } from "public/mmUtils";
 import {
     calculateBookingAmount,
     normalizeExposureDurationMinutes,
     exposureGapMatches,
-    resolveAddOnIds,
+    resolveAddOnSelections,
 } from "backend/booking/bookingUtils";
 import { markTransactionResultUnknown } from "backend/events";
 import { logger } from "backend/logger";
@@ -126,7 +127,7 @@ const API_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.API_MS;
 
 const SAGA_STEP_CREATE_CART_V2_CHECKOUT = "CreateCartV2Checkout";
 
-const MAX_ADDONS_PER_BOOKING = 5;
+const MAX_ADDONS_PER_BOOKING = Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21;
 
 const PAYMENT_STATUS_NOT_PAID = _safeTrim(PAYMENT_STATUS.NOT_PAID);
 const PAYMENT_STATUS_PENDING = _safeTrim(PAYMENT_STATUS.PENDING_PAYMENT);
@@ -958,77 +959,39 @@ async function _cancelCitasByPairToken(pairToken, traceId) {
 // =============================================================================
 // BLOCK 11 - ADDONS
 // =============================================================================
-export function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
-    const rawAddons =
-        unsafePayload && unsafePayload.addOnIds !== undefined
-            ? unsafePayload.addOnIds
-            : metaCita && metaCita.addOnIds !== undefined
-                ? metaCita.addOnIds
-                : [];
-    const addonValues = rawAddons === null || rawAddons === undefined
-        ? []
-        : rawAddons;
-    if (!Array.isArray(addonValues)) {
-        throw createBookingError(
-            ERROR_CODES.INVALID_PAYLOAD,
-            "addOnIds must be an array of native add-on GUIDs.",
-            { traceId: traceId, receivedType: typeof addonValues }
-        );
+export function _detectAddonSelections(unsafePayload, metaCita, serviceConfig, traceId) {
+    const rawSelections =
+        unsafePayload && unsafePayload.addOnSelections !== undefined ? unsafePayload.addOnSelections :
+        metaCita && metaCita.addOnSelections !== undefined ? metaCita.addOnSelections :
+        unsafePayload && unsafePayload.addOnIds !== undefined ? unsafePayload.addOnIds :
+        metaCita && metaCita.addOnIds !== undefined ? metaCita.addOnIds : [];
+    if (!Array.isArray(rawSelections)) {
+        throw createBookingError(ERROR_CODES.INVALID_PAYLOAD, "addOnSelections must be an array.", {
+            traceId, receivedType: typeof rawSelections,
+        });
     }
-    const requested = addonValues
-        .map(function (id) {
-            return _safeTrim(id);
-        })
-        .filter(Boolean);
-    const malformed = requested.filter(function (id) {
-        return !_looksLikeGuid(id);
-    });
-    if (malformed.length > 0) {
-        throw createBookingError(
-            ERROR_CODES.INVALID_PAYLOAD,
-            "Malformed addOnIds; expected valid GUID values.",
-            { traceId: traceId, invalidCount: malformed.length }
-        );
-    }
-    const unique = Array.from(new Set(requested));
-
-    if (unique.length > MAX_ADDONS_PER_BOOKING) {
-        throw createBookingError(
-            ERROR_CODES.INVALID_PAYLOAD,
-            "Too many addOnIds requested (" +
-                unique.length +
-                "). Max: " +
-                MAX_ADDONS_PER_BOOKING,
-            {
-                traceId: traceId,
-                addonCount: unique.length,
-                max: MAX_ADDONS_PER_BOOKING,
-            }
-        );
-    }
-
-    const catalogAddons = Array.isArray(serviceConfig && serviceConfig.addOnOptions)
-        ? serviceConfig.addOnOptions
-        : [];
-    const resolved = resolveAddOnIds(
-        catalogAddons,
-        unique,
-        MAX_ADDONS_PER_BOOKING
-    );
-
+    const catalogAddons = Array.isArray(serviceConfig && serviceConfig.addOnOptions) ? serviceConfig.addOnOptions : [];
+    const resolved = resolveAddOnSelections(catalogAddons, rawSelections, MAX_ADDONS_PER_BOOKING);
     if (resolved.rejectedAddOnIds.length > 0) {
-        throw createBookingError(
-            ERROR_CODES.INVALID_PAYLOAD,
-            "Requested addOnIds not in the native service catalog.",
-            {
-                traceId: traceId,
-                unmapped: resolved.rejectedAddOnIds,
-                catalogSize: catalogAddons.length,
-            }
-        );
+        throw createBookingError(ERROR_CODES.INVALID_PAYLOAD,
+            "Requested add-ons are not valid members of the native service groups.",
+            { traceId, unmapped: resolved.rejectedAddOnIds, catalogSize: catalogAddons.length });
     }
+    if (resolved.groupLimitViolations.length > 0) {
+        throw createBookingError(ERROR_CODES.INVALID_PAYLOAD,
+            "The selected add-ons exceed a native Wix add-on group limit.",
+            { traceId, groupLimitViolations: resolved.groupLimitViolations });
+    }
+    if (resolved.tooMany) {
+        throw createBookingError(ERROR_CODES.INVALID_PAYLOAD,
+            "Too many add-ons requested. Maximum supported by the native service groups: " + MAX_ADDONS_PER_BOOKING,
+            { traceId, addonCount: resolved.selections.length, max: MAX_ADDONS_PER_BOOKING });
+    }
+    return resolved.selections;
+}
 
-    return resolved.addOnIds;
+export function _detectAddons(unsafePayload, metaCita, serviceConfig, traceId) {
+    return _detectAddonSelections(unsafePayload, metaCita, serviceConfig, traceId).map((selection) => selection.addOnId);
 }
 
 // =============================================================================
@@ -1483,13 +1446,9 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             );
         }
 
-        const detectedAddonIds = _detectAddons(
-            unsafePayload,
-            metaCita,
-            serviceConfig,
-            traceId
-        );
-        const amountSnapshot = calculateBookingAmount(serviceConfig, detectedAddonIds);
+        const detectedAddonSelections = _detectAddonSelections(unsafePayload, metaCita, serviceConfig, traceId);
+        const detectedAddonIds = Array.from(new Set(detectedAddonSelections.map((selection) => selection.addOnId)));
+        const amountSnapshot = calculateBookingAmount(serviceConfig, detectedAddonSelections);
 
         // Resolve idempotency before querying current availability. A completed
         // booking has already consumed its slots; replay must return the stored
@@ -1515,6 +1474,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 f2LocalEnd: f2LocalEnd,
                 email: email,
                 addOnIds: detectedAddonIds,
+                addOnSelections: detectedAddonSelections,
             })
         );
         const replay = await _inspectTransactionReplay(candidatePairToken, payloadHash);
@@ -1594,6 +1554,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 f2Start: isDual ? f2LocalStart : null,
                 f2End: isDual ? f2LocalEnd : null,
                 addOnIds: detectedAddonIds,
+                addOnSelections: detectedAddonSelections,
                 requestedResourceId: _isGuidOrNull(unsafePayload?.resourceId),
                 traceId: traceId,
             });
@@ -1717,6 +1678,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             privacyNoticePurpose: unsafePayload?.privacyNoticePurpose || null,
             appointmentNote: appointmentNote || null,
             addOnIds: detectedAddonIds,
+                addOnSelections: detectedAddonSelections,
             channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
             amountSnapshot: {
                 totalAmount: amountSnapshot.totalAmount,
@@ -1753,6 +1715,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                         f2Start: f2LocalStart || null,
                         f2End: f2LocalEnd || null,
                         addOnIds: detectedAddonIds,
+                addOnSelections: detectedAddonSelections,
                         channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
                         locationType: "OWNER_BUSINESS",
                     },
@@ -1782,6 +1745,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             pairTokenSource: tokenResolution.source,
                             linkedF1BookingId: null,
                             addOnIds: detectedAddonIds,
+                addOnSelections: detectedAddonSelections,
                             channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
                             noFee: true,
                             locationType: "OWNER_BUSINESS",
@@ -2000,7 +1964,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                     : null;
                 const writerOptions = formSubmission ? { formSubmission } : undefined;
 
-                const bookedAddOns = _buildBookedAddOns(detectedAddonIds);
+                const bookedAddOns = _buildBookedAddOns(detectedAddonSelections, serviceConfig.addOnOptions);
 
                 const pristineF1 = await _forceStaffInPristineSlot(
                     Object.assign({}, validatedSlotF1, {
@@ -2407,6 +2371,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             ...(resolvedCartId ? { cartId: resolvedCartId } : {}),
                             ...(resolvedCheckoutStartedAt ? { checkoutStartedAt: resolvedCheckoutStartedAt } : {}),
                             addOnIds: detectedAddonIds,
+                addOnSelections: detectedAddonSelections,
                             channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
                             locationType: "OWNER_BUSINESS",
                             writerRevision: revisionF1,
@@ -2472,6 +2437,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                                 pairTokenSource: tokenResolution.source,
                                 linkedF1BookingId: bookingF1Id,
                                 addOnIds: detectedAddonIds,
+                addOnSelections: detectedAddonSelections,
                                 channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
                                 noFee: true,
                                 locationType: "OWNER_BUSINESS",
@@ -2548,6 +2514,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 paymentStatus: paymentStatus,
                 channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
                 addOnIds: detectedAddonIds,
+                addOnSelections: detectedAddonSelections,
             };
 
             for (let fi = 0; fi < createdBookings.length; fi++) {

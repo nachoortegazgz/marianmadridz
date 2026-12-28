@@ -172,6 +172,19 @@ mocks.sdk['addOns::queryAddOns'] = async (query) => {
   const ids = query?.filter?._id?.$in || [];
   return { addOns: ids.map((id) => nativeAddOns.get(String(id))).filter(Boolean) };
 };
+mocks.sdk['services::listAddOnGroupsByServiceId'] = async (serviceId) => {
+  const service = nativeServices.get(String(serviceId));
+  return {
+    addOnGroupsDetails: (service?.addOnGroups || []).map((group) => ({
+      groupId: group.groupId,
+      groupName: group.groupName,
+      prompt: group.prompt,
+      maxNumberOfAddOns: group.maxNumberOfAddOns,
+      addOns: group.addOnIds.map((id) => nativeAddOns.get(String(id))).filter(Boolean),
+    })),
+  };
+};
+
 
 
 const RW = await import('backend/reservas.web.js');
@@ -194,16 +207,30 @@ function seedService(row, nativeOverrides = {}) {
   const rows = wixDataMock._store.get(SVC_COL) || [];
   rows.push({ _id: row.serviceId, ...row });
   wixDataMock._store.set(SVC_COL, rows);
+  const groupId = guid();
   const nativeAddonDetails = (Array.isArray(row.addOnOptions) ? row.addOnOptions : [])
     .filter((addon) => addon?.addonId)
     .map((addon) => {
       nativeAddOns.set(addon.addonId, {
         _id: addon.addonId,
+        addOnId: addon.addonId,
         name: addon.name,
         price: { value: String(addon.price), currency: row.currency || "EUR" },
+        chargeUnit: addon.chargeUnit || "ONCE",
+        addOnInfo: addon.durationInMinutes
+          ? { durationInMinutes: addon.durationInMinutes }
+          : { maxQuantity: addon.maxQuantity ?? 1 },
+        serviceSetupMismatch: addon.serviceSetupMismatch === true,
       });
       return { addOnId: addon.addonId };
     });
+  const nativeAddonGroups = nativeAddonDetails.length > 0 ? [{
+    groupId,
+    groupName: row.addOnGroupName || "Complementos",
+    prompt: row.addOnGroupPrompt || "",
+    maxNumberOfAddOns: row.addOnGroupMaxNumberOfAddOns,
+    addOnIds: nativeAddonDetails.map((item) => item.addOnId),
+  }] : [];
   nativeServices.set(row.serviceId, {
     _id: row.serviceId,
     name: row.title,
@@ -212,6 +239,7 @@ function seedService(row, nativeOverrides = {}) {
     hidden: false,
     mainSlug: row.slug ? { name: row.slug } : null,
     addOnDetails: nativeAddonDetails,
+    addOnGroups: nativeAddonGroups,
     staffMemberIds: Array.isArray(nativeOverrides.staffMemberIds) ? nativeOverrides.staffMemberIds : [],
     schedule: {
       availabilityConstraints: {
@@ -310,9 +338,17 @@ test('RES-MAP-SSOT-03 native Bookings add-on price overrides duplicate CMS price
   const addonId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   const row = baseServiceRow({ addOnOptions: [{ addonId, name: 'Tratamiento extra', price: 10 }] });
   seedService(row);
-  nativeAddOns.set(addonId, { _id: addonId, name: 'Tratamiento extra', price: { value: '15.50', currency: 'EUR' } });
+  nativeAddOns.set(addonId, {
+    _id: addonId, addOnId: addonId, name: 'Tratamiento extra',
+    price: { value: '15.50', currency: 'EUR' }, chargeUnit: "ONCE", addOnInfo: { maxQuantity: 1 },
+  });
   const mapped = await RW._mapServiceImport2ToUX(row);
-  assert.deepStrictEqual(mapped.addOnOptions, [{ addonId, name: 'Tratamiento extra', price: 15.5, currency: 'EUR' }]);
+  assert.deepStrictEqual(mapped.addOnOptions, [{
+    addOnId: addonId, addonId, id: addonId, groupId: nativeServices.get(row.serviceId).addOnGroups[0].groupId,
+    groupName: "Complementos", groupPrompt: null, groupMaxNumberOfAddOns: null,
+    name: "Tratamiento extra", price: 15.5, currency: "EUR", durationInMinutes: null, maxQuantity: 1,
+    serviceSetupMismatch: false,
+  }]);
 });
 
 test('RES-MAP-SSOT-01 native Bookings price overrides duplicate CMS price', async () => {
@@ -541,7 +577,7 @@ test('RES-MAP-08 service DTO has no catalog staff/status fields', async () => {
   assert.ok(!('status' in mapped));
 });
 
-test('RES-MAP-09 addOnOptions canonical addonId, non-GUID silently dropped', async () => {
+test('RES-MAP-09 malformed native add-on group fails closed', async () => {
   resetState();
   await invalidateStaffCache();
   const a1 = guid();
@@ -552,10 +588,23 @@ test('RES-MAP-09 addOnOptions canonical addonId, non-GUID silently dropped', asy
     ],
   });
   seedService(row);
+  await assert.rejects(
+    () => RW._mapServiceImport2ToUX(row),
+    /NATIVE_BOOKING_ADDON_GROUP_INVALID/,
+  );
+});
+
+test('RES-MAP-09B hourly and daily add-on charging is excluded from the fixed-price MVP', async () => {
+  resetState();
+  const row = baseServiceRow({
+    addOnOptions: [
+      { addonId: guid(), name: 'Extra por hora', price: 12, maxQuantity: 2, chargeUnit: 'PER_HOUR' },
+      { addonId: guid(), name: 'Extra por día', price: 25, maxQuantity: 1, chargeUnit: 'PER_DAY' },
+    ],
+  });
+  seedService(row);
   const mapped = await RW._mapServiceImport2ToUX(row);
-  assert.strictEqual(mapped.addOnOptions.length, 1);
-  assert.strictEqual(mapped.addOnOptions[0].addonId, a1);
-  assert.strictEqual(mapped.addOnOptions[0].price, 10);
+  assert.deepStrictEqual(mapped.addOnOptions, []);
 });
 
 test('RES-MAP-10 RES-22: mainMedia tolerant to string URL and Image object', async () => {
@@ -1109,17 +1158,27 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
 // ADDON CONTEXT (public export of internal resolver)
 // ---------------------------------------------------------------------------
 
-test('RES-ADDON-01 valid addon kept, unknown/non-GUID dropped', async () => {
+test('RES-ADDON-01 accepts valid native group selections and fails closed on unknown or over-limit options', async () => {
   resetState();
   await invalidateStaffCache();
+  const groupId = guid();
   const a1 = guid();
   const a2 = guid();
-  const service = { addOnOptions: [{ addonId: a1, name: 'A1', price: 10 }] };
-  const ctx = await RW._resolveAddonContextPublic(service, [a1, a2, 'junk', null]);
+  const service = { addOnOptions: [
+    { addOnId: a1, groupId, groupMaxNumberOfAddOns: 1, name: 'A1', price: 10, maxQuantity: 2 },
+    { addOnId: a2, groupId, groupMaxNumberOfAddOns: 1, name: 'A2', price: 12, maxQuantity: 1 },
+  ] };
+  const ctx = await RW._resolveAddonContextPublic(service, [{ addOnId: a1, groupId, quantity: 2 }]);
   assert.ok(ctx, 'context returned');
-  const native = (ctx.nativeAddonIds || []).map(String);
-  assert.ok(native.includes(a1), 'catalog addon accepted');
-  assert.ok(!native.includes(a2), 'unknown addon rejected');
+  assert.deepStrictEqual(ctx.nativeAddonIds, [a1]);
+  assert.deepStrictEqual(ctx.selections, [{ addOnId: a1, groupId, quantity: 2 }]);
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, [guid()]),
+    (error) => error && error.code === 'INVALID_ADDON_SELECTION');
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, ['not-a-guid']),
+    (error) => error && error.code === 'INVALID_ADDON_SELECTION');
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, [
+    { addOnId: a1, groupId }, { addOnId: a2, groupId },
+  ]), (error) => error && error.code === 'INVALID_ADDON_SELECTION');
 });
 
 // ---------------------------------------------------------------------------
