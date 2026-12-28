@@ -243,7 +243,7 @@ Nuevo método `getBusinessCoachOverview` en `src/backend/businessCoach.web.js`:
 - Acceso `Permissions.SiteMember` y comprobación server-side de identidad exacta de Marian mediante `requireMarianManagerIdentity`.
 - Lectura mediante `queryTpvRecords(TPV_COLLECTIONS.VENTAS)`, con filtro de fechas `createdAt`, consistencia del repositorio y límite de 5.000 registros.
 - Ventana móvil actual de 30 días y ventana anterior de 30 días.
-- Una venta se incluye solo si `status=CONFIRMADA`, `orderPaymentStatus=PAID`, `requiresReconciliation !== true`, cada pago está confirmado, tiene `ledgerMovementId`, suma correctamente `amountMinor` y coincide con `totalVentaMinor`.
+- Una venta se incluye solo si `status=CONFIRMADA`, `orderPaymentStatus=PAID`, `requiresReconciliation !== true`, cada pago está confirmado, tiene `ledgerMovementId`, suma correctamente `amountMinor` (con fallback monetario validado a `importeAplicado`, alineado con el helper de TPV) y coincide con `totalVentaMinor`.
 - Exclusión de marcadores `PRUEBA` explícitos mediante `hasPruebaMarker`.
 - La salida contiene agregados mínimos y cobertura; no expone clientes, líneas de venta ni identificadores transaccionales.
 - La métrica se denomina **ventas TPV brutas**. No resta devoluciones, no incorpora reservas online y no equivale a beneficio ni caja disponible.
