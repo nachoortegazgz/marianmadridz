@@ -23,14 +23,14 @@
 - Transporte de `addOnSelections` (addOnId + groupId + quantity opcional) en disponibilidad y reserva; la lista de IDs se conserva para el parámetro nativo de disponibilidad.
 - Validación fail-closed en Velo, disponibilidad y Saga: catálogo, pertenencia al grupo, cantidad, límite por grupo y límite técnico global.
 - Writer V2 normalizado a `{ _id, groupId, quantity? }`, según el esquema oficial vigente.
-- Cálculo de importe según el modelo Wix: precio unitario × cantidad; los add-ons de duración se cobran una vez y amplían la duración nativa de la reserva. Se excluyen temporalmente de servicios duales porque el cálculo actual de F2 parte del fin de F1 base; ofrecerlos sin extender también el cálculo de disponibilidad/F2 permitiría solapamientos.
+- Cálculo de importe según el modelo Wix: precio unitario × cantidad; los add-ons de duración se cobran una vez y amplían la duración nativa de la reserva. Se incluyen también en servicios duales: la consulta nativa de disponibilidad recibe `customerChoices.addOnIds`, Wix calcula la duración total y el algoritmo de pares deriva F2 desde el `localEndDate` devuelto para F1 más `exposureDuration`.
 - Límite global del cliente alineado a 21, sin truncado a cinco.
 - El resumen de reserva muestra grupo, cantidad y precio calculado.
 - Retirada prevista del probe QA y sus pruebas/harness exclusivos. Se conserva el marcador explícito `PRUEBA`, porque clasifica datos de ensayo y no impide la reserva.
 
 ## Límites y aceptación pendiente
 - No hay grupos nativos configurados en el catálogo Wix publicado; por ello no es posible demostrar la selección real de complementos en Runtime con los datos actuales.
-- Debe verificarse en Preview/Test Site, con un servicio autorizado que tenga Add-On Groups reales: selección, límite de grupo, cantidad, duración adicional, F1.end y desplazamiento F2, importe del carrito, payNow/payLater y lectura posterior de la reserva.
+- Debe verificarse en Preview/Test Site, con un servicio autorizado que tenga Add-On Groups reales: selección, límite de grupo, cantidad, duración adicional, F1 extendido y desplazamiento exacto F2 = F1.end + exposición, importe del carrito, payNow/payLater y lectura posterior de la reserva.
 - El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada.
 - CI, E2E Runtime y read-back siguen pendientes hasta completar los checks del SHA final.
 - No se cambia configuración comercial ni se crea ningún grupo/add-on sin definición y aprobación del propietario.

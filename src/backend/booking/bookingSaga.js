@@ -987,18 +987,6 @@ export function _detectAddonSelections(unsafePayload, metaCita, serviceConfig, t
             "Too many add-ons requested. Maximum supported by the native service groups: " + MAX_ADDONS_PER_BOOKING,
             { traceId, addonCount: resolved.selections.length, max: MAX_ADDONS_PER_BOOKING });
     }
-    const durationSelection = resolved.selections.find((selection) =>
-        catalogAddons.some((option) =>
-            _safeTrim(option?.addOnId || option?.addonId || option?.id) === selection.addOnId &&
-            _safeTrim(option?.groupId) === selection.groupId &&
-            Number(option?.durationInMinutes || option?.addOnInfo?.durationInMinutes) > 0
-        )
-    );
-    if (serviceConfig?.allowCombine === true && durationSelection) {
-        throw createBookingError(ERROR_CODES.INVALID_PAYLOAD,
-            "Duration add-ons are not supported on dual services until F2 availability includes the extended F1 duration.",
-            { traceId, addOnId: durationSelection.addOnId });
-    }
     return resolved.selections;
 }
 

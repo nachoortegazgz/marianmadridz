@@ -291,14 +291,14 @@ test('BCORE-ADDONBODY-01 _buildBookedAddOns emits Wix BookedAddOn V2 fields', ()
   assert.deepStrictEqual(BC._buildBookedAddOns(null), []);
 });
 
-test('SAGA-ADDON-02 rejects duration add-ons on dual services until F2 timing includes the extension', () => {
+test('SAGA-ADDON-02 accepts duration add-ons on dual services when native availability receives addOnIds', () => {
   const options = [{ addOnId: GUID_3, groupId: GUID_1, name: 'Tiempo extra', price: 10, currency: 'EUR', durationInMinutes: 15 }];
-  assert.throws(() => BS._detectAddonSelections(
+  assert.deepStrictEqual(BS._detectAddonSelections(
     { addOnSelections: [{ addOnId: GUID_3, groupId: GUID_1 }] },
     {},
     { addOnOptions: options, allowCombine: true },
     'trace-addon-dual-duration'
-  ), (error) => error && error.code === 'INVALID_PAYLOAD');
+  ), [{ addOnId: GUID_3, groupId: GUID_1 }]);
 });
 
 test('SAGA-ADDON-01 rejects unlisted and malformed add-ons, keeps legacy unique IDs', () => {

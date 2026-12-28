@@ -1112,7 +1112,7 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
 // ADDON CONTEXT (public export of internal resolver)
 // ---------------------------------------------------------------------------
 
-test('RES-ADDON-DTO-02 public service DTO omits duration add-ons for dual services', () => {
+test('RES-ADDON-DTO-02 public service DTO preserves duration and quantity add-ons for dual services', () => {
   const serviceId = guid(), groupId = guid(), durationId = guid(), quantityId = guid();
   const pub = RW._toPublicService({
     serviceId, slug: 'dual', allowCombine: true, phase1Duration: 30, totalDuration: 30,
@@ -1121,7 +1121,7 @@ test('RES-ADDON-DTO-02 public service DTO omits duration add-ons for dual servic
       { addonId: quantityId, groupId, groupName: 'Extras', name: 'Producto', price: 5, currency: 'EUR', maxQuantity: 2 },
     ],
   });
-  assert.deepStrictEqual(pub.addOnOptions.map((item) => item.addonId), [quantityId]);
+  assert.deepStrictEqual(pub.addOnOptions.map((item) => item.addonId), [durationId, quantityId]);
 });
 
 test('RES-ADDON-01 accepts valid native group selections and fails closed on unknown or over-limit options', async () => {

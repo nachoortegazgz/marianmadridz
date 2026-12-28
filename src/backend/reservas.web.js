@@ -720,9 +720,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     // Duration add-ons extend F1's native slot. The current dual-booking
     // contract calculates F2 from the base F1 interval, so do not offer them
     // on dual services until availability and F2 timing include that extension.
-    const addOnOptions = nativeAddOnCatalog.addOnOptions.filter((option) =>
-        !rawAllowCombine || !Number(option.durationInMinutes)
-    );
+    const addOnOptions = nativeAddOnCatalog.addOnOptions;
 
     return {
         catalogEntryType: "SERVICE",
@@ -902,11 +900,9 @@ export function _toPublicService(service) {
             .map(text)
             .filter(Boolean)
         : [];
-    const serviceIsDual = parseAllowCombine(service.allowCombine) === true;
     const addOnOptions = Array.isArray(service.addOnOptions)
         ? service.addOnOptions
             .filter((item) => item && typeof item === "object" && !Array.isArray(item))
-            .filter((item) => !serviceIsDual || !Number(item.durationInMinutes))
             .map((item) => {
                 const duration = Number(item.durationInMinutes);
                 const maxQuantity = Number(item.maxQuantity);
