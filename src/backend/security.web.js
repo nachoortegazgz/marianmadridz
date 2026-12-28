@@ -42,11 +42,20 @@ function _handleSecurityError(error, fallbackCode, traceId) {
         fallbackCode,
         "No se pudo verificar el acceso."
     );
-    return errorResponse(
+    const response = errorResponse(
         publicError.code,
         publicError.message,
         { traceId: error?.traceId || traceId || null }
     );
+    return {
+        ...response,
+        data: null,
+        requiresReconciliation: false,
+        error: {
+            ...response.error,
+            requiresReconciliation: false,
+        },
+    };
 }
 
 // =============================================================================
