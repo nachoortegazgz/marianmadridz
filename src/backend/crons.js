@@ -692,6 +692,97 @@ async function _recoverPendingPaymentStateAlerts(batchSize, traceId) {
     return summary;
 }
 
+export async function reconcileCompletedBookingCompensations() {
+    const traceId = makeTraceId("cron-completed-comp-reconcile");
+    const result = { scanned: 0, reconciled: 0, repairRequired: 0, failed: 0, skipped: 0, errors: [] };
+    try {
+        const batchSize = Math.max(
+            1,
+            Math.min(Number(SDK_CONFIG.JOBS.FISCAL_RECOVERY_BATCH_SIZE) || 50, 100)
+        );
+        const response = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+            .eq("controlType", CONTROL_TYPE.COMPENSATION)
+            .eq("status", "COMPLETED")
+            .ascending("_updatedDate")
+            .limit(batchSize)
+            .find({ consistencyMode: "strong" });
+        const rows = Array.isArray(response?.items) ? response.items : [];
+        result.scanned = rows.length;
+
+        for (const comp of rows) {
+            const payload = readControlPayload(comp);
+            const kind = _safeTrim(payload.compensationKind || payload.kind || comp?.kind).toUpperCase();
+            const bookingId = _safeTrim(payload.bookingId || comp?.bookingId);
+            if (
+                kind !== "CANCEL_BOOKING" ||
+                payload.compensationStatus !== "COMPLETED" ||
+                payload.transactionReconciledAt
+            ) {
+                result.skipped++;
+                continue;
+            }
+            if (!_looksLikeGuid(bookingId)) {
+                result.failed++;
+                if (result.errors.length < 10) result.errors.push({ compensationId: comp._id, reason: "INVALID_BOOKING_ID" });
+                continue;
+            }
+
+            try {
+                const outcome = await _reconcileBookingCompensationByBookingId(
+                    bookingId,
+                    traceId,
+                    {
+                        compensationId: String(comp._id || ""),
+                        pairToken: _safeTrim(payload.pairToken || comp?.pairToken),
+                        phase: _safeTrim(payload.phase || comp?.phase),
+                    }
+                );
+                if (!outcome?.ok) {
+                    throw new Error(outcome?.reason || "BOOKING_TRANSACTION_RECONCILIATION_FAILED");
+                }
+
+                const terminalStatus = outcome.transactionCompensated === true
+                    ? "COMPENSATED"
+                    : outcome.repairStatePersisted === true
+                        ? "REPAIR_REQUIRED"
+                        : "";
+                if (!terminalStatus) {
+                    throw new Error("BOOKING_TRANSACTION_RECONCILIATION_NOT_TERMINAL");
+                }
+
+                const updatedPayload = {
+                    ...payload,
+                    transactionReconciliationStatus: terminalStatus,
+                    transactionReconciledAt: new Date().toISOString(),
+                    transactionReconciliationReason: outcome.reason || null,
+                };
+                await dalUpdate(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, {
+                    ...comp,
+                    payload: updatedPayload,
+                    _updatedDate: new Date(),
+                });
+                if (terminalStatus === "COMPENSATED") result.reconciled++;
+                else result.repairRequired++;
+            } catch (error) {
+                result.failed++;
+                if (result.errors.length < 10) {
+                    result.errors.push({
+                        compensationId: comp._id,
+                        bookingId,
+                        reason: error?.message || "UNKNOWN",
+                    });
+                }
+            }
+        }
+    } catch (error) {
+        result.failed++;
+        result.errors.push({ query: "completed-booking-compensations", reason: error?.message || "UNKNOWN" });
+    }
+
+    log.info("reconcileCompletedBookingCompensations completed", { ...result, traceId });
+    return result;
+}
+
 export async function runPendingCompensationsJob() {
 const traceId = makeTraceId("cron-comp");
 const result = {
