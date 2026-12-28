@@ -269,7 +269,8 @@ test('DTO-11 token bound to its booking cannot be replayed cross-booking', async
   // bookingId ajeno junto al token NO reasigna el acceso (el token manda).
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: tk, bookingId: DTO_GUID_2 });
   assert.strictEqual(res.ok, true);
-  assert.strictEqual(res.data.bookingId, DTO_GUID_1, 'token binding must win over payload bookingId');
+  assert.strictEqual(res.data.bookingReference, 'MM-EEEEEEEE0001', 'token binding must win over payload bookingId');
+  assert.strictEqual(res.data.bookingId, undefined);
 });
 
 test('DTO-12 concurrent double consumption yields exactly one success', async () => {
