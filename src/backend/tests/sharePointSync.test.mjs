@@ -468,16 +468,16 @@ test("SharePoint CMS sync fails closed for unmapped personal source fields", asy
     assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
 });
 
-test("SharePoint execution trace domain exports only canonical allowlisted trace fields", async () => {
+test("SharePoint execution trace domain dry-run reads canonical allowlisted trace fields without upload", async () => {
     const record = {
-        _id: "TRACE_1234567890_DUAL_BOOKING_E2E_PASS",
+        _id: "trace-row-01",
         _updatedDate: "2026-12-22T11:00:00.000Z",
         executionId: "123e4567-e89b-42d3-a456-426614174000",
-        executionType: "BOOKING_E2E",
+        executionType: "TPV_E2E",
         scenarioId: "DUAL_BOOKING_E2E",
         status: "PASS",
         recordNature: "SYNTHETIC_TEST",
-        environment: "WIX_LIVE_CMS",
+        environment: "RUNTIME",
         commitSha: "a".repeat(40),
         traceId: "execution:123e4567-e89b-42d3-a456-426614174000:DUAL_BOOKING_E2E",
         schemaVersion: "1",
@@ -494,23 +494,17 @@ test("SharePoint execution trace domain exports only canonical allowlisted trace
         rawPayload: { phone: "+34000000000" },
     };
     const deps = makeDeps({ pages: { 0: [record] } });
-    const result = await runSharePointSync({ domains: ["executionTraces"], deps });
+    const result = await runSharePointSync({ domains: ["executionTraces"], dryRun: true, deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(result.synced, 1);
-    const artifact = deps._uploads[0];
-    assert.equal(artifact.sourceDomain, "executionTraces");
-    assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
-    assert.equal(Object.hasOwn(artifact.content, "email"), false);
-    assert.deepEqual(Object.keys(artifact.content.executionTrace).sort(), [
-        "commitSha", "environment", "evidenceJson", "executionId", "executionType",
-        "occurredAt", "recordNature", "scenarioId", "schemaVersion", "sourceMarker", "status", "traceId",
-    ]);
-    assert.deepEqual(artifact.content.executionTrace.evidenceJson, record.evidenceJson);
-    assert.equal(JSON.stringify(artifact).includes("must-not-export"), false);
-    assert.equal(JSON.stringify(artifact).includes("+34000000000"), false);
+    assert.equal(result.synced, 0);
+    assert.equal(result.domains.executionTraces.status, "READ_ONLY");
+    assert.equal(result.domains.executionTraces.read, 1);
+    assert.equal(result.domains.executionTraces.payloadsPreflighted, 1);
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_executionTraces"), false);
 });
 
-test("SharePoint execution trace domain skips legacy unverified records", async () => {
+test("SharePoint execution trace domain dry-run skips legacy unverified records", async () => {
     const deps = makeDeps({
         pages: { 0: [{
             _id: "legacy-trace-row",
@@ -528,12 +522,14 @@ test("SharePoint execution trace domain skips legacy unverified records", async 
             evidenceJson: { description: "legacy free text" },
         }] },
     });
-    const result = await runSharePointSync({ domains: ["executionTraces"], deps });
+    const result = await runSharePointSync({ domains: ["executionTraces"], dryRun: true, deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(result.synced, 0);
+    assert.equal(result.domains.executionTraces.status, "READ_ONLY");
+    assert.equal(result.domains.executionTraces.read, 1);
     assert.equal(result.domains.executionTraces.skipped, 1);
     assert.equal(deps._uploads.length, 0);
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_executionTraces").payload.id, "legacy-trace-row");
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_executionTraces"), false);
 });
 
 test("C3 CMS source revision is sanitized and bounded to 120 characters", async () => {
