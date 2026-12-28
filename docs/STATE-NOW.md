@@ -2,7 +2,7 @@
 
 ## SHA y CI
 
-- SHA de código probado: `e89cbd3e6ea28f38d549c888f7bb64844150d924`; HEAD documental validado: `f1b735d2a58721e48b5bbe4fcf7e7bb1fbc31282`.
+- SHA de código probado: `e89cbd3e6ea28f38d549c888f7bb64844150d924`; los addenda documentales posteriores forman parte del mismo PR y quedan sujetos a sus workflows de validación antes de integrar.
 - PR #1840 abierta, no integrada.
 - Wix platform guards: SUCCESS (run 928).
 - Documentation quality: SUCCESS (run 4184).
