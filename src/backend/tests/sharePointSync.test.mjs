@@ -213,13 +213,24 @@ test("C3 cash sources keep independent cursors across a later Z close", async ()
             },
         },
     });
-    const result = await runSharePointSync({ domains: ["cash"], deps });
+    const result = await runSharePointSync({ domains: ["cash", "closures"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(deps._uploads.length, 31);
-    assert.ok(deps._uploads.every((artifact) => artifact.sourceDomain === "cash"));
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "cash-30");
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_cierres").payload.id, "z-close-2330");
+    const cashArtifacts = deps._uploads.filter((artifact) => artifact.sourceDomain === "cash");
+    const closeArtifacts = deps._uploads.filter((artifact) => artifact.sourceDomain === "closures");
+    assert.equal(cashArtifacts.length, 30);
+    assert.equal(closeArtifacts.length, 1);
+    assert.equal(cashArtifacts[0].content.sourceCollection, BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA);
+    assert.equal(closeArtifacts[0].content.sourceCollection, BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z);
+    assert.equal((await import("backend/exports/rawSharePointRouting")).resolveRawSourceMonthPath({
+        sourceDomain: closeArtifacts[0].sourceDomain,
+        occurredAt: closeArtifacts[0].occurredAt,
+        timeZone: closeArtifacts[0].timeZone,
+    }), "03_Cierres_Z_Diarios/2026/12");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash").payload.id, "cash-30");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_closures").payload.id, "z-close-2330");
     assert.equal(queries.filter((query) => query.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 2);
+    assert.equal(queries.filter((query) => query.dataCollectionId === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z).length, 1);
 });
 
 test("C3 CMS pagination processes more than 25 records in one execution", async () => {
