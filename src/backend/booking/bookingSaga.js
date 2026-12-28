@@ -2014,6 +2014,10 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 bookingBodyF1.selectedPaymentOption = isOnline
                     ? BOOKING_PAYMENT_OPTION.ONLINE
                     : BOOKING_PAYMENT_OPTION.OFFLINE;
+                // Online bookings are enabled only for services whose server-side
+                // mapper verified the native 30% deposit configuration. Wix Bookings
+                // V2 requires depositSelected=true when that deposit is mandatory.
+                if (isOnline) bookingBodyF1.depositSelected = true;
 
                 const f1IntentStarted = await updateBookingWriterIntent(
                     pairToken, "F1", "INTENT",
