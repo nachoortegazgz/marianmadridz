@@ -381,7 +381,7 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         const moduleName = path.split("/").pop().replace(".js", "");
         assert.ok(controller.includes('from "backend/tpv/' + moduleName + '"'), "controller must import " + moduleName);
         for (const name of names) {
-            assert.match(content, new RegExp("export const " + name + " = webMethod\\("), path + " must export " + name);
+            assert.match(content, new RegExp("export const " + name + " = webMethod\("), path + " must export " + name);
             assert.ok(controller.includes(name), "controller must consume " + name);
         }
     }
@@ -437,7 +437,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /toMinorUnitsExact\(amount, 2, true\)/);
 });
 
-test("TPV widget gates manager-only controls using server-resolved access context", async () => {
+test("TPV widget actions are not gated by a static role-capability endpoint", async () => {
     const html = await source("#htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
@@ -445,12 +445,6 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.doesNotMatch(html, /obtenerPermisosTPV|BUTTON_CAPABILITIES/);
     assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
     assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
-    assert.match(controller, /getTpvAccessContext/);
-    assert.match(controller, /access: accessResult/);
-    assert.match(html, /MANAGER_ONLY_CONTROLS/);
-    assert.match(html, /state\.access\?\.authorized === true/);
-    assert.match(html, /state\.access\?\.isManager === true/);
-    assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
     assert.match(html, /Devolución en efectivo/);
@@ -459,7 +453,7 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /closePendingAction = id === "ticketZ" && isClosePending/);
-    assert.match(html, /element\.disabled = !hasAccess \|\| state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
+    assert.match(html, /element\.disabled = state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
@@ -728,6 +722,22 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.doesNotMatch(html, /function init\(\)[\s\S]*?loadCatalog\("SERVICES"\)/);
 });
 
+test("TPV widget gates manager-only controls using server-resolved access context", async () => {
+    const controller = await source("src/public/tpvPageController.js");
+    const html = await source("#htmlTPV.txt");
+    assert.match(controller, /getTpvAccessContext/);
+    assert.match(controller, /access: accessResult/);
+    assert.match(html, /MANAGER_ONLY_CONTROLS/);
+    assert.match(html, /state\.access\?\.authorized === true/);
+    assert.match(html, /state\.access\?\.isManager === true/);
+    assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
+    assert.match(html, /printTicketZ\.hidden = !isManager/);
+    assert.match(html, /exportZCurrent/);
+    assert.match(html, /exportZMonthly/);
+    assert.match(html, /exportZCurrent"\)\.onclick[\s\S]*?Z_CLOSURES_EXPORT/);
+    assert.match(html, /exportZMonthly"\)\.onclick[\s\S]*?Z_MONTHLY_EXPORT/);
+});
+
 test("TPV controller and HTML widget expose the same operation allowlist", async () => {
     const controller = await source("src/public/tpvPageController.js");
     const html = await source("#htmlTPV.txt");
@@ -758,6 +768,8 @@ test("TPV controller and HTML widget expose the same operation allowlist", async
         "every widget operation must be accepted by the controller");
     assert.ok(controllerTypes.includes("Z_CLOSURES_EXPORT"));
     assert.ok(controllerTypes.includes("Z_MONTHLY_EXPORT"));
+    assert.ok(readTypes.includes("Z_CLOSURES_EXPORT"));
+    assert.ok(readTypes.includes("Z_MONTHLY_EXPORT"));
     assert.ok(auxiliaryWriteTypes.includes("EXECUTION_TRACE_CREATE"));
     const synchronizedMatch = html.match(/const STATE_SYNCHRONIZED_OPERATIONS = new Set\(\[([\s\S]*?)\]\);/);
     assert.ok(synchronizedMatch, "state synchronization allowlist must be present");
