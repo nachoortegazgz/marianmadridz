@@ -687,7 +687,6 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         : [];
     const hasPricingPlan = nativePaymentOptions.pricingPlan === true || nativePricingPlanIds.length > 0;
     const depositAmount = Number(nativeDeposit.value);
-    const depositPercentage = Number(nativeFixedPayment.depositDetails?.percentage);
     const depositMinor = Number.isFinite(depositAmount) ? Math.round(depositAmount * 100) : null;
     const expectedDepositMinor = price !== null && price > 100 ? Math.round(price * 30) : null;
     const validThirtyPercentDeposit = price !== null &&
@@ -695,9 +694,8 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         currency === "EUR" &&
         nativePaymentOptions.deposit === true &&
         nativePaymentOptions.online === true &&
-        nativePaymentOptions.inPerson === false &&
+        nativePaymentOptions.inPerson === true &&
         !hasPricingPlan &&
-        depositPercentage === 30 &&
         depositMinor !== null &&
         depositMinor > 0 &&
         depositMinor === expectedDepositMinor &&
@@ -712,8 +710,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
             price <= 100 &&
             currency === "EUR" &&
             nativePaymentOptions.inPerson === true &&
-            nativePaymentOptions.deposit !== true &&
-            !hasPricingPlan;
+            nativePaymentOptions.deposit !== true;
     const title = _safeTrim(nativeService.name) || "Servicio";
     const slug = _safeTrim(nativeService.mainSlug?.name || _readField(service, "slug")) || null;
     const mainMedia = _extractMediaUrl(nativeService.media?.mainMedia || _readField(service, "mainMedia"));
@@ -752,6 +749,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         clientHidden: clientHidden || nativeService.hidden === true,
         onlinePayment,
         inPersonPayment,
+        onlineDepositAmountMinor: validThirtyPercentDeposit ? depositMinor : null,
         nativeOnlineBookingEnabled: nativeService.onlineBooking?.enabled === true,
         // Wix Bookings service.staffMemberIds are RESOURCE IDs, not staffMember IDs.
         // Keep this internal-only field for resource fallback and revalidation.
