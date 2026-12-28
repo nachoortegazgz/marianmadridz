@@ -1,6 +1,6 @@
 # Reconciliación final del lote de serialización pública — 2026-12-28
 
-**Main:** `de12d79945998252103274f29424b89748b4bad0`. PR #1926 y #1928 integradas. Los workflows post-merge de Backend offline quality, Wix platform guards y Documentation quality están SUCCESS. Suite backend consolidada: 197 suites, 1.660 pruebas PASS, 0 FAIL.
+**Main:** `2ef44ce7f07d180385c12996e6ca52f2a0155ef6`. PR #1924, #1926, #1928 y #1927 integradas. PR #1927 pasó Backend offline y Wix platform guards en su SHA probado. Main@2ef44 tiene Documentation quality SUCCESS; backend post-merge está en ejecución. La última suite post-merge completa confirmada fue 197 suites, 1.660 pruebas PASS, 0 FAIL en main@de12d79.
 
 | Hallazgo | Estado | Evidencia |
 |---|---|---|
@@ -108,11 +108,9 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 
 ### B0-16 — logging de diagnóstico en widget publicado
 
-**Estado: P2 / corrección recomendada.** La inspección estática de `#htmlWidgetCustomService.txt` en `main` encontró registros de objetos completos en consola del navegador: `renderService` registra el objeto de entrada del servicio (línea 422); el handler de `MM_CONTEXT` registra `message.payload` (línea 705); y el handler de `MM_BOOK` registra el objeto `error` (línea 658). También hay logs de errores de transporte que pasan el objeto `error` completo (línea 581).
+**Estado: RESUELTO EN CÓDIGO / SINCRONIZACIÓN EDITOR Y RUNTIME PENDIENTES (PR #1924).** `#htmlWidgetCustomService.txt` ya no registra DTO de servicio, `message.payload`, objetos `error` ni origen de mensajes no confiables. Los diagnósticos restantes usan códigos técnicos acotados y campos allowlisted. Se añadió contrato estático de no-regresión. Backend offline quality gates y Wix platform guards SUCCESS en la PR.
 
-No se ha demostrado que esos valores contengan datos personales de clientes. El riesgo confirmado es la exposición innecesaria de payloads y detalles internos en consola, y su disponibilidad en herramientas de diagnóstico del navegador.
-
-**Corrección recomendada:** retirar los logs de objetos completos o sustituirlos por campos allowlisted y acotados (tipo de mensaje, código técnico estable, identificador de correlación). No registrar DTO de servicio, payloads, errores crudos ni stack traces en producción. Mantener mensajes funcionales seguros al usuario. Añadir contrato estático para evitar regresiones.
+**Pendiente:** copiar manualmente el snapshot actualizado a Wix Editor clásico, verificar coincidencia Editor/repositorio y ejecutar smoke Runtime autorizado. GitHub no sincroniza este HTML con el Editor ni demuestra el contenido del sitio publicado.
 
 ### B0-17 — settlement de saldo Bookings desde TPV: medio de pago y writer fiscal
 
@@ -127,13 +125,13 @@ No se ha demostrado que esos valores contengan datos personales de clientes. El 
 
 **Riesgo confirmado en código:** clasificación fija del medio fiscal/contable sin leer la composición de pagos. **Condición de disparo sustentada por Wix:** el estado se recalcula asíncronamente y el evento de cambio de paymentStatus se dispara al cambiar ese estado. No se ha ejecutado una transacción en el tenant.
 
-**Riesgo adicional de plataforma:** Wix documenta `orderTransactions.addPayments` como Developer Preview y advierte que estas APIs están sujetas a cambios y no están destinadas a producción. La integración depende directamente de esa API. Debe obtenerse confirmación oficial de disponibilidad/soporte para el sitio o sustituirse por una ruta estable antes de considerar producción.
+**Estado de plataforma verificado:** el código importa `orderTransactions` desde `@wix/ecom`. La documentación REST/SDK de esa superficie no etiqueta `orderTransactions.addPayments` como Developer Preview ni deprecated; el API spec devuelve `deprecated=false`. La API Velo homónima de `wix-ecom-backend` sí es Developer Preview, pero no es la importación usada por este repositorio. Wix documenta que la operación no cobra fondos, solo añade registros y recalcula `paymentStatus` asíncronamente. El código actual no transmite un identificador nativo estable de idempotencia para el pago offline y se apoya en el intent CMS y el timestamp.
 
-**Riesgo de idempotencia entre sesiones de UI:** `#htmlTPV.txt::renderBookingBalances` genera `paymentIntentId` al crear cada botón (`settle.dataset.paymentIntentId = bookingBalanceIntentId()`). Un retry sobre el mismo DOM conserva la clave, pero un refresh de lista o recarga genera otra. El backend usa el ID para la clave del intent y su timestamp para reconocer el pago nativo; `addTpvNativeOfflinePayment` no envía un `externalTransactionId` estable a Wix. Si el primer AddPayments se aplicó pero su read-back/estado quedó incierto y la UI se reconstruye, la clave de recuperación original se pierde. Con lecturas temporalmente retrasadas, puede no reconocerse el pago previo y existir riesgo de segundo AddPayments. No se ha reproducido en Runtime.
+**Riesgo de idempotencia entre sesiones de UI:** `#htmlTPV.txt::renderBookingBalances` genera `paymentIntentId` al crear cada botón. Un retry sobre el mismo DOM conserva la clave, pero un refresh de lista o recarga genera otra. El backend usa el ID para la clave del intent y el timestamp para reconocer el pago nativo; `addTpvNativeOfflinePayment` no envía un identificador externo nativo estable. Si el primer AddPayments se aplicó pero su read-back/estado quedó incierto y la UI se reconstruye, se pierde la clave de recuperación original. Con lecturas retrasadas, existe riesgo de que no se reconozca el pago previo y se intente un segundo AddPayments. No se ha reproducido en Runtime.
 
 **Corrección requerida (issue #1918):**
 - Definir cómo representar un pedido con pagos online y offline, incluidos pagos parciales y mixtos, sin inventar el enum MIXTO.
-- Leer y conciliar los pagos aprobados nativos y sus importes/medios antes de generar cualquier movimiento fiscal/contable.
+- Leer `orderTransactions.listTransactionsForSingleOrder` y conciliar pagos aprobados e importes por método antes de generar cualquier movimiento fiscal/contable. Wix recomienda sumar cada pago por su medio, usando `userDefinedName` y después `siteLanguageName`.
 - Si el writer actual no admite desglose multi-medio, conservar el estado operativo PAID de CitasF2 y enrutar el estado fiscal a MANUAL_REVIEW_REQUIRED/recuperación segura; no atribuirlo a WIX_PAYMENTS por defecto.
 - Persistir una clave de intento estable por booking+sesión/operación hasta alcanzar resultado terminal; o usar identificador externo nativo estable si Wix confirma soporte y unicidad.
 - Garantizar que un retry no duplique el pago Wix, el ledger TPV ni el movimiento fiscal; validar persistencia y read-back de cada etapa.
@@ -147,7 +145,7 @@ No se ha demostrado que esos valores contengan datos personales de clientes. El 
 | `reservas.web.js` | 131.589 / 2.959 | `citasManager.web.js`, `bookingSaga.js`, páginas Calendario de reservas 2, Página de servicio 2 y Confirmación de reserva |
 | `crons.js` | 130.431 / 3.098 | Invocado por las 17 definiciones de `jobs.config`; no se ha localizado importador de código de producción |
 | `bookingSaga.js` | 115.888 / 2.727 | `citasManager.web.js` |
-| `tpvRepository.js` | 107.125 / 2.412 | `tpvAuditoria.web.js`, `tpvAdminMigrations.web.js`, `tpvExport.web.js`, `tpvCierresCore.js`, `tpvCaja.web.js`, `tpvRefunds.web.js`, `tpvCierres.web.js`, `tpvVentas.web.js`, `tpvMovimientos.web.js` |
+| `tpvRepository.js` | 107.155 / 2.412 | `tpvAuditoria.web.js`, `tpvAdminMigrations.web.js`, `tpvExport.web.js`, `tpvCierresCore.js`, `tpvCaja.web.js`, `tpvRefunds.web.js`, `tpvCierres.web.js`, `tpvVentas.web.js`, `tpvMovimientos.web.js` |
 | `bookingCore.js` | 104.553 / 2.696 | `events.js`, `crons.js`, `bookingSaga.js`, `citasManager.web.js` |
 
 El mapa muestra consumidores concentrados y dependencias de alto impacto, pero no prueba por sí solo acoplamiento defectuoso. No se recomienda extracción masiva: primero separar contratos de lectura/escritura y tests de cada flujo, y extraer solo límites cohesivos con consumidores y ciclo de vida claros.
@@ -175,16 +173,16 @@ Fuentes de proveedor:
 
 ### Criterio de cierre vigente
 
-La Capa 0 **no se declara completa**. La frontera CMS y el contexto de identidad común tienen una base consolidada; quedan pendientes B0-02, la decisión de alcance B0-03, la validación real de B0-14/B0-15, la actualización controlada de paquetes SDK y las pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita por sí solo permisos efectivos, hooks, persistencia o comportamiento de las APIs nativas en el sitio publicado.
+La Capa 0 **permanece AMARILLA / NO CERRADA**. B0-02/B0-02b están corregidos en las fronteras WebMethod revisadas; B0-03 está cerrado por alcance; B0-16 está corregido en el repositorio, con sincronización Wix Editor pendiente. Siguen abiertos B0-14/B0-15 en Runtime, B0-17 (#1918), SDK drift (#1931) y pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita permisos efectivos, hooks, persistencia ni comportamiento de APIs nativas en el sitio publicado.
 
 
 ## Revalidación de errores públicos y permisos Web Module — 2026-12-28
 
-**Código base de partida:** main 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación de B0-02 está preparada en una rama aislada; queda pendiente CI sobre el SHA final y merge.
+**Código base vigente:** main@2ef44ce7f07d180385c12996e6ca52f2a0155ef6. PR #1924, #1926, #1927 y #1928 integradas; PR #1927 pasó Backend offline y Wix platform guards sobre su SHA probado. Backend post-merge de main@2ef44 aún en ejecución.
 
 | ID | Estado | Evidencia y criterio |
 |---|---|---|
-| B0-02 | **IMPLEMENTACIÓN PENDIENTE DE CI/MERGE** | responseUtils incorpora un serializador común que conserva el userMessage explícito de ActionableError, usa mensajes públicos estables por código, filtra códigos Wix WDE/WD/WIX y recurre a mensaje genérico para errores no reconocidos. Se migra el manejo público de bookingCore, citasManager, security.web, horario.web y reservas.web; exportService.web y fiscalAggregator.web ya usaban _toPublicError. Se añaden tests de proveedor, ActionableError, fallback y contratos de consumidores. |
+| B0-02 | **IMPLEMENTADO EN MAIN / RUNTIME PENDIENTE** | responseUtils incorpora un serializador común que conserva el userMessage explícito de ActionableError, usa mensajes públicos estables por código, filtra códigos Wix WDE/WD/WIX y recurre a mensaje genérico para errores no reconocidos. Se migra el manejo público de bookingCore, citasManager, security.web, horario.web y reservas.web; exportService.web y fiscalAggregator.web ya usaban _toPublicError. Se añaden tests de proveedor, ActionableError, fallback y contratos de consumidores. |
 | B0-03 | **CERRADO POR ALCANCE** | El endpoint ZONA MARIAN requiere miembros del sitio con roles de miembro, no colaboradores USER. Se mantiene Permissions.SiteMember. La documentación oficial Velo distingue SiteMember (miembros autenticados) de Admin (propietario y colaboradores). No se abre el endpoint a Anyone ni se amplía identidad. |
 
 La auditoría de mensajes públicos se centra en envelopes de WebMethods. Los detalles técnicos pueden seguir apareciendo en logs backend sujetos a la política de logging; no deben copiarse a respuestas públicas. Los helpers internos eventLog/accountingLedger conservan errores de dominio para consumidores backend y no son WebMethods públicos directos; cada frontera pública debe serializar antes de devolverlos al navegador.
