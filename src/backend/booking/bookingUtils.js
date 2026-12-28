@@ -379,18 +379,20 @@ export function normalizeCatalogAddOn(addOn) {
     const rawMaxQuantity = addOn.maxQuantity ?? addOn.addOnInfo?.maxQuantity;
     const durationInMinutes = rawDuration === undefined || rawDuration === null || rawDuration === "" ? null : Number(rawDuration);
     const maxQuantity = rawMaxQuantity === undefined || rawMaxQuantity === null || rawMaxQuantity === "" ? null : Number(rawMaxQuantity);
-    const durationBased = Number.isSafeInteger(durationInMinutes) && durationInMinutes > 0;
-    const quantityBased = !durationBased;
-    const resolvedMaxQuantity = quantityBased ? (Number.isSafeInteger(maxQuantity) && maxQuantity > 0 ? maxQuantity : 1) : null;
+    const hasDuration = rawDuration !== undefined && rawDuration !== null && rawDuration !== "";
+    const hasMaxQuantity = rawMaxQuantity !== undefined && rawMaxQuantity !== null && rawMaxQuantity !== "";
+    const durationBased = hasDuration && Number.isSafeInteger(durationInMinutes) && durationInMinutes > 0;
+    const quantityBased = hasMaxQuantity && Number.isSafeInteger(maxQuantity) && maxQuantity > 0 && maxQuantity <= 1000;
+    const resolvedMaxQuantity = quantityBased ? maxQuantity : null;
     const groupLimitRaw = addOn.groupMaxNumberOfAddOns ?? addOn.maxNumberOfAddOns;
     const groupMaxNumberOfAddOns = groupLimitRaw === undefined || groupLimitRaw === null || groupLimitRaw === "" ? null : Number(groupLimitRaw);
     if (
         !_looksLikeGuid(addOnId) || !name || !Number.isFinite(price) || price < 0 ||
         !/^[A-Z]{3}$/.test(currency) ||
         addOn.serviceSetupMismatch === true ||
-        (rawDuration !== undefined && rawDuration !== null && rawDuration !== "" && (!durationBased || durationInMinutes > 1440)) ||
-        (rawMaxQuantity !== undefined && rawMaxQuantity !== null && rawMaxQuantity !== "" && (!Number.isSafeInteger(maxQuantity) || maxQuantity < 1 || maxQuantity > 9999)) ||
-        (durationBased && rawMaxQuantity !== undefined && rawMaxQuantity !== null && rawMaxQuantity !== "") ||
+        (hasDuration === hasMaxQuantity) ||
+        (hasDuration && (!durationBased || durationInMinutes > 1440)) ||
+        (hasMaxQuantity && !quantityBased) ||
         (groupId && !_looksLikeGuid(groupId)) ||
         (groupMaxNumberOfAddOns !== null && (!Number.isSafeInteger(groupMaxNumberOfAddOns) || groupMaxNumberOfAddOns < 0 || groupMaxNumberOfAddOns > 7))
     ) return null;
@@ -417,9 +419,11 @@ export function normalizeCatalogAddOnGroup(group) {
         (maxNumberOfAddOns !== null && (!Number.isSafeInteger(maxNumberOfAddOns) || maxNumberOfAddOns < 0 || maxNumberOfAddOns > 7)) ||
         !Array.isArray(group.addOns) || group.addOns.length > 7
     ) return null;
-    const addOns = group.addOns.map((item) => normalizeCatalogAddOn({
+    const compatibleItems = group.addOns.filter((item) => item?.serviceSetupMismatch !== true);
+    const addOns = compatibleItems.map((item) => normalizeCatalogAddOn({
         ...item, groupId, groupName, groupPrompt: prompt, groupMaxNumberOfAddOns: maxNumberOfAddOns,
-    })).filter((item) => item && item.groupId === groupId);
+    }));
+    if (addOns.some((item) => !item || item.groupId !== groupId)) return null;
     return { groupId, groupName, prompt, maxNumberOfAddOns, addOns };
 }
 
