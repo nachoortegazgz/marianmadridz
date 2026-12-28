@@ -357,6 +357,7 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                 if (matching.length > 1) fail("TPV_BOOKING_BALANCE_DUPLICATE_INTENT_PAYMENT");
                 const currentPayment = matching[0] || null;
                 if (balance.status === "PAID_AWAITING_SYNC" && !currentPayment) {
+                    if (intent.replayed) fail("TPV_BOOKING_BALANCE_PAYMENT_READBACK_MISMATCH");
                     await appendTpvAudit({
                         idempotencyKey: intentKey + "_RESULT",
                         action: "BOOKING_BALANCE_PAYMENT_ALREADY_PAID",
@@ -367,9 +368,6 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                         eventType: "TPV_BOOKING_BALANCE_RESULT",
                         payload: { bookingId, orderId, sessionId, paymentIntentId, outcome: "ALREADY_PAID" },
                     });
-                    fail("TPV_BOOKING_BALANCE_ALREADY_PAID");
-                }
-                if (citaPaymentStatus === PAYMENT_STATUS.PAID && !currentPayment) {
                     fail("TPV_BOOKING_BALANCE_ALREADY_PAID");
                 }
 
@@ -462,7 +460,7 @@ export const registrarCobroSaldoReservaTPV = webMethod(
             });
         } catch (error) {
             const code = errorCode(error);
-            const retryable = /WRITE_UNKNOWN|READBACK_PENDING|STATUS_PENDING|LEDGER_READBACK_INVALID/.test(code);
+            const retryable = /WRITE_UNKNOWN|READBACK_PENDING|READBACK_MISMATCH|STATUS_PENDING|LEDGER_READBACK_INVALID/.test(code);
             return tpvError(
                 "TPV_BOOKING_BALANCE_PAYMENT_FAILED",
                 retryable
