@@ -453,6 +453,12 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
     assert.match(html, /\.cash-sync-banner\[hidden\], \.session-bar\[hidden\], \.grid\[hidden\] \{ display: none !important; \}/);
     assert.match(html, /if \(mainGrid\) mainGrid\.hidden = !hasAccess/);
+    assert.match(html, /if \(hadAccess && !state\.access\.authorized\) clearUnauthorizedUiState\(\)/);
+    assert.match(html, /function clearUnauthorizedUiState\(\)/);
+    assert.match(html, /closeModal\(\)/);
+    assert.match(html, /sessionStorage\.removeItem\("tpv_last_sale"\)/);
+    assert.match(html, /sessionStorage\.removeItem\("tpv_last_receipt"\)/);
+    assert.match(html, /state\.quoteSequence \+= 1/);
     assert.match(html, /refresh\.hidden = !hasAccess/);
     assert.doesNotMatch(html, /perfil activo de Bookings Staff autorizado/);
     assert.match(html, /exportZCurrent/);
