@@ -131,3 +131,14 @@ La lectura `GET /branches/main/protection` devolvió 403 `Resource not accessibl
 - `TransaccionesTPV`, `CitasF2`, CajaActual, ledgers y trazas operativas permanecen protegidos.
 
 **Conclusión:** las diez ramas RAW están correctamente particionadas para 2026/12 y 2027/01. La única brecha de estructura mensual es Cierres Z. El guard TPV USER y la corrección de Retry-After ya están integrados y probados offline. Los gates Runtime, el aprovisionamiento seguro de Cierres Z y la aceptación app-only/ACL siguen pendientes. No existe evidencia suficiente para declarar GO.
+
+
+## Revalidación de protección de main — 2026-12-28 15:55 Europe/Madrid
+
+La consulta actual de `GET /repos/nachoortegazgz/marianmadridz/branches/main` devuelve:
+- `protected=false`.
+- `protection.enabled=false`.
+- `required_status_checks.enforcement_level=off`.
+- `required_status_checks.contexts=[]` y `checks=[]`.
+
+Por tanto, **main está desprotegida y no exige checks obligatorios** en esta lectura. Esta evidencia actualiza la nota anterior de 403 del conector: la consulta de branch devolvió ahora el objeto de rama y el estado de protección. La integración disponible no ofrece una acción de escritura de rulesets/branch protection; Issue #210 permanece abierto hasta configurar la protección y verificarla de nuevo. No se ha modificado la configuración de GitHub.
