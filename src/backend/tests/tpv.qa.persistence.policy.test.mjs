@@ -419,8 +419,8 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             const managerGuard = block.indexOf("await requireTpvMarianManager(traceId)");
             assert.notEqual(managerGuard, -1, methodName + " must enforce manager authorization");
             assert.equal(managerGuard, block.indexOf("await "), methodName + " must authorize before any awaited read or mutation");
-            assert.doesNotMatch(block, /await requireTpvStaffCollaboratorAccess\\(traceId\\)/, methodName + " manager guard already enforces connected staff access; avoid duplicate lookup");
-            assert.match(block, /await getTpvIdentityContext\\(traceId\\)/, methodName + " must resolve operator attribution after authorization");
+            assert.doesNotMatch(block, /await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " manager guard already enforces connected staff access; avoid duplicate lookup");
+            assert.match(block, /await getTpvIdentityContext\(traceId\)/, methodName + " must resolve operator attribution after authorization");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || managerGuard < firstWrite, methodName + " must authorize before writes");
         }
