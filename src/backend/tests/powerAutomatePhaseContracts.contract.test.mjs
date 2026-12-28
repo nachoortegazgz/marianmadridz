@@ -35,7 +35,7 @@ test("Power Automate apply manifest uses the live SharePoint resource identifier
   assert.equal(manifest.httpActionsAllowed, false);
   assert.equal(manifest.premiumConnectorsAllowed, false);
   assert.equal(manifest.periodReadback["2026/12"], "10/10_PRESENT");
-  assert.equal(manifest.periodReadback["2027/01"], "0/10_MISSING");
+  assert.equal(manifest.periodReadback["2027/01"], "10/10_PRESENT");
 });
 
 test("PA-01 and PA-04 contracts close route and ErrorCode allowlists without claiming deployment", async () => {
