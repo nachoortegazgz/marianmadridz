@@ -854,19 +854,21 @@ test("C3 production schema classification is approval-gated and rejects syntheti
 test("new TPV writes accept only QA markers and reject historical PRUEBA markers", () => {
     const options = { idempotencyKey: "sale-qa-marker-contract", sessionId: "20261219" };
     const generated = ensureQaRecordMarker("", options);
-    assert.match(generated, /^PRUEBA-20261219-[A-Z0-9]{7}$/);
+    assert.match(generated, /^QA-20261219-[A-Z0-9]{7}$/);
     assert.equal(ensureQaRecordMarker(generated, options), generated);
-    assert.equal(ensureQaRecordMarker("PRUEBA-20261219-00A1B2C", options), "PRUEBA-20261219-00A1B2C");
-    assert.equal(ensureQaRecordMarker("QA-20261219-00A1B2C", options), "QA-20261219-00A1B2C");
+    assert.throws(
+        () => ensureQaRecordMarker("PRUEBA-20261219-00A1B2C", options),
+        /QA_RECORD_MARKER_INVALID/
+    );
 });
 
-test("marker prefix helper accepts canonical PRUEBA and historical QA classification", () => {
+test("marker prefix helper preserves explicit input and historical PRUEBA classification", () => {
     const marker = "QA-20261204-00A1B2C";
     assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
     assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
     assert.equal(withPruebaPrefix("Corte y peinado", ""), "Corte y peinado");
     assert.equal(withPruebaPrefix("", marker, "RESERVA"), marker + " RESERVA");
-    assert.equal(withPruebaPrefix("Reserva", "PRUEBA-20261204-00A1B2C"), "PRUEBA-20261204-00A1B2C Reserva");
+    assert.throws(() => withPruebaPrefix("Reserva", "PRUEBA-20261204-00A1B2C"), /QA_RECORD_MARKER_INVALID/);
     assert.throws(
         () => withPruebaPrefix("QA-20261203-00A1B2C Reserva", marker),
         /QA_RECORD_MARKER_CONFLICT/
@@ -874,7 +876,7 @@ test("marker prefix helper accepts canonical PRUEBA and historical QA classifica
 });
 
 
-test("TPV business writers preserve explicit PRUEBA markers and keep automatic generation disabled", async () => {
+test("TPV business writers preserve explicit QA markers and keep automatic generation disabled", async () => {
     const [sales, repository, marker, cierres] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
@@ -892,8 +894,6 @@ test("TPV business writers preserve explicit PRUEBA markers and keep automatic g
         assert.ok(body.includes("recordMarker: getSaleRecordMarker(record)"), auditWriter + " propagates explicit QA marker");
     }
     assert.ok(repository.includes("resolveQaRecordMarker("));
-    assert.ok(repository.includes("isPruebaRecordMarker(markerCandidate)"));
-    assert.ok(marker.includes("export function isPruebaRecordMarker("));
     assert.ok(repository.includes("enabled: QA_RECORD_MARKERS_ENABLED"));
     assert.ok(repository.includes("if (recordMarker) record.recordMarker = recordMarker;"));
     assert.ok(repository.includes("else delete record.recordMarker;"));

@@ -172,7 +172,7 @@ const report = {
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeExecutionTrace: { markerFormat: "PRUEBA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
+    safeExecutionTrace: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
     executionTraces: { collection: "TrazabilidadEjecuciones", marker: sourceMarker, executionId, records: [] },
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
@@ -181,7 +181,7 @@ const report = {
     executionId,
     commitSha,
     runtimeTarget: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
-    recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
+    recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
     tpvPageIdentity: "NOT_VERIFIED",

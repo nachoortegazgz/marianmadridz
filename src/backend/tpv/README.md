@@ -21,7 +21,7 @@ WebMethods use `Permissions.Anyone` as transport only. Each protected method enf
 - `CajaActual` is a projection protected by the shared lock; never write it directly from CMS or UI.
 - `ControlOperativo` stores locks, idempotency and audit controls.
 - `HistoricoCierresZ` is historical read-only; it is not the Cierre Z writer.
-- All new synthetic records require the canonical `PRUEBA-AAAAMMDD-XXXXXXX` marker. Legacy `QA-...` markers remain readable for reconciliation. Never infer test nature from date, status, amount or environment.
+- All new QA records require the canonical `QA-AAAAMMDD-XXXXXXX` marker. Never infer test nature from date, status, amount or environment.
 
 ## Release boundary
 - MVP methods: cash, externally confirmed card, externally confirmed Bizum, sequential mixed payments, cash refunds, cash movements, Ticket X and Cierre Z.

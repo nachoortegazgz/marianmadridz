@@ -1,13 +1,8 @@
 /* global BigInt */
 import { createHash } from "node:crypto";
 
-const QA_MARKER_PATTERN = /^(?:PRUEBA|QA)-\d{8}-[A-Z0-9]{7}$/;
+const QA_MARKER_PATTERN = /^QA-\d{8}-[A-Z0-9]{7}$/;
 const MAX_CONCEPT_LENGTH = 200;
-
-export function isPruebaRecordMarker(value) {
-    const candidate = typeof value === "string" ? value.trim().toUpperCase() : "";
-    return candidate.startsWith("PRUEBA-") && QA_MARKER_PATTERN.test(candidate);
-}
 
 export function isQaMarker(value) {
     return typeof value === "string" && QA_MARKER_PATTERN.test(value.trim().toUpperCase());
@@ -31,7 +26,7 @@ export function createQaRecordMarker({ idempotencyKey, sessionId = "", occurredA
         })();
     const digest = createHash("sha256").update(key).digest("hex").slice(0, 16);
     const suffix = (BigInt("0x" + digest) % (36n ** 7n)).toString(36).toUpperCase().padStart(7, "0");
-    return "PRUEBA-" + date + "-" + suffix;
+    return "QA-" + date + "-" + suffix;
 }
 
 export function ensureQaRecordMarker(value, options = {}) {
@@ -94,7 +89,7 @@ export function withPruebaPrefix(value, marker = "", fallback = "OPERACION") {
 export function resolveQaRecordMarker(recordMarker, { enabled = false, ...options } = {}) {
     if (recordMarker !== undefined && recordMarker !== null) {
         const candidate = String(recordMarker).trim().toUpperCase();
-        if (!isPruebaRecordMarker(candidate)) throw new Error("QA_RECORD_MARKER_INVALID");
+        if (!isQaMarker(candidate)) throw new Error("QA_RECORD_MARKER_INVALID");
         return ensureQaRecordMarker(candidate, options);
     }
     if (enabled !== true) return null;
