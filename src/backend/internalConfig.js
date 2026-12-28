@@ -108,6 +108,15 @@ export const TPV_RUNTIME_POLICY = Object.freeze({
   CASH_REGISTER_SOURCE: TPV_LEDGER_SOURCE,
 });
 
+// Only these exact principals can open the private Marian administration portal.
+// The developer ID is the stable Wix user ID returned by the connected Wix profile.
+export const ADMIN_PORTAL_ACCESS = Object.freeze({
+  SITE_ID: TPV_RUNTIME_POLICY.SITE_ID,
+  DEVELOPER_WIX_USER_IDS: Object.freeze([
+    "ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+  ]),
+});
+
 /**
  * Read-only compatibility contract for records created before the unified
  * TPV flow. Never use these values to authorize, write, reconcile or filter

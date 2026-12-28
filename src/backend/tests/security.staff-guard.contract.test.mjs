@@ -27,6 +27,14 @@ test("STAFF-ACCESS-01 shares Bookings connected identity and structured guard", 
   assert.doesNotMatch(wrapper, /members\.getCurrentMember\(\)/);
   assert.doesNotMatch(wrapper, /isAdmin\(traceId\)|isCajero\(traceId\)/);
   assert.doesNotMatch(wrapper, /requireStaffCollaboratorAccess\(traceId\)/);
+  assert.match(security, /export async function requireAdminPortalAccess\(traceId/);
+  const portalGate = securityWeb.slice(securityWeb.indexOf("export const checkAdminPortalAccess"));
+  assert.match(portalGate, /webMethod\(\s*Permissions\.Anyone/);
+  assert.match(portalGate, /requireAdminPortalAccess\(traceId\)/);
+  const coach = await read("../businessCoach.web.js");
+  assert.match(coach, /getBusinessCoachNews = webMethod\(\s*Permissions\.Anyone/);
+  assert.match(coach, /getBusinessCoachOverview = webMethod\(\s*Permissions\.Anyone/);
+  assert.match(coach, /requireAdminPortalAccess\(traceId\)/);
 });
 
 test("STAFF-ACCESS-02 retired caja compatibility endpoints are absent", async () => {

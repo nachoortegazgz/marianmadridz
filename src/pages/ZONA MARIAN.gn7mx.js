@@ -10,7 +10,7 @@ STANDARDS: G10 ASCII Strict, Velo V3 SDK.
 import wixMembersFrontend from "wix-members-frontend";
 import { location } from "@wix/site-location";
 
-import { checkStaffCollaboratorAccess } from "backend/security.web.js";
+import { checkAdminPortalAccess } from "backend/security.web.js";
 import { getBusinessCoachNews, getBusinessCoachOverview } from "backend/businessCoach.web";
 import { obtenerEstadoCaja } from "backend/tpv/tpvCaja.web";
 import { generarCierreZ } from "backend/tpv/tpvCierres.web";
@@ -150,11 +150,18 @@ $w.onReady(async () => {
         return;
     }
 
-    const accessRes = await checkStaffCollaboratorAccess({ traceId })
+    const accessRes = await checkAdminPortalAccess()
         .catch(() => null);
     const access = accessRes?.status === "SUCCESS" ? accessRes.data : null;
 
-    if (!access || access.isMarianManager !== true) {
+    if (!access || access.authorized !== true) {
+        const member = await wixMembersFrontend.currentMember
+            .getMember()
+            .catch(() => null);
+        if (!member) {
+            wixMembersFrontend.authentication.promptLogin().catch(() => {});
+            return;
+        }
         location.to(URLS?.SERVICIOS || "/reserva-online");
         return;
     }
@@ -192,11 +199,8 @@ $w.onReady(async () => {
                 component: "htmlAdmin",
                 protocolVersion: 1,
                 nonce: handshakeNonce,
-                memberName:
-                    member.profile?.nickname ||
-                    member.contactDetails?.firstName ||
-                    "Marian",
-                roleLabel: "PROPIETARIA",
+                memberName: access.role === "DEVELOPER" ? "Desarrollador" : "Marian",
+                roleLabel: access.roleLabel,
                 timeZone: "Europe/Madrid",
                 currencyCode: "EUR",
                 today: new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }),
