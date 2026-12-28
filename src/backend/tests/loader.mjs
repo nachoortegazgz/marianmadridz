@@ -43,6 +43,8 @@ export const wixDataMock = _selfBind({
   _findErrors: new Map(),      // test-only: collection -> forced find error
   _getErrors: new Map(),       // test-only: collection -> forced get error
   _insertErrors: new Map(),    // test-only: collection -> forced insert error
+  _beforeBulkPatch: null,      // test-only: inject a concurrent change before conditional patch
+  _afterBulkPatch: null,       // test-only: inject a read-back mismatch after patch
   _seed(collection, items) {
     // JSON round-trip would serialize Date instances to ISO strings and
     // break date comparisons in queries (.lt/_createdDate). Revive ISO
@@ -62,6 +64,8 @@ export const wixDataMock = _selfBind({
     this._findErrors.clear();
     this._getErrors.clear();
     this._insertErrors.clear();
+    this._beforeBulkPatch = null;
+    this._afterBulkPatch = null;
   },
   query(collection) {
     const rows = () => this._store.get(collection) || [];
@@ -1029,6 +1033,14 @@ export const items = {
         const errors = [];
         let skipped = 0;
         const condition = options.condition?._condition || options.condition?.filter || null;
+        if (typeof m._beforeBulkPatch === "function") {
+          await m._beforeBulkPatch({
+            collection: col,
+            ids: ids.slice(),
+            condition,
+            modifications: modifications.map((entry) => ({ ...entry })),
+          });
+        }
 
         for (const id of ids) {
           const item = await m.get(col, id);
@@ -1090,6 +1102,14 @@ export const items = {
           updatedItemIds.push(id);
         }
 
+        if (typeof m._afterBulkPatch === "function") {
+          await m._afterBulkPatch({
+            collection: col,
+            ids: ids.slice(),
+            updatedItemIds: updatedItemIds.slice(),
+            condition,
+          });
+        }
         return { updated: updatedItemIds.length, skipped, errors, updatedItemIds };
       },
     };

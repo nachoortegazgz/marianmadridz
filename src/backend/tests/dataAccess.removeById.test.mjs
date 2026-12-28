@@ -38,6 +38,38 @@ test("retiring a dual cache changes state and never deletes the record", async (
     assert.equal(new Date(rows[0].expiresAt).getTime(), 0);
 });
 
+test("conditional retirement blocks a persisted controlType change between strong read and patch", async () => {
+    seedControl(CONTROL_TYPE.DUAL_CACHE);
+    wixDataMock._beforeBulkPatch = async ({ collection, ids }) => {
+        const row = wixDataMock._store.get(collection).find((item) => item._id === ids[0]);
+        row.controlType = CONTROL_TYPE.WEBHOOK_EVENT;
+    };
+
+    await assert.rejects(
+        removeById(COLLECTION, "control-target", { expectedControlType: CONTROL_TYPE.DUAL_CACHE }),
+        { code: "CMS_RETIREMENT_CONFLICT" }
+    );
+    const row = wixDataMock._store.get(COLLECTION)[0];
+    assert.equal(row.controlType, CONTROL_TYPE.WEBHOOK_EVENT);
+    assert.equal(row.status, "ACTIVE");
+    assert.notEqual(new Date(row.expiresAt).getTime(), 0);
+});
+
+test("retirement verifies persisted state with a strong read-back", async () => {
+    seedControl(CONTROL_TYPE.DUAL_CACHE);
+    wixDataMock._afterBulkPatch = async ({ collection, ids }) => {
+        const row = wixDataMock._store.get(collection).find((item) => item._id === ids[0]);
+        row.status = "ACTIVE";
+        row.expiresAt = new Date(Date.now() + 60000);
+    };
+
+    await assert.rejects(
+        removeById(COLLECTION, "control-target", { expectedControlType: CONTROL_TYPE.DUAL_CACHE }),
+        { code: "CMS_RETIREMENT_READBACK_FAILED" }
+    );
+});
+
+
 test("retiring a display token marks it consumed and never deletes it", async () => {
     seedControl(CONTROL_TYPE.DISPLAY_TOKEN);
     const result = await removeById(COLLECTION, "control-target", {
