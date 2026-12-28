@@ -572,6 +572,11 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
+    // Fail closed until app-only Sites.Selected write, Wix Runtime and SHA-256 read-back are explicitly accepted.
+    const executionTracesOnly = Array.isArray(domains) && domains.length === 1 && domains[0] === "executionTraces";
+    if (executionTracesOnly && dryRun !== true) {
+        return { status: "SKIPPED", reason: "EXECUTION_TRACES_SYNC_NOT_ACCEPTED", synced: 0 };
+    }
     const traceId = (deps.makeTraceId || makeTraceId)("sharepoint-sync");
     const wallClock = deps.monotonicNow || (() => Date.now());
     const started = wallClock();
