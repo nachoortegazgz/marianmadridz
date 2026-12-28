@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { navigateExternalPreviewToTpv } from "../../scripts/wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv, buildTpvPageUrl } from "../../scripts/wix-preview-tpv-navigation.mjs";
 
 function missingItem(label) {
     return Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label), {
@@ -71,4 +71,25 @@ test("Wix Preview TPV navigation does not hide ambiguous or unrelated navigation
     }), (error) => error === unexpected);
 
     assert.deepEqual(calls, ["TPV"]);
+});
+
+
+test("TPV URL builder preserves the Test Site marker when replacing the path", () => {
+    const startUrl = new URL("https://www.marianmadrid.es/?rc=test-site");
+    const result = buildTpvPageUrl({ tpvPagePath: "/tpv", startUrl, runtimeTarget: "test-site" });
+    assert.equal(result.href, "https://www.marianmadrid.es/tpv?rc=test-site");
+    assert.equal(result.searchParams.getAll("rc").length, 1);
+});
+
+test("TPV URL builder adds the Test Site marker for non-editor Preview navigation", () => {
+    const startUrl = new URL("https://www.marianmadrid.es/?rc=test-site");
+    const result = buildTpvPageUrl({ tpvPagePath: "/tpv", startUrl, runtimeTarget: "preview" });
+    assert.equal(result.href, "https://www.marianmadrid.es/tpv?rc=test-site");
+});
+
+test("TPV URL builder does not add Test Site markers to Published navigation", () => {
+    const startUrl = new URL("https://www.marianmadrid.es/");
+    const result = buildTpvPageUrl({ tpvPagePath: "/tpv", startUrl, runtimeTarget: "published" });
+    assert.equal(result.href, "https://www.marianmadrid.es/tpv");
+    assert.equal(result.search, "");
 });
