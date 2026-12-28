@@ -29,6 +29,7 @@ import {
     withTpvSessionLock,
 } from "./tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "./tpvUtils";
+import { buildVerifiedBookingBalance } from "./tpvBookingBalanceCore";
 import { makeTraceId } from "../../public/mmUtils";
 import { tpvError, tpvOk } from "./tpvEnvelope";
 
@@ -122,43 +123,6 @@ function verifyBookingOrder(cita, order) {
     return { bookingId, orderId };
 }
 
-export function buildVerifiedBookingBalance(paymentStatus, orderTotalMinor, summary) {
-    const status = safeText(paymentStatus, 60).toUpperCase();
-    const count = Number(summary?.count);
-    const paidAmountMinor = Number(summary?.totalMinor);
-    if (!Number.isSafeInteger(orderTotalMinor) || orderTotalMinor <= 0) {
-        fail("TPV_BOOKING_BALANCE_ORDER_TOTAL_INVALID");
-    }
-    if (!Number.isSafeInteger(count) || count < 0 ||
-        !Number.isSafeInteger(paidAmountMinor) || paidAmountMinor < 0 ||
-        paidAmountMinor > orderTotalMinor) {
-        fail("TPV_BOOKING_BALANCE_PAYMENT_TOTAL_INVALID");
-    }
-    if (status === PAYMENT_STATUS.NOT_PAID) {
-        if (count !== 0 || paidAmountMinor !== 0) {
-            fail("TPV_BOOKING_BALANCE_NOT_PAID_STATE_MISMATCH");
-        }
-        return { paidAmountMinor: 0, pendingBalanceMinor: orderTotalMinor, status: "READY" };
-    }
-    if (status === PAYMENT_STATUS.PARTIALLY_PAID) {
-        if (count <= 0 || paidAmountMinor <= 0 || paidAmountMinor >= orderTotalMinor) {
-            fail("TPV_BOOKING_BALANCE_PARTIAL_STATE_MISMATCH");
-        }
-        return {
-            paidAmountMinor,
-            pendingBalanceMinor: orderTotalMinor - paidAmountMinor,
-            status: "READY",
-        };
-    }
-    if (status === PAYMENT_STATUS.PAID) {
-        if (count <= 0 || paidAmountMinor !== orderTotalMinor) {
-            fail("TPV_BOOKING_BALANCE_PAID_STATE_MISMATCH");
-        }
-        return { paidAmountMinor, pendingBalanceMinor: 0, status: "PAID_AWAITING_SYNC" };
-    }
-    fail("TPV_BOOKING_BALANCE_ORDER_PAYMENT_STATE_INVALID");
-}
-
 async function loadVerifiedBalance(cita) {
     const bookingId = bookingIdOf(cita);
     const orderId = orderIdOf(cita);
@@ -170,7 +134,7 @@ async function loadVerifiedBalance(cita) {
     const paymentStatus = safeText(order.paymentStatus, 60).toUpperCase();
     const payments = await listTpvNativeOrderPayments(orderId);
     const summary = summarizeTpvNativeOrderPayments(payments);
-    const verifiedBalance = buildVerifiedBookingBalance(paymentStatus, order.totalMinor, summary);
+    const verifiedBalance = buildVerifiedBookingBalance({ paymentStatus, orderTotalMinor: order.totalMinor, summary, paymentStatuses: PAYMENT_STATUS });
     return {
         bookingId,
         orderId,
