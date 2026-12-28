@@ -80,7 +80,7 @@ import { logger } from "backend/logger";
 import { notifyOperationalAlert } from "backend/audit";
 import { verifyFiscalHashChainIntegrity } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
-import { _completeTransaction, cancelBookingElevated, _updateCitaSafe } from "backend/booking/bookingCore";
+import { _completeTransaction, cancelBookingElevated, _updateCitaSafe, _getNativeBookingById } from "backend/booking/bookingCore";
 import {
     reconcileUnknownTransaction,
     reconcilePaidCitasFromLedgerInternal,
@@ -145,7 +145,6 @@ async function _retireControlRows(collection, rows, expectedControlType) {
 
 
 // CRON-08: elevatedGet para reconciliación
-const getBookingElevated = auth.elevate(bookings.getBooking);
 const getOrderElevated = auth.elevate(orders.getOrder);
 const queryAbandonedCheckoutsElevated = auth.elevate(abandonedCheckouts.queryAbandonedCheckouts);
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
@@ -323,12 +322,7 @@ if (kind === "CANCEL_BOOKING") {
 
  // The queued revision is diagnostic only. Read the current native booking
  // immediately before cancellation to avoid stale-revision INVALID_REVISION.
- const nativeResponse = await withTimeout(
- () => getBookingElevated(bookingId),
- API_TIMEOUT_MS,
- "cron:getBookingForCompensation"
- );
- const nativeBooking = nativeResponse?.booking || nativeResponse;
+ const nativeBooking = await _getNativeBookingById(bookingId, traceId, "cron:getBookingForCompensation");
  const nativeBookingId = _safeTrim(nativeBooking?.id || nativeBooking?._id);
  if (nativeBookingId !== bookingId) {
  throw new Error("CANCEL_BOOKING native booking not found or identity mismatch");
@@ -349,12 +343,7 @@ if (kind === "CANCEL_BOOKING") {
  API_TIMEOUT_MS,
  "cron:cancelBookingCompensation"
  );
- const verifiedResponse = await withTimeout(
- () => getBookingElevated(bookingId),
- API_TIMEOUT_MS,
- "cron:verifyBookingCompensation"
- );
- const verifiedBooking = verifiedResponse?.booking || verifiedResponse;
+ const verifiedBooking = await _getNativeBookingById(bookingId, traceId, "cron:verifyBookingCompensation");
  if (_safeTrim(verifiedBooking?.status || "").toUpperCase() !== "CANCELED") {
  throw new Error("NATIVE_CANCELLATION_NOT_CONFIRMED: Wix booking status is not CANCELED");
  }
