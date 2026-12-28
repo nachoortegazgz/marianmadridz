@@ -722,6 +722,7 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
     lineItems: [
       { catalogReference: { appId: bookingsAppId, catalogItemId: '22222222-2222-4222-8222-222222222222' } },
       { catalogReference: { appId: storesAppId, catalogItemId: '33333333-3333-4333-8333-333333333333' } },
+      { customLineItem: true, itemType: { custom: 'CUSTOM_AMOUNT_ITEM' }, productName: { original: 'EXTRA' } },
     ],
   };
   const incompleteOrder = {
@@ -775,6 +776,9 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
   assert.ok(markers.every(row => row.payload?.metadata?.inventoryAction === 'NO_CUSTOM_STOCK_WRITE'));
   assert.ok(markers.every(row => row.payload?.metadata?.inventoryAuthority === 'WIX_CATALOG_OWNER'));
   assert.equal(rows.some(row => row.orderId === mixedOrder.id && row.payload?.eventType === 'ORDER_CREATED_RECONCILED'), true);
+  const mixedMarker = markers.find(row => row.orderId === mixedOrder.id);
+  assert.deepStrictEqual(mixedMarker.payload.metadata.catalogAppIds, [bookingsAppId, storesAppId],
+    'valid custom lines without catalog references must not be reported as missing catalog apps');
   assert.equal(rows.some(row => row.orderId === incompleteOrder.id && row.payload?.eventType === 'ORDER_CREATED_RECONCILED'), false);
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
 
