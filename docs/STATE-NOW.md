@@ -1173,9 +1173,9 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - Wix Bookings V2: el adaptador usa `services.listAddOnGroupsByServiceId` y `addOnGroupsDetails`; Writer V2 recibe `bookedAddOns` con `id`, `groupId` y `quantity` cuando procede.
 - La consulta del catálogo publicado encontró 94 servicios sin `addOnGroups` ni `addOnDetails`. No hay complementos nativos configurados para mostrar; no se han creado ni alterado servicios, grupos, add-ons, precios ni duraciones.
 - El MVP solo expone `chargeUnit=ONCE`; PER_HOUR/PER_DAY se omiten y registran hasta disponer de contrato de cálculo compatible. Se evita subestimar el importe.
-- F1 consulta disponibilidad con `customerChoices.addOnIds`; el endDate devuelto por Wix incorpora la duración adicional y se utiliza para calcular F2 = F1.end + exposición. El test contractual de esta relación se añade en la PR de seguimiento actual.
+- F1 consulta disponibilidad con `customerChoices.addOnIds`; el endDate devuelto por Wix incorpora la duración adicional y se utiliza para calcular F2 = F1.end + exposición. PR #1950 integra `RES-DUAL-04D`, que verifica el envío de addOnIds y el desplazamiento exacto de F2.
 - Retirados el probe webhook QA y su test/harness aislado. Se conserva el marcador explícito `PRUEBA` y la serialización pública segura `_toPublicError`.
-- **Pendiente:** test de regresión F1/F2 con add-on de duración (PR de seguimiento), verificación del export `listAddOnGroupsByServiceId` en la versión fijada `@wix/bookings@1.0.1704` (issue #1931), Preview/Runtime con grupo real, checkout, depósito, persistencia y read-back.
+- **Pendiente:** verificación del export `listAddOnGroupsByServiceId` en la versión fijada `@wix/bookings@1.0.1704` (issue #1931), Preview/Runtime con grupo real, checkout, depósito, persistencia y read-back.
 - No se ha publicado Wix ni cambiado permisos, datos productivos, cobros reales, notificaciones, automatizaciones, jobs, writers externos ni AEAT.
 - Release de reservas: **NO-GO** hasta verificar la API en la versión/tenant real y completar E2E/read-back autorizados.
 
@@ -1183,12 +1183,12 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 
 - Auditoría estática detectó que `security.web.js` invocaba `_toPublicError` desde `_handleSecurityError` sin importarlo desde `backend/responseUtils`. La ruta de error podía fallar con `ReferenceError` al gestionar un error de acceso.
 - La rama `fix/security-web-public-error-import-20261228` añade el import explícito y un contrato de regresión en `security.staff-guard.contract.test.mjs`.
-- PR #1951 pendiente de CI e integración; no se declara corrección integrada hasta verificar el SHA final.
+- PR #1951 integrada en main mediante merge commit `033d0b53f2cd7df38655a592f96019ba04f52a0f`. CI pre-merge: 1.661 PASS / 0 FAIL; CI post-merge: Backend quality gates y Documentation quality SUCCESS.
 - No se ha modificado la política de autorización, roles, permisos Wix ni el comportamiento de éxito.
 
 ## 2026-12-28 — CMS removeById: condición y lectura posterior
 
 - La auditoría estática detectó que el retiro condicional de `ControlOperativo` comprobaba `updatedItemIds`, pero no ejecutaba una lectura fuerte posterior. La prueba vigente tampoco simulaba una mutación de `controlType` entre la lectura inicial y el patch.
-- La rama `fix/cms-remove-by-id-conditional-readback-20261228` centraliza la allowlist mediante `assertRemoveAllowed`, mantiene la lectura STRONG, conserva el filtro condicional por `controlType` y `expiresAt`/`version`, y verifica el estado persistido mediante read-back STRONG.
-- Añade dos pruebas offline: carrera de cambio de tipo antes del patch y read-back divergente después del patch.
-- PR #1952 pendiente de CI e integración. Issue #291 permanece abierto hasta validar la operación condicional en Wix Runtime controlado; no se ejecutan borrados ni limpiezas productivas.
+- La rama `fix/cms-remove-by-id-conditional-readback-20261228-v2` centraliza la allowlist mediante `assertRemoveAllowed`, mantiene la lectura STRONG, conserva el filtro condicional por `controlType` y `expiresAt`/`version`, y verifica el estado persistido mediante read-back STRONG.
+- Añade tres pruebas offline: carrera de cambio de tipo antes del patch, read-back divergente después del patch y rechazo de `expiresAt=null`.
+- PR #1954 pendiente de CI e integración. Issue #291 permanece abierto hasta validar la operación condicional en Wix Runtime controlado; no se ejecutan borrados ni limpiezas productivas.
