@@ -244,36 +244,13 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard uses exact Wix member role without 
 });
 test('SECURITY-TPV-COLLABORATOR-02 authenticated USER collaborator gets ordinary access without Bookings authorization', async () => {
   const security = await import('../security.js');
-  const { STAFF } = await import('../internalConfig.js');
   const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-  const contactId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  const resourceId = STAFF.IDS[0];
 
   staff.invalidateStaffCache();
   mocks.members._current = null;
   mocks.memberRoles._roles = [{ _id: 'a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc', title: 'STAFF MIEMBROS ROL' }];
   mocks.memberRoles._error = null;
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async (query = {}) => {
-      const requested = query?.filter?.resourceId?.$eq || '';
-      const row = {
-        _id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-        resourceId,
-        name: 'Marian',
-        serviceProvider: false,
-        resource: {},
-        associatedWixIdentity: {
-          identificationData: { contactId, wixUserId: userId },
-          connection: { status: 'CONNECTED' },
-        },
-      };
-      return {
-        staffMembers: !requested || requested === resourceId ? [row] : [],
-        pagingMetadata: { hasNext: false, cursors: {} },
-      };
-    },
-  };
 
   try {
     const access = await security.getTpvStaffCollaboratorAccessContext('guard-user-manager');
@@ -282,6 +259,8 @@ test('SECURITY-TPV-COLLABORATOR-02 authenticated USER collaborator gets ordinary
     assert.equal(access.identityType, 'USER');
     assert.equal(access.wixUserId, userId);
     assert.equal(access.roleWebsite, 'WIX_COLLABORATOR');
+    assert.equal(access.resourceId, null);
+    assert.equal(access.staffMemberId, null);
     await security.requireTpvStaffCollaboratorAccess('guard-user-staff');
     await assert.rejects(security.requireTpvMarianManager('guard-user-manager'), { code: 'ACCESS_DENIED' });
   } finally {
