@@ -50,6 +50,13 @@ No se insertó, actualizó ni borró ningún registro. No se ejecutó ningún We
 - **#1616 autorización TPV por roles:** implementación offline documentada; falta matriz Runtime con identidades MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y visitante.
 - **#173 SharePoint QA annotations:** código/contratos documentados; falta prueba Runtime de identidad, ACL, upload/read-back y reset exacto de la anotación sintética.
 
+### Smoke público read-only
+
+- La home `https://www.marianmadrid.es/` y el catálogo `/reserva-online` responden con contenido público indexable. La extracción textual de la home muestra un bloque Members Area con `Members`, `Invite`, `Bobby Fitness Studio` y `Download the “” app`; requiere inspección visual real antes de considerarlo defecto definitivo.
+- El catálogo promete confirmación y recordatorio, mientras el contrato del repositorio mantiene `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`. Se registró como P2 en issue #1902 para alinear contenido y comportamiento real, sin activar notificaciones.
+- La ruta de calendario de reservas devuelve solo el marco/footer en la extracción web; esto no acredita que el widget dinámico funcione ni que falle. Requiere navegador real y entorno no productivo compatible.
+- No se hicieron clics de compra, reservas, formularios ni acciones de escritura.
+
 ## Dictamen de release
 
 **RELEASE: NO-GO.** El MVP no puede aceptarse como operativo mientras falten: sincronización verificable del código con Wix, entorno no productivo compatible con Bookings checkout, aceptación nativa F1/F2, pruebas de roles TPV, read-back/concurrencia de caja, conciliación de datos heredados y E2E seguro.
