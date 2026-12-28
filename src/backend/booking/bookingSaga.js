@@ -1223,6 +1223,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
     const createdBookings = [];
     let pairToken = "";
     let transactionStarted = false;
+    let transactionLeaseId = "";
     let retainSlotLocksForRepair = false;
 
     try {
@@ -1801,6 +1802,10 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
 
         if (txResult && txResult.success && txResult.isNew === true) {
             transactionStarted = true;
+            transactionLeaseId = _safeTrim(txResult.ownerLeaseId);
+            if (!transactionLeaseId) {
+                throw createBookingError(ERROR_CODES.DATABASE_ERROR, "Transaction lease was not returned", { traceId });
+            }
         }
 
         if (txResult && txResult.success && txResult.isNew === false) {
@@ -2555,7 +2560,9 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             const completeResult = await _completeTransaction(
                 pairToken,
                 finalResult,
-                traceId
+                traceId,
+                transactionLeaseId,
+                lockOwnerId
             );
             if (!completeResult || !completeResult.ok) {
                 const completeErrMsg =
