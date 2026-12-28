@@ -7,7 +7,7 @@ Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, ra
 ## Estado confirmado
 
 - Repositorio: `nachoortegazgz/marianmadridz`, rama por defecto `main`.
-- HEAD vigente: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`.
+- HEAD de código verificado en el corte post-merge: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`; la actualización documental final se integró después mediante PR #2091.
 - PR abiertas: 0. Issues abiertas: 32.
 - PR #2088 integrada mediante merge commit `1cf909fc000bcbaabcedd142e106c5a5c6aec321`; restaura el gate fail-closed de escrituras SharePoint del dominio manual `executionTraces`.
 - PR #2084 fue integrada previamente y retiró el latch; el cambio de seguridad quedó revertido por #2088. La configuración vigente vuelve a ser `EXECUTION_TRACES_SYNC_ENABLED=false`.
