@@ -25,7 +25,7 @@ El manifiesto fija versiones anteriores a las publicadas por el publisher oficia
 | `@wix/ecom` | 1.0.2539 | 1.0.2801 |
 | `@wix/stores` | 1.0.997 | 1.0.1044 |
 
-No se actualizaron versiones ni `package-lock.json`: las diferencias requieren lote aislado, revisión de changelogs/contratos de API, instalación reproducible, suite completa y validación de compatibilidad con Wix Editor clásico. La versión más nueva no demuestra por sí sola compatibilidad del tenant.
+No se actualizaron versiones ni `package-lock.json`: las diferencias requieren lote aislado, revisión de changelogs/contratos de API, instalación reproducible, suite completa y validación de compatibilidad con Wix Editor clásico. La versión más nueva no demuestra por sí sola compatibilidad del tenant. Deuda registrada en issue #1931 (P2).
 
 Fuentes de publicación:
 - https://www.npmjs.com/package/@wix/sdk
