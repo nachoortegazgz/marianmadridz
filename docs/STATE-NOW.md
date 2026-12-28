@@ -1,3 +1,64 @@
+# Addendum — estado tras remediaciones TPV/CMS y auditoría de poda (2026-12-28)
+
+**Main actual:** `d7ae775b2671652c57c00e4a469e2d40cf9f348f`. PR #1972 integrada. Su CI pre-merge: Backend offline quality gates SUCCESS (run `52283864161`) y Wix platform guards SUCCESS (run `52283864215`). Backend quality gates post-merge estaba en curso en run `52284131610`; Wix platform guards post-merge SUCCESS en `52284131811`. No declarar CI post-merge completo hasta que finalice el run backend.
+
+## Correcciones integradas
+
+- **PR #1958:** CAS condicional para reconciliar el singleton legacy `CajaActual`; evita sobrescribir un snapshot cambiado y verifica read-back. Runtime de atomicidad Wix pendiente.
+- **PR #1959:** concilia el tender del pedido antes de la escritura fiscal; pagos offline/mixtos/no conciliados se enrutan a revisión manual.
+- **PR #1962:** recuperación durable del intent de saldo Bookings después de recarga; conserva ID e importe/medio/referencia/confirmación originales. Runtime pendiente.
+- **PR #1963:** CAS para resolver alertas de pedidos después de confirmar el marcador y read-back. Runtime/tenant pendiente.
+- **PR #1968:** RBAC TPV para USER y MEMBER basado exclusivamente en identidad Wix activa y roles backend; Bookings Staff solo aporta atribución. Runtime pendiente.
+- **PR #1972:** retirada allowlisted de ControlOperativo con condición y read-back STRONG; pruebas de carrera y read-back offline.
+
+## Estado de caja y Runtime
+
+- Issue #525 sigue OPEN para aceptación Runtime de concurrencia, lectura posterior y recuperación de escritores CajaActual. La reconciliación legacy ya tiene además CAS específico por `_updatedDate`.
+- Issue #291 sigue OPEN para validar la operación condicional/read-back en Wix Runtime; el código y regresiones offline están integrados por PR #1972.
+- Sitio: Published, Editor clásico, Velo enabled. CMS propio LIVE compartido; `?rc=test-site` no aísla datos ni efectos Wix Apps.
+- La batería autenticada read-only requiere `WIX_TPV_STORAGE_STATE_JSON`; no se ha verificado el secreto ni despachado el workflow desde las herramientas disponibles.
+- No se ha ejecutado E2E autenticado, no se ha creado ningún dato `PRUEBA` en Wix y no se han efectuado escrituras de Bookings, TPV, Orders, Payments, SharePoint ni AEAT.
+
+## Poda de código
+
+La pasada actual no encuentra handlers Bookings V1 deprecados en código activo, módulos `.jsw` activos, llamadas ejecutables `suppressAuth` ni referencias de código a `staff.js::isMarianResource` (ya eliminado). No se borra más código: los stubs Wix, hooks, WebMethods, tests negativos y utilidades restantes no están demostrados como huérfanos. Ver [auditoría de poda y Runtime](audits/2026-12-28-code-pruning-runtime-campaign.md).
+
+**RELEASE: NO-GO.** CI offline no sustituye sincronización Wix, Runtime autenticado, lectura posterior, concurrencia ni conciliación E2E.
+
+---
+
+# Addendum — remediaciones TPV y estado de release (2026-12-28)
+
+**Baseline main verificado:** `43df5b31f68998ed0f16cb8157c94a0a7823bd76`. Este addendum prevalece sobre snapshots y notas históricas posteriores de este archivo.
+
+## Integraciones realizadas
+
+- **PR #1959 — conciliación del medio de pago:** merge commit `abef4a7d9eaedd19ff4a3659e8ddbf98468ff98d`. `events.js` consulta las transacciones aprobadas del pedido WEB y solo permite el writer `WIX_PAYMENTS` cuando todos los pagos son online, tienen referencia de gateway y el total coincide exactamente. Pagos offline, mixtos, desconocidos o no conciliados se enrutan a `MANUAL_REVIEW_REQUIRED`, con alerta interna deduplicada; no se inventa el enum MIXTO ni se altera el contrato fiscal.
+- **PR #1962 — intent durable de saldo Bookings:** merge commit `a3163f0fb5c4fa9a6086aac666c1f103c6980194`. La lista TPV recupera intents pendientes ya persistidos en la auditoría append-only de la sesión activa. La UI reutiliza el mismo `paymentIntentId`, importe, método, referencia y confirmación; bloquea su edición. Solo el operador original puede reintentar. Intents múltiples, inválidos o no atribuibles quedan en `REQUIRES_RECONCILIATION`; no se genera otro ID.
+- **PR #1968 — autorización TPV por roles Wix:** merge commit `43df5b31f68998ed0f16cb8157c94a0a7823bd76`. USER y MEMBER requieren identidad Wix activa y rol permitido obtenido en backend mediante `currentMember.getRoles()`: STAFF por ID exacto, PROPIETARIO por rol aprobado y Admin por rol de sistema. Error de consulta o ausencia de rol permitido deniega acceso. Se elimina el fallback de autorización mediante Bookings Staff/`ROL_WEBSITE`; Bookings Staff queda solo como atribución opcional.
+- `Permissions.Anyone` no se eliminó de forma indiscriminada: en los WebMethods TPV revisados actúa como transporte y la autorización de negocio permanece en el guard backend. La frontera de autorización no está en el HTML.
+
+## CI y alcance de la evidencia
+
+- PR #1959, head final `240bad2c774d99bd0ad48b628450453d0f61a4c5`: Backend offline quality gates, Wix platform guards y Markdown local links SUCCESS.
+- PR #1962, head final `96117dd07fc4eb5cfb342f77fa6c9b0c90f34ed0`: Backend offline quality gates, Wix platform guards y Markdown local links SUCCESS.
+- PR #1968, head final `568fc33b3381b4c8885c82232ae1cdf92df6634b`: Backend offline quality gates, Wix platform guards y Markdown local links SUCCESS. Layer 1, Layer 2, suite offline completa, pruebas P0 modificadas, guards SDK y ESLint SUCCESS.
+- **Post-merge main@43df5b3:** Backend offline quality gates SUCCESS (run `52283615538`); Wix platform guards SUCCESS (run `52283615414`); Markdown local links SUCCESS (run `52283615485`).
+
+Estos resultados acreditan código y pruebas offline sobre los SHA indicados. No acreditan permisos efectivos del tenant, ejecución Runtime, sincronización con Wix Editor ni comportamiento E2E.
+
+## Pendientes y gates
+
+- Issue #1918 permanece OPEN hasta probar en Runtime el read-after-write asíncrono, el retry tras respuesta incierta y la conciliación de pedidos reales/sintéticos autorizados. No se ejecutaron cobros ni devoluciones.
+- La recuperación de intent está validada por CI offline; falta verificarla en Wix Editor/Runtime sin iniciar pagos reales.
+- La autorización USER/MEMBER está validada por CI offline; falta comprobar roles y sesiones efectivos en Runtime. No se ha usado Bookings Staff como autorización.
+- Siguen pendientes los gates de CMS ACL (#261), claims/replay multi-instancia (#290), removeById/read-delete condicional (#291), jobs y reconciliación E2E.
+- No se ha sincronizado el código de estas PR al Wix Editor clásico ni se ha publicado. No se han cambiado permisos del tenant, secretos, datos productivos, pagos, automatizaciones, jobs, writers externos ni remisiones AEAT.
+
+**Release: NO-GO.** Mantener Payments y efectos externos bloqueados hasta completar verificación Runtime autorizada y aceptación humana.
+
+---
+
 # Addendum — conciliación ControlOperativo y cierre Z (2026-12-28)
 
 **Baseline main verificado:** `a3163f0fb5c4fa9a6086aac666c1f103c6980194`. PR #1939 integrada en `48cf715a411c9bc7c598c5d6ed3d3272951085c3`; PR #1963 integrada en `11be7db847a99cd77a61887b93b7ae3a016a857d`.
@@ -37,7 +98,7 @@
 **Estado Capa 0:**
 - B0-03 cerrado por alcance: `ZONA MARIAN` conserva `Permissions.SiteMember`; no se amplía a `Anyone` ni USER sin requisito y autorización server-side equivalentes.
 - B0-16 corregido en repositorio; sincronización manual del widget a Wix Editor y smoke Runtime pendientes.
-- B0-17 / issue #1918 P1 abierto: el writer PAID atribuye WIX_PAYMENTS sin leer la composición real de pagos; el intent TPV se regenera al reconstruir la UI.
+- B0-17 / issue #1918 P1: correcciones de tender y durabilidad integradas por PR #1959 y #1962; Runtime read-after-write, retry incierto y E2E siguen pendientes.
 - La API usada por el repo es `@wix/ecom` y no está marcada como Developer Preview ni deprecated. La API Velo homónima `wix-ecom-backend` sí es Preview, pero no se importa aquí. Add Payments registra pagos, no mueve fondos, y recalcula `paymentStatus` asíncronamente.
 
 **Pendientes críticos:** issue #261 (ACL CMS Runtime: demostrar writer permitido y CMS_EDITOR denegado); issue #290/B0-15 (P0 claims webhook, replay y recuperación multi-instancia Runtime); issue #291 (P1 removeById read/delete condicional Runtime); issue #1918 (P1 tender e idempotencia TPV); issue #1931 (P2 SDK drift); E2E Runtime y sincronización manual del widget.
@@ -298,7 +359,7 @@ Fusionar automáticamente PRs cuando el SHA final esté probado, todos los check
 
 ## TPV — Micro-PR A y B
 
-- **#1852:** para identidad Wix `USER`, `currentMember.getRoles()` es best-effort; si falla o no devuelve rol, se resuelve Bookings Staff por `wixUserId` exacto. Solo ficha `CONNECTED` y rol permitido autoriza; se conserva `ADMIN` para `requireTpvMarianManager`. Los roles MEMBER STAFF/PROPIETARIO mantienen su ruta y el acceso no autorizado falla cerrado.
+- **#1852 (histórico, supersedido por PR #1968):** la autorización USER ya no usa `currentMember.getRoles()` como best-effort ni recurre a Bookings Staff/`ROL_WEBSITE`. USER y MEMBER requieren rol Wix permitido en backend; el fallo de consulta deniega acceso. Bookings Staff solo aporta atribución opcional.
 - **#1853:** eliminado el botón `Actualizar caja`, el cableado UI `reconcileCash`/`SESSION_RECONCILE` y el listener manual. El refresco de `CASHIER_STATE` se conserva automáticamente al conectar y antes/después de operaciones sincronizadas.
 - `retryCashState` solo queda como recuperación cuando la sincronización está en estado stale/error. `reconciliarCajaLegacy` permanece en backend por compatibilidad y contrato, sin consumidor en HTML/controlador.
 - `renderSession` actualiza `updateControlAvailability`; `SESSION_OPEN` usa read-after-write y, al liberar `busy`, se habilitan las operaciones dependientes de sesión abierta.
