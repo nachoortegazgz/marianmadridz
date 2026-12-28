@@ -227,7 +227,7 @@ export const exportarMovimientosCaja = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-movements-export");
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
+            await requireTpvMarianManager(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvLedgerTypeSupported("physical");
@@ -264,7 +264,7 @@ export const exportarAuditoriaTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-audit-export");
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
+            await requireTpvMarianManager(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvLedgerTypeSupported("audit");

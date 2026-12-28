@@ -1399,6 +1399,13 @@ test("TPV WebMethods authorize Wix members by server roles and collaborators by 
             assert.match(content, /requireTpvStaffCollaboratorAccess\(traceId\)/, path);
             const registrarCore = content.slice(content.indexOf("async function registrarVentaCore"));
             assert.match(registrarCore, /await requireTpvStaffCollaboratorAccess\(traceId\)/, path);
+        } else if ([
+            "tpv/tpvAuditoria.web.js",
+            "tpv/tpvExport.web.js",
+            "tpv/tpvRefunds.web.js",
+        ].includes(path)) {
+            assert.match(content, /requireTpvMarianManager\(traceId\)/, path);
+            assert.equal((content.match(/requireTpvMarianManager\(traceId\)/g) || []).length, methods, path);
         } else {
             assert.match(content, /requireTpvStaffCollaboratorAccess\(traceId\)/, path);
         }
