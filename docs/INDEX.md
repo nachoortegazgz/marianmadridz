@@ -30,7 +30,7 @@
 - [Auditoría arquitectónica de duplicidades Bookings DUP-01–DUP-12 (2026-12-28)](audits/2026-12-28-bookings-duplication-boundaries.md) — autoridad Wix, proyección CitasF2, F1/F2 con gap de exposición y plan de simplificación segura.
 
 - [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md).
-- [Auditoría de reservas online RES-01–RES-14](audits/2026-12-28-reservas-online-auditoria-pendientes.md) — backlog priorizado, evidencia preliminar y pruebas de aceptación pendientes.
+- [Auditoría de reservas online RES-01–RES-28](audits/2026-12-28-reservas-online-auditoria-pendientes.md) — backlog priorizado, evidencia preliminar y pruebas de aceptación pendientes.
 - [HTMLADMIN-BUSINESS-COACH-DATA-MAP](architecture/HTMLADMIN-BUSINESS-COACH-DATA-MAP.md) — arquitectura, fuentes, métricas y portal editorial Business Coach.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — flujo TPV, datos, autorización, errores y cierre Z.
 - [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) · [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md).

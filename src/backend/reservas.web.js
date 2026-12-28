@@ -317,6 +317,19 @@ function _filterDaysByLimit(daysArray) {
     return daysArray.filter((date) => date >= tomorrowStr && date <= maxDateStr);
 }
 
+/**
+ * Public booking endpoints must use the same bounded date window as the
+ * customer-facing calendar. Internal exact-slot revalidation remains separate.
+ */
+export function _isPublicBookingDateAllowed(dateYMD) {
+    if (!_isValidMadridYmd(dateYMD)) return false;
+    const todayStr = new Date().toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
+    const firstAllowedDate = _addDaysYMD(todayStr, 1);
+    const lastAllowedDate = _addDaysYMD(todayStr, DIAS_LIMITE);
+    return Boolean(firstAllowedDate && lastAllowedDate &&
+        dateYMD >= firstAllowedDate && dateYMD <= lastAllowedDate);
+}
+
 function _normalizeResourceIdsStrict(resourceId, traceId) {
     const normalized = _safeTrim(resourceId);
     if (!normalized || ["all", "any"].includes(normalized.toLowerCase())) return [];
@@ -767,6 +780,14 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     };
 }
 
+function _isPublicOnlineBookableService(service) {
+    if (!service || service.clientHidden === true) return false;
+    // Pricing Plans are a separate purchasable catalog entry, not a Bookings
+    // service; they do not carry the native onlineBooking.enabled flag.
+    if (service.catalogEntryType === "PRICING_PLAN") return true;
+    return service.nativeOnlineBookingEnabled === true;
+}
+
 function _normalizeRecommendations(value) {
     if (Array.isArray(value)) return value.map(_safeTrim).filter(Boolean);
     if (typeof value !== "string") return [];
@@ -851,7 +872,7 @@ export const getServiceBySlugOrId = webMethod(
             const rateKey = _buildRateLimitKey("reservas", visitor.memberId, "");
             await _rateLimitOrThrow("reservas", rateKey);
             const result = await _getServiceBySlugOrIdInternal(slugOrId, traceId);
-            if (result?.status === "SUCCESS" && result?.data?.clientHidden === true) {
+            if (result?.status === "SUCCESS" && !_isPublicOnlineBookableService(result.data)) {
                 return {
                     status: "ERROR", data: null,
                     error: { code: "SERVICE_NOT_AVAILABLE", message: "Service is not available for booking." },
@@ -881,7 +902,7 @@ export const resolveServiceId = webMethod(
                     error: { code: "SERVICE_NOT_FOUND", message: "Identificador de servicio no encontrado." },
                 };
             }
-            if (service.data.clientHidden === true) {
+            if (!_isPublicOnlineBookableService(service.data)) {
                 return {
                     status: "ERROR", data: null,
                     error: { code: "SERVICE_NOT_AVAILABLE", message: "Service is not available for booking." },
@@ -1748,7 +1769,11 @@ export async function _resolveStaffForSlotInternal(params) {
                 error: { ...publicError, traceId },
             };
         }
-        if (serviceCfg.clientHidden === true) {
+        if (
+            serviceCfg.clientHidden === true ||
+            (params?.requirePublicOnlineBooking === true &&
+                !_isPublicOnlineBookableService(serviceCfg))
+        ) {
             return { status: "ERROR", data: null, error: { code: "SERVICE_NOT_AVAILABLE", message: "Service is not available for booking." } };
         }
         const linkedServiceId = _safeTrim(serviceCfg.linkedPhases || "");
@@ -2083,7 +2108,7 @@ export async function _getCertifiedDualSlotsInternal(serviceId, resourceId, date
         };
     }
     const service = serviceRes.data;
-    if (service.clientHidden === true) {
+    if (!_isPublicOnlineBookableService(service)) {
         return { status: "ERROR", data: null, error: { code: "SERVICE_NOT_AVAILABLE", message: "Service is not available for booking." } };
     }
     const addonContext = _resolveAddonContext(service, requestedAddonIds);
@@ -2606,7 +2631,7 @@ export async function _getAvailableDaysInternal({ serviceId, resourceId, year, m
     if (!service) {
         return { status: "ERROR", data: null, error: { code: "SERVICE_CONFIG_MISSING", message: "Service configuration missing" } };
     }
-    if (service.clientHidden === true) {
+    if (!_isPublicOnlineBookableService(service)) {
         return { status: "ERROR", data: null, error: { code: "SERVICE_NOT_AVAILABLE", message: "Service is not available for booking." } };
     }
     const addonContext = _resolveAddonContext(service, addonIds);
@@ -2717,6 +2742,9 @@ export const getCertifiedDualSlots = webMethod(
     Permissions.Anyone,
     async (serviceId, resourceId, dateYMD, addonIds = []) => {
         try {
+            if (!_isPublicBookingDateAllowed(dateYMD)) {
+                return { status: "ERROR", data: null, error: { code: "DATE_OUT_OF_RANGE", message: "Booking date is outside the public booking window." } };
+            }
             const visitor = await _getVisitorIdentity();
             const rateKey = _buildRateLimitKey("availability", visitor.memberId, "");
             await _rateLimitOrThrow("availability", rateKey);
@@ -2732,6 +2760,9 @@ export const getAvailableSlots = webMethod(
     Permissions.Anyone,
     async (serviceId, resourceId, dateYMD, addonIds = []) => {
         try {
+            if (!_isPublicBookingDateAllowed(dateYMD)) {
+                return { status: "ERROR", data: null, error: { code: "DATE_OUT_OF_RANGE", message: "Booking date is outside the public booking window." } };
+            }
             const visitor = await _getVisitorIdentity();
             const rateKey = _buildRateLimitKey("availability", visitor.memberId, "");
             await _rateLimitOrThrow("availability", rateKey);
@@ -2748,6 +2779,11 @@ export const resolveStaffForSlot = webMethod(
     async (serviceId, start1, rId, addonIds = [], dualContext = null) => {
         const traceId = makeTraceId("wm-staff");
         try {
+            const requestedStart = _normalizeLocalIsoStr(start1);
+            const requestedDate = requestedStart ? requestedStart.slice(0, 10) : "";
+            if (!_isPublicBookingDateAllowed(requestedDate)) {
+                return { status: "ERROR", data: null, error: { code: "DATE_OUT_OF_RANGE", message: "Booking date is outside the public booking window." } };
+            }
             const visitor = await _getVisitorIdentity();
             const rateKey = _buildRateLimitKey("availability", visitor.memberId, "");
             await _rateLimitOrThrow("availability", rateKey);
@@ -2759,6 +2795,7 @@ export const resolveStaffForSlot = webMethod(
                 f2End: dualContext?.end2 || null,
                 requestedResourceId: _safeTrim(rId) || null,
                 addOnIds: addonIds,
+                requirePublicOnlineBooking: true,
                 traceId,
             });
         } catch (err) {

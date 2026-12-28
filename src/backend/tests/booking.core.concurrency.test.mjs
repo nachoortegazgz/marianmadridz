@@ -1186,3 +1186,61 @@ test("BCORE-TX-19 stale worker cannot complete after lease reclamation", async (
   assert.equal(row.payload.status, "COMPLETED");
 });
 
+
+
+test("RES-26 rejects missing or corrupt stored revisions instead of normalizing them", async () => {
+  wixDataMock._reset();
+  const bookingId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  await BC._persistBooking(baseParams({ bookingId, revision: 1 }), "tr-res26-create");
+
+  await assert.rejects(
+    () => BC._persistBooking(baseParams({ bookingId }), "tr-res26-missing"),
+    (error) => error.code === BC.ERROR_CODES.INVALID_PAYLOAD
+  );
+
+  const stored = (wixDataMock._store.get(CITAS) || []).find((row) => row.bookingId === bookingId);
+  assert.ok(stored);
+  stored.revision = 0;
+  await assert.rejects(
+    () => BC._persistBooking(baseParams({ bookingId, revision: 2 }), "tr-res26-corrupt"),
+    (error) => error.code === BC.ERROR_CODES.DATABASE_ERROR
+  );
+  assert.equal(stored.revision, 0, "invalid stored revision remains unchanged for explicit repair");
+});
+
+test("RES-28 sparse projection preserves known contact and metadata fields", async () => {
+  wixDataMock._reset();
+  const bookingId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  await BC._persistBooking(baseParams({
+    bookingId,
+    revision: 1,
+    contactDetails: {
+      firstName: "Ana",
+      lastName: "García",
+      email: "ana@example.com",
+      phone: "600123123",
+    },
+    meta: {
+      cartId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      checkoutUrl: "https://checkout.wix.com/cart/test",
+      channelType: "ONLINE",
+    },
+  }), "tr-res28-initial");
+
+  await BC._persistBooking(baseParams({
+    bookingId,
+    revision: 2,
+    contactDetails: { firstName: "", email: "", phone: null },
+    meta: { channelType: "ONLINE" },
+  }), "tr-res28-sparse");
+
+  const stored = (wixDataMock._store.get(CITAS) || []).find((row) => row.bookingId === bookingId);
+  assert.equal(stored.revision, 2);
+  assert.equal(stored.contactDetails.firstName, "Ana");
+  assert.equal(stored.contactDetails.lastName, "García");
+  assert.equal(stored.contactDetails.email, "ana@example.com");
+  assert.equal(stored.contactDetails.phone, "600123123");
+  assert.equal(stored.meta.cartId, "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+  assert.equal(stored.meta.checkoutUrl, "https://checkout.wix.com/cart/test");
+  assert.equal(stored.meta.channelType, "ONLINE");
+});
