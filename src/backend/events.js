@@ -2380,36 +2380,36 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
                         traceId,
                     });
                 } else {
-                if (_safeTrim(order.currency).toUpperCase() !== SDK_CONFIG.CURRENCY_CODE) {
-                    throw new Error("BOOKING_PARTIAL_PAYMENT_CURRENCY_MISMATCH");
-                }
-                const totalAmount = resolveOrderLedgerAmount(order);
-                const totalMinor = toMinorUnitsExact(totalAmount, 2, true);
-                if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
-                    throw new Error("BOOKING_PARTIAL_PAYMENT_ORDER_TOTAL_INVALID");
-                }
-                const paymentTotals = await _readApprovedOrderPaymentTotals(orderId, totalMinor, traceId);
-                const sync = await _executeWithRetry(async () => {
-                    return _markCitasPartiallyPaidByBookingIds(
-                        partialBookingIds,
+                    if (_safeTrim(order.currency).toUpperCase() !== SDK_CONFIG.CURRENCY_CODE) {
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_CURRENCY_MISMATCH");
+                    }
+                    const totalAmount = resolveOrderLedgerAmount(order);
+                    const totalMinor = toMinorUnitsExact(totalAmount, 2, true);
+                    if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_ORDER_TOTAL_INVALID");
+                    }
+                    const paymentTotals = await _readApprovedOrderPaymentTotals(orderId, totalMinor, traceId);
+                    const sync = await _executeWithRetry(async () => {
+                        return _markCitasPartiallyPaidByBookingIds(
+                            partialBookingIds,
+                            orderId,
+                            traceId,
+                            paymentTotals.paidAmountMinor,
+                            paymentTotals.balanceDueMinor,
+                            _getBookingLineAmountMap(order)
+                        );
+                    }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+                    if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                        throw new Error("PARTIAL_PAYMENT_STATE_UPDATE_INCOMPLETE");
+                    }
+                    log.info("BOOKING_PARTIAL_PAYMENT_PROJECTED", {
                         orderId,
+                        bookingIds: partialBookingIds,
+                        paidAmountMinor: paymentTotals.paidAmountMinor,
+                        balanceDueMinor: paymentTotals.balanceDueMinor,
+                        approvedPaymentCount: paymentTotals.approvedCount,
                         traceId,
-                        paymentTotals.paidAmountMinor,
-                        paymentTotals.balanceDueMinor,
-                        _getBookingLineAmountMap(order)
-                    );
-                }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
-                if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
-                    throw new Error("PARTIAL_PAYMENT_STATE_UPDATE_INCOMPLETE");
-                }
-                log.info("BOOKING_PARTIAL_PAYMENT_PROJECTED", {
-                    orderId,
-                    bookingIds: partialBookingIds,
-                    paidAmountMinor: paymentTotals.paidAmountMinor,
-                    balanceDueMinor: paymentTotals.balanceDueMinor,
-                    approvedPaymentCount: paymentTotals.approvedCount,
-                    traceId,
-                });
+                    });
                 }
             }
 
