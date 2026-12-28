@@ -7,6 +7,8 @@
 | B0-02 | **INTEGRADO** | PR #1926; serializador compartido, mensajes públicos estables y filtrado de errores de proveedor en los principales WebMethods. |
 | B0-02b | **INTEGRADO** | PR #1928; se elimina el último reenvío detectado de `svcRes.error.message` en la rama de configuración de `reservas.web`. Se mantiene el código de dominio `SERVICE_NOT_FOUND` cuando el catálogo no contiene el servicio. |
 | B0-03 | **CERRADO POR ALCANCE** | `Permissions.SiteMember` para el endpoint de miembros; no se amplía a `Anyone` ni a USER collaborators. |
+| B0-16 | **RESUELTO EN REPOSITORIO / EDITOR PENDIENTE** | PR #1924 elimina logging de DTO/payload/error crudos en el widget; falta sincronizar a Wix Editor y validar Runtime. |
+| B0-17 | **P1 ABIERTO** | TPV saldo Bookings: `events.js` atribuye WIX_PAYMENTS sin leer la composición de pagos; intent no durable entre renders. Seguimiento #1918. |
 
 **Obsolescencia:** no hay `.jsw` activos ni imports de `wix-data` en módulos de aplicación. No se eliminan módulos por antigüedad aparente. `wix-web-module` y `.web.js` son la superficie correcta documentada para Wix Editor clásico; los hooks Velo de `data.js` siguen siendo hooks, no módulos SDK alternativos.
 
@@ -136,6 +138,8 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 - Persistir una clave de intento estable por booking+sesión/operación hasta alcanzar resultado terminal; o usar identificador externo nativo estable si Wix confirma soporte y unicidad.
 - Garantizar que un retry no duplique el pago Wix, el ledger TPV ni el movimiento fiscal; validar persistencia y read-back de cada etapa.
 - Añadir pruebas offline de depósito online + saldo TPV offline (parcial, final y mixto), incluida recarga/refresh entre write y read-back.
+
+**Fuentes oficiales Wix para B0-17:** [Add Payments REST/SDK](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/add-payments), [Order Transactions y desglose por medio](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/introduction?apiView=SDK), [List Transactions For Single Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/order-transactions/list-transactions-for-single-order?apiView=SDK), [onOrderPaymentStatusUpdated](https://dev.wix.com/docs/velo/events-service-plugins/e-commerce/events/on-order-payment-status-updated), [API Velo homónima wix-ecom-backend (Developer Preview; no usada por este código)](https://dev.wix.com/docs/velo/apis/wix-ecom-backend/order-transactions/add-payments).
 
 **Grafo estático de los módulos de mayor tamaño (consumidores directos detectados en código; excluye docs y tests):**
 
