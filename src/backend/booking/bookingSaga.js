@@ -1450,6 +1450,27 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
         const detectedAddonIds = Array.from(new Set(detectedAddonSelections.map((selection) => selection.addOnId)));
         const amountSnapshot = calculateBookingAmount(serviceConfig, detectedAddonSelections);
 
+        const expectedOnlineBookingAmountMinor = Number.isFinite(amountSnapshot.totalAmount)
+            ? Math.round(amountSnapshot.totalAmount * 100)
+            : null;
+        if (isOnline && (
+            amountSnapshot.amountReconciliationRequired === true ||
+            !Number.isSafeInteger(expectedOnlineBookingAmountMinor) ||
+            expectedOnlineBookingAmountMinor <= 0 ||
+            Math.abs(amountSnapshot.totalAmount * 100 - expectedOnlineBookingAmountMinor) >= 1e-7
+        )) {
+            throw createBookingError(
+                ERROR_CODES.CHECKOUT_AMOUNT_MISMATCH,
+                "Online checkout requires a fully reconciled service and add-on price snapshot.",
+                {
+                    traceId,
+                    serviceId,
+                    amountSource: amountSnapshot.amountSource,
+                    missingAddonCount: amountSnapshot.missingAddonIds.length,
+                }
+            );
+        }
+
         // Resolve idempotency before querying current availability. A completed
         // booking has already consumed its slots; replay must return the stored
         // result even when every staff member is now unavailable for that time.
@@ -2197,6 +2218,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             contactId: sessionContactId,
                         },
                         expectedOnlineDepositAmountMinor,
+                        expectedOnlineBookingAmountMinor,
                         {
                             onCartCreated: ({ cartId, createdAt }) => persistCheckoutIntent({
                                 cartId,
