@@ -788,6 +788,7 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
         fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
         transactionId: "tx-0001",
         concepto: "PRUEBA-20261001-ABC1234 must not be exported",
+        sourceClassification: "SYNTHETIC_TEST",
         customerName: "must not be exported",
     }];
     const input = {
@@ -813,12 +814,12 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
         rows: [{ ...rows[0], fechaExpedicion: "2028-10-01" }],
     });
     assert.equal(futurePeriod.manifest.dataClassification, "SYNTHETIC_TEST");
-    const businessArchive = buildQuarterlyRegistryPackage({ ...input, rows: [{ ...rows[0], concepto: "Servicio profesional" }] });
+    const businessArchive = buildQuarterlyRegistryPackage({ ...input, rows: [{ ...rows[0], concepto: "Servicio profesional", sourceClassification: "BUSINESS_ARCHIVE" }] });
     assert.equal(businessArchive.manifest.dataClassification, "BUSINESS_ARCHIVE");
     assert.equal(businessArchive.manifest.legalUseStatus, "INTERNAL_DRAFT_ONLY");
     assert.throws(() => buildQuarterlyRegistryPackage({
         ...input,
-        rows: [rows[0], { ...rows[0], concepto: "unmarked operation" }],
+        rows: [rows[0], { ...rows[0], concepto: "unmarked operation", sourceClassification: "BUSINESS_ARCHIVE" }],
     }), /C3_EXPORT_MIXED_RECORD_CLASSIFICATION/);
     assert.equal(first.manifest.artifactPurpose, "ACCOUNTING_REVIEW_DRAFT");
     assert.equal(first.manifest.legalUseStatus, "INTERNAL_DRAFT_ONLY");
@@ -984,6 +985,7 @@ test("Capa 3 export rejects incomplete fiscal source rows", () => {
         fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
         transactionId: "qa-1",
         concepto: "PRUEBA-20261001-ABC1234 operation",
+        sourceClassification: "SYNTHETIC_TEST",
     };
     assert.throws(() => buildQuarterlyRegistryPackage({
         year: 2026, quarter: 4, generatedAt: new Date(), traceId: "c3-test-2",
@@ -1003,7 +1005,10 @@ test("Capa 3 preparation and SharePoint delivery are separate, manager-authorize
     const aggregator = await source("fiscalAggregator.web.js");
     const exportContract = await source("exports/exportContract.js");
     assert.match(exportContract, /hasPruebaMarker/);
-    assert.match(exportContract, /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
+    assert.match(exportContract, /FISCAL_SOURCE_RECORD_UNCLASSIFIED/);
+    assert.match(exportContract, /classifyFiscalSourceMovement/);
+    assert.match(aggregator, /selectBusinessArchiveMovements\(fetchResult\.items\)/);
+    assert.match(aggregator, /sourceClassification: "BUSINESS_ARCHIVE"/);
     assert.doesNotMatch(exportContract, /year < 2027|2027-01-01/);
     assert.doesNotMatch(aggregator, /requireRealRecords|recordNature !== "REAL"/);
     assert.match(aggregator, /tipoFactura: "BORRADOR_INTERNO"/);
