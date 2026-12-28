@@ -93,6 +93,8 @@ No se ha demostrado que esos valores contengan datos personales de clientes. El 
 
 **Riesgo adicional de plataforma:** Wix documenta `orderTransactions.addPayments` como Developer Preview y advierte que estas APIs están sujetas a cambios y no están destinadas a producción. La integración depende directamente de esa API. Debe obtenerse confirmación oficial de disponibilidad/soporte para el sitio o sustituirse por una ruta estable antes de considerar producción.
 
+**Riesgo de idempotencia entre sesiones de UI:** `#htmlTPV.txt::renderBookingBalances` genera `paymentIntentId` al crear cada botón (`settle.dataset.paymentIntentId = bookingBalanceIntentId()`). Un retry sobre el mismo DOM conserva la clave, pero un refresh de lista o recarga de página genera otra. El backend usa el ID para la clave del intent y su timestamp para reconocer el pago nativo; `addTpvNativeOfflinePayment` no envía un `externalTransactionId` estable a Wix. Si el primer AddPayments se aplicó pero su read-back/estado quedó incierto y la UI se reconstruye, la clave de recuperación original se pierde. Con lecturas temporalmente retrasadas, puede no reconocerse el pago previo y existir riesgo de segundo AddPayments. No se ha reproducido en Runtime. La corrección debe conservar la clave estable por operación hasta resultado terminal y probar reload/refresh entre write y read-back. Incluido en issue #1918.
+
 **Corrección requerida (issue #1918):**
 - Definir cómo representar un pedido con pagos online y offline, incluidos pagos parciales y mixtos, sin inventar el enum MIXTO.
 - Leer y conciliar los pagos aprobados nativos y sus importes/medios antes de generar cualquier movimiento fiscal/contable.
