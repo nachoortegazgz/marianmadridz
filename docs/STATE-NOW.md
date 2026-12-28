@@ -2,7 +2,7 @@
 
 > Este corte supersede los snapshots históricos inferiores. Main y la evidencia Runtime más reciente son la autoridad.
 
-**HEAD de main verificado:** `8908a08ae02ce070b55d425f8226ee9d0f0f1393` (firma verificada). CI post-merge de este SHA: Backend offline quality gates run `52319046125` PENDING; Wix platform guards run `52319046085` QUEUED.
+**HEAD de main verificado:** `8908a08ae02ce070b55d425f8226ee9d0f0f1393` (firma verificada). CI post-merge de este SHA: Backend offline quality gates run `52319046125` SUCCESS; Wix platform guards run `52319046085` SUCCESS.
 
 ## Código y CI integrados
 
