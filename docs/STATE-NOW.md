@@ -1,3 +1,33 @@
+# Addendum — Seguridad TPV USER P0 — 2026-12-28
+
+**Baseline main verificada al abrir PR #1964:** `11be7db847a99cd77a61887b93b7ae3a016a857d`.  
+**Rama de corrección:** `fix/tpv-user-authz-fail-closed-20261228`.  
+**PR:** [#1964 — cierre de escalado de identidad y rol TPV USER](https://github.com/nachoortegazgz/marianmadridz/pull/1964).
+
+## Hallazgos corregidos en código
+
+- **P0-1:** la rama USER reutilizaba `currentMember.getRoles()` sin demostrar que el Site Member correspondía al `subjectId` del token USER. Se elimina esa vía. MEMBER conserva su validación de identidad y rol Wix.
+- **P0-2:** una identidad Bookings Staff conectada sin rol funcional recibía ESTILISTA por defecto. Se elimina el fallback; USER requiere identidad Bookings exacta, estado CONNECTED, recurso y rol explícito del mapa canónico.
+- Las denegaciones por rol ausente, identidad distinta/duplicada y fallo del proveedor Bookings son fail-closed.
+- USER con rol funcional ADMIN solo obtiene acceso de manager cuando el recurso está explícitamente configurado como ADMIN. MEMBER mantiene el flujo de rol Wix.
+
+## Regresión y limpieza
+
+- Pruebas actualizadas en `tpv.member-role-auth.integration.test.mjs` y `staff.identity.contract.test.mjs`.
+- Añadidas regresiones para rol Site Member no vinculado, rol funcional ausente, proveedor caído e identidad Bookings ajena.
+- Eliminadas la concesión implícita ESTILISTA y la autorización USER por rol Site Member no vinculado.
+- Se conservan los helpers legacy que siguen teniendo consumidores; no se borran módulos por antigüedad aparente.
+
+**Auditoría detallada:** `docs/audits/2026-12-28-tpv-user-authorization.md`.
+
+## Validación
+
+CI backend y Wix platform guards quedan pendientes de aceptación sobre el SHA final de PR #1964. Las pruebas offline no acreditan Wix Runtime. No se modificaron roles, ACL, configuración o datos del tenant; tampoco pagos reales, automatizaciones, jobs, notificaciones, writers externos ni AEAT. No se publicó ni sincronizó el código en Wix.
+
+**Release: NO-GO** hasta CI final y validación Runtime/tenant autorizada.
+
+---
+
 # Addendum — Capa 0: estado vigente tras remediaciones (2026-12-28)
 
 **Main actual:** `a5f35723aaacf24b821bd3e4a0d2ee691c680eac`. Último commit de código: `48cf715a411c9bc7c598c5d6ed3d3272951085c3`; `a5f3572` integra la actualización documental PR #1942.
