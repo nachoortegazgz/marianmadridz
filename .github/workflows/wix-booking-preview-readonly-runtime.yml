@@ -11,7 +11,7 @@ on:
         options:
           - draft
           - published
-        default: draft
+        default: published
       preview_root_url:
         description: "Published-site URL; rc=test-site is a route marker, not CMS isolation"
         required: true
@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_BOOKING_RUNTIME_MODE: read-only
-      WIX_BOOKING_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'draft' }}
+      WIX_BOOKING_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'published' }}
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url || 'https://www.marianmadrid.es/booking-calendar/corte-clásico?rc=test-site' }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url || 'https://www.marianmadrid.es/booking-calendar/balayage-signature-degradado-natural?rc=test-site' }}

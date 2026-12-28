@@ -234,7 +234,7 @@ async function collectBookingComponentDiagnostics(page, responseStatus) {
         frames,
     };
 }
-async function findBookingFrame(page, timeoutMs = 7000) {
+async function findBookingFrame(page, timeoutMs = 20000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         for (const candidate of page.frames()) {
@@ -344,6 +344,12 @@ async function discoverRoutes(browser) {
                     found[inspected.detectedType] = page.url();
                 }
                 report.discovery.bookingPagesFound += 1;
+                await persistReport();
+            } else {
+                report.discoveryDiagnostics.push({
+                    stage: "BOOKING_IFRAME_WAIT_TIMEOUT",
+                    ...(await collectBookingComponentDiagnostics(page, response?.status())),
+                });
                 await persistReport();
             }
 
@@ -497,6 +503,9 @@ async function runCase(browser, testCase) {
             result: "FAIL",
             route: safeRoute(page.url()),
             error: safeError(error),
+            diagnostics: error?.diagnostics && typeof error.diagnostics === "object"
+                ? error.diagnostics
+                : null,
             bookingSubmissionAttempted: blockedBookingMessages > 0,
             bookingWebModuleSubmitMessagesBlocked: blockedBookingMessages,
         });
