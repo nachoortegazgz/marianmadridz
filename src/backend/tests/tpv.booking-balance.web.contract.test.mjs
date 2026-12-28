@@ -116,6 +116,16 @@ test("TPV-BOOKING-07 full in-person payment and 70 percent online-deposit balanc
         status: "READY",
     });
     assert.deepEqual(buildVerifiedBookingBalance({
+        paymentStatus: "PARTIALLY_PAID",
+        orderTotalMinor: 20000,
+        summary: { count: 1, totalMinor: 6000 },
+        paymentStatuses,
+    }), {
+        paidAmountMinor: 6000,
+        pendingBalanceMinor: 14000,
+        status: "READY",
+    });
+    assert.deepEqual(buildVerifiedBookingBalance({
         paymentStatus: "PAID",
         orderTotalMinor: 10000,
         summary: { count: 2, totalMinor: 10000 },
