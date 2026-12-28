@@ -1396,6 +1396,46 @@ test("EVENT-PAYMENT-14 mixed online deposit and offline Bizum balance require re
   assert.equal(marker.payload?.metadata?.automaticFiscalWrite, false);
 });
 
+test("EVENT-PAYMENT-15 transaction snapshot order identity mismatch fails closed", async () => {
+  wixDataMock._reset();
+  const orderId = "45454545-4545-4454-8454-454545454545";
+  const order = {
+    _id: orderId,
+    paymentStatus: "PAID",
+    channelInfo: { type: "WEB" },
+    currency: "EUR",
+    priceSummary: { total: { amount: "20.00" }, totalPrice: { amount: "20.00" } },
+    lineItems: [{
+      catalogReference: { appId: IC.WIX_CATALOG_APP_IDS.STORES, catalogItemId: "56565656-5656-4565-8565-565656565656" },
+      quantity: 1,
+      totalPriceAfterTax: { amount: "20.00" },
+    }],
+  };
+  activeOrder = order;
+  activeOrderTransactions = {
+    orderId: "67676767-6767-4676-8676-676767676767",
+    payments: [{
+      id: "foreign-order-payment",
+      status: "APPROVED",
+      amount: { amount: "20.00" },
+      regularPaymentDetails: {
+        offlinePayment: false,
+        gatewayTransactionId: "gateway-foreign-order-015",
+      },
+    }],
+    refunds: [],
+  };
+
+  const result = await events.wixEcom_onOrderPaymentStatusUpdated({
+    metadata: { id: "evt-transaction-order-mismatch-015" },
+    data: { order, previousPaymentStatus: "PARTIALLY_PAID" },
+  });
+
+  assert.equal(result.fiscalStatus, "MANUAL_REVIEW_REQUIRED");
+  assert.equal(result.automaticFiscalWrite, false);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
+});
+
 test("EVENT-PAYMENT-10 a failed strong ledger preflight read fails closed and never appends a second movement", async () => {
   wixDataMock._reset();
   seedCajaPrincipal();
