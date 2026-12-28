@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createQaRecordMarker, ensureQaRecordMarker, getPruebaMarker, hasPruebaMarker, isQaMarker, withPruebaPrefix } from "../qaRecordMarker.js";
+import { createQaRecordMarker, ensureQaRecordMarker, getPruebaMarker, hasPruebaMarker, isPruebaRecordMarker, isQaMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 
 const marker = "PRUEBA-20261204-00A1B2C";
 const qaMarker = "QA-20261204-00A1B2C";
@@ -10,6 +10,8 @@ test("PRUEBA and QA canonical markers are the only synthetic-record classifiers"
     assert.equal(getPruebaMarker(qaMarker), qaMarker);
     assert.equal(isQaMarker(qaMarker), true);
     assert.equal(isQaMarker(marker), true);
+    assert.equal(isPruebaRecordMarker(marker), true);
+    assert.equal(isPruebaRecordMarker(qaMarker), false);
     assert.equal(getPruebaMarker("PRUEBA-20261204-00A1B2"), "");
     assert.equal(getPruebaMarker("QA-20261204-00A1B2"), "");
     assert.equal(getPruebaMarker("PRUEBA-20261204-00A1B2C-extra"), marker);
