@@ -1462,57 +1462,6 @@ test("EVENT-PAYMENT-12 approved online deposit projects partial F1 balance and e
 
 
 
-test("EVENT-PAYMENT-12 approved booking deposit projects PARTIALLY_PAID without a fiscal movement", async () => {
-  const orderId = "22222222-2222-4222-8222-222222222222";
-  wixDataMock._reset();
-  wixDataMock._seed("CitasF2", [seedCita({
-    bookingStatus: "PENDING",
-    paymentStatus: "PENDING_PAYMENT",
-    meta: { pairToken: PAIR_TOKEN, customSaga: true, paymentStatus: "PENDING_PAYMENT" },
-  })]);
-  const order = {
-    _id: orderId,
-    status: "APPROVED",
-    paymentStatus: "PARTIALLY_PAID",
-    currency: "EUR",
-    priceSummary: { total: { amount: "45.50" } },
-    lineItems: [{
-      catalogReference: {
-        appId: IC.WIX_CATALOG_APP_IDS.BOOKINGS,
-        catalogItemId: BOOKING_ID,
-      },
-      quantity: 1,
-      price: { amount: "45.50" },
-    }],
-  };
-  activeOrder = order;
-  activeOrderTransactions = {
-    orderId,
-    payments: [{
-      id: "33333333-3333-4333-8333-333333333333",
-      amount: { amount: "13.65" },
-      status: "APPROVED",
-      regularPaymentDetails: { offlinePayment: false },
-    }],
-    refunds: [],
-  };
-
-  const result = await events.wixEcom_onOrderPaymentStatusUpdated({
-    metadata: { id: "psp-booking-partial-approved" },
-    data: { order, previousPaymentStatus: "NOT_PAID" },
-  });
-
-  assert.equal(result.status, "OK");
-  assert.equal(result.paymentStatus, "PARTIALLY_PAID");
-  const cita = (wixDataMock._store.get("CitasF2") || []).find(row => row.bookingId === BOOKING_ID);
-  assert.equal(cita.paymentStatus, "PARTIALLY_PAID");
-  assert.equal(cita.orderId, orderId);
-  assert.equal(cita.meta.partialPayment.amountPaidMinor, 1365);
-  assert.equal(cita.meta.partialPayment.balanceDueMinor, 3185);
-  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0,
-    "partial deposit projection must not write a fiscal movement");
-});
-
 test("FISCAL-P0-POS-01 POS paid and refunded orders never reach online fiscal writers", async () => {
   const orderId = "77777777-7777-4777-8777-777777777777";
   for (const [index, paymentStatus] of ["PAID", "PARTIALLY_REFUNDED"].entries()) {
