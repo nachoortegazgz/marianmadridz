@@ -95,7 +95,6 @@ export function parseRssFeed(xml, source) {
         items.push({
             articleId: source.id + ":" + link,
             title,
-            summary,
             publisher: source.publisher,
             publishedAt,
             canonicalUrl: link,
