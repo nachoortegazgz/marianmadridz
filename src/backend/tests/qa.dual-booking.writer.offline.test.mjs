@@ -77,7 +77,10 @@ mocks.sdk['bookings::staffMembers'] = {
 
 mocks.sdk['@wix/bookings::extendedBookings'] = {
   queryExtendedBookings: async ({ filter }) => {
-    const bookingId = filter?.["booking.id"];
+    const bookingFilter = filter?.["booking.id"] ?? filter?.id;
+    const bookingId = typeof bookingFilter === "string"
+      ? bookingFilter
+      : bookingFilter?.$eq ?? bookingFilter?.eq;
     if (failGetBookingForId === bookingId) {
       throw new Error('synthetic native booking read failure');
     }
@@ -383,17 +386,13 @@ test('QA-DUAL-BOOKING-03 partial CitasF2 persistence marks the written projectio
 test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without masking the original F2 Writer failure', async () => {
   seedCatalog();
   slotsState.failAt = 2;
-  const bookingsSdk = mocks.sdk['@wix/bookings::bookings'];
-  const originalGetBooking = bookingsSdk.getBooking;
-  bookingsSdk.getBooking = async () => {
-    throw new Error('synthetic compensation read failure');
-  };
+  failGetBookingForId = BOOKING_F1_ID;
 
   let result;
   try {
     result = await executeBookingSaga(bookingPayload('trace-qa-dual-compensation-pending-001'));
   } finally {
-    bookingsSdk.getBooking = originalGetBooking;
+    failGetBookingForId = null;
   }
 
   assert.equal(result.status, 'ERROR');
