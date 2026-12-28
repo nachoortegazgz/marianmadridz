@@ -228,18 +228,24 @@ async function collectBookingComponentDiagnostics(page, responseStatus) {
         responseStatus: Number.isInteger(responseStatus) ? responseStatus : null,
         pageUrl: safeRoute(page.url()),
         htmlHostSelectorCounts,
+        html1HostCount: htmlHostSelectorCounts["#html1"] || 0,
         iframeElementCount,
         iframeHostnames,
         frameCount: page.frames().length,
         frames,
     };
 }
-async function findBookingFrame(page, timeoutMs = 20000) {
+async function findBookingFrame(page, timeoutMs = 60000) {
     const deadline = Date.now() + timeoutMs;
+    const html1Host = page.locator("#html1");
     while (Date.now() < deadline) {
-        for (const candidate of page.frames()) {
-            const found = await candidate.locator("#btnConfirm").count().catch(() => 0);
-            if (found) return candidate;
+        const html1HostCount = await html1Host.count().catch(() => 0);
+        if (html1HostCount > 0) {
+            for (const candidate of page.frames()) {
+                if (candidate === page.mainFrame()) continue;
+                const found = await candidate.locator("#btnConfirm").count().catch(() => 0);
+                if (found) return candidate;
+            }
         }
         await page.waitForTimeout(250);
     }
@@ -282,6 +288,10 @@ async function navigateWixPage(page, url, { timeout = 60000 } = {}) {
         timeout,
     });
     await page.waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => null);
+    // Wix Thunderbolt may hydrate page components after DOMContentLoaded.
+    // Wait for the full load event and Wix shell before polling the HTML component.
+    await page.waitForLoadState("load", { timeout: 20000 }).catch(() => null);
+    await page.locator("#SITE_CONTAINER").waitFor({ state: "attached", timeout: 15000 }).catch(() => null);
     return response;
 }
 

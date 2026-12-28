@@ -367,7 +367,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             guarded: ["migrateSyntheticLegacyCajaActualAdmin", "registerQaSyntheticCompensationDispositionAdmin"],
         },
         "tpvExport.web.js": {
-            guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
+            guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV", "exportarCierresZCsv"],
         },
         "tpvAuditoria.web.js": {
             guarded: ["obtenerAuditoriaTPV"],

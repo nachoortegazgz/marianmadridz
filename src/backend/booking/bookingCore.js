@@ -289,7 +289,7 @@ const _confirmOrDeclineElevatedRaw = auth.elevate(
     bookings.confirmOrDeclineBooking
 );
 
-export async function createBookingCartCheckout(bookingId, traceId, memberIdentity) {
+export async function createBookingCartCheckout(bookingId, traceId, memberIdentity, expectedDepositAmountMinor) {
     const normalizedBookingId = _safeTrim(bookingId);
     if (!_looksLikeGuid(normalizedBookingId)) {
         throw createBookingError(
@@ -305,6 +305,14 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
         throw createBookingError(
             ERROR_CODES.AUTH_REQUIRED,
             "Authenticated Wix member and contact IDs are required for booking checkout.",
+            { traceId: _safeTrim(traceId) }
+        );
+    }
+
+    if (!Number.isSafeInteger(expectedDepositAmountMinor) || expectedDepositAmountMinor <= 0) {
+        throw createBookingError(
+            ERROR_CODES.CHECKOUT_FAILED,
+            "A validated positive deposit amount in EUR minor units is required for Cart V2 checkout.",
             { traceId: _safeTrim(traceId) }
         );
     }
@@ -403,6 +411,15 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
                 calculation.cart.businessInfo &&
                 calculation.cart.businessInfo.currencyCode
         );
+        const calculatedAmountNumber = Number(totalAmount);
+        const calculatedAmountMinor = Number.isFinite(calculatedAmountNumber)
+            ? Math.round(calculatedAmountNumber * 100)
+            : null;
+        const calculatedAmountHasCentPrecision = calculatedAmountNumber >= 0 &&
+            Math.abs(calculatedAmountNumber * 100 - calculatedAmountMinor) < 1e-7;
+        const depositAmountMatches = currencyCode === SDK_CONFIG.CURRENCY_CODE &&
+            calculatedAmountMinor === expectedDepositAmountMinor &&
+            calculatedAmountHasCentPrecision;
 
         if (
             calculatedCartId !== cartId ||
@@ -413,9 +430,11 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
             (violations != null &&
                 (!Array.isArray(violations) || violations.length > 0)) ||
             !totalAmount ||
-            !Number.isFinite(Number(totalAmount)) ||
-            Number(totalAmount) < 0 ||
-            !/^[A-Z]{3}$/.test(currencyCode)
+            !Number.isFinite(calculatedAmountNumber) ||
+            calculatedAmountNumber < 0 ||
+            !calculatedAmountHasCentPrecision ||
+            !/^[A-Z]{3}$/.test(currencyCode) ||
+            !depositAmountMatches
         ) {
             throw createBookingError(
                 ERROR_CODES.CHECKOUT_FAILED,
@@ -424,6 +443,9 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
                     traceId: _safeTrim(traceId),
                     cartId: cartId,
                     violationCount: Array.isArray(violations) ? violations.length : null,
+                    expectedDepositAmountMinor,
+                    calculatedAmountMinor,
+                    currencyCode,
                 }
             );
         }

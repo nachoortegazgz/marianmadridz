@@ -1,4 +1,28 @@
-# Estado vigente — corte verificado 2026-12-28 05:29 Europe/Madrid
+# Estado vigente — cierre de auditoría Fase 1 (2026-12-28 07:16 Europe/Madrid)
+
+**HEAD verificado de `main`:** `90553cba6be1d9de8d25409e187482c463bf0ddb`.  
+**CI post-merge de ese SHA:** Backend offline quality gates run `52246114494` SUCCESS; Wix platform guards run `52246114416` SUCCESS.  
+**PR integradas:** #1872 (runner Wix/iframe), #1873 (contrato de depósito Bookings V2), #1874 (validación del importe Cart V2).  
+**PR abierta ajena al alcance:** #1868. No se cierra ni modifica en esta intervención.
+
+## Fase 1 — evidencia y límites
+
+- **Lote 1, sin eliminación segura:** los cuatro archivos duplicados indicados por el propietario no aparecen en el árbol actual de `src/pages/`. `MUY PRONTO.ly4ej.js` sí está registrado en Wix Static Pages como `/muy-pronto` (API devuelve `published=true`, 9 páginas); se conserva. `cajas.web.js` conserva consumidores del flujo de eventos/recuperación; `CASH_REGISTER_STATUS.SIMULACION` ya no existe; `HistoricoCierresZ` no está en `insertCollections`; `isCajero` conserva un consumidor legacy de presentación; no hay consumidor de producción en `src/` para `QAE2ESimulaciones`. `TrazabilidadEjecuciones` no se modificó.
+- **Lote 2, integrado:** los cuatro workflows solicitados ya tenían `expected_site_state=published`; no requirieron cambios. PR #1872 añadió espera del evento `load`, del shell `#SITE_CONTAINER`, detección del host `#html1` y búsqueda del frame anidado con plazo ampliado. No se aceptó ni alteró el consentimiento de cookies. CI PR #1872: Backend run `52243269064` SUCCESS; Wix guards run `52243269065` SUCCESS. Runtime/E2E contra el tenant no ejecutado.
+- **Lote 3, validación estática + read-back:** Wix CMS devuelve `CajaActual.totalCount=0`. El flujo de estado/apertura contiene inicialización controlada y la UI declara `300,00 EUR` como fondo inicial cuando el origen es `INITIAL_DECLARATION`. Stores Catalog V3 devuelve 24 productos; `tpvCatalogo.web.js` usa `productsV3.queryProducts` y no se encontraron lecturas legacy `Stores/*` en `src/`. `staff.js` usa Bookings Staff V2; el read-back devuelve los 4 IDs nativos vigentes. Los métodos que aún invocan `requireStaffCollaboratorAccess()` son `registrarAjusteHorario`, `getQuarterlyTaxSummary` y `getLibroRegistroFacturasExpedidas`; no se halló esa llamada en el TPV V3. Runtime de apertura/venta/cierre no ejecutado.
+- **Lote 4, parcial:** PR #1873 valida el depósito fijo EUR equivalente al 30 % y exige opciones nativas online + in-person, sin pricing plan ni pago total online; la UI personalizada expone el canal online como exclusivo para ese caso. PR #1874 pasa el importe esperado en céntimos a Cart V2 y rechaza el checkout si el total calculado no coincide exactamente. F2 se crea con pago OFFLINE y no genera un segundo checkout.
+- **Bloqueador P0 pendiente:** no está implementado el cobro del 70 % restante desde TPV contra el mismo pedido de reserva. `events.js` solo proyecta automáticamente órdenes `PAID`; `PARTIALLY_PAID` no actualiza la proyección `CitasF2`. `citasManager.confirmPayment` exige pedido totalmente pagado. El flujo TPV actual no recibe `bookingId` ni un `orderId` de reserva y crea su propio pedido POS; no puede conciliar ni liquidar con seguridad el saldo de la reserva. Tampoco se ha verificado la configuración Wix de retorno del checkout hacia `ConfirmacionReserva?bookingId=...`.
+- **CI PR #1873, SHA final** `0bd0b96c0000aa26b8b2b50e4d90d5082ae8c680`: Backend run `52245280577` SUCCESS; Wix guards run `52245280552` SUCCESS.
+- **CI PR #1874, SHA final** `73363f315e46a23c56ba2bfaa89730f910a045e8`: Backend run `52245879093` SUCCESS; Wix guards run `52245879006` SUCCESS.
+- **CI post-merge** en `90553cba6be1d9de8d25409e187482c463bf0ddb`: ambos workflows SUCCESS. No equivale a Runtime Wix, checkout real ni E2E publicado.
+
+**Decisión:** `RELEASE: NO-GO`. Fase 1 no puede declararse cerrada hasta resolver el saldo del 70 % ligado a la reserva, comprobar el retorno de checkout y ejecutar Runtime/E2E autorizado. No se modificaron módulos AEAT ni se ejecutaron cobros, notificaciones o remisiones fiscales.
+
+---
+
+## Snapshot anterior — corte verificado 2026-12-28 05:29 Europe/Madrid
+
+
 
 **Baseline GitHub:** `main` @ `da2ec120d9eab1a47396fbfe8d53aea38c4b3b0c` (`fix(tpv): remove manual cash reconciliation UI`).  
 **CI sobre ese SHA:** Wix platform guards #955 (run ID `52210216644`) y Backend offline quality gates #10983 (run ID `52210216634`), ambos `SUCCESS`. Documentation quality del SHA documental nuevo queda pendiente de ejecución en PR #1850.  

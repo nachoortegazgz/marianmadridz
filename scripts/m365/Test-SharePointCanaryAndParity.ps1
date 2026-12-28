@@ -21,7 +21,7 @@ $canaryId = $null
 try {
     $context = Get-MgContext
     if (-not $context -or -not $context.Account) { throw 'Microsoft Graph session was not established.' }
-    $parentPathEncoded = [System.Uri]::EscapeDataString($ParentPath)
+    $parentPathEncoded = (($ParentPath -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
     $parentUri = "$GraphRoot/drives/$DriveId/root:/$parentPathEncoded"
     $parent = Invoke-MgGraphRequest -Method GET -Uri $parentUri -OutputType PSObject
     if (-not $parent.id -or -not $parent.folder) { throw 'Approved canary parent folder was not found.' }
@@ -50,7 +50,7 @@ try {
 
     Invoke-RestMethod -Method PUT -Uri $uploadSession.uploadUrl -InFile $tempJson -ContentType 'application/json' | Out-Null
     $itemPath = "$ParentPath/$fileName"
-    $itemPathEncoded = [System.Uri]::EscapeDataString($itemPath)
+    $itemPathEncoded = (($itemPath -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
     $itemUri = "$GraphRoot/drives/$DriveId/root:/$itemPathEncoded"
     $item = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
     if (-not $item.id -or -not $item.file) { throw 'Uploaded canary item could not be read back.' }

@@ -116,6 +116,19 @@ test("calendar boot renders the current month before waiting for service context
   );
 });
 
+test("booking calendar exposes only the server-authorized payment channel", () => {
+  assert.match(calendarHtml, /function isSelectedPaymentChannelAllowed\(\)/);
+  assert.match(calendarHtml, /function applyPaymentOptions\(\)/);
+  assert.match(calendarHtml, /state\.service\?\.onlinePayment === true/);
+  assert.match(calendarHtml, /state\.service\?\.inPersonPayment === true/);
+  assert.match(calendarHtml, /onlineInput\.disabled = !onlineAllowed/);
+  assert.match(calendarHtml, /inPersonInput\.disabled = !inPersonAllowed/);
+  assert.match(calendarHtml, /onlineLabel\.hidden = !onlineAllowed/);
+  assert.match(calendarHtml, /inPersonLabel\.hidden = !inPersonAllowed/);
+  assert.match(calendarHtml, /isSelectedPaymentChannelAllowed\(\)/);
+  assert.match(calendarHtml, /paymentOptions\.hidden = !hasAllowedPaymentChannel/);
+});
+
 test("booking calendar reports malformed availability slots instead of silently treating them as no availability", () => {
   assert.match(calendarHtml, /const invalidCount=normalized\.filter\(slot=>!slot\)\.length/);
   assert.match(calendarHtml, /La disponibilidad devolvió/);

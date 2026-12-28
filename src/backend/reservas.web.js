@@ -679,6 +679,39 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         throw new Error("NATIVE_BOOKING_SERVICE_PRICE_INVALID");
     }
     const currency = _safeTrim(nativeService?.payment?.fixed?.price?.currency) || null;
+    const nativePaymentOptions = nativeService?.payment?.options || {};
+    const nativeFixedPayment = nativeService?.payment?.fixed || {};
+    const nativeDeposit = nativeFixedPayment.deposit || {};
+    const nativePricingPlanIds = Array.isArray(nativeService?.payment?.pricingPlanIds)
+        ? nativeService.payment.pricingPlanIds
+        : [];
+    const hasPricingPlan = nativePaymentOptions.pricingPlan === true || nativePricingPlanIds.length > 0;
+    const depositAmount = Number(nativeDeposit.value);
+    const depositMinor = Number.isFinite(depositAmount) ? Math.round(depositAmount * 100) : null;
+    const expectedDepositMinor = price !== null && price > 100 ? Math.round(price * 30) : null;
+    const validThirtyPercentDeposit = price !== null &&
+        price > 100 &&
+        currency === "EUR" &&
+        nativePaymentOptions.deposit === true &&
+        nativePaymentOptions.online === true &&
+        nativePaymentOptions.inPerson === true &&
+        !hasPricingPlan &&
+        depositMinor !== null &&
+        depositMinor > 0 &&
+        depositMinor === expectedDepositMinor &&
+        _safeTrim(nativeDeposit.currency).toUpperCase() === currency &&
+        nativeFixedPayment.fullUpfrontPaymentAllowed !== true;
+    const onlinePayment = price !== null && price > 100
+        ? validThirtyPercentDeposit
+        : false;
+    const inPersonPayment = nativeService?.payment?.rateType === "NO_FEE"
+        ? nativePaymentOptions.inPerson === true
+        : price !== null &&
+            price <= 100 &&
+            currency === "EUR" &&
+            nativePaymentOptions.inPerson === true &&
+            nativePaymentOptions.deposit !== true &&
+            !hasPricingPlan;
     const title = _safeTrim(nativeService.name) || "Servicio";
     const slug = _safeTrim(nativeService.mainSlug?.name || _readField(service, "slug")) || null;
     const mainMedia = _extractMediaUrl(nativeService.media?.mainMedia || _readField(service, "mainMedia"));
@@ -715,8 +748,9 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         allowCombine,
         linkedPhases: allowCombine ? linkedPhases : null,
         clientHidden: clientHidden || nativeService.hidden === true,
-        onlinePayment: nativeService.payment?.options?.online === true,
-        inPersonPayment: nativeService.payment?.options?.inPerson === true,
+        onlinePayment,
+        inPersonPayment,
+        onlineDepositAmountMinor: validThirtyPercentDeposit ? depositMinor : null,
         nativeOnlineBookingEnabled: nativeService.onlineBooking?.enabled === true,
         // Wix Bookings service.staffMemberIds are RESOURCE IDs, not staffMember IDs.
         // Keep this internal-only field for resource fallback and revalidation.
