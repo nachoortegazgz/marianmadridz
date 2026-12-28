@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const widget = await readFile(new URL("../../#htmlTPV.txt", import.meta.url), "utf8");
+
+test("TPV removes the manual catalog refresh control and keeps bootstrap-driven catalog loading", () => {
+    assert.doesNotMatch(widget, /id="refreshCatalog"|refreshCatalog/);
+    assert.match(widget, /applyCatalogBootstrap\(bootstrap\)/);
+    assert.match(widget, /obtenerServicios/);
+    assert.match(widget, /obtenerProductos/);
+});
+
+test("TPV refreshes the Wix cashier and catalog bootstrap automatically on return", () => {
+    assert.match(widget, /function refreshContextOnReturn\(\)/);
+    assert.match(widget, /refresh: true/);
+    assert.match(widget, /window\.addEventListener\("focus", refreshContextOnReturn\)/);
+    assert.match(widget, /document\.addEventListener\("visibilitychange"/);
+});
+
+test("TPV catalog choices are keyboard-operable native buttons", () => {
+    assert.match(widget, /const element = document\.createElement\("button"\)/);
+    assert.match(widget, /element\.type = "button"/);
+    assert.match(widget, /element\.setAttribute\("aria-label"/);
+});
+
+test("TPV presentation uses Avenir Light, uppercase and a 2pt font increase", () => {
+    assert.match(widget, /font-family: "Avenir Light", Avenir/);
+    assert.match(widget, /text-transform: uppercase/);
+    assert.match(widget, /font-size: 16\.667px/);
+});
+
+test("TPV connection and cash status are announced to assistive technology", () => {
+    assert.match(widget, /aria-label="Conexión con Wix"/);
+    assert.match(widget, /aria-label="Estado de caja"/);
+    assert.match(widget, /aria-live="polite"/);
+    assert.match(widget, /focus-visible/);
+});
