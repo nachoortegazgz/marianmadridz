@@ -368,7 +368,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
         },
         "tpvExport.web.js": {
             guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
-            managerOnly: ["exportarCierresZCsv"],
+            managerOnly: ["exportarCierresZCsv", "getMonthlyZClosuresCsv"],
         },
         "tpvAuditoria.web.js": {
             guarded: ["obtenerAuditoriaTPV"],
