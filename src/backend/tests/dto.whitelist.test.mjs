@@ -209,7 +209,7 @@ test('DTO-09 anonymous credential issuance is idempotent and reuses the one-time
   mockVisitor(null);
   // Credencial previa del flujo de confirmacion por email: su hash coincide
   // con un registro DT_ ya emitido para ESTA reserva (prueba de tenencia).
-  const priorCredential = 'CONF-CRED-9911';
+  const priorCredential = '123e4567-e89b-42d3-a456-426614174000';
   const CWIC = await import('backend/internalConfig');
   const MMU = await import('public/mmUtils.js');
   const CONTROL_COL = CWIC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
@@ -241,7 +241,7 @@ test('DTO-09 anonymous credential issuance is idempotent and reuses the one-time
   assert.strictEqual(displayed.ok, true, JSON.stringify(displayed));
   const replay = await RW.getConfirmedBookingForDisplay({ displayToken: retry.token });
   assert.strictEqual(replay.ok, false);
-  assert.strictEqual(replay.error, 'TOKEN_NOT_FOUND');
+  assert.strictEqual(replay.error, 'NOT_AVAILABLE');
 });
 
 test('DTO-10 anonymous visitor with wrong credential rejected uniformly', async () => {
@@ -275,12 +275,11 @@ test('DTO-12 concurrent double consumption yields exactly one success', async ()
     _id: 'r12', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED',
   }]);
   const tk = await issueToken(DTO_GUID_1);
-  const [a, b] = await Promise.all([
-    RW.getConfirmedBookingForDisplay({ displayToken: tk }),
-    RW.getConfirmedBookingForDisplay({ displayToken: tk }),
-  ]);
-  const oks = [a, b].filter((r) => r.ok === true).length;
-  assert.strictEqual(oks, 1, `single-use violated: ${oks} successes`);
+  const responses = await Promise.all(Array.from({ length: 20 }, () =>
+    RW.getConfirmedBookingForDisplay({ displayToken: tk })
+  ));
+  const oks = responses.filter((r) => r.ok === true).length;
+  assert.strictEqual(oks, 1, `single-use violated under 20 concurrent requests: ${oks} successes`);
 });
 
 test('DTO-03 non-displayable booking states are hidden', async () => {
