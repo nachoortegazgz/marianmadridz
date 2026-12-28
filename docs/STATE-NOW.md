@@ -1816,3 +1816,10 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - No hay cambios funcionales seguros adicionales que puedan aceptarse sin ejecución Runtime, decisión de negocio o autorización de efectos externos. En particular, no se puede convertir un bloqueo de entorno Bookings en PASS con mocks, testMode de Stores o checkout manual.
 - No ejecutado: tests locales/offline en este entorno, CI nuevo para esta actualización documental, Wix Preview/Runtime/E2E, escrituras CMS, Graph upload, cron, automatizaciones, cobros, notificaciones, fiscalidad o publicación.
 - **RELEASE NO-GO** se mantiene. AEAT/Veri*Factu sigue en TEST_EXTERNAL; producción fiscal y writers externos permanecen bloqueados.
+
+
+## Cart V2 — trazabilidad de carritos huérfanos (2026-12-28)
+
+- PR de seguimiento pendiente: Cart V2 persiste el cartId en writerIntent F1 antes de calcular checkout, marca CHECKOUT_READY al obtener URL y CLEANUP_REQUIRED cuando falla deleteCart. La evidencia queda en ControlOperativo mediante updateBookingWriterIntent.
+- No se activa un job ni se cancela booking por un error de cleanup. Falta un reconciliador explícito, lectura del estado del carrito/pedido y prueba Runtime de pago tardío.
+- No se ejecutan cobros ni cambios de datos productivos; CI offline no acredita comportamiento del tenant.
