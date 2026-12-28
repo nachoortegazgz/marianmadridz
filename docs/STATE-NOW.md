@@ -387,7 +387,8 @@ Fusionar automáticamente PRs cuando el SHA final esté probado, todos los check
 
 | Área | Código / CI | Runtime Wix |
 |---|---|---|
-| USER CONNECTED + ADMIN, incluso con error/roles vacíos | PASS en tests de autorización y manager guard | Pendiente |
+| USER no administrativo con lookup Wix rechazado, incluso si Bookings Staff está CONNECTED | DENIED; Bookings no autoriza | Runtime pendiente |
+| USER propietario/colaborador admin con roles múltiples | ADMIN prevalece sobre PROPIETARIO y STAFF en tests; Runtime pendiente |
 | MEMBER STAFF/PROPIETARIO y MEMBER sin rol | PASS en tests de roles y rechazo | Pendiente |
 | Anónimo | Guard fail-closed devuelve UNAUTHORIZED | Pendiente |
 | Bridge, allowlist marianmadrid.es y Editor Wix | Código inspeccionado; `editor.wix.com` cubierto por sufijo `.wix.com` | Pendiente |
