@@ -74,6 +74,10 @@ Casos incluidos:
 - `src/backend/security.js`
 - `src/backend/tests/tpv.member-role-auth.integration.test.mjs`
 - `src/backend/tests/staff.identity.contract.test.mjs`
+- `docs/PROJECT-CANON.md`
+- `docs/TPV-DEVELOPMENT-GUIDE.md`
+- `docs/TPV-UNIFIED-FLOW.md`
+- `docs/PROJECT-DIRECTIVES.md`
 
 ## Validación y límites
 
