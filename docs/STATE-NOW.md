@@ -20,6 +20,7 @@
 - Código activo: no se localizaron llamadas ejecutables a suppressAuth ni módulos .jsw activos. Las operaciones auth.elevate se mantienen donde las requieren CMS o APIs nativas; no se eliminan indiscriminadamente.
 - Auditoría: audit.js sanitiza el contexto antes de persistir; _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; los tests offline verifican duplicado concurrente y fallo de persistencia.
 - **B0-16 (P2):** `#htmlWidgetCustomService.txt` registra DTO de servicio, `message.payload` y objetos `error` completos en consola (líneas 422, 705, 658 y 581). No se ha demostrado PII; retirar o allowlistar esos logs. Detalle en el informe Capa 0.
+- **B0-17 (P1 / issue #1918):** el settlement de saldo Bookings en TPV añade pagos offline Wix EFECTIVO/TARJETA/BIZUM, pero la rama PAID de `events.js` escribe el movimiento con `WIX_PAYMENTS` sin conciliar los medios nativos. Wix documenta `orderTransactions.addPayments` como Developer Preview. No aceptar el flujo en producción hasta definir tender mixto/estado fiscal seguro y validar Runtime. Informe Capa 0 actualizado.
 
 ## ACL CMS LIVE — consulta GET-only 2026-12-28
 
