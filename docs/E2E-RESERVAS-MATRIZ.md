@@ -1,6 +1,6 @@
 # Matriz E2E de reservas — Test Site read-only / escrituras bloqueadas
 
-Estado actual: Wix Draft confirmado por GetSiteContext (2026-12-25). Los probes públicos simple/dual usan `expected_site_state=draft` por defecto y deben terminar como `SKIPPED_SITE_DRAFT`, nunca como PASS. En la batería de Preview, el job TPV sí usa Wix Editor external_preview autenticado; el job Bookings usa dominio público `?rc=test-site` y se omite en Draft. Workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; `rc=test-site` no aísla escrituras.
+Estado actual: Wix Published confirmado por GetSiteContext (2026-12-28). Los probes públicos simple/dual usan `expected_site_state=draft` por defecto y deben terminar como `SKIPPED_SITE_DRAFT`, nunca como PASS. En la batería de Preview, el job TPV sí usa Wix Editor external_preview autenticado; el job Bookings usa dominio público `?rc=test-site` y se omite en Draft. Workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; `rc=test-site` no aísla escrituras.
 
 ## Secuencia obligatoria
 
@@ -66,6 +66,17 @@ El workflow `.github/workflows/wix-booking-preview-authenticated-readonly-runtim
 El workflow de escritura `.github/workflows/wix-booking-preview-runtime.yml` fue sustituido por un guard fail-closed mediante PR #1663. Solo expone `workflow_dispatch`, escribe un resumen de bloqueo y termina antes de checkout, secretos, Playwright o ejecución del runner. No hay confirmaciones `sandbox-write`, secretos de identidad ni acceso a datos en ese workflow. El workflow autenticado read-only permanece separado: utiliza una sesión privada de miembro, navega calendario/slots y bloquea `MM_BOOK` antes de que el handler Velo invoque el WebMethod de creación; también aborta cualquier POST nativo a Bookings V2. Los contadores de intentos de creación deben permanecer en cero. Como no se ejecuta escritura, no se afirma aislamiento de notificaciones/automatizaciones ni se prueba el checkout; ambas condiciones siguen pendientes para cualquier futura habilitación de escritura.
 
 No se crean reservas sintéticas con los workflows actuales. No ejecutar escrituras contra el Test Site compartido ni usar credenciales de clientes reales.
+
+
+
+## Evidencia Runtime nativa — 2026-12-28 (read-only)
+
+- Sitio Wix: `Published` según GetSiteContext; no se ha desplegado el HEAD de GitHub.
+- Reserva parcial observada: booking F1 `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`, estado nativo `CREATED`, revision 1, pago `UNDEFINED`, 2026-12-29 14:30–15:10 Europe/Madrid, profesional Andrea. Transacción `d374b87d19d63970`: F1 `COMPENSATION_PENDING`, F2 `INTENT`; compensación `RETRYING`, attempts 1, revision null. Sin escrituras en esta auditoría.
+- Disponibilidad simple: Corte Clásico 2026-12-29 09:00–09:30, bookable true, recurso Andrea.
+- Disponibilidad dual: F1 14:30–15:10 y F2 15:50–16:40, ambos recurso Andrea; exposición exacta 40 minutos. F2 devuelve `bookable=false` por `bookOnlineDisabled=true`, como exige el contrato de fase interna. GetAvailabilityTimeSlot da `SLOT_NOT_FOUND` para F2; ListAvailabilityTimeSlots devuelve el slot interno.
+- Esto valida disponibilidad nativa y compatibilidad de recurso/gap en lectura; NO valida creación, cancelación ni E2E de escritura.
+- El flujo de escritura sigue bloqueado por CMS LIVE compartido y aislamiento de notificaciones no verificado. Requiere entorno Preview realmente aislado y fixture explícito `PRUEBA-RUNTIME`.
 
 ## Estado de esta matriz
 
