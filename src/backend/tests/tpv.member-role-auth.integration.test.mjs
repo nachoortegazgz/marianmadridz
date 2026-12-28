@@ -161,6 +161,23 @@ test("TPV developer USER allowlist grants all TPV and manager operations on the 
     }
 });
 
+test("TPV developer USER is rejected when the Wix token belongs to another site", async () => {
+    const userId = "ab7708e9-6471-441e-b5f9-93a9e02bf4b3";
+    setUserIdentity(userId);
+    mocks.auth._tokenInfo.siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-developer-wrong-site");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, false);
+        await assert.rejects(
+            () => requireTpvStaffCollaboratorAccess("tpv-developer-wrong-site-guard"),
+            { code: "FORBIDDEN" },
+        );
+    } finally {
+        reset();
+    }
+});
+
 test("TPV USER is authorized only by exact CONNECTED Bookings identity and explicit website role", async () => {
     const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     setUserIdentity(userId);
