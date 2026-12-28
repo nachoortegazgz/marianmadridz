@@ -31,6 +31,7 @@ import {
     assertSaveAllowed,
     assertRemoveAllowed,
     assertSyntheticExecutionTraceRemovalAllowed,
+    assertControlOperativoPurgeAllowed,
     assertBulkUpdateAllowed,
     assertBulkMutationDisabled,
     assertAeatFiscalOutboxUpdate,
@@ -436,6 +437,26 @@ export async function removeById(collection, idOrItem, options = {}) {
  * Controlled reset for synthetic Runtime trace records only.
  * Generic removeById remains blocked by the append-only collection policy.
  */
+/**
+ * Physical retention purge. This narrow writer is consumed only by cleanAuditLogs.
+ * Generic removeById and all collection-wide delete paths remain fail-closed.
+ */
+export async function purgeExpiredControlOperativoItem(id, expectedControlType, cutoff) {
+    const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+    const normalizedId = String(id || "").trim();
+    if (!normalizedId) throw dataAccessError("CONTROL_OPERATIVO_PURGE_ID_REQUIRED");
+    const existing = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
+    if (!existing) throw dataAccessError("CONTROL_OPERATIVO_PURGE_TARGET_NOT_FOUND");
+    assertControlOperativoPurgeAllowed(collection, normalizedId, existing, {
+        expectedControlType,
+        cutoff,
+    });
+    await elevatedRemove(collection, normalizedId, {});
+    const readback = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
+    if (readback !== null) throw dataAccessError("CONTROL_OPERATIVO_PURGE_READBACK_FAILED");
+    return { _id: normalizedId, deleted: true };
+}
+
 export async function removeSyntheticExecutionTrace(id, scope = {}) {
     const normalizedId = String(id || "").trim();
     if (!normalizedId) throw dataAccessError("EXECUTION_TRACE_CLEANUP_ID_REQUIRED");

@@ -25,10 +25,11 @@ import {
     isValidGuid,
     SINGLETONS,
     PROJECTION_STATUS,
+    SDK_CONFIG,
 } from "backend/internalConfig";
 import { assertCitasF2, assertCitasF2Insert, assertControlOperativo, assertCanonicalControlFields, assertRegistrosHorariosStaff, assertMapaStaffRecord, assertCajaActualRecord, assertHistoricoCierresZ, assertMovimientosCajaRequiredFields, assertTransaccionesTPVRecord, assertAccountingLedgerRecord, isValidNifOrEuVat as _isValidNifOrEuVat } from "backend/validation";
 import { CONSISTENCY, getItem } from "backend/dataAccess";
-import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatFiscalOutboxUpdate } from "backend/dataAccessPolicy";
+import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatFiscalOutboxUpdate, assertControlOperativoPurgeAllowed } from "backend/dataAccessPolicy";
 
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
@@ -1418,23 +1419,35 @@ export async function ControlOperativo_beforeRemove(itemId) {
         CONSISTENCY.STRONG
     );
     if (!original) _schemaError("ControlOperativo remove target not found");
-    throw createActionableError({
-        code: "CMS_DELETE_PROHIBITED",
-        userMessage: "No está permitido borrar registros.",
-        technicalDetail: "ControlOperativo evidence and operational state are retained.",
-        remediation: [
-            "Conservar el registro original.",
-            "Actualizar su estado mediante el flujo autorizado cuando proceda.",
-            "Añadir un evento compensatorio o de resolución con trazabilidad.",
-        ],
-        contextSnapshot: {
-            collection: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
-            controlType: original.controlType,
-            operation: "REMOVE",
-            recordId: id,
-        },
-        retryable: false,
-    });
+    const retentionDays = Math.max(30, Number(SDK_CONFIG?.JOBS?.AUDIT_RETENTION_DAYS) || 90);
+    const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+    try {
+        assertControlOperativoPurgeAllowed(
+            OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+            id,
+            original,
+            { expectedControlType: original.controlType, cutoff }
+        );
+        return;
+    } catch (_) {
+        throw createActionableError({
+            code: "CMS_DELETE_PROHIBITED",
+            userMessage: "No está permitido borrar registros.",
+            technicalDetail: "Only expired ephemeral ControlOperativo rows and terminal alerts pass the retention policy.",
+            remediation: [
+                "Conservar el registro original.",
+                "Actualizar su estado mediante el flujo autorizado cuando proceda.",
+                "Añadir un evento compensatorio o de resolución con trazabilidad.",
+            ],
+            contextSnapshot: {
+                collection: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+                controlType: original.controlType,
+                operation: "REMOVE",
+                recordId: id,
+            },
+            retryable: false,
+        });
+    }
 }
 
 // =============================================================================

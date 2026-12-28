@@ -583,9 +583,9 @@ test('CRON-AUDIT-01 cleanAuditLogs retains terminal audit evidence past retentio
   const recent = new Date();
   const C = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
   wixDataMock._seed(C, [
-    { _id: 'a1', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.CLOSED, _createdDate: old },
-    { _id: 'a3', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.RESOLVED, _createdDate: old },
-    { _id: 'a5', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.COMPLETED, _createdDate: old },
+    { _id: 'a1', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.CLOSED, expiresAt: old, _createdDate: old },
+    { _id: 'a3', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.RESOLVED, expiresAt: old, _createdDate: old },
+    { _id: 'a5', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.COMPLETED, expiresAt: old, _createdDate: old },
     { _id: 'c1', controlType: IC.CONTROL_TYPE.COMPENSATION, status: IC.CONTROL_STATUS.EXECUTED, _createdDate: old },
     { _id: 'c2', controlType: IC.CONTROL_TYPE.COMPENSATION, status: IC.CONTROL_STATUS.PENDING, _createdDate: old },
     { _id: 'c3', controlType: IC.CONTROL_TYPE.COMPENSATION, status: IC.CONTROL_STATUS.FAILED, _createdDate: old },
@@ -595,11 +595,11 @@ test('CRON-AUDIT-01 cleanAuditLogs retains terminal audit evidence past retentio
     { _id: 'a4', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.CLOSED, _createdDate: recent },
   ]);
   const result = await CR.cleanAuditLogs();
-  assert.equal(result.removed, 0);
-  assert.equal(result.retained, 4);
+  assert.equal(result.removed, 3);
+  assert.equal(result.retained, 0);
   assert.equal(result.failed, 0);
   const remaining = (wixDataMock._store.get(C) || []).map((row) => row._id).sort();
-  assert.deepStrictEqual(remaining, ['a1', 'a2', 'a3', 'a4', 'a5', 'c1', 'c2', 'c3', 'l1', 'w1']);
+  assert.deepStrictEqual(remaining, ['a2', 'a4', 'c1', 'c2', 'c3', 'l1', 'w1']);
 });
 test('CRON-DUAL-RECONCILE-02 only reconciles a fully consistent dual pair and unique ledger movement', async () => {
   wixDataMock._reset();
