@@ -4,7 +4,7 @@
 
 - PR #2074 fusionada en `main` mediante commit `815d18d154822a9c000001b37d4a7df6c994b5e3`: eliminado `SHAREPOINT_SYNC_CONFIG.ENABLED` y la respuesta `SHAREPOINT_SYNC_DISABLED`; el runner general ya no requiere esa bandera.
 - `syncSharePointRegistryJob` invoca directamente `runSharePointSync()`; el cron configurado es horario. Esto habilita el flujo en el código desplegado, no acredita que el nuevo código esté publicado en Wix.
-- `SHAREPOINT_SYNC_CONFIG` permanece como configuración de ventana, límites y lock; no es un interruptor de activación. Se conserva `EXECUTION_TRACES_SYNC_ENABLED` únicamente para el dominio separado de trazas.
+- `SHAREPOINT_SYNC_CONFIG` permanece como configuración de ventana, límites y lock; no es un interruptor de activación. PR #2084 retiró `EXECUTION_TRACES_SYNC_ENABLED` y su latch: el writer manual de trazas sigue limitado a `requireTpvMarianManager`, no se incorpora al cron ni a los dominios de negocio por defecto.
 - La proyección de datos personales/restringidos continúa fallando cerrada cuando requiere revisión; no se elimina ese control ni se habilitan exportaciones no aprobadas. Se mantienen referencias hash, allowlists, CAS, idempotencia, destino canónico y read-back del writer.
 - CI de PR #2074: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS en el SHA de aquella PR. Revalidación post-merge actual: `main@2aab58966ac519ff6546f854cf2915295eafb1d2` con Backend offline quality gates SUCCESS (run 52376360321) y Documentation quality SUCCESS (run 52376360440). Estos checks no acreditan Runtime Wix ni sincronización del código.
 - Wix Runtime app-only, grant `Sites.Selected` con `write`, upload/read-back SHA-256 desde Wix y conciliación E2E: NOT RUN / no acreditados. No afirmar sincronización productiva operativa hasta esa validación.
@@ -122,8 +122,9 @@ La ruta física `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Document
 ## Gates de código
 
 - La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada en PR #2074; el cron horario invoca `runSharePointSync()` en el código de `main`. La aceptación Wix Runtime/Graph app-only sigue pendiente.
-- `EXECUTION_TRACES_SYNC_ENABLED=false`: writer manual de trazas PII-free permanece cerrado.
-- El método manual `syncExecutionTracesToSharePoint` está protegido por `requireTpvMarianManager` (rol ADMIN o rol manager TPV); su dominio se limita a `executionTraces`.
+- PR #2084 elimina el latch del writer manual PII-free de `TrazabilidadEjecuciones`; el WebMethod sigue requiriendo `requireTpvMarianManager` y no se programa en cron. Upload/read-back app-only desde Wix Runtime continúa NOT RUN.
+- El método manual `syncExecutionTracesToSharePoint` está protegido por `requireTpvMarianManager` (rol ADMIN o rol manager TPV); su dominio se limita a `executionTraces`. La proyección `projectExecutionTrace` mantiene allowlist PII-free y omite filas legacy/no conformes.
+- PR #2084 integrada en `main` (`3158c10912a22e2d4abc7c25fafbbdb9a42408c4`). CI sobre HEAD de PR `3b334c906438d58dc11840eefffe44b3632ed805`: Wix platform guards SUCCESS (run `52376959843`); Backend offline quality gates SUCCESS (run `52376959832`), Layer 1 62/849, Layer 2 42/417, suite completa 197/1.696/0.
 - El writer histórico de `QAE2ESimulaciones` está retirado; `QAE2ESimulaciones` no existe en Wix LIVE. No recrear la colección ni restaurar el writer QA antiguo.
 - La ruta lógica de trazas es `.../08_Documentos/Ejecuciones/AAAA/MM`; su existencia física actual ya está comprobada, pero ACL app-only y escritura/read-back Wix siguen sin demostrar.
 
