@@ -1,3 +1,13 @@
+> **Corte vigente — 2026-12-28 09:36 Europe/Madrid:** consultar [STATE-NOW](STATE-NOW.md) para el baseline actual. `main` @ `7bff2569b67f4470b8bd91ecbd80ce39807d0bfc`; Backend offline quality gates y Documentation quality SUCCESS sobre ese SHA. No hay Wix platform guards acreditado sobre el mismo SHA y no se ejecutó Wix Runtime/E2E. PR #1892 está abierta; sus checks no son checks de main.
+>
+> **Cambios funcionales integrados desde el corte anterior:** PR #1883 proyecta depósitos parciales aprobados en CitasF2 y mantiene F2 exenta; PR #1885 impide Cierre Z con intents de liquidación sin resultado verificado; PR #1891 añade consulta y liquidación presencial de saldo Bookings en TPV sobre el pedido Wix original, con caja abierta, confirmación explícita e idempotencia. Estas integraciones no prueban checkout ni Runtime.
+>
+> **Capa externa:** PR #1881 añade CSV mensual de cierres Z; #1887 separa la ruta documental de cierres; #1888 incorpora particiones mensuales al provisioner. La ejecución tenant de provisionamiento/cleanup y el writer Wix→Graph app-only siguen sin acreditación completa en la evidencia revisada. No activar sincronización ni automatizaciones.
+>
+> **Decisión del propietario:** `RawSourceOutbox` retirada el 2026-12-22; no recrear ni reactivar. Los contratos anteriores quedan como históricos.
+>
+> **Veredicto: NO-GO.** Permanecen bloqueos P0 de Cart V2/F2, automatizaciones Wix, concurrencia de CajaActual y conciliación; además de autorización TPV Runtime, pruebas de persistencia/read-back y validación de efectos externos. CI offline/documental no constituye Runtime PASS ni autorización de publicación, pagos, reservas de prueba o writers externos.
+
 # Release readiness — evidencias históricas y gates
 
 > **Lectura obligatoria:** este documento conserva gates y evidencias de cortes anteriores; sus tablas de configuración/estado no son lectura live. Para estado actual, SHA, CI y bloqueadores consulta [STATE-NOW](STATE-NOW.md). La decisión vigente es NO-GO hasta evidencia Runtime/E2E y aceptación. Revalidar cada flag y recurso en código/tenant antes de actuar. Los addenda están fechados y no convierten una observación histórica en estado actual.
