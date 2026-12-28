@@ -78,7 +78,9 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('!writeMode || editorPreviewTarget'));
     assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
-    assert.ok(source.includes('tpvUrl.searchParams.set("rc", "test-site")'));
+    assert.ok(source.includes("buildTpvPageUrl"));
+    assert.equal((source.match(/buildTpvPageUrl\(\{ tpvPagePath, startUrl, runtimeTarget \}\)/g) || []).length, 2);
+    assert.ok(source.includes('tpvFinalUrl.searchParams.get("rc"), "test-site"'));
     assert.ok(source.includes('process.env.WIX_RUNTIME_URL || ""'));
     assert.ok(source.includes('process.env.WIX_PREVIEW_URL || ""'));
     assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
