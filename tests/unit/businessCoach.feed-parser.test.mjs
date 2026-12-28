@@ -104,3 +104,22 @@ test("aggregateConfirmedTpvSales returns no fabricated growth when prior sales a
     assert.equal(result.current.averageTicketMinor, null);
     assert.equal(result.changePercent, null);
 });
+
+test("parseRssFeed filters official items by accent-insensitive relevance terms", () => {
+    const filteredSource = { ...source, relevanceTerms: ["peluqueria"] };
+    const xml = `<rss><channel>
+      <item>
+        <title>Actualización profesional</title>
+        <link>https://www.boe.es/a</link>
+        <description>Normativa relacionada con PELUQUERÍA y estética.</description>
+      </item>
+      <item>
+        <title>Actualización general</title>
+        <link>https://www.boe.es/b</link>
+        <description>Información sin relación con el salón.</description>
+      </item>
+    </channel></rss>`;
+    const items = parseRssFeed(xml, filteredSource);
+    assert.equal(items.length, 1);
+    assert.equal(items[0].canonicalUrl, "https://www.boe.es/a");
+});
