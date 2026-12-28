@@ -175,9 +175,9 @@ function errorCode(error) {
     return safeText(error?.code || error?.message || "TPV_BOOKING_BALANCE_FAILED", 100).toUpperCase();
 }
 
-function paymentIntentPayload(input, orderId, sessionId, amountMinor, method, externalReference) {
+function paymentIntentPayload(paymentIntentId, orderId, sessionId, amountMinor, method, externalReference) {
     return {
-        paymentIntentId: input.paymentIntentId,
+        paymentIntentId,
         bookingId: input.bookingId,
         orderId,
         sessionId,
@@ -323,6 +323,15 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                 const orderId = orderIdOf(cita);
                 if (!UUID.test(orderId)) fail("TPV_BOOKING_BALANCE_ORDER_ID_MISSING");
 
+                const balance = await loadVerifiedBalance(cita);
+                if (citaPaymentStatus === PAYMENT_STATUS.PARTIALLY_PAID && balance.status !== "READY" &&
+                    balance.status !== "PAID_AWAITING_SYNC") {
+                    fail("TPV_BOOKING_BALANCE_PROJECTION_MISMATCH");
+                }
+                if (citaPaymentStatus === PAYMENT_STATUS.PAID && balance.status !== "PAID_AWAITING_SYNC") {
+                    fail("TPV_BOOKING_BALANCE_PROJECTION_MISMATCH");
+                }
+
                 const intentKey = "TPV_BOOKING_BALANCE_INTENT_" + orderId + "_" + paymentIntentId;
                 const intent = await appendTpvAudit({
                     idempotencyKey: intentKey,
@@ -331,16 +340,12 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                     entityType: "BOOKING_ORDER",
                     entityId: orderId,
                     traceId,
-                    payload: paymentIntentPayload(input, orderId, sessionId, amountMinor, method, externalReference),
+                    eventType: "TPV_BOOKING_BALANCE_INTENT",
+                    payload: paymentIntentPayload(paymentIntentId, orderId, sessionId, amountMinor, method, externalReference),
                 });
                 const intentCreatedAt = intent?.item?._createdDate || intent?.item?.createdAt;
                 const paymentCreatedDate = dateValue(intentCreatedAt);
                 if (!paymentCreatedDate) fail("TPV_BOOKING_BALANCE_INTENT_TIMESTAMP_INVALID");
-
-                const balance = await loadVerifiedBalance(cita);
-                if (balance.status === "PAID_AWAITING_SYNC" && !intent.replayed) {
-                    fail("TPV_BOOKING_BALANCE_ALREADY_PAID");
-                }
 
                 const matching = findExistingIntentPayment(
                     balance.payments,
@@ -351,6 +356,19 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                 );
                 if (matching.length > 1) fail("TPV_BOOKING_BALANCE_DUPLICATE_INTENT_PAYMENT");
                 const currentPayment = matching[0] || null;
+                if (balance.status === "PAID_AWAITING_SYNC" && !currentPayment) {
+                    await appendTpvAudit({
+                        idempotencyKey: intentKey + "_RESULT",
+                        action: "BOOKING_BALANCE_PAYMENT_ALREADY_PAID",
+                        actorId: operatorId,
+                        entityType: "BOOKING_ORDER",
+                        entityId: orderId,
+                        traceId,
+                        eventType: "TPV_BOOKING_BALANCE_RESULT",
+                        payload: { bookingId, orderId, sessionId, paymentIntentId, outcome: "ALREADY_PAID" },
+                    });
+                    fail("TPV_BOOKING_BALANCE_ALREADY_PAID");
+                }
                 if (citaPaymentStatus === PAYMENT_STATUS.PAID && !currentPayment) {
                     fail("TPV_BOOKING_BALANCE_ALREADY_PAID");
                 }
@@ -360,7 +378,19 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                     : balance.payments;
                 const priorSummary = summarizeTpvNativeOrderPayments(priorPayments);
                 const availableBalanceMinor = balance.order.totalMinor - priorSummary.totalMinor;
-                if (amountMinor > availableBalanceMinor) fail("TPV_OVERPAYMENT");
+                if (amountMinor > availableBalanceMinor) {
+                    await appendTpvAudit({
+                        idempotencyKey: intentKey + "_RESULT",
+                        action: "BOOKING_BALANCE_PAYMENT_ABORTED",
+                        actorId: operatorId,
+                        entityType: "BOOKING_ORDER",
+                        entityId: orderId,
+                        traceId,
+                        eventType: "TPV_BOOKING_BALANCE_RESULT",
+                        payload: { bookingId, orderId, sessionId, paymentIntentId, outcome: "AMOUNT_EXCEEDS_BALANCE" },
+                    });
+                    fail("TPV_OVERPAYMENT");
+                }
 
                 const payment = await addTpvNativeOfflinePayment(orderId, amountMinor, {
                     paymentMethod: method,
@@ -403,8 +433,10 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                     entityType: "BOOKING_ORDER",
                     entityId: orderId,
                     traceId,
+                    eventType: "TPV_BOOKING_BALANCE_RESULT",
                     payload: {
                         bookingId,
+                        sessionId,
                         orderId,
                         paymentIntentId,
                         paymentId: payment.paymentId,
