@@ -75,8 +75,8 @@ mocks.sdk['bookings::staffMembers'] = {
   }),
 };
 
-mocks.sdk['@wix/bookings::extendedBookings'] = {
-  queryExtendedBookings: async ({ filter }) => {
+mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings',
+  async ({ filter }) => {
     const bookingFilter = filter?.["booking.id"] ?? filter?.id;
     const bookingId = typeof bookingFilter === "string"
       ? bookingFilter
@@ -93,8 +93,7 @@ mocks.sdk['@wix/bookings::extendedBookings'] = {
         },
       }],
     };
-  },
-};
+  });
 
 mocks.sdk['@wix/bookings::bookings'] = {
   createBooking: async (booking, options) => {
