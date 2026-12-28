@@ -1,3 +1,5 @@
+import { hasPruebaMarker } from "backend/qaRecordMarker";
+
 /*
  * Business Coach external-feed normalization.
  * Pure functions only: no network, Wix APIs, storage, or personal data.
@@ -91,4 +93,99 @@ export function parseRssFeed(xml, source) {
         });
     }
     return items;
+}
+
+
+/**
+ * Aggregates only fully settled TPV sales. Refunds are intentionally not
+ * netted here; the metric is explicitly gross confirmed TPV sales.
+ */
+export function aggregateConfirmedTpvSales(records, { currentStart, previousStart, periodEnd } = {}) {
+    const currentFrom = new Date(currentStart);
+    const previousFrom = new Date(previousStart);
+    const end = new Date(periodEnd);
+    if ([currentFrom, previousFrom, end].some((date) => Number.isNaN(date.getTime())) ||
+        previousFrom >= currentFrom || currentFrom >= end) {
+        throw new Error("BUSINESS_COACH_PERIOD_INVALID");
+    }
+
+    const totals = {
+        current: { grossSalesMinor: 0, ticketCount: 0, includedCount: 0 },
+        previous: { grossSalesMinor: 0, ticketCount: 0, includedCount: 0 },
+    };
+    const excluded = { qa: 0, unsettled: 0, invalid: 0, outsidePeriod: 0 };
+
+    for (const record of Array.isArray(records) ? records : []) {
+        const createdAt = new Date(record?.createdAt || record?._createdDate || NaN);
+        if (Number.isNaN(createdAt.getTime()) || createdAt < previousFrom || createdAt >= end) {
+            excluded.outsidePeriod += 1;
+            continue;
+        }
+        if (hasPruebaMarker(record)) {
+            excluded.qa += 1;
+            continue;
+        }
+        const totalMinor = Number(record?.totalVentaMinor);
+        const payments = Array.isArray(record?.paymentSelection) ? record.paymentSelection : [];
+        const paymentRowsValid = payments.length > 0 && payments.every((payment) =>
+            payment?.confirmed === true &&
+            Boolean(String(payment?.ledgerMovementId || "").trim()) &&
+            Number.isSafeInteger(Number(payment?.amountMinor)) &&
+            Number(payment.amountMinor) > 0
+        );
+        const paidMinor = paymentRowsValid
+            ? payments.reduce((sum, payment) => sum + Number(payment.amountMinor), 0)
+            : null;
+        const settled = record?.status === "CONFIRMADA" &&
+            record?.orderPaymentStatus === "PAID" &&
+            record?.requiresReconciliation !== true &&
+            Number.isSafeInteger(totalMinor) &&
+            totalMinor > 0 &&
+            paymentRowsValid &&
+            paidMinor === totalMinor;
+        if (!settled) {
+            excluded.unsettled += 1;
+            continue;
+        }
+
+        const bucket = createdAt >= currentFrom ? totals.current : totals.previous;
+        bucket.grossSalesMinor += totalMinor;
+        bucket.ticketCount += 1;
+        bucket.includedCount += 1;
+    }
+
+    for (const bucket of [totals.current, totals.previous]) {
+        if (!Number.isSafeInteger(bucket.grossSalesMinor)) {
+            throw new Error("BUSINESS_COACH_TOTAL_OVERFLOW");
+        }
+    }
+
+    const average = (bucket) => bucket.ticketCount > 0
+        ? Math.round(bucket.grossSalesMinor / bucket.ticketCount)
+        : null;
+    const changePercent = totals.previous.grossSalesMinor > 0
+        ? Math.round(
+            ((totals.current.grossSalesMinor - totals.previous.grossSalesMinor) /
+                totals.previous.grossSalesMinor) * 1000
+        ) / 10
+        : null;
+
+    return {
+        current: {
+            ...totals.current,
+            averageTicketMinor: average(totals.current),
+            from: currentFrom.toISOString(),
+            to: end.toISOString(),
+        },
+        previous: {
+            ...totals.previous,
+            averageTicketMinor: average(totals.previous),
+            from: previousFrom.toISOString(),
+            to: currentFrom.toISOString(),
+        },
+        changePercent,
+        excluded,
+        excludedCount: Object.values(excluded).reduce((sum, value) => sum + value, 0),
+        includedCount: totals.current.includedCount + totals.previous.includedCount,
+    };
 }
