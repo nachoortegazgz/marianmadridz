@@ -1919,3 +1919,15 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - **Power Automate:** limitar a alertas y conciliación auxiliar; no convertirlo en writer de artefactos fuente ni autoridad transaccional.
 - **Fiscalidad:** no modificar módulos AEAT/Veri*Factu ni habilitar producción fiscal; conservar aislamiento `TEST_EXTERNAL`.
 - **Decisión:** la capa externa está implementada parcialmente en código/documentación, pero su aceptación Runtime/tenant/E2E permanece **NOT RUN**. RELEASE global continúa **NO-GO** por los gates de reservas, TPV, persistencia, permisos y conciliación descritos en este documento.
+
+
+## 2026-12-29 — Disponibilidad y fianzas de reservas
+
+- HEAD de `main`: `a0d2abf29ead704c1621324ed20bf7a4dff6daf1`; PR #2104 fusionada. CI del SHA merge: Backend offline quality gates run `52406269809` SUCCESS y Wix platform guards run `52406269843` SUCCESS. CI del head PR también SUCCESS.
+- PR #2104 muestra en `#html1.txt` el importe de fianza online recibido del backend y el saldo pendiente en salón. Incluye contrato offline y corrige el fixture dual para usar fecha local `Europe/Madrid`.
+- Ventana pública: mañana a hoy +15, en `Europe/Madrid`. La vista es mensual y requiere navegación de mes si la ventana cruza el límite. La consulta de días usa `availabilityTimeSlots.listAvailabilityTimeSlots` con `timeSlotsPerDay:1`; no usa `availabilityCalendar.queryAvailability`. `DAYS_CACHE` tiene TTL 5 min.
+- Limitación: los días de calendario para servicios duales se marcan por disponibilidad F1; la consulta posterior certifica F1+F2. Puede haber días marcados sin pareja dual disponible. Pendiente evaluar filtrado dual sin multiplicar consultas Wix ni exceder rate limits.
+- Lectura Wix Bookings V2 read-only: 94 servicios, 7 con precio >100 EUR. Los siete tienen `deposit=false`; los siete tienen online/inPerson true y pago total anticipado desactivado. Pack Novia Completo tiene además `pricingPlan=true`, incompatible con la política actual. Tabla, importes del 30 % y acción Dashboard en [auditoría fechada](audits/2026-12-29-bookings-deposit-availability.md).
+- No se modificó configuración de Wix Bookings ni CMS. El propietario debe configurar el depósito del 30 % en los seis servicios compatibles y decidir si Pack Novia desactiva pricing plan o queda fuera del canal online. Después debe hacerse read-back de Bookings V2.
+- `#html1.txt` requiere pegado manual en Wix Editor clásico; el merge Git no prueba sincronización. No se ejecutó Runtime/E2E ni se publicaron cambios. Último fallo Runtime documentado: `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND` (2026-12-24), no revalidado.
+- **RELEASE reservas permanece NO-GO** hasta verificación de montaje Runtime, matriz autenticada simple/dual y conciliación F1/F2. No se ejecutaron cobros ni efectos externos.
