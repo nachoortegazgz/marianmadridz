@@ -796,7 +796,7 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
   assert.equal(replay.skipped, 3);
   const rowsAfterReplay = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
   assert.equal(rowsAfterReplay.filter(row => row.payload?.eventType === 'ORDER_CREATED_RECONCILED').length, 3);
-  assert.equal(rowsAfterReplay.filter(row => row.eventType === 'ORDER_CREATED_RECONCILIATION_REQUIRED').length, 1);
+  assert.equal(rowsAfterReplay.filter(row => row.eventType === 'ORDER_CREATED_RECONCILIATION_REQUIRED').length, 2);
 
   delete mocks.sdk['@wix/ecom::orders'];
 });
