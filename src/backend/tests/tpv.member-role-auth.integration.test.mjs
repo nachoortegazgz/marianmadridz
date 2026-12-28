@@ -155,45 +155,33 @@ test("TPV USER collaborator access survives optional Bookings attribution provid
     }
 });
 
-test("TPV USER role lookup failure falls back to exact CONNECTED Bookings Staff ADMIN identity", async () => {
-    const userId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+test("TPV USER role lookup failure fails closed without Bookings authorization fallback", async () => {
     mocks.members._current = null;
     mocks.memberRoles._roles = [];
     mocks.memberRoles._error = new Error("Wix role service unavailable");
     mocks.sdk["bookings::staffMembers"] = {
-        queryStaffMembers: async () => ({
-            staffMembers: [{
-                _id: "11111111-1111-4111-8111-111111111111",
-                resourceId: "e556070a-6d6a-402e-8422-11133033ea76",
-                name: "Owner Admin",
-                associatedWixIdentity: {
-                    connection: { status: "CONNECTED" },
-                    identificationData: { wixUserId: userId },
-                },
-                resource: {},
-            }],
-            pagingMetadata: { hasNext: false, cursors: { next: "" } },
-        }),
+        queryStaffMembers: async () => { throw new Error("Bookings Staff must not authorize TPV"); },
     };
-    mocks.auth._tokenInfo = { active: true, subjectType: "USER", subjectId: userId };
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    };
     try {
-        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-role-provider-fallback");
-        assert.equal(context.authenticated, true);
-        assert.equal(context.authorized, true);
-        assert.equal(context.identityType, "USER");
-        assert.equal(context.wixUserId, userId);
-        assert.equal(context.roleWebsite, "ADMIN");
-        assert.equal(context.resourceId, "e556070a-6d6a-402e-8422-11133033ea76");
-        assert.equal(context.staffMemberId, "11111111-1111-4111-8111-111111111111");
-        assert.equal(context.displayName, "Owner Admin");
-        assert.equal(await requireTpvMarianManager("tpv-user-role-provider-fallback-manager"), true);
+        await assert.rejects(
+            () => getTpvStaffCollaboratorAccessContext("tpv-user-role-provider-failure"),
+            { code: "TPV_MEMBER_ROLE_LOOKUP_FAILED" },
+        );
+        await assert.rejects(
+            () => requireTpvStaffCollaboratorAccess("tpv-user-role-provider-failure-guard"),
+            { code: "TPV_MEMBER_ROLE_LOOKUP_FAILED" },
+        );
     } finally {
         delete mocks.sdk["bookings::staffMembers"];
         reset();
     }
 });
-
-test("TPV USER with empty Site Member roles falls back to connected Bookings Staff", async () => {
+test("TPV USER without an approved Wix role is denied even with connected Bookings Staff", async () => {
     const userId = "22222222-2222-4222-8222-222222222222";
     mocks.members._current = null;
     mocks.memberRoles._roles = [];
@@ -215,12 +203,39 @@ test("TPV USER with empty Site Member roles falls back to connected Bookings Sta
     };
     mocks.auth._tokenInfo = { active: true, subjectType: "USER", subjectId: userId };
     try {
-        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-empty-roles-fallback");
-        assert.equal(context.authorized, true);
-        assert.equal(context.roleWebsite, "ESTILISTA");
-        assert.equal(context.resourceId, "07f7344f-e7e4-4c53-854b-47fd82ac8d40");
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-empty-roles-denied");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, false);
+        assert.equal(context.memberRole, null);
+        assert.equal(context.roleWebsite, null);
+        assert.equal(context.resourceId, null);
+        assert.equal(context.staffMemberId, null);
+        await assert.rejects(
+            () => requireTpvStaffCollaboratorAccess("tpv-user-empty-roles-guard"),
+            { code: "FORBIDDEN" },
+        );
     } finally {
         delete mocks.sdk["bookings::staffMembers"];
+        reset();
+    }
+});
+test("TPV USER owner role is authorized for staff and manager operations", async () => {
+    mocks.members._current = null;
+    mocks.memberRoles._roles = [{ title: "ROL MIEMBROS PROPIETARIO" }];
+    mocks.memberRoles._error = null;
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "abababab-abab-4bab-8bab-abababababab",
+    };
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-owner");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, true);
+        assert.equal(context.memberRole, "ROL MIEMBROS PROPIETARIO");
+        assert.equal(context.staffMemberId, null);
+        assert.equal(await requireTpvMarianManager("tpv-user-owner-manager"), true);
+    } finally {
         reset();
     }
 });

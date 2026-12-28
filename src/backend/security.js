@@ -36,7 +36,6 @@ import {
 import {
     findStaffByContactId,
     findStaffByResourceId,
-    findStaffByWixUserId,
     listStaff,
 } from "backend/staff";
 
@@ -566,28 +565,6 @@ export async function isEstilista(traceId = null) {
     return _readStaffRole(staff) === ROL_WEBSITE.ESTILISTA;
 }
 
-async function _resolveStaffByWixUserId(wixUserId, traceId = null) {
-    const id = _safeString(wixUserId);
-    if (!id) return null;
-
-    const candidate = await findStaffByWixUserId(id, traceId);
-    if (!candidate) {
-        await _throwIfAllStaffIdentitiesDisconnected(traceId);
-        return null;
-    }
-    if (!candidate.resourceId ||
-        candidate.wixUserId !== id ||
-        candidate.identityStatus !== "CONNECTED") {
-        log.warn("Bookings Wix user identity mismatch", {
-            traceId,
-            resourceId: candidate.resourceId || null,
-        });
-        return null;
-    }
-    // findStaffByWixUserId performs a fresh exact Wix API filter on every call,
-    // including the CONNECTED status and duplicate detection; do not use cache.
-    return candidate;
-}
 
 async function _resolveStaffCollaboratorContext(traceId = null) {
     const memberInfo = await _getCurrentMemberInfo(traceId);
@@ -808,72 +785,25 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     }
 
     if (identity.subjectType === "USER") {
-        // USER is a Wix user identity, not an authorization grant. Prefer an
-        // approved Site Member role when available; Editor/Dashboard USER
-        // sessions may not have a Site Member context, so fall back to the
-        // exact CONNECTED Bookings Staff identity mapping.
-        let memberRole = null;
+        // USER is a Wix user identity, not an authorization grant. As with
+        // MEMBER, only the server-side Wix role lookup can authorize TPV access.
+        let memberRole;
         try {
             memberRole = resolveTpvMemberRole(await currentMember.getRoles());
         } catch (cause) {
-            log.warn("TPV Wix USER member-role lookup unavailable; checking connected Bookings Staff identity", {
+            const error = new Error("TPV_MEMBER_ROLE_LOOKUP_FAILED");
+            error.code = "TPV_MEMBER_ROLE_LOOKUP_FAILED";
+            error.traceId = traceId || null;
+            error.causeCode = String(cause?.code || "WIX_MEMBER_ROLES_UNAVAILABLE");
+            log.warn("TPV Wix USER role lookup failed closed", {
                 traceId: traceId || null,
-                errorCode: String(cause?.code || "WIX_USER_ROLES_UNAVAILABLE"),
+                errorCode: error.causeCode,
             });
+            throw error;
         }
 
-        if (isTpvMemberAuthorizedRole(memberRole)) {
-            if (memberRole === "ADMIN") {
-                return Object.freeze({
-                    authenticated: true,
-                    authorized: true,
-                    identityType: "USER",
-                    subjectId: identity.subjectId,
-                    wixUserId: identity.subjectId,
-                    memberId: null,
-                    contactId: identity.contactId || null,
-                    memberRole,
-                    roleWebsite: ROL_WEBSITE.ADMIN,
-                    staffMemberId: null,
-                    resourceId: null,
-                    displayName: "Wix Admin",
-                });
-            }
-            return Object.freeze({
-                authenticated: true,
-                authorized: true,
-                identityType: "USER",
-                subjectId: identity.subjectId,
-                wixUserId: identity.subjectId,
-                memberId: null,
-                contactId: identity.contactId || null,
-                memberRole,
-                roleWebsite: "WIX_COLLABORATOR",
-                staffMemberId: null,
-                resourceId: null,
-                displayName: "Wix collaborator",
-            });
-        }
-
-        let staff = null;
-        try {
-            staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
-        } catch (cause) {
-            // The mapping is an authorization source in this fallback path.
-            // Provider failure therefore denies access rather than granting it.
-            log.warn("TPV USER connected Bookings Staff authorization lookup failed closed", {
-                traceId: traceId || null,
-                errorCode: String(cause?.code || "STAFF_IDENTITY_LOOKUP_UNAVAILABLE"),
-            });
-        }
-        const roleWebsite = staff?.roleWebsite || ROL_WEBSITE.ESTILISTA;
-        const authorized = Boolean(
-            staff &&
-            staff.identityStatus === "CONNECTED" &&
-            staff.wixUserId === identity.subjectId &&
-            staff.resourceId &&
-            ALLOWED_STAFF_ROLES.includes(roleWebsite)
-        );
+        const authorized = isTpvMemberAuthorizedRole(memberRole);
+        const isAdminRole = memberRole === "ADMIN";
         return Object.freeze({
             authenticated: true,
             authorized,
@@ -881,12 +811,14 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
             subjectId: identity.subjectId,
             wixUserId: identity.subjectId,
             memberId: null,
-            contactId: authorized ? staff.contactId || identity.contactId || null : null,
-            memberRole: null,
-            roleWebsite: authorized ? roleWebsite : null,
-            staffMemberId: authorized ? staff.staffMemberId : null,
-            resourceId: authorized ? staff.resourceId : null,
-            displayName: authorized ? staff.displayName : null,
+            contactId: authorized ? identity.contactId || null : null,
+            memberRole,
+            roleWebsite: authorized
+                ? (isAdminRole ? ROL_WEBSITE.ADMIN : "WIX_COLLABORATOR")
+                : null,
+            staffMemberId: null,
+            resourceId: null,
+            displayName: authorized ? (isAdminRole ? "Wix Admin" : "Wix collaborator") : null,
         });
     }
 
