@@ -11,7 +11,7 @@
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body{margin:0;background:var(--bg);color:var(--text);padding:clamp(12px,3vw,28px);font-size:14px}.widget-container{max-width:1120px;margin:auto}h1{font:500 clamp(30px,4vw,46px)/1.02 Georgia,serif;letter-spacing:-.04em;color:#111;margin:0}
 .booking-hero{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;align-items:stretch;margin-bottom:22px;overflow:hidden;border:1px solid var(--border);border-radius:20px;background:var(--panel);box-shadow:var(--shadow)}.booking-hero-image{width:100%;height:100%;min-height:190px;object-fit:cover;background:#e9e2d9}.booking-hero-copy{display:flex;flex-direction:column;justify-content:center;padding:26px 28px 26px 0;min-width:0}.hero-kicker{margin:0 0 10px;color:var(--accent-hover);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero-summary{max-width:680px;margin:14px 0 0;color:#514d48;font-size:15px;line-height:1.6;white-space:pre-line}.service-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.service-chip{display:inline-flex;padding:8px 10px;border-radius:999px;background:var(--soft);color:#50493f;font-size:12px;font-weight:700}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}.panel{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:clamp(16px,2.4vw,24px);margin-bottom:16px;box-shadow:0 8px 24px rgba(45,38,29,.025)}.panel.soft{background:var(--soft);border:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.control-group{display:flex;flex-direction:column;margin-bottom:12px;min-width:0}.control-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px}input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#fff;outline:none}input{min-height:42px}textarea{min-height:112px;resize:vertical;line-height:1.5}input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(176,141,87,.12)}.hint{font-size:11px;color:var(--muted);line-height:1.5}.calendar-wrap{display:flex;flex-direction:column;gap:12px}.calendar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.month-title{font-weight:600;font-size:16px;text-transform:capitalize}.nav-btns{display:flex;gap:6px}.nav-btn{width:36px;height:36px;border:1px solid var(--border);background:#fff;border-radius:6px;cursor:pointer}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.day-header{font-size:11px;font-weight:600;color:var(--muted);padding:6px 0;text-transform:uppercase}.day-cell{appearance:none;width:100%;min-height:40px;padding:8px 0;font-size:13px;border-radius:6px;cursor:pointer;border:1px solid transparent;background:transparent;color:var(--text)}.day-cell.empty{pointer-events:none}.day-cell:disabled{color:#c6c6c6;cursor:not-allowed}.day-cell.available{font-weight:600;background:#fff;border-color:#e8e1d7}.day-cell.selected,.slot-btn.selected{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}.slots-title{font-size:13px;font-weight:600;margin-bottom:10px;color:var(--muted)}.slots-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-height:260px;overflow:auto}.slot-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:8px 5px;border:1px solid var(--border);background:#fff;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer}.addon-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;margin:6px 0}.addon-item input{width:auto;min-height:0;margin-top:3px}.radio-group{display:flex;flex-direction:column;gap:8px;margin-top:6px}.radio-option{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4}.radio-option input,.checkbox-group input{width:auto;min-height:0;margin-top:2px}.checkbox-group{display:flex;align-items:flex-start;gap:8px}.summary-image{display:block;width:100%;height:150px;object-fit:cover;border-radius:9px;margin-bottom:14px;background:#e9e2d9}.summary-service-copy{color:var(--muted);font-size:12px;line-height:1.55;white-space:pre-line}.summary-label{font-size:11px;color:var(--muted);text-transform:uppercase;margin-top:14px}.summary-value{font-weight:600;font-size:14px;line-height:1.45;margin-top:3px;overflow-wrap:anywhere}.price-val{font-size:20px;font-weight:700;color:var(--accent);margin-top:4px}.action-btn{width:100%;min-height:48px;padding:14px;background:var(--accent);color:#fff;border:0;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer}.action-btn:disabled{background:#ccc;color:#555;cursor:not-allowed}.btn-back,.inline-link{background:none;border:0;color:var(--muted);cursor:pointer}.btn-back{font-size:13px;margin:0 0 12px;padding:4px 0}.inline-link{text-decoration:underline;color:var(--accent-hover);padding:0;font:inherit}.error-banner,.status-banner{padding:12px;border-radius:6px;font-size:13px;line-height:1.45;margin-bottom:16px}.error-banner{background:#fdeded;border:1px solid #f5c2c7;color:var(--danger);display:none}.status-banner{background:#edf7ee;border:1px solid #b8ddbc;color:var(--success)}[hidden]{display:none!important}@media(max-width:768px){body{padding:12px}.booking-hero,.layout{grid-template-columns:1fr}.booking-hero{gap:0}.booking-hero-image{height:220px;min-height:0}.booking-hero-copy{padding:24px}}@media(max-width:480px){.row{grid-template-columns:1fr;gap:0}.booking-hero-copy{padding:20px}.slots-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}.panel{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:clamp(16px,2.4vw,24px);margin-bottom:16px;box-shadow:0 8px 24px rgba(45,38,29,.025)}.panel.soft{background:var(--soft);border:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.control-group{display:flex;flex-direction:column;margin-bottom:12px;min-width:0}.control-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px}input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#fff;outline:none}input{min-height:42px}textarea{min-height:112px;resize:vertical;line-height:1.5}input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(176,141,87,.12)}.hint{font-size:11px;color:var(--muted);line-height:1.5}.calendar-wrap{display:flex;flex-direction:column;gap:12px}.calendar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.month-title{font-weight:600;font-size:16px;text-transform:capitalize}.nav-btns{display:flex;gap:6px}.nav-btn{width:36px;height:36px;border:1px solid var(--border);background:#fff;border-radius:6px;cursor:pointer}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.day-header{font-size:11px;font-weight:600;color:var(--muted);padding:6px 0;text-transform:uppercase}.day-cell{appearance:none;width:100%;min-height:40px;padding:8px 0;font-size:13px;border-radius:6px;cursor:pointer;border:1px solid transparent;background:transparent;color:var(--text)}.day-cell.empty{pointer-events:none}.day-cell:disabled{color:#c6c6c6;cursor:not-allowed}.day-cell.available{font-weight:600;background:#fff;border-color:#e8e1d7}.day-cell.selected,.slot-btn.selected{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}.slots-title{font-size:13px;font-weight:600;margin-bottom:10px;color:var(--muted)}.slots-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-height:260px;overflow:auto}.slot-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:8px 5px;border:1px solid var(--border);background:#fff;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer}.addon-group{margin:12px 0 16px}.addon-group h4{font-size:13px;font-weight:700;margin:0 0 5px}.addon-choice{display:flex;align-items:flex-start;gap:10px;flex:1;cursor:pointer;font-size:13px;line-height:1.45}.addon-item{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;margin:6px 0}.addon-item input{width:auto;min-height:0;margin-top:3px}.addon-quantity{width:72px;min-height:34px;padding:4px 7px;border:1px solid var(--border);border-radius:5px;font:inherit}.radio-group{display:flex;flex-direction:column;gap:8px;margin-top:6px}.radio-option{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4}.radio-option input,.checkbox-group input{width:auto;min-height:0;margin-top:2px}.checkbox-group{display:flex;align-items:flex-start;gap:8px}.summary-image{display:block;width:100%;height:150px;object-fit:cover;border-radius:9px;margin-bottom:14px;background:#e9e2d9}.summary-service-copy{color:var(--muted);font-size:12px;line-height:1.55;white-space:pre-line}.summary-label{font-size:11px;color:var(--muted);text-transform:uppercase;margin-top:14px}.summary-value{font-weight:600;font-size:14px;line-height:1.45;margin-top:3px;overflow-wrap:anywhere}.price-val{font-size:20px;font-weight:700;color:var(--accent);margin-top:4px}.action-btn{width:100%;min-height:48px;padding:14px;background:var(--accent);color:#fff;border:0;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer}.action-btn:disabled{background:#ccc;color:#555;cursor:not-allowed}.btn-back,.inline-link{background:none;border:0;color:var(--muted);cursor:pointer}.btn-back{font-size:13px;margin:0 0 12px;padding:4px 0}.inline-link{text-decoration:underline;color:var(--accent-hover);padding:0;font:inherit}.error-banner,.status-banner{padding:12px;border-radius:6px;font-size:13px;line-height:1.45;margin-bottom:16px}.error-banner{background:#fdeded;border:1px solid #f5c2c7;color:var(--danger);display:none}.status-banner{background:#edf7ee;border:1px solid #b8ddbc;color:var(--success)}[hidden]{display:none!important}@media(max-width:768px){body{padding:12px}.booking-hero,.layout{grid-template-columns:1fr}.booking-hero{gap:0}.booking-hero-image{height:220px;min-height:0}.booking-hero-copy{padding:24px}}@media(max-width:480px){.row{grid-template-columns:1fr;gap:0}.booking-hero-copy{padding:20px}.slots-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 :root{
   --mm-paper:#fbfaf8;--mm-surface:#ffffff;--mm-ink:#292724;
@@ -75,7 +75,7 @@ const MESSAGE_TYPES = Object.freeze({
    - Sin origen padre HTTPS permitido, el bridge falla cerrado. */
 const CONFIG={
   version:1,
-  maxAddOns:5,
+  maxAddOns:21,
   maxHandshake:6,
   handshakeDelays:[500,1000,2000,4000,8000,8000],
   bookingTimeoutMs:210000,
@@ -91,7 +91,7 @@ let parentOrigin = "";
 
 function madridDateParts(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return{year:+v.year,month:+v.month,day:+v.day}}const todayMadrid=madridDateParts();
 
-const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Set(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",nonce:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false,activeBookingMessageId:""};
+const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Map(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",nonce:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false,activeBookingMessageId:""};
 let handshakeTimer=null,handshakeCount=0,bookingTimer=null,contextTimer=null;
 
 const el=id=>document.getElementById(id);
@@ -155,8 +155,35 @@ function showStatus(m){const n=el("bookingStatus");n.textContent=text(m);n.hidde
 function money(v){try{return new Intl.NumberFormat("es-ES",{style:"currency",currency:text(state.service?.currency,CONFIG.currency)}).format(num(v))}catch(_){return `${num(v).toFixed(2).replace(".",",")} €`}}
 function normalizeResourceId(v){const s=text(v);return/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)?s:null}
 function addonIdOf(v){return typeof v==="string"?text(v):text(v?.addonId||v?.addOnId||v?.id)}
-function addonOptions(){return(Array.isArray(state.service?.addOnOptions)?state.service.addOnOptions:[]).slice(0,CONFIG.maxAddOns).map(x=>{const id=addonIdOf(x);return id?{id,name:text(x.name||x.title,"Complemento"),price:Math.max(0,num(x.price))}:null}).filter(Boolean)}
-function normalizeAddOnIds(v){const a=new Set(addonOptions().map(x=>x.id));return Array.from(new Set((Array.isArray(v)?v:[]).map(addonIdOf).filter(x=>a.has(x)))).slice(0,CONFIG.maxAddOns)}
+const addonKey=x=>`${x.groupId}:${x.id}`;
+function addonOptions(){
+  return(Array.isArray(state.service?.addOnOptions)?state.service.addOnOptions:[]).map(x=>{
+    const id=addonIdOf(x),groupId=text(x?.groupId),durationInMinutes=Math.max(0,num(x?.durationInMinutes||x?.addOnInfo?.durationInMinutes));
+    const maxQuantity=Math.max(1,Math.floor(num(x?.maxQuantity||x?.addOnInfo?.maxQuantity,1)));
+    if(!id||!normalizeResourceId(groupId)||x?.serviceSetupMismatch===true)return null;
+    return{id,groupId,name:text(x.name||x.nameTranslated||x.title,"Complemento"),groupName:text(x.groupName,"Complementos"),
+      groupPrompt:text(x.groupPrompt||x.prompt),groupMaxNumberOfAddOns:x.groupMaxNumberOfAddOns??x.maxNumberOfAddOns??null,
+      price:Math.max(0,num(x.price)),currency:text(x.currency,CONFIG.currency),chargeUnit:text(x.chargeUnit,"ONCE").toUpperCase(),
+      durationInMinutes:durationInMinutes||0,maxQuantity:durationInMinutes?1:maxQuantity};
+  }).filter(Boolean);
+}
+function normalizeAddOnSelections(v){
+  const options=addonOptions(),out=[],seen=new Set();
+  for(const raw of (Array.isArray(v)?v:[])){
+    const item=typeof raw==="string"?{addOnId:raw}:(raw&&typeof raw==="object"?raw:{});
+    const id=addonIdOf(item),groupId=text(item.groupId),matches=options.filter(x=>x.id===id&&(!groupId||x.groupId===groupId));
+    if(matches.length!==1)continue;
+    const option=matches[0],key=addonKey(option);if(seen.has(key))continue;seen.add(key);
+    const quantity=option.durationInMinutes?1:Math.max(1,Math.min(option.maxQuantity,Math.floor(num(item.quantity,1))));
+    out.push({id:option.id,groupId:option.groupId,quantity});
+  }
+  return out;
+}
+function normalizeAddOnIds(v){return Array.from(new Set(normalizeAddOnSelections(v).map(x=>x.id)))}
+function selectedAddons(){const options=addonOptions();return options.filter(x=>state.addons.has(addonKey(x))).map(x=>({...x,quantity:state.addons.get(addonKey(x))||1}))}
+function selectedAddOnIds(){return Array.from(new Set(selectedAddons().map(x=>x.id)))}
+function selectedAddOnSelections(){return selectedAddons().map(x=>({addOnId:x.id,groupId:x.groupId,...(x.durationInMinutes?{}:{quantity:x.quantity})}))}
+function addonTotal(x,minutes){const d=Math.max(0,num(minutes,num(state.service?.phase1Duration)));const m=x.chargeUnit==="PER_HOUR"?d/60:x.chargeUnit==="PER_DAY"?d/1440:1;return x.price*(x.durationInMinutes?1:x.quantity)*m}
 function safeImage(v){let s=text(v);const m=s.match(/^wix:image:\/\/v1\/([^/#]+)/i);if(m)s=`https://static.wixstatic.com/media/${m[1]}`;return/^https:\/\/(static\.(?:wixstatic|parastorage)\.com|.*\.wixstatic\.com)\//i.test(s)||/^data:image\//i.test(s)?s:""}
 function renderImages(src,title){const u=safeImage(src)||CONFIG.defaultImage;["heroImage","sumImage"].forEach(id=>{const n=el(id);n.alt=`Imagen de ${text(title,"servicio")}`;n.hidden=false;n.onerror=()=>{n.onerror=null;n.src=CONFIG.defaultImage};n.src=u})}
 function normalizePhaseSlot(r){if(!r||typeof r!=="object")return null;const ref=r.slotRef&&typeof r.slotRef==="object"?r.slotRef:r.slot&&typeof r.slot==="object"?r.slot:null;const s=text(r.localStartDate||ref?.localStartDate||ref?.startDate),e=text(r.localEndDate||ref?.localEndDate||ref?.endDate);return s&&e&&ref?{localStartDate:s,localEndDate:e,slotRef:ref}:null}
@@ -255,20 +282,45 @@ function renderService(){
   updateConfirmButton();
 }
 function renderAddons(){
-  const c=el("addonsTopContainer");c.replaceChildren();
-  const o=addonOptions();
-  /* Inicializa defaults solo al cambiar de servicio. Un conjunto vacío
-     puede ser una selección explícita del cliente y debe conservarse. */
+  const c=el("addonsTopContainer");c.replaceChildren();const options=addonOptions();
   const serviceKey=text(state.service?.serviceId||state.service?._id||state.service?.id);
-  if(state.addonsServiceId!==serviceKey){
-    state.addons=new Set(normalizeAddOnIds(state.service?.addOnIds));
-    state.addonsServiceId=serviceKey;
-  }
-  if(!o.length){const hint=document.createElement("div");hint.className="hint";hint.textContent="No hay complementos adicionales para este servicio.";c.appendChild(hint);return}
-  o.forEach(x=>{const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span");l.className="addon-item";i.type="checkbox";i.value=x.id;i.checked=state.addons.has(x.id);s.textContent=`${x.name} (+${money(x.price)})`;i.onchange=()=>{i.checked?state.addons.add(x.id):state.addons.delete(x.id);state.selectedDay="";clearSlots("Los complementos han cambiado. Selecciona un día.");renderCalendar();updateSummary();requestDays()};l.append(i,s);c.appendChild(l)})
+  if(state.addonsServiceId!==serviceKey){state.addons=new Map(normalizeAddOnSelections(state.service?.addOnSelections||state.service?.addOnIds).map(x=>[addonKey(x),x.quantity]));state.addonsServiceId=serviceKey}
+  if(!options.length){const hint=document.createElement("div");hint.className="hint";hint.textContent="Este servicio no tiene complementos configurados.";c.appendChild(hint);return}
+  const groups=new Map();
+  options.forEach(option=>{if(!groups.has(option.groupId))groups.set(option.groupId,{name:option.groupName,prompt:option.groupPrompt,max:option.groupMaxNumberOfAddOns,items:[]});groups.get(option.groupId).items.push(option)});
+  groups.forEach((group,groupId)=>{
+    const section=document.createElement("section");section.className="addon-group";
+    const heading=document.createElement("h4");heading.textContent=group.name;section.appendChild(heading);
+    if(group.prompt){const prompt=document.createElement("p");prompt.className="hint";prompt.textContent=group.prompt;section.appendChild(prompt)}
+    if(group.max!==null&&group.max!==undefined){const limit=document.createElement("p");limit.className="hint";limit.textContent=`Puedes elegir hasta ${Number(group.max)} complemento(s) de este grupo.`;section.appendChild(limit)}
+    group.items.forEach(option=>{
+      const key=addonKey(option),row=document.createElement("div"),label=document.createElement("label"),checkbox=document.createElement("input"),description=document.createElement("span");
+      const selected=state.addons.has(key);row.className="addon-item";label.className="addon-choice";checkbox.type="checkbox";checkbox.value=key;checkbox.checked=selected;
+      const unit=option.chargeUnit==="PER_HOUR"?" / hora":option.chargeUnit==="PER_DAY"?" / día":"";
+      const duration=option.durationInMinutes?` · +${option.durationInMinutes} min`:"";
+      description.textContent=`${option.name} (+${money(option.price)}${unit})${duration}`;
+      checkbox.onchange=()=>{
+        if(checkbox.checked){const count=selectedAddons().filter(item=>item.groupId===groupId).length,max=Number(group.max);
+          if(group.max!==null&&group.max!==undefined&&Number.isFinite(max)&&count>=max){checkbox.checked=false;showError(`El grupo "${group.name}" permite elegir como máximo ${max} complemento(s).`);return}
+          state.addons.set(key,1);
+        }else state.addons.delete(key);
+        renderAddons();state.selectedDay="";clearSlots("Los complementos han cambiado. Selecciona un día.");renderCalendar();updateSummary();requestDays();
+      };
+      label.append(checkbox,description);row.appendChild(label);
+      if(!option.durationInMinutes&&option.maxQuantity>1&&selected){
+        const quantity=document.createElement("input");quantity.type="number";quantity.min="1";quantity.max=String(option.maxQuantity);quantity.step="1";
+        quantity.value=String(state.addons.get(key)||1);quantity.className="addon-quantity";quantity.setAttribute("aria-label",`Cantidad de ${option.name}`);
+        quantity.onchange=()=>{const next=Math.max(1,Math.min(option.maxQuantity,Math.floor(num(quantity.value,1))));quantity.value=String(next);state.addons.set(key,next);updateSummary()};
+        row.appendChild(quantity);
+      }
+      section.appendChild(row);
+    });
+    c.appendChild(section);
+  });
 }
 function updateSummary(){
-  const e=selectedAddons().reduce((a,x)=>a+x.price,0);
+  const selected=selectedAddons(),minutes=Math.max(0,num(state.service?.phase1Duration))+selected.reduce((sum,x)=>sum+x.durationInMinutes,0);
+  const e=selected.reduce((a,x)=>a+addonTotal(x,minutes),0);
   el("sumExtras").textContent=e?money(e):"Sin complementos";
   el("sumTotal").textContent=money(num(state.service?.price)+e);
   const p=text(el("inputPreferences")?.value);
@@ -286,8 +338,8 @@ function updateSummary(){
   updateConfirmButton();
 }
 function clearSlots(m="Selecciona un día para ver las horas disponibles."){state.slots=[];state.selectedSlot=null;const hint=document.createElement("div");hint.className="hint";hint.textContent=m;el("slotsContainer").replaceChildren(hint);updateSummary()}
-function requestDays(){if(!state.service||!state.connected)return;const q=++state.requestSequence;state.latestAvailability=q;post(MESSAGE_TYPES.AVAIL,{action:"days",serviceId:text(state.service.serviceId),resourceId:null,year:state.year,month:state.month,addOnIds:normalizeAddOnIds([...state.addons]),requestSequence:q})}
-function requestSlots(dateYmd){const q=++state.requestSequence;state.latestAvailability=q;post(MESSAGE_TYPES.AVAIL,{action:"slots",serviceId:text(state.service?.serviceId),resourceId:null,dateYmd,addOnIds:normalizeAddOnIds([...state.addons]),requestSequence:q})}
+function requestDays(){if(!state.service||!state.connected)return;const q=++state.requestSequence;state.latestAvailability=q;post(MESSAGE_TYPES.AVAIL,{action:"days",serviceId:text(state.service.serviceId),resourceId:null,year:state.year,month:state.month,addOnIds:selectedAddOnIds(),addOnSelections:selectedAddOnSelections(),requestSequence:q})}
+function requestSlots(dateYmd){const q=++state.requestSequence;state.latestAvailability=q;post(MESSAGE_TYPES.AVAIL,{action:"slots",serviceId:text(state.service?.serviceId),resourceId:null,dateYmd,addOnIds:selectedAddOnIds(),addOnSelections:selectedAddOnSelections(),requestSequence:q})}
 function renderCalendar(){const g=el("calendarGrid");g.replaceChildren();["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].forEach(x=>{const n=document.createElement("div");n.className="day-header";n.textContent=x;g.appendChild(n)});el("monthTitle").textContent=new Intl.DateTimeFormat("es-ES",{month:"long",year:"numeric"}).format(new Date(state.year,state.month-1,15));const first=new Date(state.year,state.month-1,1).getDay(),off=first===0?6:first-1,count=new Date(state.year,state.month,0).getDate();for(let i=0;i<off;i++)g.appendChild(Object.assign(document.createElement("div"),{className:"day-cell empty"}));for(let d=1;d<=count;d++){const date=`${state.year}-${String(state.month).padStart(2,"0")}-${String(d).padStart(2,"0")}`,b=document.createElement("button");b.type="button";b.className="day-cell";b.textContent=d;b.disabled=!state.days.includes(date);if(!b.disabled){b.classList.add("available");if(state.selectedDay===date)b.classList.add("selected");b.onclick=()=>{state.selectedDay=date;clearSlots("Consultando las horas disponibles...");renderCalendar();requestSlots(date)}}g.appendChild(b)}}
 function renderSlots(raw){
   const c=el("slotsContainer");c.replaceChildren();
@@ -330,7 +382,7 @@ function renderSlots(raw){
   });
   updateConfirmButton();
 }
-function buildBookingPayload(){const s=state.selectedSlot,a=normalizePhaseSlot(s?.slotF1||s),b=s?.slotF2?normalizePhaseSlot(s.slotF2):null;if(!a)return null;const full=text(el("inputName").value),parts=full.split(/\s+/).filter(Boolean);return{serviceId:text(state.service?.serviceId),slug:text(state.service?.slug),slotF1:a,slotF2:b,resourceId:null,addOnIds:normalizeAddOnIds([...state.addons]),preferences:text(el("inputPreferences").value),email:text(el("inputEmail").value),firstName:parts.shift()||"",lastName:parts.join(" "),phone:text(el("inputPhone").value),channelType:document.querySelector("input[name='channelType']:checked")?.value==="ONLINE"?"ONLINE":"PRESENCIAL",rgpdConsent:el("inputRGPD").checked,traceId:makeMessageId("booking-trace")}}
+function buildBookingPayload(){const s=state.selectedSlot,a=normalizePhaseSlot(s?.slotF1||s),b=s?.slotF2?normalizePhaseSlot(s.slotF2):null;if(!a)return null;const full=text(el("inputName").value),parts=full.split(/\s+/).filter(Boolean);return{serviceId:text(state.service?.serviceId),slug:text(state.service?.slug),slotF1:a,slotF2:b,resourceId:null,addOnIds:selectedAddOnIds(),addOnSelections:selectedAddOnSelections(),preferences:text(el("inputPreferences").value),email:text(el("inputEmail").value),firstName:parts.shift()||"",lastName:parts.join(" "),phone:text(el("inputPhone").value),channelType:document.querySelector("input[name='channelType']:checked")?.value==="ONLINE"?"ONLINE":"PRESENCIAL",rgpdConsent:el("inputRGPD").checked,traceId:makeMessageId("booking-trace")}}
 function confirmBooking(){
   if(!isSelectedPaymentChannelAllowed())return showError("El método de pago no está disponible para este servicio.");
   if(state.bookingUncertain)return showError("La reserva anterior tiene un resultado incierto. Contacta con el salón antes de realizar otra reserva.");

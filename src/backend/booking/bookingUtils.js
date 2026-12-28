@@ -365,107 +365,158 @@ export function _rankResourcesByLoad(candidateIds, minutesByResourceId, namesByR
 // ============================================================================
 
 export function normalizeCatalogAddOn(addOn) {
-    if (!addOn || typeof addOn !== "object") return null;
-
+    if (!addOn || typeof addOn !== "object" || Array.isArray(addOn)) return null;
     const cmsId = _safeTrim(addOn._id);
     const mirroredId = _safeTrim(addOn.addonId);
     if (cmsId && mirroredId && cmsId !== mirroredId) return null;
-
-    const addOnId = cmsId || mirroredId || _safeTrim(addOn.addOnId || addOn.id);
-
-    const name = _safeTrim(addOn.name || addOn.title);
-    const price = parseFiniteNumber(addOn.price) ?? Number.NaN;
-
+    const addOnId = _safeTrim(addOn.addOnId || addOn.addonId || addOn.id || cmsId);
+    const groupId = _safeTrim(addOn.groupId || addOn.addOnGroupId);
+    const name = _safeTrim(addOn.name || addOn.nameTranslated || addOn.title);
+    const rawPrice = addOn.price && typeof addOn.price === "object" ? addOn.price.value : addOn.price;
+    const price = parseFiniteNumber(rawPrice) ?? Number.NaN;
+    const currency = _safeTrim(addOn.currency || addOn.price?.currency || "EUR").toUpperCase();
+    const chargeUnit = _safeTrim(addOn.chargeUnit || "ONCE").toUpperCase();
+    const rawDuration = addOn.durationInMinutes ?? addOn.addOnInfo?.durationInMinutes;
+    const rawMaxQuantity = addOn.maxQuantity ?? addOn.addOnInfo?.maxQuantity;
+    const durationInMinutes = rawDuration === undefined || rawDuration === null || rawDuration === "" ? null : Number(rawDuration);
+    const maxQuantity = rawMaxQuantity === undefined || rawMaxQuantity === null || rawMaxQuantity === "" ? null : Number(rawMaxQuantity);
+    const durationBased = Number.isSafeInteger(durationInMinutes) && durationInMinutes > 0;
+    const quantityBased = !durationBased;
+    const resolvedMaxQuantity = quantityBased ? (Number.isSafeInteger(maxQuantity) && maxQuantity > 0 ? maxQuantity : 1) : null;
+    const groupLimitRaw = addOn.groupMaxNumberOfAddOns ?? addOn.maxNumberOfAddOns;
+    const groupMaxNumberOfAddOns = groupLimitRaw === undefined || groupLimitRaw === null || groupLimitRaw === "" ? null : Number(groupLimitRaw);
     if (
-        !_looksLikeGuid(addOnId) ||
-        !name ||
-        !Number.isFinite(price) ||
-        price < 0
-    ) {
-        return null;
-    }
-
+        !_looksLikeGuid(addOnId) || !name || !Number.isFinite(price) || price < 0 ||
+        !/^[A-Z]{3}$/.test(currency) || !["ONCE", "PER_HOUR", "PER_DAY"].includes(chargeUnit) ||
+        addOn.serviceSetupMismatch === true ||
+        (rawDuration !== undefined && rawDuration !== null && rawDuration !== "" && (!durationBased || durationInMinutes > 1440)) ||
+        (rawMaxQuantity !== undefined && rawMaxQuantity !== null && rawMaxQuantity !== "" && (!Number.isSafeInteger(maxQuantity) || maxQuantity < 1 || maxQuantity > 9999)) ||
+        (durationBased && rawMaxQuantity !== undefined && rawMaxQuantity !== null && rawMaxQuantity !== "") ||
+        (groupId && !_looksLikeGuid(groupId)) ||
+        (groupMaxNumberOfAddOns !== null && (!Number.isSafeInteger(groupMaxNumberOfAddOns) || groupMaxNumberOfAddOns < 0 || groupMaxNumberOfAddOns > 7))
+    ) return null;
     return {
-        addOnId,
-        name,
-        price
+        addOnId, addonId: addOnId, id: addOnId, groupId: groupId || null,
+        groupName: _safeTrim(addOn.groupName || addOn.groupNameTranslated) || null,
+        groupPrompt: _safeTrim(addOn.groupPrompt || addOn.prompt || addOn.promptTranslated) || null,
+        groupMaxNumberOfAddOns, name, price, currency, chargeUnit,
+        durationInMinutes: durationBased ? durationInMinutes : null,
+        maxQuantity: quantityBased ? resolvedMaxQuantity : null,
+        serviceSetupMismatch: false,
     };
 }
 
-/**
- * Calculate the operational booking total from the canonical service/add-on
- * catalog. Missing or unpriced add-ons are flagged instead of silently
- * pretending the base service price is the final total.
- */
-export function calculateBookingAmount(service, selectedAddonIds = []) {
+export function normalizeCatalogAddOnGroup(group) {
+    if (!group || typeof group !== "object" || Array.isArray(group)) return null;
+    const groupId = _safeTrim(group.groupId || group.id || group._id);
+    const groupName = _safeTrim(group.groupName || group.groupNameTranslated || group.name);
+    const prompt = _safeTrim(group.prompt || group.promptTranslated);
+    const rawLimit = group.maxNumberOfAddOns;
+    const maxNumberOfAddOns = rawLimit === undefined || rawLimit === null || rawLimit === "" ? null : Number(rawLimit);
+    if (
+        !_looksLikeGuid(groupId) || !groupName ||
+        (maxNumberOfAddOns !== null && (!Number.isSafeInteger(maxNumberOfAddOns) || maxNumberOfAddOns < 0 || maxNumberOfAddOns > 7)) ||
+        !Array.isArray(group.addOns) || group.addOns.length > 7
+    ) return null;
+    const addOns = group.addOns.map((item) => normalizeCatalogAddOn({
+        ...item, groupId, groupName, groupPrompt: prompt, groupMaxNumberOfAddOns: maxNumberOfAddOns,
+    })).filter((item) => item && item.groupId === groupId);
+    return { groupId, groupName, prompt, maxNumberOfAddOns, addOns };
+}
+
+/** Calculate the canonical F1 total using native Wix add-ons, units and quantities. */
+export function calculateBookingAmount(service, selectedAddonSelections = []) {
     const rawBasePrice = service && service.price;
     const basePrice = parseFiniteNumber(rawBasePrice) ?? Number.NaN;
-    const baseKnown =
-        rawBasePrice !== undefined &&
-        rawBasePrice !== null &&
-        rawBasePrice !== "" &&
-        Number.isFinite(basePrice) &&
-        basePrice >= 0;
-
+    const baseKnown = rawBasePrice !== undefined && rawBasePrice !== null && rawBasePrice !== "" && Number.isFinite(basePrice) && basePrice >= 0;
     let totalAmount = baseKnown ? basePrice : 0;
     let amountReconciliationRequired = !baseKnown;
     const missingAddonIds = [];
-    const catalog = Array.isArray(service && service.addOnOptions)
-        ? service.addOnOptions.map(normalizeCatalogAddOn).filter(Boolean)
-        : [];
-    const requested = Array.from(new Set(
-        (Array.isArray(selectedAddonIds) ? selectedAddonIds : [])
-            .map(value => _safeTrim(value))
-            .filter(value => _looksLikeGuid(value))
-    ));
-
-    for (const addonId of requested) {
-        const addon = catalog.find(item => item.addOnId === addonId);
-        if (!addon) {
+    const catalog = Array.isArray(service && service.addOnOptions) ? service.addOnOptions.map(normalizeCatalogAddOn).filter(Boolean) : [];
+    const requested = Array.isArray(selectedAddonSelections) ? selectedAddonSelections : [];
+    for (const rawSelection of requested) {
+        const selection = typeof rawSelection === "string" ? { addOnId: _safeTrim(rawSelection) } : (rawSelection && typeof rawSelection === "object" ? rawSelection : {});
+        const addOnId = _safeTrim(selection.addOnId || selection.addonId || selection.id);
+        const groupId = _safeTrim(selection.groupId);
+        const matches = catalog.filter((item) => item.addOnId === addOnId && (!groupId || item.groupId === groupId));
+        if (!_looksLikeGuid(addOnId) || matches.length !== 1) {
             amountReconciliationRequired = true;
-            missingAddonIds.push(addonId);
+            if (addOnId) missingAddonIds.push(addOnId);
             continue;
         }
-        totalAmount += addon.price;
+        const addon = matches[0];
+        const quantity = addon.durationInMinutes ? 1 : Number(selection.quantity === undefined ? 1 : selection.quantity);
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || (addon.maxQuantity && quantity > addon.maxQuantity)) {
+            amountReconciliationRequired = true; missingAddonIds.push(addOnId); continue;
+        }
+        let durationMultiplier = 1;
+        if (addon.chargeUnit === "PER_HOUR" || addon.chargeUnit === "PER_DAY") {
+            const minutes = Number(service?.phase1Duration);
+            if (!Number.isFinite(minutes) || minutes <= 0) {
+                amountReconciliationRequired = true; missingAddonIds.push(addOnId); continue;
+            }
+            durationMultiplier = addon.chargeUnit === "PER_HOUR" ? minutes / 60 : minutes / 1440;
+        }
+        totalAmount += addon.price * quantity * durationMultiplier;
     }
-
     return {
         totalAmount: roundMoney(totalAmount),
-        amountSource: "SERVICIOS_CATALOGO",
+        amountSource: requested.length > 0 ? "WIX_BOOKINGS_ADDON_GROUPS" : "SERVICIOS_CATALOGO",
         amountReconciliationRequired,
-        missingAddonIds,
+        missingAddonIds: Array.from(new Set(missingAddonIds)),
+    };
+}
+
+export function resolveAddOnSelections(catalogAddOns, requestedSelections, maxPerBooking = 21) {
+    const catalog = (Array.isArray(catalogAddOns) ? catalogAddOns : []).map(normalizeCatalogAddOn).filter(Boolean);
+    const requested = Array.isArray(requestedSelections) ? requestedSelections : [];
+    const limit = Number(maxPerBooking) > 0 ? Number(maxPerBooking) : 21;
+    const selections = [];
+    const rejectedAddOnIds = [];
+    const seen = new Map();
+    for (const rawSelection of requested) {
+        const selection = typeof rawSelection === "string" ? { addOnId: _safeTrim(rawSelection) } : (rawSelection && typeof rawSelection === "object" ? rawSelection : {});
+        const addOnId = _safeTrim(selection.addOnId || selection.addonId || selection.id);
+        const requestedGroupId = _safeTrim(selection.groupId);
+        if (!_looksLikeGuid(addOnId)) { if (addOnId) rejectedAddOnIds.push(addOnId); continue; }
+        const matches = catalog.filter((item) => item.addOnId === addOnId && (!requestedGroupId || item.groupId === requestedGroupId));
+        if (matches.length !== 1 || !_looksLikeGuid(matches[0]?.groupId)) { rejectedAddOnIds.push(addOnId); continue; }
+        const option = matches[0], key = option.groupId + ":" + option.addOnId;
+        const quantity = option.durationInMinutes ? 1 : Number(selection.quantity === undefined ? 1 : selection.quantity);
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || (option.maxQuantity && quantity > option.maxQuantity) ||
+            (option.durationInMinutes && selection.quantity !== undefined && Number(selection.quantity) !== 1)) {
+            rejectedAddOnIds.push(addOnId); continue;
+        }
+        if (seen.has(key)) { if (seen.get(key) !== quantity) rejectedAddOnIds.push(addOnId); continue; }
+        seen.set(key, quantity);
+        selections.push({ addOnId: option.addOnId, groupId: option.groupId, ...(option.durationInMinutes ? {} : { quantity }) });
+    }
+    const groupCounts = new Map();
+    for (const selection of selections) groupCounts.set(selection.groupId, (groupCounts.get(selection.groupId) || 0) + 1);
+    const groupLimitViolations = [];
+    for (const [groupId, count] of groupCounts.entries()) {
+        const option = catalog.find((item) => item.groupId === groupId);
+        const max = option?.groupMaxNumberOfAddOns;
+        if (max !== null && max !== undefined && count > max) groupLimitViolations.push({ groupId, count, max });
+    }
+    return {
+        selections, addOnIds: Array.from(new Set(selections.map((item) => item.addOnId))),
+        rejectedAddOnIds: Array.from(new Set(rejectedAddOnIds)), groupLimitViolations, tooMany: selections.length > limit,
     };
 }
 
 export function resolveAddOnIds(catalogAddOns, requestedIds, maxPerBooking) {
     const catalog = Array.isArray(catalogAddOns) ? catalogAddOns : [];
     const requested = Array.isArray(requestedIds) ? requestedIds : [];
-    const limit = Number(maxPerBooking) > 0 ? Number(maxPerBooking) : 5;
-
-    const validIds = new Set(
-        catalog
-            .map(normalizeCatalogAddOn)
-            .filter(Boolean)
-            .map(function (item) { return item.addOnId; })
-    );
-
-    const addOnIds = [];
-    const rejectedAddOnIds = [];
-
-    for (let i = 0; i < requested.length; i += 1) {
-        const id = _safeTrim(requested[i]);
+    const limit = Number(maxPerBooking) > 0 ? Number(maxPerBooking) : 21;
+    const validIds = new Set(catalog.map(normalizeCatalogAddOn).filter(Boolean).map((item) => item.addOnId));
+    const addOnIds = [], rejectedAddOnIds = [];
+    for (const raw of requested) {
+        const id = _safeTrim(raw);
         if (!id) continue;
-
-        if (validIds.has(id)) {
-            if (addOnIds.indexOf(id) < 0) addOnIds.push(id);
-        } else {
-            rejectedAddOnIds.push(id);
-        }
+        if (validIds.has(id)) { if (!addOnIds.includes(id)) addOnIds.push(id); }
+        else rejectedAddOnIds.push(id);
     }
-
-    return {
-        addOnIds: addOnIds.slice(0, limit),
-        rejectedAddOnIds: rejectedAddOnIds
-    };
+    return { addOnIds: addOnIds.slice(0, limit), rejectedAddOnIds };
 }
 
