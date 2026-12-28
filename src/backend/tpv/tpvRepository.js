@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { createQaRecordMarker, ensureQaRecordMarker, getPruebaMarker, hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
+import { getPruebaMarker, hasPruebaMarker, isQaMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
 import {
@@ -18,7 +18,7 @@ import {
     queryItems,
     wql,
 } from "backend/dataAccess";
-import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS, SDK_CONFIG } from "backend/internalConfig";
+import { QA_RECORD_MARKERS_ENABLED, TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS, SDK_CONFIG } from "backend/internalConfig";
 import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
@@ -1726,11 +1726,12 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         sessionId,
         occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,
     };
-    const recordMarker = ensureQaRecordMarker(
-        markerCandidate || createQaRecordMarker(markerOptions),
-        markerOptions
+    const recordMarker = resolveQaRecordMarker(
+        record.recordMarker || (isQaMarker(markerCandidate) ? markerCandidate : undefined),
+        { enabled: QA_RECORD_MARKERS_ENABLED, ...markerOptions }
     );
-    record.recordMarker = recordMarker;
+    if (recordMarker) record.recordMarker = recordMarker;
+    else delete record.recordMarker;
     const fingerprint = _fingerprintOf(record);
 
     if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
@@ -2133,11 +2134,11 @@ export async function appendTpvAudit({
         sessionId: payload.sessionId,
         occurredAt: payload.occurredAt || payload.createdAt,
     };
-    const recordMarker = ensureQaRecordMarker(
-        markerCandidate || createQaRecordMarker(markerOptions),
-        markerOptions
+    const recordMarker = resolveQaRecordMarker(
+        payload.recordMarker || (isQaMarker(markerCandidate) ? markerCandidate : undefined),
+        { enabled: QA_RECORD_MARKERS_ENABLED, ...markerOptions }
     );
-    const markedPayload = { ...payload, recordMarker };
+    const markedPayload = recordMarker ? { ...payload, recordMarker } : { ...payload };
     const recordMetadata = await createTpvRecordMetadata();
     const record = {
         ...recordMetadata,
