@@ -1,3 +1,13 @@
+# Cierre Z — autorización de operador TPV (2026-12-28)
+
+- El cierre Z manual está autorizado para todo operador TPV que supera el guard backend compartido: desarrollador allowlisted, MEMBER con rol STAFF o PROPIETARIO y USER colaborador con vinculación Bookings Staff CONNECTED + rol de sitio explícito.
+- `generarCierreZ` usa `resolveTpvContext`, que aplica `requireTpvStaffCollaboratorAccess`. No depende de una autorización adicional de gerencia.
+- Las migraciones administrativas y exportaciones Z históricas siguen protegidas por `requireTpvMarianManager`; no se amplían esas capacidades.
+- Se mantienen íntegros el segundo recuento obligatorio, el bloqueo de sesión pendiente, el control de devoluciones pendientes, idempotencia, persistencia y read-back del cierre.
+- Sin pruebas Runtime ni cierres reales; CI offline contractual verifica el reparto de guards.
+
+---
+
 # Consolidación TPV, Business Coach y estado de PR (2026-12-28)
 
 - PR #2038 (documentación del portal privado), PR #2039 (TPV developer access, tipografía y accesibilidad) y PR #2044 (retención y actualización del Radar oficial de Business Coach en `#htmlAdmin`) están fusionadas en `main`.
