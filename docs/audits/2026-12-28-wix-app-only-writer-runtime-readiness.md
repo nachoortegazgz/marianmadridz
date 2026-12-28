@@ -34,7 +34,7 @@ La ruta física `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Document
 
 ## Gates de código
 
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`: sync general y cron permanecen cerrados.
+- La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada por PR #2074. El runner general y el cron están habilitados en código; no se ha acreditado que este SHA esté desplegado ni ejecutándose en Wix Runtime.
 - `EXECUTION_TRACES_SYNC_ENABLED=false`: writer manual de trazas PII-free permanece cerrado.
 - El método manual `syncExecutionTracesToSharePoint` está protegido por `requireTpvMarianManager` (rol ADMIN o rol manager TPV); su dominio se limita a `executionTraces`.
 - El writer histórico de `QAE2ESimulaciones` está retirado; `QAE2ESimulaciones` no existe en Wix LIVE. No recrear la colección ni restaurar el writer QA antiguo.
@@ -55,7 +55,7 @@ Los workflows actuales son `wix-preview-readonly-battery.yml` y `wix-booking-pre
 2. En Entra, verificar que la aplicación de `MM_GRAPH_CLIENT_ID` conserva Microsoft Graph **Application** permission `Sites.Selected` con admin consent. No añadir `Sites.ReadWrite.All` ni `Sites.FullControl.All` a la app operativa.
 3. En el sitio `MarianMadridCumplimiento`, verificar el grant específico de esa aplicación. Para writer se requiere rol de sitio `write` (el permiso `read` basta solo para preflight GET). La concesión de `Sites.Selected` en Entra, por sí sola, no concede acceso a ningún sitio.
 4. La creación/lectura del grant específico requiere un administrador con permiso suficiente para crear permisos de sitio. No hay conector Entra/Graph admin disponible en esta sesión; el conector SharePoint delegado no puede certificar ni conceder este grant.
-5. Tras preflight PASS y grant `write` confirmado, habilitar únicamente el writer manual de trazas PII-free; mantener `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, cron y dominios de negocio cerrados.
+5. Tras preflight PASS y grant `write` confirmado, ejecutar la aceptación controlada del writer app-only. El runner general ya está habilitado en código; no reintroducir un latch global. La ejecución Runtime y la conciliación de dominios permanecen sin aceptar hasta disponer de evidencia correlacionada.
 6. Ejecutar una única traza sintética `SYNTHETIC_TEST` con UUID, `sourceMarker` explícito, SHA del commit y evidencia escalar allowlisted. Verificar respuesta de upload, GET del mismo item, SHA-256 de bytes leídos y conciliación Wix/SharePoint. No ejecutar TPV/Bookings transaccionales en esta prueba.
 7. Si el writer no admite reset exacto, no borrar el archivo; dejarlo como evidencia inmutable y documentar el item ID.
 
@@ -72,7 +72,7 @@ Wix:
 
 No se modificaron secretos, Entra, ACL, Wix Editor, flags, cron, CMS, Bookings, TPV, Payments, AEAT ni archivos SharePoint. No se ejecutó writer Wix ni una prueba autenticada nueva.
 
-**Dictamen: NO-GO para activar writer y RELEASE NO-GO.** Mantener cerrados los writers hasta completar los gates anteriores. El estado actual acredita la presencia de nombres de secretos y una ruta física; no acredita el valor de configuración, el token actual, el grant app-only de escritura ni la ejecución autenticada.
+**Dictamen: writer app-only aún no aceptado y RELEASE NO-GO.** El runner/cron están habilitados en el repositorio, pero no se ha demostrado el grant efectivo ni la ejecución desde Wix Runtime. No confundir habilitación versionada con aceptación del flujo. El estado actual acredita la presencia de nombres de secretos y una ruta física; no acredita el valor de configuración, el token actual, el grant app-only de escritura ni la ejecución autenticada.
 
 ---
 
