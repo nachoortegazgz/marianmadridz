@@ -36,6 +36,8 @@ test("published booking widgets contain no opt-in developer panels", () => {
   for (const [label, html] of [
     ["booking calendar", calendarHtml],
     ["booking confirmation", confirmationHtml],
+    ["service widget", serviceHtml],
+    ["admin widget", adminHtml],
   ]) {
     assert.doesNotMatch(
       html,
