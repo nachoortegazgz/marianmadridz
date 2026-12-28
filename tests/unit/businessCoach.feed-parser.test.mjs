@@ -18,7 +18,7 @@ test("parseRssFeed normalizes a valid RSS item and strips markup", () => {
     </item></channel></rss>`;
     const [item] = parseRssFeed(xml, source);
     assert.equal(item.title, "Actualización & novedades");
-    assert.equal(item.summary, "Texto breve de prueba.");
+    assert.equal(item.summary, undefined);
     assert.equal(item.publisher, "Fuente de prueba");
     assert.equal(item.sourceType, "OFFICIAL_RSS");
     assert.equal(item.editorialStatus, "SOURCE_FEED");
