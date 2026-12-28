@@ -51,6 +51,7 @@ test("approved online deposit and offline TPV payments are reconciled as prior o
         "(" + source.slice(start, end).replace("export function ", "function ") + ")",
         {
             fail: (code) => { throw new Error(code); },
+            TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
             paymentAmountMinor: (payment) => payment.amountMinor,
             paymentMethod: (payment) => payment.method || "",
         }
@@ -74,7 +75,8 @@ test("approved online deposit and offline TPV payments are reconciled as prior o
     ]);
     assert.equal(result.count, 2);
     assert.equal(result.totalMinor, 5450);
-    assert.deepEqual(result.payments.map((payment) => payment.offlinePayment), [false, true]);
+    assert.equal(result.payments[0].offlinePayment, false);
+    assert.equal(result.payments[1].offlinePayment, true);
 
     for (const invalid of [
         { amountMinor: 3450, status: "PENDING", regularPaymentDetails: { offlinePayment: false } },
@@ -85,6 +87,68 @@ test("approved online deposit and offline TPV payments are reconciled as prior o
         assert.throws(() => summarize([invalid]));
     }
     assert.match(source, /summarizeTpvNativeOrderPayments\(priorPayments\)/);
+});
+
+test("terminal declined attempts are ignored while approved online and offline order payments are reconciled", async () => {
+    const source = await readFile(adapterUrl, "utf8");
+    const start = source.indexOf("export function summarizeTpvNativeOrderPayments(");
+    const end = source.indexOf("\n}", start) + 2;
+    assert.ok(start >= 0 && end > start, "payment summary helper must exist");
+    const summarize = runInNewContext(
+        "(" + source.slice(start, end).replace("export function ", "function ") + ")",
+        {
+            fail: (code) => { throw new Error(code); },
+            TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
+            paymentAmountMinor: (payment) => payment.amountMinor,
+            paymentMethod: (payment) => payment.method || "",
+        }
+    );
+
+    const result = summarize([
+        {
+            id: "online-deposit",
+            amountMinor: 3450,
+            status: "APPROVED",
+            regularPaymentDetails: { offlinePayment: false },
+            method: "CREDIT CARD",
+        },
+        {
+            id: "prior-cash",
+            amountMinor: 2000,
+            status: "APPROVED",
+            regularPaymentDetails: { offlinePayment: true },
+            method: "CASH",
+        },
+        {
+            id: "declined-attempt",
+            amountMinor: 3450,
+            status: "DECLINED",
+            regularPaymentDetails: { offlinePayment: false },
+            method: "CREDIT CARD",
+        },
+        {
+            id: "canceled-attempt",
+            amountMinor: 3450,
+            status: "CANCELED",
+            regularPaymentDetails: { offlinePayment: false },
+            method: "CREDIT CARD",
+        },
+    ]);
+    assert.equal(result.count, 2);
+    assert.equal(result.totalMinor, 5450);
+    assert.equal(result.payments[0].offlinePayment, false);
+    assert.equal(result.payments[1].offlinePayment, true);
+
+    for (const invalid of [
+        { amountMinor: 3450, status: "PENDING", regularPaymentDetails: { offlinePayment: false } },
+        { amountMinor: 3450, status: "APPROVED", regularPaymentDetails: { offlinePayment: null } },
+        { amountMinor: 3450, status: "APPROVED", giftcardPaymentDetails: { giftCardPaymentId: "gift-1" } },
+        { amountMinor: 0, status: "APPROVED", regularPaymentDetails: { offlinePayment: false } },
+    ]) {
+        assert.throws(() => summarize([invalid]));
+    }
+    assert.match(source, /typeof payment\.regularPaymentDetails\.offlinePayment !== "boolean"/);
+    assert.match(source, /\.filter\(\(payment\) => !isTerminalUnsuccessfulPayment\(payment\)\)/);
 });
 
 test("unpaid native order cancellation follows Wix inventory trigger and refuses paid orders", async () => {
@@ -143,6 +207,7 @@ test("order payment read-back retries a transient pending state and returns PAID
         "(" + source.slice(start, end) + ")",
         {
             readTpvNativeOrder: async () => ({ paymentStatus: ++reads === 1 ? "NOT_PAID" : "PAID" }),
+            TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
             setTimeout: (callback, ms) => { delays.push(ms); callback(); return 0; },
             fail: (code) => { throw new Error(code); },
         }

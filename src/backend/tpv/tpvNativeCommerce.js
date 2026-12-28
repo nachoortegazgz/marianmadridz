@@ -193,13 +193,24 @@ export async function listTpvNativeOrderPayments(orderId) {
     return extractPayments(response);
 }
 
+const TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES = new Set(["DECLINED", "CANCELED", "VOIDED"]);
+
+function isTerminalUnsuccessfulPayment(payment) {
+    return TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES.has(
+        String(payment?.status || payment?.regularPaymentDetails?.status || "").toUpperCase()
+    );
+}
+
 export function summarizeTpvNativeOrderPayments(payments) {
     if (!Array.isArray(payments)) fail("TPV_WIX_ORDER_PAYMENTS_INVALID");
     let totalMinor = 0;
-    const normalized = payments.map((payment) => {
+    const normalized = [];
+    for (const payment of payments) {
+        const status = String(payment?.status || payment?.regularPaymentDetails?.status || "").toUpperCase();
+        if (TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES.has(status)) continue;
         if (!payment?.regularPaymentDetails ||
             typeof payment.regularPaymentDetails.offlinePayment !== "boolean" ||
-            String(payment.status || "").toUpperCase() !== "APPROVED") {
+            status !== "APPROVED") {
             fail("TPV_WIX_ORDER_PAYMENT_NOT_RECONCILED");
         }
         const amountMinor = paymentAmountMinor(payment);
@@ -208,13 +219,13 @@ export function summarizeTpvNativeOrderPayments(payments) {
         }
         totalMinor += amountMinor;
         if (!Number.isSafeInteger(totalMinor)) fail("TPV_WIX_ORDER_PAYMENT_TOTAL_INVALID");
-        return {
+        normalized.push({
             paymentId: String(payment.id || payment._id || ""),
             amountMinor,
             offlinePayment: payment.regularPaymentDetails.offlinePayment,
             paymentMethod: paymentMethod(payment),
-        };
-    });
+        });
+    }
     return { count: normalized.length, totalMinor, payments: normalized };
 }
 
@@ -336,9 +347,9 @@ export async function addTpvNativeOfflinePayment(
     }
 
     const currentPayment = matchingExisting[0] || null;
-    const priorPayments = currentPayment
+    const priorPayments = (currentPayment
         ? existing.filter((payment) => payment !== currentPayment)
-        : existing;
+        : existing).filter((payment) => !isTerminalUnsuccessfulPayment(payment));
     if (priorPayments.length !== expectedPriorPaymentCount) {
         fail("TPV_WIX_ORDER_PAYMENT_COUNT_MISMATCH");
     }
