@@ -37,6 +37,13 @@ function toPlainText(value) {
         .trim();
 }
 
+function normalizeSearchText(value) {
+    return String(value || "")
+        .normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g, "")
+        .toLowerCase();
+}
+
 function safeHttpsUrl(value, allowedHosts) {
     try {
         const url = new URL(String(value || "").trim());
@@ -80,6 +87,11 @@ export function parseRssFeed(xml, source) {
         const summary = toPlainText(
             extractTag(block, "description") || extractTag(block, "content:encoded")
         ).slice(0, 280);
+        const relevanceTerms = Array.isArray(source.relevanceTerms) ? source.relevanceTerms : [];
+        const searchableText = normalizeSearchText(title + " " + summary);
+        if (relevanceTerms.length && !relevanceTerms.some((term) =>
+            normalizeSearchText(term) && searchableText.includes(normalizeSearchText(term))
+        )) continue;
         items.push({
             articleId: source.id + ":" + link,
             title,
