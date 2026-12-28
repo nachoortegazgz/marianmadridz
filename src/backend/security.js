@@ -725,11 +725,12 @@ export async function getTpvIdentityContext(traceId = null) {
  * legacy member-only staff guard used by non-TPV WebMethods.
  *
  * MEMBER: the active Site Member identity and approved Wix role are required.
- * USER: only an exact CONNECTED Bookings Staff record matching wixUserId and
- * carrying an explicitly configured website role is authorized. Site Member
- * roles are not reused for USER tokens because they are not bound to that subject.
- * Manager-only operations additionally require PROPIETARIO or an explicitly
- * configured ADMIN Bookings Staff identity.
+ * USER: the exact site allowlisted developer identity is authorized directly;
+ * other USER collaborators require a CONNECTED Bookings Staff record matching
+ * wixUserId and an explicitly configured website role. Site Member roles are
+ * not reused for USER tokens because they are not bound to that subject.
+ * Manager-only operations require MEMBER OWNER/ADMIN, the allowlisted developer,
+ * or a USER collaborator with an explicitly configured ADMIN website role.
  */
 export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     const identity = await getTpvIdentityContext(traceId);
