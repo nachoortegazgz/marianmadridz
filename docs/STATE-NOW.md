@@ -1074,7 +1074,7 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 
 ## Addendum TPV — revisión de integración y autorización (2026-12-28)
 
-**Baseline main verificada para esta corrección:** `de12d79945998252103274f29424b89748b4bad0`. **Rama aislada:** `fix/tpv-prueba-marker-canonical-20261228-v3`. PR #1927 en revisión; no integrada ni desplegada.
+**Baseline main verificada para esta corrección:** `ca95b4e9f9c9b7f4dfa3547205acf7507187c47f`. PR #1927 integrada mediante merge commit `43201c678c457b5a72a66e9d432f61cd065e2e51`; el código no está sincronizado ni desplegado en Wix Editor.
 
 ### Alcance autorizado y límites
 
