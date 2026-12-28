@@ -6,7 +6,10 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { fetch } from "wix-fetch";
 import { requireMarianManagerIdentity } from "backend/security";
-import { parseRssFeed } from "backend/businessCoachCore";
+import { aggregateConfirmedTpvSales, parseRssFeed } from "backend/businessCoachCore";
+import { queryTpvRecords } from "backend/tpv/tpvRepository";
+import { TPV_COLLECTIONS } from "backend/internalConfig";
+import { wql } from "backend/dataAccess";
 import { makeTraceId, withTimeout } from "public/mmUtils";
 import { successResponse, errorResponse } from "backend/responseUtils";
 
@@ -92,6 +95,68 @@ export const getBusinessCoachNews = webMethod(
             return errorResponse(
                 error?.code || "BUSINESS_COACH_NEWS_FAILED",
                 "No se pudo verificar el acceso o consultar la actualidad externa.",
+                { traceId }
+            );
+        }
+    }
+);
+
+
+export const getBusinessCoachOverview = webMethod(
+    Permissions.SiteMember,
+    async () => {
+        const traceId = makeTraceId("coach-overview");
+        try {
+            await requireMarianManagerIdentity(traceId);
+            const periodEnd = new Date();
+            const currentStart = new Date(periodEnd.getTime() - 30 * 24 * 60 * 60 * 1000);
+            const previousStart = new Date(currentStart.getTime() - 30 * 24 * 60 * 60 * 1000);
+            const records = await withTimeout(
+                () => queryTpvRecords(
+                    TPV_COLLECTIONS.VENTAS,
+                    wql.and(
+                        wql.gte("createdAt", previousStart),
+                        wql.lt("createdAt", periodEnd)
+                    ),
+                    { limit: 250, maxRecords: 5000, sort: ["createdAt ASC"] }
+                ),
+                12000,
+                "BusinessCoach TPV sales query"
+            );
+            const aggregate = aggregateConfirmedTpvSales(records, {
+                currentStart,
+                previousStart,
+                periodEnd,
+            });
+            return successResponse({
+                status: "AVAILABLE",
+                metric: "GROSS_CONFIRMED_TPV_SALES",
+                currencyCode: "EUR",
+                periodType: "ROLLING_30_DAYS",
+                asOf: periodEnd.toISOString(),
+                source: "TransaccionesTPV via queryTpvRecords",
+                current: aggregate.current,
+                previous: aggregate.previous,
+                changePercent: aggregate.changePercent,
+                includedCount: aggregate.includedCount,
+                excludedCount: aggregate.excludedCount,
+                excluded: aggregate.excluded,
+                coverage: {
+                    complete: true,
+                    queriedRecords: records.length,
+                    maximumRecords: 5000,
+                },
+                limitations: [
+                    "Ventas TPV brutas: no se restan devoluciones en este indicador.",
+                    "No incluye reservas online ni pedidos ajenos al TPV.",
+                    "Excluye registros con marcador PRUEBA explícito.",
+                    "Solo incluye ventas CONFIRMADA, pagadas, con ledger persistido y sin conciliación pendiente.",
+                ],
+            }, { traceId });
+        } catch (error) {
+            return errorResponse(
+                error?.code || "BUSINESS_COACH_OVERVIEW_FAILED",
+                "No se pudo obtener un resumen comercial completo y conciliado.",
                 { traceId }
             );
         }
