@@ -1,10 +1,10 @@
 # Corte de consolidación GitHub — 2026-12-28 21:16 Europe/Madrid
 
-- HEAD observado antes de este addendum: `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`; PR #2084 integrada.
+- HEAD base de esta corrección: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`; PR #2084 integrada. La retirada de su gate se revierte en la PR de restauración.
 - PR abiertas: 0. Issues abiertas: 32. La ausencia de PR abiertas no significa cierre del proyecto.
 - Wix platform guards SUCCESS en HEAD (run 52377238889). Backend offline quality gates sobre ese HEAD estaba IN_PROGRESS en la consulta (run 52377238726); no declarar CI completa hasta leer su conclusión.
 - La lectura administrativa de branch protection para `main` devolvió HTTP 403 a la integración. Issue #210 permanece abierta; no afirmar que required checks o reglas de protección estén activas.
-- PR #2084 elimina el latch redundante de trazas. El writer de trazas se describe como manual y manager-only, fuera del cron y de los dominios por defecto. Esto no acredita Runtime ni Graph upload/read-back; conservar los gates independientes y validar el call graph antes de cualquier uso.
+- PR #2084 eliminó el latch de trazas, pero la restauración vuelve a bloquear el writer: `EXECUTION_TRACES_SYNC_ENABLED=false` y guard fail-closed en `runSharePointSync` para `executionTraces`. El control manager-only se conserva y no sustituye la aprobación del propietario ni los gates Graph/Runtime.
 - La auditoría completa de PR, issues, CI y bloqueos queda en [cierre GitHub 2026-12-28](audits/2026-12-28-github-project-closeout.md).
 - **Decisión: RELEASE NO-GO; proyecto no cerrado.** No cerrar issues de aceptación técnica sin evidencia Runtime/tenant/fiscal. No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros o notificaciones para satisfacer este corte.
 
@@ -13,13 +13,13 @@
 # Baseline operativo vigente — 2026-12-28 (revalidado)
 
 
-> **Nota de precedencia documental (2026-12-28):** cualquier mención posterior en este archivo a `EXECUTION_TRACES_SYNC_ENABLED` o a `SHAREPOINT_SYNC_CONFIG.ENABLED` describe snapshots históricos fechados anteriores a PR #2084/#2074; no representa configuración vigente de `main`. Para estado actual prevalece este encabezado y la [auditoría de cierre GitHub](audits/2026-12-28-github-project-closeout.md). No inferir activación Wix/Graph: Runtime, despliegue y read-back siguen sin acreditarse.
+> **Nota de precedencia documental (2026-12-28):** `EXECUTION_TRACES_SYNC_ENABLED=false` vuelve a ser el gate vigente para escrituras manuales del dominio `executionTraces`; `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece retirado desde PR #2074 para el runner general. Los snapshots previos a PR #2084/#2088 son históricos. No inferir activación Wix/Graph: Runtime, despliegue y read-back siguen sin acreditarse.
 
 ## SharePoint Wix → Graph — actualización 2026-12-28
 
 - PR #2074 fusionada en `main` mediante commit `815d18d154822a9c000001b37d4a7df6c994b5e3`: eliminado `SHAREPOINT_SYNC_CONFIG.ENABLED` y la respuesta `SHAREPOINT_SYNC_DISABLED`; el runner general ya no requiere esa bandera.
 - `syncSharePointRegistryJob` invoca directamente `runSharePointSync()`; el cron configurado es horario. Esto habilita el flujo en el código desplegado, no acredita que el nuevo código esté publicado en Wix.
-- `SHAREPOINT_SYNC_CONFIG` permanece como configuración de ventana, límites y lock; no es un interruptor de activación. PR #2084 retiró `EXECUTION_TRACES_SYNC_ENABLED`; el dominio `executionTraces` sigue siendo una operación manual separada, manager-only y fuera de los dominios de negocio por defecto.
+- `SHAREPOINT_SYNC_CONFIG` permanece como configuración de ventana, límites y lock; no es un interruptor de activación. `EXECUTION_TRACES_SYNC_ENABLED=false` mantiene fail-closed el writer manual `executionTraces`; no se incorpora al cron ni a los dominios de negocio por defecto.
 - La proyección de datos personales/restringidos continúa fallando cerrada cuando requiere revisión; no se elimina ese control ni se habilitan exportaciones no aprobadas. Se mantienen referencias hash, allowlists, CAS, idempotencia, destino canónico y read-back del writer.
 - CI de PR #2074: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS en el SHA de aquella PR. Revalidación post-merge actual: `main@2aab58966ac519ff6546f854cf2915295eafb1d2` con Backend offline quality gates SUCCESS (run 52376360321) y Documentation quality SUCCESS (run 52376360440). Estos checks no acreditan Runtime Wix ni sincronización del código.
 - Wix Runtime app-only, grant `Sites.Selected` con `write`, upload/read-back SHA-256 desde Wix y conciliación E2E: NOT RUN / no acreditados. No afirmar sincronización productiva operativa hasta esa validación.
@@ -137,7 +137,7 @@ La ruta física `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Document
 ## Gates de código
 
 - La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada en PR #2074; el cron horario invoca `runSharePointSync()` en el código de `main`. La aceptación Wix Runtime/Graph app-only sigue pendiente.
-- El latch `EXECUTION_TRACES_SYNC_ENABLED` ya no existe desde PR #2084. El método manual `syncExecutionTracesToSharePoint` conserva `requireTpvMarianManager`; su eliminación no habilita cron ni ejecución automática del dominio.
+- La restauración del gate mantiene `EXECUTION_TRACES_SYNC_ENABLED=false` y bloquea `syncExecutionTracesToSharePoint` hasta aprobación explícita y aceptación app-only/ACL/Runtime/read-back. `requireTpvMarianManager` se conserva como autorización de identidad, no como sustituto del gate.
 - El método manual `syncExecutionTracesToSharePoint` está protegido por `requireTpvMarianManager` (rol ADMIN o rol manager TPV); su dominio se limita a `executionTraces`.
 - El writer histórico de `QAE2ESimulaciones` está retirado; `QAE2ESimulaciones` no existe en Wix LIVE. No recrear la colección ni restaurar el writer QA antiguo.
 - La ruta lógica de trazas es `.../08_Documentos/Ejecuciones/AAAA/MM`; su existencia física actual ya está comprobada, pero ACL app-only y escritura/read-back Wix siguen sin demostrar.
