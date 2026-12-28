@@ -40,7 +40,10 @@ test("all CMS write-policy collection lists contain unique canonical strings", (
 
 test("dataAccess validates physical required fields before elevated CMS inserts", () => {
     assert.throws(() => insertItem(C.MOVIMIENTOS_CAJA, {}), /MovimientosCaja requires/);
-    assert.throws(() => insertItem(C.HISTORICO_CIERRES_Z, {}), /HistoricoCierresZ requires/);
+    assert.throws(
+        () => insertItem(C.HISTORICO_CIERRES_Z, {}),
+        { code: "CMS_INSERT_COLLECTION_DENIED" }
+    );
     assert.throws(() => insertItem(C.CITAS_F2, {
         bookingId: "e556070a-6d6a-402e-8422-11133033ea76",
         scheduleId: "e556070a-6d6a-402e-8422-11133033ea76",
@@ -70,6 +73,7 @@ test("retired custom inventory collections are excluded from the canonical CMS a
         assert.equal(DATA_ACCESS_WRITE_POLICY[policyName].includes("InventarioStockVenta"), false);
         assert.equal(DATA_ACCESS_WRITE_POLICY[policyName].includes("MovimientosInventario"), false);
     }
+    assert.equal(DATA_ACCESS_WRITE_POLICY.insertCollections.includes(C.HISTORICO_CIERRES_Z), false);
     assert.equal(DATA_ACCESS_WRITE_POLICY.insertCollections.includes(C.MAPA_STAFF), true);
     assert.equal(DATA_ACCESS_WRITE_POLICY.updateCollections.includes(C.MAPA_STAFF), true);
     assert.equal(DATA_ACCESS_WRITE_POLICY.removeCollections.includes(C.MAPA_STAFF), false);
