@@ -37,7 +37,7 @@ export function generateZClosuresCsv(rows) {
     const t = r.totals || r;
     const minor = (v) => v === null || v === undefined ? null : Number(v) / 100;
     return [
-      r.fecha || r.closedAt || r.recordTimestamp, r.cierreNumero || r.closureNumber || r.sequenceNumber,
+      r.fecha || r.generatedAt || r.closedAt || r.operationDate || r.recordTimestamp, r.cierreNumero || r.closureNumber || r.reportId || r.sequenceNumber,
       r.cajaId || r.sessionId, money(minor(t.grossSalesMinor)),
       money(minor(t.discountsMinor)), money(minor(t.taxMinor)),
       money(minor(t.totalRefundsMinor)), money(minor(t.netSalesMinor)),
