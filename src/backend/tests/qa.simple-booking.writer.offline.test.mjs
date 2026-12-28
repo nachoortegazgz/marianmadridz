@@ -362,7 +362,7 @@ test('QA-LEGACY-BOOKING-01 blocks a prior same-customer slot before querying sta
     linkedPhases: null,
     clientHidden: false,
     addOnOptions: [],
-    onlinePayment: true,
+    onlinePayment: false,
     inPersonPayment: true,
   }]);
   wixDataMock._seed('CitasF2', [{
