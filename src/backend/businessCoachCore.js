@@ -119,7 +119,7 @@ function appliedPaymentMinor(payment) {
     if (!Number.isFinite(applied) || applied <= 0) return null;
     const minor = Math.round(applied * 100);
     return Number.isSafeInteger(minor) && minor > 0 &&
-        Math.abs(applied * 100 - minor) < 0.000001
+        Math.abs(applied * 100 - minor) <= 0.0000001
         ? minor
         : null;
 }
