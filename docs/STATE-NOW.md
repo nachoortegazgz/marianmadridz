@@ -2,7 +2,7 @@
 
 - HEAD vigente observado: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a` (`docs(state): supersede historical SharePoint latch references`).
 - PR abiertas: 2 — [#2090](https://github.com/nachoortegazgz/marianmadridz/pull/2090), restauración del gate fail-closed de trazas; y [#2089](https://github.com/nachoortegazgz/marianmadridz/pull/2089), actualización documental de este corte.
-- PR #2085, #2086, #2087 y #2088 cerradas sin merge por sustitución/obsolescencia; PR #2090 es la rama vigente de restauración.
+- PR #2085, #2086, #2087 y #2090 cerradas sin merge por sustitución/obsolescencia; PR #2090 es la rama vigente de restauración.
 - Issues abiertas: 32.
 - Checks de HEAD `f9be93f`: Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura.
 - Checks de PR #2090: HEAD vigente `c6390e100f1978ded9df31f69f1ac8e4d8cf6507`; CI en cola tras corregir el override de test del dominio mixto. La rama incluye el guard para cualquier ejecución que contenga `executionTraces`; no fusionar hasta CI SUCCESS sobre el HEAD final.
