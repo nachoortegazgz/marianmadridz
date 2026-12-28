@@ -1844,13 +1844,18 @@ export async function _markTransactionCompensatedIfSafe(pairToken, traceId) {
 export async function _reconcileBookingCompensationByBookingId(bookingId, traceId, metadata = {}) {
     const id = _safeTrim(bookingId);
     if (!_looksLikeGuid(id)) return { ok: false, reason: "INVALID_BOOKING_ID" };
+    const explicitPairToken = _safeTrim(metadata?.pairToken);
+    const explicitPhase = _safeTrim(metadata?.phase).toUpperCase();
+    let match = explicitPairToken && ["F1", "F2"].includes(explicitPhase)
+        ? { pairToken: explicitPairToken, phase: explicitPhase }
+        : null;
     const pageSize = 100;
-    const maxPages = 20;
+    const maxPages = 21;
     const matches = [];
     let scanned = 0;
-    let completeScan = false;
+    let completeScan = Boolean(match);
 
-    for (let page = 0; page < maxPages; page++) {
+    for (let page = 0; !match && page < maxPages; page++) {
         const response = await dalQuery(TRANSACTIONS_COL)
             .eq("controlType", CONTROL_TYPE.IDEMPOTENCY)
             .ascending("_createdDate")
@@ -1874,11 +1879,10 @@ export async function _reconcileBookingCompensationByBookingId(bookingId, traceI
         }
     }
     if (!completeScan) return { ok: false, reason: "TRANSACTION_SCAN_INCOMPLETE", scanned };
-    if (matches.length !== 1) {
+    if (!match && matches.length !== 1) {
         return { ok: false, reason: matches.length ? "BOOKING_TRANSACTION_AMBIGUOUS" : "BOOKING_TRANSACTION_NOT_FOUND", matches: matches.length };
     }
-
-    const match = matches[0];
+    if (!match) match = matches[0];
     const intent = await updateBookingWriterIntent(
         match.pairToken,
         match.phase,
