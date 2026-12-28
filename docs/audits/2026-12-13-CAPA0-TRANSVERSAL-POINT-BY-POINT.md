@@ -54,3 +54,41 @@
 ## Criterio de cierre
 
 No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones acotadas; quedan pendientes los riesgos de exposición de errores, redacción de auditoría, autorización USER/MEMBER de la zona Marian, consultas redundantes, error de catálogo, deduplicación de alertas y solapamiento de webhooks.
+
+
+## Revalidación transversal — 2026-12-28
+
+**Baseline de código:** PR #1904 integrada en main mediante merge commit
+07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662. La revisión es estática y contractual; no equivale a Wix Runtime ni a tenant E2E.
+
+| ID | Estado revalidado | Evidencia actual y límite |
+|---|---|---|
+| B0-02 | **ABIERTO** | responseUtils._toPublicError conserva error.message. Sigue pendiente el inventario de códigos y el catálogo de mensajes públicos estables. No sustituir mensajes sin revisar los contratos de UI y los errores de dominio. |
+| B0-03 | **CONDICIONAL / SIN CAMBIO** | security.web.js conserva Permissions.SiteMember. Wix define ese permiso para miembros del sitio. No se ha demostrado que el endpoint de ZONA MARIAN deba admitir colaboradores USER; tampoco se debe cambiar a Anyone sin resolver identidad y autorización de backend equivalentes. El guard TPV sigue siendo un flujo separado. |
+| B0-04 | **CERRADO EN CÓDIGO** | PR #1904 centraliza isAdmin e isCajero en getStaffCollaboratorAccessContext; security.web.js reutiliza el mismo memberId/contactId para identificar a Marian y elimina las resoluciones duplicadas. Conserva permisos y semántica de roles. CI pre-merge PASS sobre head eb7085bb0a7aa6b972566587642d92094c1c0411: Backend offline y Wix platform guards. El merge commit es 07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662; los checks post-merge deben verificarse por separado. |
+| B0-05 | **CERRADO EN CÓDIGO; REDACCIÓN ACOTADA** | audit.js::_normalizeData aplica sanitizeContext(_cloneDeep(data)) antes de persistir. actionableError.test.mjs prueba redacción recursiva de email, teléfono, NIE, CIF, NIF y claves sensibles, incluida persistencia de auditoría. No afirmar redacción universal de cualquier PII o de texto libre no cubierto por patrones. |
+| B0-14 | **PARCIALMENTE CERRADO; RUNTIME PENDIENTE** | _persistAuditRecord registra el fallo y propaga AUDIT_PERSISTENCE_FAILED; ya no es correcto el hallazgo histórico de que oculta el error. notifyOperationalAlert usa ID determinista, lectura previa, insert y relectura tras error. Se añaden pruebas offline para fallo de persistencia y entrega concurrente con la misma clave. El mock reproduce IDs duplicados con WDE0023; esto no sustituye una prueba de concurrencia en el CMS real. |
+| B0-15 | **ABIERTO / CONDICIONAL** | Claims usan lease de 10 minutos, versión y CAS/fencing al completar o liberar. No hay evidencia Runtime de solapamiento ni prueba exhaustiva de idempotencia de cada efecto de cada handler tras expirar el lease. No ampliar lease ni añadir heartbeat sin revisar límites de ejecución y todos los consumidores. |
+
+### Revalidación de frontera CMS y APIs Wix
+
+- Búsqueda actual del código: las operaciones items.get/query/insert/update/remove/bulkPatch aparecen implementadas en src/backend/dataAccess.js; no se localizaron consumidores activos que ejecuten CRUD CMS directo fuera del DAL. src/backend/data.js conserva los hooks Velo requeridos por el sitio; no se sustituyen por un supuesto módulo SDK inexistente.
+- La búsqueda de suppressAuth en código activo no encontró llamadas ejecutables; las coincidencias encontradas son comentarios, documentación o pruebas.
+- Las llamadas auth.elevate permanecen en la frontera CMS y en adaptadores de dominios nativos Wix. No se deben eliminar en bloque: cada elevación debe justificarse por API, identidad y operación concreta.
+- No se encontraron archivos activos .jsw. Los Web Modules usan .web.js y wix-web-module, conforme a la documentación Velo para Wix Editor.
+- Wix GetSiteContext confirma que Marian Madrid está Published, es Wix Editor clásico y tiene Velo habilitado. Esto no prueba que el código de main esté sincronizado ni que los cambios estén activos en Runtime.
+
+### Versiones SDK — deriva detectada, no actualizada
+
+El repositorio mantiene versiones exactas en package.json y package-lock.json. En el corte de esta auditoría, ejemplos de versiones declaradas son @wix/sdk 1.21.17, @wix/data 1.0.527, @wix/bookings 1.0.1704, @wix/ecom 1.0.2539, @wix/members 1.0.519 y @wix/stores 1.0.997. La documentación oficial consultada y npm publicaban versiones posteriores (por ejemplo @wix/sdk 1.21.20, @wix/data 1.0.557, @wix/bookings 1.0.1752, @wix/ecom 1.0.2794, @wix/members 1.0.541 y @wix/stores 1.0.1031). La diferencia no demuestra incompatibilidad, pero sí requiere una revisión de actualización controlada por paquete, changelog, lockfile, SDK guards y Runtime. No se actualizaron porque el entorno de ejecución local no pudo acceder al registro npm para regenerar el lockfile de forma verificable.
+
+Fuentes de proveedor:
+- https://dev.wix.com/docs/sdk
+- https://dev.wix.com/docs/sdk/data-items-sdk/data/items/setup
+- https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+- https://www.npmjs.com/package/@wix/sdk
+- https://www.npmjs.com/package/@wix/data
+
+### Criterio de cierre vigente
+
+La Capa 0 **no se declara completa**. La frontera CMS y el contexto de identidad común tienen una base consolidada; quedan pendientes B0-02, la decisión de alcance B0-03, la validación real de B0-14/B0-15, la actualización controlada de paquetes SDK y las pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita por sí solo permisos efectivos, hooks, persistencia o comportamiento de las APIs nativas en el sitio publicado.
