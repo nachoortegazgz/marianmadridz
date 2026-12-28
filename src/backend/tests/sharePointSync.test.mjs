@@ -649,3 +649,97 @@ test("execution trace writer stays fail-closed when mixed with another domain", 
     assert.equal(deps._uploads.length, 0);
     assert.equal(deps._queries.length, 0);
 });
+
+
+test("C3 native cursor pagination retains lower IDs on later same-timestamp pages", async () => {
+    const timestamp = "2026-12-22T11:00:00.000Z";
+    const nativeBookings = Array.from({ length: 25 }, (_, index) => ({
+        booking: {
+            _id: "z-booking-" + String(index + 1).padStart(2, "0"),
+            _createdDate: timestamp,
+            _updatedDate: timestamp,
+            revision: 1,
+            status: "CONFIRMED",
+        },
+    }));
+    nativeBookings.push({
+        booking: {
+            _id: "a-booking-26",
+            _createdDate: timestamp,
+            _updatedDate: timestamp,
+            revision: 1,
+            status: "CONFIRMED",
+        },
+    });
+    let bookingPage = 0;
+    const bookingDeps = makeDeps({
+        deps: {
+            queryExtendedBookings: async () => ({
+                extendedBookings: bookingPage++ === 0 ? nativeBookings.slice(0, 25) : nativeBookings.slice(25),
+                pagingMetadata: { cursors: { next: bookingPage === 1 ? "bookings-next" : null } },
+            }),
+        },
+    });
+    const bookingsResult = await runSharePointSync({ domains: ["bookings"], deps: bookingDeps });
+    assert.equal(bookingsResult.status, "SUCCESS", JSON.stringify(bookingsResult));
+    assert.equal(bookingDeps._uploads.length, 26, "Bookings must not skip a lower ID on a tied timestamp page");
+
+    const inventoryRows = Array.from({ length: 25 }, (_, index) => ({
+        _id: "z-inventory-" + String(index + 1).padStart(2, "0"),
+        revision: "1",
+        createdDate: timestamp,
+        updatedDate: timestamp,
+        productId: "product-" + index,
+        variantId: "variant-" + index,
+        locationId: "location-1",
+        quantity: index + 1,
+        trackQuantity: true,
+        inTransitQuantity: 0,
+        availabilityStatus: "IN_STOCK",
+        product: { name: "QA-Inventory-" + index, variantSku: "QA-SKU-" + index },
+    }));
+    inventoryRows.push({
+        _id: "a-inventory-26",
+        revision: "1",
+        createdDate: timestamp,
+        updatedDate: timestamp,
+        productId: "product-26",
+        variantId: "variant-26",
+        locationId: "location-1",
+        quantity: 26,
+        trackQuantity: true,
+        inTransitQuantity: 0,
+        availabilityStatus: "IN_STOCK",
+        product: { name: "QA-Inventory-26", variantSku: "QA-SKU-26" },
+    });
+    let inventoryPage = 0;
+    const inventoryDeps = makeDeps({
+        deps: {
+            searchInventoryItems: async () => ({
+                inventoryItems: inventoryPage++ === 0 ? inventoryRows.slice(0, 25) : inventoryRows.slice(25),
+                pagingMetadata: { cursors: { next: inventoryPage === 1 ? "inventory-next" : null } },
+            }),
+        },
+    });
+    const inventoryResult = await runSharePointSync({ domains: ["inventory"], deps: inventoryDeps });
+    assert.equal(inventoryResult.status, "SUCCESS", JSON.stringify(inventoryResult));
+    assert.equal(inventoryDeps._uploads.length, 26, "Inventory must not skip a lower ID on a tied timestamp page");
+
+    const orders = Array.from({ length: 25 }, (_, index) => ({
+        _id: "z-order-" + String(index + 1).padStart(2, "0"),
+        _updatedDate: timestamp,
+    }));
+    orders.push({ _id: "a-order-26", _updatedDate: timestamp });
+    let orderPage = 0;
+    const orderDeps = makeDeps({
+        deps: {
+            searchOrders: async () => ({
+                orders: orderPage++ === 0 ? orders.slice(0, 25) : orders.slice(25),
+                metadata: { cursors: { next: orderPage === 1 ? "orders-next" : null } },
+            }),
+        },
+    });
+    const ordersResult = await runSharePointSync({ domains: ["orders"], deps: orderDeps });
+    assert.equal(ordersResult.status, "SUCCESS", JSON.stringify(ordersResult));
+    assert.equal(orderDeps._uploads.length, 26, "eCommerce must not skip a lower ID on a tied timestamp page");
+});
