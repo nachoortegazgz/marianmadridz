@@ -1,5 +1,17 @@
 # Baseline operativo vigente — 2026-12-28 (revalidado)
 
+## SharePoint Wix → Graph — actualización 2026-12-28
+
+- PR #2074 fusionada en `main` mediante commit `815d18d154822a9c000001b37d4a7df6c994b5e3`: eliminado `SHAREPOINT_SYNC_CONFIG.ENABLED` y la respuesta `SHAREPOINT_SYNC_DISABLED`; el runner general ya no requiere esa bandera.
+- `syncSharePointRegistryJob` invoca directamente `runSharePointSync()`; el cron configurado es horario. Esto habilita el flujo en el código desplegado, no acredita que el nuevo código esté publicado en Wix.
+- `SHAREPOINT_SYNC_CONFIG` permanece como configuración de ventana, límites y lock; no es un interruptor de activación. Se conserva `EXECUTION_TRACES_SYNC_ENABLED` únicamente para el dominio separado de trazas.
+- La proyección de datos personales/restringidos continúa fallando cerrada cuando requiere revisión; no se elimina ese control ni se habilitan exportaciones no aprobadas. Se mantienen referencias hash, allowlists, CAS, idempotencia, destino canónico y read-back del writer.
+- CI de PR #2074: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS. CI post-merge: Wix platform guards SUCCESS; Backend offline quality gates en ejecución al último sondeo.
+- Wix Runtime app-only, grant `Sites.Selected` con `write`, upload/read-back SHA-256 desde Wix y conciliación E2E: NOT RUN / no acreditados. No afirmar sincronización productiva operativa hasta esa validación.
+- AEAT permanece aislado, sin cambios.
+
+---
+
 - **GitHub main**: PR #2062 y #2064 integradas por squash. La PR #2064 actualiza el plan de cuarentena: el filtro explícito `filterQaSyntheticDispositions` está implementado y probado offline; sigue pendiente el read-back actual de los tres controles y la persistencia de disposiciones por el WebMethod admin canónico.
 - **Wix tenant**: lectura directa GetSiteContext del 2026-12-28 devuelve **Draft**, Editor clásico, Velo enabled, locale ES, timezone Europe/Madrid y moneda EUR. Wix Bookings, Payments, Stores V3 y Members Area están instalados. Esta lectura prevalece sobre cualquier snapshot histórico que diga Published; no acredita sincronización del SHA de GitHub con Wix.
 - **Automations**: el inventario de 11 ACTIVE descrito en la PR #2052 procede de una lectura previa y no está revalidado contra esta lectura actual del tenant. No asumir que siga vigente. No disparar triggers, tareas Agent Maker ni jobs; obtener inventario read-only actualizado antes de QA.
