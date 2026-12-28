@@ -206,7 +206,6 @@ function slotGapMinutes(slot){
   return Number.isInteger(gap)&&gap>=0&&gap<=1440?gap:null;
 }
 const sameSlot=(a,b)=>Boolean(a&&b)&&slotStart(a)===slotStart(b)&&text(a?.slotF2?.localStartDate)===text(b?.slotF2?.localStartDate);
-const selectedAddons=()=>addonOptions().filter(x=>state.addons.has(x.id));
 
 function isSelectedPaymentChannelAllowed() {
   const onlineAllowed = state.service?.onlinePayment === true;
