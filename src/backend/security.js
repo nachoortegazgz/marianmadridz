@@ -887,6 +887,26 @@ export async function requireTpvMarianManager(traceId = null) {
     return true;
 }
 
+/**
+ * Returns the minimum TPV capability flags needed for presentational UI gating.
+ * Authorization remains enforced independently by each protected WebMethod.
+ * No subject identifiers or staff directory data are exposed to the browser.
+ */
+export async function getTpvAccessCapabilities(traceId = null) {
+    const context = await getTpvStaffCollaboratorAccessContext(traceId);
+    const authorized = context.authorized === true;
+    const isManager = authorized && (
+        context.isDeveloper === true ||
+        context.roleWebsite === ROL_WEBSITE.ADMIN ||
+        isTpvMemberManagerRole(context.memberRole)
+    );
+    return Object.freeze({
+        authorized,
+        isManager,
+        isStaff: authorized && !isManager,
+    });
+}
+
 export async function requireMarianManager(traceId = null) {
     const authorized = await isAdmin(traceId);
     if (!authorized) {
