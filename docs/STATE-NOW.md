@@ -1,9 +1,18 @@
-# Estado vigente — auditoría y cierre TPV (2026-12-28 07:40 Europe/Madrid)
+# Estado vigente — auditoría TPV y capa externa (2026-12-28 07:59 Europe/Madrid)
 
-**HEAD de código validado en `main`:** `788b80af99a05cc57414e48bad6c7c37b16345de`.  
-**PRs integradas:** #1852 (autorización USER conectado), #1853 (eliminación de actualización manual), #1868 (CSV de gerencia + Graph canary), #1877 (estado), #1878 (adaptador de pagos previos).  
-**PR abierta al corte:** #1879, exclusivamente documental para este cierre. Tras su merge, objetivo PR abiertas: 0. **Issues abiertas:** 29.  
+**HEAD de código validado en `main`:** `c636392bbe1b6bc07d41fab87b032e19527e4c37`.  
+**PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo).  
+**PRs abiertas al corte:** #1884 (liquidación de saldo de reservas) y #1885 (bloqueo de cierre Z con pagos de reserva pendientes), ambas fuera del alcance Capa Externa de este hilo; #1886 es esta actualización documental. #1880 está cerrada sin merge. **Issues abiertas:** 29; 10 con prioridad P0 (incluida #1640 etiquetada `priority:P0`).  
 **RELEASE: NO-GO.** CI verde no acredita aceptación Runtime, tenant ni E2E publicado.
+
+## Capa externa — estado y límites verificados
+
+- **#1868 MERGED:** exportaciones CSV de gerencia por sesión y canario Graph. **#1881 MERGED:** `getMonthlyZClosuresCsv({year,month})`, solo MANAGER/PROPIETARIO, lectura de la proyección lógica `TPV_LOGICAL_TICKET_Z` almacenada en `MovimientosCaja`, filtrado mensual por `operationDate`, solo cierres confirmados, rechazo de sesiones duplicadas, orden cronológico y paginación acotada a 10.000. El generador usa los campos reales `generatedAt` y `reportId`.
+- **#1882 MERGED:** el script de canario conserva el `itemId` tras upload y permite cleanup por `driveId/itemId` exactos. `Remove-ExactSharePointCanary.ps1` exige tenant/cuenta, nombre, ruta, contenido `PRUEBA`, canaryId y eTag esperado; usa `If-Match` y verifica la ausencia posterior. CI de PR sobre SHA `81ea2a05e71161e0522dc72060b3725cf4b34663`: Backend offline, Wix platform guards, PowerShell syntax y Documentation SUCCESS. **El script aún no se ha ejecutado en el tenant.**
+- **Canario existente:** `MM-GRAPH-CANARY-20261228-01.json`, driveId `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`, itemId `01KPIOMP5KMF4ZR5R4DFEZACFPQ7PMQ7IQ`, eTag `"{987961AA-3CF6-4919-9008-AF87DEC87D10},1"`. Read-back Graph confirmado: JSON `MM_SHAREPOINT_CANARY_V1`, marker `PRUEBA`, canaryId coincidente. **Sigue presente** porque el conector de SharePoint disponible solo borra por path relativo al drive predeterminado; no expone DELETE por driveId/itemId para esta biblioteca no predeterminada. No usar borrado path-based para arriesgar otra biblioteca. El script de cleanup exacto se debe ejecutar desde PowerShell con sesión Graph delegada y scope `Files.ReadWrite`; DELETE Graph mueve el elemento a la papelera, no lo purga permanentemente.
+- **Bibliotecas:** Graph devolvió `MarianMadrid_RegistroFiscal` y `Documents`; no existe `02_Documentacion_Gestoria`. La API Graph de creación de lista/biblioteca documenta `Sites.Manage.All` como permiso mínimo delegado/aplicación y `Sites.ReadWrite.All` como superior para aplicación. La auditoría Entra de 2026-12-17 ya registró permisos globales `Sites.ReadWrite.All` y `Sites.FullControl.All` en la app Wix; no son permisos que debamos ampliar. Su alcance global es un riesgo de mínimo privilegio pendiente de remediación aprobada. No se creó una carpeta como sustituto de la biblioteca.
+- **App-only Wix:** no se ejecutó el intercambio `client_credentials` de la app Wix ni el preflight con esa identidad; el read-back anterior fue mediante el conector Microsoft Graph, no acredita al writer Wix. El flujo Wix → Graph → SharePoint → lectura posterior → conciliación sigue sin E2E validado.
+- **Gates preservados:** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `EXECUTION_TRACES_SYNC_ENABLED=false`, `RELEASE: NO-GO`; sin activación de writers, automatizaciones, notificaciones, pagos reales ni AEAT. `/zona-marian` no está validada en Runtime.
 
 ## TPV — Micro-PR A y B
 
@@ -21,7 +30,9 @@
 - **#1868**, PR head `89ab8de90b96c45c45531eae7785c00b80aec431`: SharePoint syntax `52248471975`, Backend `52248471979`, Wix `52248471910`, Documentation `52248471945` SUCCESS. Post-merge main @ `14f571869f16294df1a7bc2f06aa10dee007aa24`: Documentation `52248680776`, Backend `52248680921`, Wix `52248680736` SUCCESS.
 - **#1877**, PR head `e5b74ece84b5273884ba8fd978050b94c3781dad`: Backend y Documentation SUCCESS; post-merge main @ `d8a50b853bd97af782477d0962f33b9ddb160a66`, Backend `52248984102` SUCCESS.
 - **#1878**, PR head `e9fde323daa89f80d43f794f859141f3a35733a0`: Backend `52249088046` y Wix `52249088121` SUCCESS. Post-merge main @ `788b80af99a05cc57414e48bad6c7c37b16345de`: Backend `52249450819` y Wix `52249450828` SUCCESS.
-- **#1879:** CI de documentación/backend se ejecuta sobre el SHA final de esta PR; no atribuir checks de otro SHA.
+- **#1879**, PR head `63439efe7d23fb6d0fe330b299a318d7bc505c33`: Backend `52249737694` y Documentation `52249737761` SUCCESS; merge `db91158518f2716075b2cced60f915ed577782cb`.
+- **#1881**, PR head `4870da6a8c0ef93506b110a5c610a3cd5e10eea6`: Backend `52250382482` y Wix `52250382560` SUCCESS; merge `f9c8d6768c23d43bc12a20281ea9bfa6e6742f76`. Post-merge main: Backend `52250590973` y Wix `52250591032` SUCCESS.
+- **#1882**, PR head `81ea2a05e71161e0522dc72060b3725cf4b34663`: Backend `52252238379`, Wix `52252238438`, PowerShell `52252238551` y Documentation `52252238529` SUCCESS; merge `c636392bbe1b6bc07d41fab87b032e19527e4c37`. Post-merge main: Backend `52252427167`, Wix `52252427023` y Documentation `52252427087` SUCCESS.
 
 ## Matriz de verificación TPV
 
