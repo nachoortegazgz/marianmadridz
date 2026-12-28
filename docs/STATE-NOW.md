@@ -1,4 +1,31 @@
-# Estado vigente — cierre de auditoría Fase 1 (2026-12-28 07:16 Europe/Madrid)
+# Estado vigente — cierre de auditoría y PR #1868 (2026-12-28 07:32 Europe/Madrid)
+
+**HEAD verificado de `main`:** `14f571869f16294df1a7bc2f06aa10dee007aa24` (squash de PR #1868).  
+**PR #1868:** MERGED; último SHA de rama antes del merge `89ab8de90b96c45c45531eae7785c00b80aec431`.  
+**CI de PR sobre ese SHA:** Backend offline quality gates SUCCESS; Wix platform guards SUCCESS; Documentation quality SUCCESS; SharePoint PowerShell syntax SUCCESS.  
+**CI post-merge:** no se dispone de ejecución de Backend/Wix guards sobre el SHA de merge. Documentation quality post-merge run `52248680776` estaba QUEUED al corte. No atribuir los checks de PR al SHA de merge.  
+**PR abiertas:** 0. **Issues abiertas:** 29.  
+**RELEASE: NO-GO.** El merge de exportaciones no cierra los bloqueos Runtime, tenant ni P0 del proyecto.
+
+## Cambios integrados en PR #1868
+
+- Exportación CSV del libro registro de facturas expedidas y cierres Z, con acceso de propietario/administrador para cierres Z y control de identidad/rate-limit.
+- El CSV Z consume los campos persistidos de cierre: ventas brutas, descuentos, IVA, devoluciones, ventas netas, cobros, recuento por medio de pago y diferencia. No consulta nombres de campo no persistidos.
+- Script canario SharePoint usa Microsoft Graph `createUploadSession` con `Content-Range`, carga binaria y verificación read-back SHA-256; no se ejecutó contra tenant en esta intervención.
+- Se evita duplicar el guard de personal: `requireTpvMarianManager` incluye la comprobación de acceso de personal y rol manager/propietario.
+- No se modificó el código oficial AEAT/Veri*Factu ni se habilitó producción fiscal.
+
+## Pendientes que mantienen NO-GO
+
+- P0: automatizaciones Wix ACTIVE antes de QA E2E (#520); serialización/CAS de CajaActual (#525); Cart V2 y lifecycle F2 (#1204, #1210, #1212); webhooks y reconciliación fiscal (#290, #416, #441, #415); backlog de release (#1640).
+- P1: validación real de permisos TPV en Wix Runtime (#1616), ciclo de vida F2/cancelaciones (#523), validación ACL + upload/read-back Graph de SharePoint (#173), y demás issues abiertas.
+- #209 permanece FUERA DEL MVP; Veri*Factu/AEAT continúa aislado y bloqueado para producción.
+- No se han ejecutado Runtime Wix, Preview autenticado, E2E tenant, escrituras SharePoint, cobros, notificaciones ni remisiones AEAT en esta intervención.
+- La revisión de conversaciones se limita a los hilos y resúmenes compartidos disponibles en el contexto del proyecto; GitHub y documentación canónica gobiernan el estado verificable.
+
+---
+
+# Snapshot anterior — cierre de auditoría Fase 1 (2026-12-28 07:16 Europe/Madrid)
 
 **HEAD verificado de `main`:** `90553cba6be1d9de8d25409e187482c463bf0ddb`.  
 **CI post-merge de ese SHA:** Backend offline quality gates run `52246114494` SUCCESS; Wix platform guards run `52246114416` SUCCESS.  
