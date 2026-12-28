@@ -18,7 +18,7 @@
 
 **Pendientes críticos:**
 - B0-16: sincronización manual de `#htmlWidgetCustomService.txt` a Wix Editor y smoke Runtime.
-- B0-17 / issue #1918: medio de pago fiscal fijo WIX_PAYMENTS, intent no durable entre renders y dependencia de `orderTransactions.addPayments` Developer Preview.
+- B0-17 / issue #1918: medio de pago fiscal fijo WIX_PAYMENTS e intent no durable entre renders. Wix documenta Add Payments como API disponible/no deprecated (deprecated=false), no como Developer Preview; la operación recalcula paymentStatus asíncronamente y no cobra fondos.
 - B0-14/B0-15: concurrencia, persistencia y recuperación webhook en CMS Runtime.
 - Revisión controlada de deriva SDK y pruebas autenticadas Wix Preview/Runtime/E2E.
 
@@ -49,7 +49,7 @@
 - Código activo: no se localizaron llamadas ejecutables a suppressAuth ni módulos .jsw activos. Las operaciones auth.elevate se mantienen donde las requieren CMS o APIs nativas; no se eliminan indiscriminadamente.
 - Auditoría: audit.js sanitiza el contexto antes de persistir; _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; los tests offline verifican duplicado concurrente y fallo de persistencia.
 - **B0-16:** corregido en el repositorio por PR #1924; el widget ya no registra DTO, payloads ni errores crudos. Pendiente copiar el HTML a Wix Editor clásico y validar Runtime.
-- **B0-17 (P1 / issue #1918):** el settlement de saldo Bookings en TPV añade pagos offline Wix EFECTIVO/TARJETA/BIZUM, pero la rama PAID de `events.js` escribe el movimiento con `WIX_PAYMENTS` sin conciliar los medios nativos. Wix documenta `orderTransactions.addPayments` como Developer Preview. Además, la UI genera `paymentIntentId` en cada render; refresh/recarga pierde la clave previa y debilita la recuperación tras write incierto. No aceptar el flujo en producción hasta resolver tender mixto, intent durable y compatibilidad de plataforma, y validar Runtime.
+- **B0-17 (P1 / issue #1918):** el settlement de saldo Bookings en TPV añade pagos offline Wix EFECTIVO/TARJETA/BIZUM, pero la rama PAID de `events.js` escribe el movimiento con `WIX_PAYMENTS` sin conciliar los medios nativos. Se retira la afirmación Developer Preview: la documentación REST/SDK no marca Add Payments como preview ni deprecated y el API spec devuelve `deprecated=false`. La API recalcula `paymentStatus` asíncronamente y no cobra fondos. Además, la UI genera `paymentIntentId` en cada render; refresh/recarga pierde la clave previa y debilita la recuperación tras write incierto. No aceptar el flujo en producción hasta resolver tender mixto, intent durable y validar Runtime.
 
 ## ACL CMS LIVE — consulta GET-only 2026-12-28
 
