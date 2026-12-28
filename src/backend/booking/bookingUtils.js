@@ -437,6 +437,7 @@ export function calculateBookingAmount(service, selectedAddonSelections = []) {
     const missingAddonIds = [];
     const catalog = Array.isArray(service && service.addOnOptions) ? service.addOnOptions.map(normalizeCatalogAddOn).filter(Boolean) : [];
     const requested = Array.isArray(selectedAddonSelections) ? selectedAddonSelections : [];
+    const seenSelections = new Map();
     for (const rawSelection of requested) {
         const selection = typeof rawSelection === "string" ? { addOnId: _safeTrim(rawSelection) } : (rawSelection && typeof rawSelection === "object" ? rawSelection : {});
         const addOnId = _safeTrim(selection.addOnId || selection.addonId || selection.id);
@@ -449,6 +450,15 @@ export function calculateBookingAmount(service, selectedAddonSelections = []) {
         }
         const addon = matches[0];
         const quantity = addon.durationInMinutes ? 1 : Number(selection.quantity === undefined ? 1 : selection.quantity);
+        const selectionKey = (groupId || addon.groupId || "") + ":" + addOnId;
+        if (seenSelections.has(selectionKey)) {
+            if (seenSelections.get(selectionKey) !== quantity) {
+                amountReconciliationRequired = true;
+                missingAddonIds.push(addOnId);
+            }
+            continue;
+        }
+        seenSelections.set(selectionKey, quantity);
         if (!Number.isSafeInteger(quantity) || quantity < 1 || (addon.maxQuantity && quantity > addon.maxQuantity)) {
             amountReconciliationRequired = true; missingAddonIds.push(addOnId); continue;
         }
