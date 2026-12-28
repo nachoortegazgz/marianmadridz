@@ -1701,7 +1701,7 @@ export async function _resolveStaffForSlotInternal(params) {
                 ? svcRes.error.code
                 : null;
             const publicError = _toPublicError(
-                svcRes?.error,
+                catalogErrorCode ? svcRes?.error : null,
                 catalogErrorCode || "SERVICE_CONFIG_MISSING",
                 "No se pudo validar la configuración del servicio."
             );
