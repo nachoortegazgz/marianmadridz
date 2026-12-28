@@ -121,7 +121,7 @@ La ruta física `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Document
 
 ## Gates de código
 
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`: sync general y cron permanecen cerrados.
+- La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada en PR #2074; el cron horario invoca `runSharePointSync()` en el código de `main`. La aceptación Wix Runtime/Graph app-only sigue pendiente.
 - `EXECUTION_TRACES_SYNC_ENABLED=false`: writer manual de trazas PII-free permanece cerrado.
 - El método manual `syncExecutionTracesToSharePoint` está protegido por `requireTpvMarianManager` (rol ADMIN o rol manager TPV); su dominio se limita a `executionTraces`.
 - El writer histórico de `QAE2ESimulaciones` está retirado; `QAE2ESimulaciones` no existe en Wix LIVE. No recrear la colección ni restaurar el writer QA antiguo.
@@ -142,7 +142,7 @@ Los workflows actuales son `wix-preview-readonly-battery.yml` y `wix-booking-pre
 2. En Entra, verificar que la aplicación de `MM_GRAPH_CLIENT_ID` conserva Microsoft Graph **Application** permission `Sites.Selected` con admin consent. No añadir `Sites.ReadWrite.All` ni `Sites.FullControl.All` a la app operativa.
 3. En el sitio `MarianMadridCumplimiento`, verificar el grant específico de esa aplicación. Para writer se requiere rol de sitio `write` (el permiso `read` basta solo para preflight GET). La concesión de `Sites.Selected` en Entra, por sí sola, no concede acceso a ningún sitio.
 4. La creación/lectura del grant específico requiere un administrador con permiso suficiente para crear permisos de sitio. No hay conector Entra/Graph admin disponible en esta sesión; el conector SharePoint delegado no puede certificar ni conceder este grant.
-5. Tras preflight PASS y grant `write` confirmado, habilitar únicamente el writer manual de trazas PII-free; mantener `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, cron y dominios de negocio cerrados.
+5. Tras preflight PASS y grant `write` confirmado, ejecutar el canario de upload/read-back SHA-256 desde Wix Runtime y conciliar el resultado. El cron de sync general ya está habilitado en código; no eliminar las proyecciones allowlisted ni los fallos cerrados de privacidad.
 6. Ejecutar una única traza sintética `SYNTHETIC_TEST` con UUID, `sourceMarker` explícito, SHA del commit y evidencia escalar allowlisted. Verificar respuesta de upload, GET del mismo item, SHA-256 de bytes leídos y conciliación Wix/SharePoint. No ejecutar TPV/Bookings transaccionales en esta prueba.
 7. Si el writer no admite reset exacto, no borrar el archivo; dejarlo como evidencia inmutable y documentar el item ID.
 
@@ -237,7 +237,7 @@ No se modificaron secretos, Entra, ACL, Wix Editor, flags, cron, CMS, Bookings, 
 ## Decisiones vinculantes incorporadas
 - Wix CMS/Wix Apps conservan la autoridad de los registros originales; SharePoint recibe copias documentales fieles y derivados aprobados, sin write-back.
 - `RawSourceOutbox`, dispatchers y flujos asociados permanecen retirados. No reconstruirlos.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron y writer normal cerrados. No se activan automatizaciones por esta actualización documental.
+- La bandera global fue retirada en PR #2074; el cron horario invoca el runner incremental. La publicación del código en Wix y su ejecución Graph app-only siguen sin acreditarse.
 - Writer externo único previsto: backend Wix → Microsoft Graph app-only. Power Automate queda limitado a observación, alertas y conciliación auxiliar; no extrae Wix ni escribe archivos/libros.
 - Se incorpora como objetivo aprobado la separación entre bóveda técnica RAW y biblioteca documental de gestoría. La biblioteca `02_Documentacion_Gestoria` no se considera creada: faltan IDs, ACL, propietario, retención y read-back. El Drive ID abreviado del dossier se resuelve al Drive ID completo de `MarianMadrid_RegistroFiscal`; no debe reutilizarse como ID de una biblioteca nueva.
 - Se mantienen las ACL protegidas ya definidas y no se amplían permisos de `Integrantes` en bloque. `08_Auditoria_y_Trazabilidad` permanece read-only; 05 y 07 conservan sus restricciones.
