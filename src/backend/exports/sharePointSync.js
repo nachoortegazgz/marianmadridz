@@ -573,9 +573,8 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
-    const executionTracesOnly = Array.isArray(domains) &&
-        domains.length === 1 && domains[0] === "executionTraces";
-    if (executionTracesOnly &&
+    const includesExecutionTraces = Array.isArray(domains) && domains.includes("executionTraces");
+    if (includesExecutionTraces &&
         (deps.executionTracesSyncEnabled ?? EXECUTION_TRACES_SYNC_ENABLED) !== true &&
         dryRun !== true) {
         return { status: "SKIPPED", reason: "EXECUTION_TRACES_SYNC_DISABLED", synced: 0 };
