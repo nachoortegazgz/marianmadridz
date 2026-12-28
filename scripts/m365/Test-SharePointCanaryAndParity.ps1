@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $GraphRoot = 'https://graph.microsoft.com/v1.0'
 if ([string]::IsNullOrWhiteSpace($DriveId)) { throw 'DriveId is required.' }
 if ($GraphScopes.Count -ne 1 -or $GraphScopes[0] -ne 'Files.ReadWrite') {
-    throw 'Only the delegated Sites.Selected scope is permitted for the SharePoint canary.'
+    throw 'Only the delegated Files.ReadWrite scope is permitted for the SharePoint canary.'
 }
 $ExpectedPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12'
 if ($ParentPath -cne $ExpectedPath) { throw 'Canary path is outside the approved QA_Annotations/2026/12 folder.' }
