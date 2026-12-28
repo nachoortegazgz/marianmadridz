@@ -46,7 +46,6 @@ const suites = [
   "events.native-booking-sync.test.mjs",
   "events.order-id-validation.contract.test.mjs",
   "webhookEventClaims.test.mjs",
-  "webhookClaimConcurrencyProbe.test.mjs",
   "operational-writers.fail-closed.contract.test.mjs",
   "fiscalIssuerSecrets.contract.test.mjs",
   "verifactu-prueba-fixture.contract.test.mjs",

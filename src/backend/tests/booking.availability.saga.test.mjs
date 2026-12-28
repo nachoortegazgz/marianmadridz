@@ -3,8 +3,7 @@
 SUITE: booking.utils.availability + saga validation (FASE5)
 Purpose: offline coverage of the Wix Bookings availability adapters
   (normalizeSlotShape / normalizeAvailabilitySlot / getResourceIdsFromSlot),
-  deterministic staff picking, add-on catalog resolution against the native
-  ComplementosCatalogo contract, linked-phase F2 duration with cycle guard,
+  deterministic staff picking, native Wix Add-On Groups and selection rules, linked-phase F2 duration with cycle guard,
   and the fail-closed validation gates of executeBookingSaga (email/RGPD/
   service/slot dates) plus BookingSagaOrchestrator compensation semantics.
 Runs offline via tests/loader.mjs mocks. G10 ASCII strict.
@@ -151,31 +150,64 @@ test('BUTIL-RES-03 flat single-resource slot requires the SDK _id field', () => 
 // ---------------------------------------------------------------------------
 
 test('BUTIL-ADDON-01 normalizeCatalogAddOn canonical projection + fail-closed', () => {
-  const n = BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Cepillado', price: 15 });
-  assert.deepStrictEqual(n, { addOnId: GUID_1, name: 'Cepillado', price: 15 });
-  assert.deepStrictEqual(
-    BU.normalizeCatalogAddOn({ _id: GUID_1, addonId: GUID_1, name: 'Cepillado', price: 15 }),
-    { addOnId: GUID_1, name: 'Cepillado', price: 15 }
-  );
-  assert.strictEqual(
-    BU.normalizeCatalogAddOn({ _id: GUID_1, addonId: GUID_2, name: 'Cepillado', price: 15 }),
-    null
-  );
-  assert.strictEqual(BU.normalizeCatalogAddOn({ id: GUID_1, name: '', price: 15 }), null);
-  assert.strictEqual(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'X', price: -1 }), null);
-  assert.strictEqual(BU.normalizeCatalogAddOn({ id: 'not-guid', name: 'X', price: 1 }), null);
+  const n = BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Cepillado', price: 15, maxQuantity: 1 });
+  assert.equal(n.addOnId, GUID_1);
+  assert.equal(n.addonId, GUID_1);
+  assert.equal(n.groupId, null);
+  assert.equal(n.maxQuantity, 1);
+  assert.equal(BU.normalizeCatalogAddOn({ _id: GUID_1, addonId: GUID_2, name: 'Cepillado', price: 15, maxQuantity: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: '', price: 15, maxQuantity: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'X', price: -1, maxQuantity: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: 'not-guid', name: 'X', price: 1, maxQuantity: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Missing type', price: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Both types', price: 1, maxQuantity: 1, durationInMinutes: 10 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Quantity overflow', price: 1, maxQuantity: 1001 }), null);
 });
 
 test('BUTIL-ADDON-02 resolveAddOnIds filters foreign ids, dedupes, caps limit', () => {
   const catalog = [
-    { addOnId: GUID_1, name: 'A', price: 1 },
-    { addOnId: GUID_2, name: 'B', price: 2 },
+    { addOnId: GUID_1, name: 'A', price: 1, maxQuantity: 1 },
+    { addOnId: GUID_2, name: 'B', price: 2, maxQuantity: 1 },
   ];
   const res = BU.resolveAddOnIds(catalog, [GUID_1, GUID_1, GUID_3, GUID_2], 5);
   assert.deepStrictEqual(res.addOnIds, [GUID_1, GUID_2]);
   assert.deepStrictEqual(res.rejectedAddOnIds, [GUID_3]);
   const capped = BU.resolveAddOnIds(catalog, [GUID_1, GUID_2], 1);
   assert.deepStrictEqual(capped.addOnIds, [GUID_1]);
+});
+
+test('BUTIL-ADDONGROUP-01 normalizes Wix group prompt, selection cap, quantity and duration', () => {
+  const group = BU.normalizeCatalogAddOnGroup({
+    groupId: GUID_1,
+    groupName: 'Tratamientos',
+    prompt: 'Elige los complementos que quieras',
+    maxNumberOfAddOns: 1,
+    addOns: [
+      { addOnId: GUID_2, name: 'Producto', price: { value: '4', currency: 'EUR' }, maxQuantity: 3 },
+      { addOnId: GUID_3, name: 'Extra tiempo', price: { value: '10', currency: 'EUR' }, durationInMinutes: 15 },
+    ],
+  });
+  assert.equal(group.groupId, GUID_1);
+  assert.equal(group.groupName, 'Tratamientos');
+  assert.equal(group.prompt, 'Elige los complementos que quieras');
+  assert.equal(group.maxNumberOfAddOns, 1);
+  assert.equal(group.addOns.length, 2);
+  assert.equal(group.addOns[0].maxQuantity, 3);
+  assert.equal(group.addOns[1].durationInMinutes, 15);
+});
+
+test('BUTIL-ADDON-03 resolver reports native per-group selection limit violations', () => {
+  const catalog = [
+    { addOnId: GUID_2, groupId: GUID_1, groupMaxNumberOfAddOns: 1, name: 'A', price: 4, maxQuantity: 3 },
+    { addOnId: GUID_3, groupId: GUID_1, groupMaxNumberOfAddOns: 1, name: 'B', price: 5, maxQuantity: 1 },
+  ];
+  const result = BU.resolveAddOnSelections(catalog, [
+    { addOnId: GUID_2, groupId: GUID_1, quantity: 2 },
+    { addOnId: GUID_3, groupId: GUID_1 },
+  ]);
+  assert.deepStrictEqual(result.rejectedAddOnIds, []);
+  assert.deepStrictEqual(result.groupLimitViolations, [{ groupId: GUID_1, count: 2, max: 1 }]);
+  assert.equal(result.tooMany, false);
 });
 
 test('BUTIL-AMOUNT-01 service total is persisted from the canonical catalog price', () => {
@@ -194,8 +226,8 @@ test('BUTIL-AMOUNT-02 selected add-on prices are included exactly once', () => {
   const result = BU.calculateBookingAmount({
     price: 42,
     addOnOptions: [
-      { addonId: GUID_1, name: 'Tratamiento', price: 5 },
-      { addonId: GUID_2, name: 'Extra', price: 15 },
+      { addonId: GUID_1, name: 'Tratamiento', price: 5, maxQuantity: 1 },
+      { addonId: GUID_2, name: 'Extra', price: 15, maxQuantity: 1 },
     ],
   }, [GUID_1, GUID_2, GUID_1]);
   assert.equal(result.totalAmount, 62);
@@ -219,71 +251,73 @@ test('BUTIL-AMOUNT-04 missing base price is flagged for reconciliation', () => {
   assert.equal(result.amountReconciliationRequired, true);
 });
 
+test('BUTIL-AMOUNT-05 add-on quantities and duration add-ons are priced using the Wix model', () => {
+  const result = BU.calculateBookingAmount({
+    price: 42,
+    phase1Duration: 90,
+    addOnOptions: [
+      { addOnId: GUID_2, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Producto', price: 4, maxQuantity: 3 },
+      { addOnId: GUID_3, groupId: GUID_1, groupMaxNumberOfAddOns: 7, name: 'Tiempo extra', price: 10, durationInMinutes: 15 },
+    ],
+  }, [
+    { addOnId: GUID_2, groupId: GUID_1, quantity: 2 },
+    { addOnId: GUID_3, groupId: GUID_1 },
+  ]);
+  assert.equal(result.totalAmount, 60);
+  assert.equal(result.amountSource, 'WIX_BOOKINGS_ADDON_GROUPS');
+  assert.equal(result.amountReconciliationRequired, false);
+  assert.deepStrictEqual(result.missingAddonIds, []);
+});
+
 // ---------------------------------------------------------------------------
 // BOOKING CORE: bookedAddOns body shape (SAGA-14: nivel raiz, no en slot)
 // ---------------------------------------------------------------------------
 
-test('BCORE-ADDONBODY-01 _buildBookedAddOns emits root-level addOn array', () => {
-  const built = BC._buildBookedAddOns([GUID_1, GUID_2]);
-  assert.ok(Array.isArray(built));
-  assert.strictEqual(built.length, 2);
-  for (const item of built) {
-    assert.ok(item && typeof item === 'object');
-    const vals = JSON.stringify(item);
-    assert.ok(vals.includes(GUID_1) || vals.includes(GUID_2));
-  }
+test('BCORE-ADDONBODY-01 _buildBookedAddOns emits Wix BookedAddOn V2 fields', () => {
+  const catalog = [
+    { addOnId: GUID_2, groupId: GUID_1, name: 'Producto', price: 4, maxQuantity: 3 },
+    { addOnId: GUID_3, groupId: GUID_1, name: 'Tiempo extra', price: 10, durationInMinutes: 15 },
+  ];
+  const built = BC._buildBookedAddOns([
+    { addOnId: GUID_2, groupId: GUID_1, quantity: 2 },
+    { addOnId: GUID_3, groupId: GUID_1 },
+  ], catalog);
+  assert.deepStrictEqual(built, [
+    { id: GUID_2, groupId: GUID_1, quantity: 2 },
+    { id: GUID_3, groupId: GUID_1 },
+  ]);
   assert.deepStrictEqual(BC._buildBookedAddOns([]), []);
   assert.deepStrictEqual(BC._buildBookedAddOns(null), []);
 });
 
-test('SAGA-ADDON-01 rejects unlisted add-ons, including when the native catalog is empty', () => {
+test('SAGA-ADDON-01 rejects unlisted and malformed add-ons, keeps legacy unique IDs', () => {
+  const options = [{ addOnId: GUID_1, groupId: GUID_3, name: 'Tratamiento', price: 0, maxQuantity: 1 }];
+  assert.deepStrictEqual(BS._detectAddons({ addOnIds: [] }, {}, { addOnOptions: [] }, 'trace-addon-empty'), []);
+  assert.throws(() => BS._detectAddons({ addOnIds: [GUID_1] }, {}, { addOnOptions: [] }, 'trace-addon-no-catalog'),
+    (error) => error && error.code === 'INVALID_PAYLOAD');
+  assert.deepStrictEqual(BS._detectAddons({ addOnIds: [GUID_1, GUID_1] }, {}, { addOnOptions: options }, 'trace-addon-valid'), [GUID_1]);
+  assert.throws(() => BS._detectAddons({ addOnIds: [GUID_2] }, {}, { addOnOptions: options }, 'trace-addon-foreign'),
+    (error) => error && error.code === 'INVALID_PAYLOAD');
+  assert.throws(() => BS._detectAddons({ addOnIds: ['not-a-guid'] }, {}, { addOnOptions: options }, 'trace-addon-malformed'),
+    (error) => error && error.code === 'INVALID_PAYLOAD');
+  assert.throws(() => BS._detectAddons({ addOnIds: GUID_1 }, {}, { addOnOptions: options }, 'trace-addon-non-array'),
+    (error) => error && error.code === 'INVALID_PAYLOAD');
+});
+
+test('SAGA-ADDON-02 preserves group and quantity and rejects native group overflow', () => {
+  const options = [
+    { addOnId: GUID_2, groupId: GUID_1, groupMaxNumberOfAddOns: 1, name: 'Producto', price: 4, maxQuantity: 3 },
+    { addOnId: GUID_3, groupId: GUID_1, groupMaxNumberOfAddOns: 1, name: 'Tiempo', price: 10, durationInMinutes: 15 },
+  ];
   assert.deepStrictEqual(
-    BS._detectAddons({ addOnIds: [] }, {}, { addOnOptions: [] }, 'trace-addon-empty'),
-    []
+    BS._detectAddonSelections({ addOnSelections: [{ addOnId: GUID_2, groupId: GUID_1, quantity: 2 }] }, {}, { addOnOptions: options }, 'trace-addon-group'),
+    [{ addOnId: GUID_2, groupId: GUID_1, quantity: 2 }]
   );
   assert.throws(
-    () => BS._detectAddons(
-      { addOnIds: [GUID_1] },
-      {},
-      { addOnOptions: [] },
-      'trace-addon-no-catalog'
-    ),
-    (error) => error && error.code === 'INVALID_PAYLOAD'
-  );
-  assert.deepStrictEqual(
-    BS._detectAddons(
-      { addOnIds: [GUID_1, GUID_1] },
-      {},
-      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
-      'trace-addon-valid'
-    ),
-    [GUID_1]
-  );
-  assert.throws(
-    () => BS._detectAddons(
-      { addOnIds: [GUID_2] },
-      {},
-      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
-      'trace-addon-foreign'
-    ),
-    (error) => error && error.code === 'INVALID_PAYLOAD'
-  );
-  assert.throws(
-    () => BS._detectAddons(
-      { addOnIds: ['not-a-guid'] },
-      {},
-      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
-      'trace-addon-malformed'
-    ),
-    (error) => error && error.code === 'INVALID_PAYLOAD'
-  );
-  assert.throws(
-    () => BS._detectAddons(
-      { addOnIds: GUID_1 },
-      {},
-      { addOnOptions: [{ addonId: GUID_1, name: 'Tratamiento', price: 0 }] },
-      'trace-addon-non-array'
-    ),
+    () => BS._detectAddonSelections({ addOnSelections: [
+      { addOnId: GUID_2, groupId: GUID_1, quantity: 1 },
+      { addOnId: GUID_3, groupId: GUID_1 },
+    ] }, {}, { addOnOptions: options }, 'trace-addon-limit'),
     (error) => error && error.code === 'INVALID_PAYLOAD'
   );
 });

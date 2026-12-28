@@ -1166,3 +1166,15 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - Permanecen abiertos: reconciliación CAS TPV (#12), E2E de recuperación de pedidos/pagos/reembolsos (#9–#11) y campaña Runtime (#14). El cambio ESLint (#13) sigue diferido por incompatibilidad previa del plugin Wix.
 - **Release: NO-GO** hasta completar Runtime autenticado, read-back, conciliación y aceptación. Fiscal producción, cobros reales, notificaciones y writers externos siguen bloqueados.
 - Detalle y matriz de 14 hallazgos: [auditoría de correcciones P0](audits/2026-12-28-auditoria-correcciones-p0-bookings-sharepoint.md).
+
+## 2026-12-28 — Reservas: grupos nativos de complementos y retirada de probe QA
+
+- Rama de trabajo: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r2`; cambios todavía no integrados.
+- Baseline de integración: `e9074bd07c64ec20484d2efe9c440bdf4e745483` (main, tras PR #1933).
+- Wix Bookings V2: el adaptador usa `services.listAddOnGroupsByServiceId` y la respuesta `addOnGroupsDetails`; el Writer V2 recibe `bookedAddOns` con `id`, `groupId` y `quantity` cuando procede.
+- La consulta del catálogo publicado encontró 94 servicios sin `addOnGroups` ni `addOnDetails`. Por tanto, actualmente no hay complementos nativos configurados que el cliente pueda elegir. No se han creado ni alterado servicios, grupos, add-ons, precios ni duraciones.
+- La rama incorpora DTO agrupado, selección por grupo, validación de pertenencia/cantidad/límites, cálculo auxiliar de importe y transporte de selecciones hasta F1.
+- Retirada el probe de concurrencia webhook exclusivo de QA y sus pruebas/harness; se conserva el marcador explícito `PRUEBA` y sus controles productivos.
+- CI del SHA final de esta rama y revisión del diff pendientes. Runtime Wix/Preview, reserva con grupo real, checkout, depósito, persistencia y read-back no ejecutados.
+- No se ha publicado Wix ni cambiado permisos, datos productivos, cobros reales, notificaciones, automatizaciones, jobs, writers externos ni AEAT.
+- Release de reservas: **NO-GO** hasta completar CI, prueba autorizada con un servicio que tenga grupos nativos reales y read-back/conciliación.
