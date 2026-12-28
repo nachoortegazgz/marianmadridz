@@ -27,6 +27,18 @@ const SVC = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const CONTROL = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const CITAS = IC.BUSINESS_COLLECTIONS.CITAS_F2;
 
+async function completeCurrentTransaction(pairToken, result, traceId) {
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === pairToken);
+  assert.ok(row, "transaction row must exist before completion");
+  return BC._completeTransaction(
+    pairToken,
+    result,
+    row.payload.ownerTraceId || traceId,
+    row.payload.ownerLeaseId,
+    row.payload.ownerExecutionId
+  );
+}
+
 function guidFromSlotKey(key) {
   return BC.parseResourceIdFromSlotKey(key);
 }
@@ -357,7 +369,7 @@ test('BCORE-TX-01 first init creates IN_PROGRESS transaction (isNew)', async () 
 test('BCORE-TX-02 completed tx replays without re-execution (isNew false)', async () => {
   wixDataMock._reset();
   await BC._initTransaction('pt-done', 'hashA', 'tr-1', SVC);
-  await BC._completeTransaction('pt-done', { bookingId: 'BK-1' }, 'tr-1');
+  await completeCurrentTransaction('pt-done', { bookingId: 'BK-1' }, 'tr-1');
   const replay = await BC._initTransaction('pt-done', 'hashA', 'tr-2', SVC);
   assert.strictEqual(replay.success, true);
   assert.strictEqual(replay.isNew, false);
@@ -369,7 +381,7 @@ test('BCORE-TX-02 completed tx replays without re-execution (isNew false)', asyn
 test('BCORE-TX-03 same pairToken different payloadHash -> PAYLOAD_MISMATCH', async () => {
   wixDataMock._reset();
   await BC._initTransaction('pt-mis', 'hashA', 'tr-1', SVC);
-  await BC._completeTransaction('pt-mis', { bookingId: 'BK-2' }, 'tr-1');
+  await completeCurrentTransaction('pt-mis', { bookingId: 'BK-2' }, 'tr-1');
   const clash = await BC._initTransaction('pt-mis', 'hashB', 'tr-2', SVC);
   assert.strictEqual(clash.success, false);
   assert.strictEqual(clash.error, BC.ERROR_CODES.PAIR_TOKEN_PAYLOAD_MISMATCH);
@@ -393,7 +405,7 @@ test('BCORE-TX-05 empty pairToken rejected immediately', async () => {
 
 test('BCORE-TX-09 completion without an initialized transaction fails closed', async () => {
   wixDataMock._reset();
-  const result = await BC._completeTransaction('pt-missing', { bookingId: 'BK-MISSING' }, 'tr-missing');
+  const result = await completeCurrentTransaction('pt-missing', { bookingId: 'BK-MISSING' }, 'tr-missing');
   assert.deepStrictEqual(result, {
     ok: false,
     error: BC.ERROR_CODES.TRANSACTION_NOT_INITIALIZED,
@@ -450,7 +462,7 @@ test('BCORE-TX-06 oversized result is dropped but state preserved (TX_PAYLOAD ca
   wixDataMock._reset();
   await BC._initTransaction('pt-big', 'hashA', 'tr-1', SVC);
   const fat = { bookingId: 'BK-9', blob: 'x'.repeat(6000) };
-  await BC._completeTransaction('pt-big', fat, 'tr-1');
+  await completeCurrentTransaction('pt-big', fat, 'tr-1');
   const row = (wixDataMock._store.get(CONTROL) || []).find((r) => r._id === 'pt-big');
   const payload = row.payload;
   assert.strictEqual(payload.status, 'COMPLETED');
@@ -947,7 +959,7 @@ test('BCORE-TX-13 legacy transaction without version is upgraded using heartbeat
   const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-legacy');
   delete row.version;
 
-  const completed = await BC._completeTransaction(
+  const completed = await completeCurrentTransaction(
     'pt-cas-legacy',
     { bookingId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' },
     'tr-cas-legacy'
@@ -969,7 +981,7 @@ test('BCORE-TX-14 malformed CAS metadata fails closed without changing transacti
     const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-invalid');
     mutation(row);
 
-    const result = await BC._completeTransaction(
+    const result = await completeCurrentTransaction(
       'pt-cas-invalid',
       { bookingId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' },
       'tr-cas-invalid'
@@ -990,7 +1002,7 @@ test('BCORE-TX-15 versioned transaction uses version CAS even if root heartbeat 
   const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-heartbeat-repair');
   delete row.heartbeatAt;
 
-  const completed = await BC._completeTransaction(
+  const completed = await completeCurrentTransaction(
     'pt-cas-heartbeat-repair',
     { bookingId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' },
     'tr-cas-heartbeat-repair'
@@ -1139,3 +1151,38 @@ test('BCORE-TX-18 only fully compensated phases can reopen the same idempotency 
   assert.equal(noCreateCompleted.ok, true);
   assert.equal(noCreateCompleted.transactionCompensated, true);
 });
+
+test("BCORE-TX-19 stale worker cannot complete after lease reclamation", async () => {
+  wixDataMock._reset();
+  await BC._initTransaction("pt-stale-worker", "hash-stale-worker", "trace-owner-A", SVC, "owner-A");
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === "pt-stale-worker");
+  const oldLeaseId = row.payload.ownerLeaseId;
+  row.expiresAt = new Date(Date.now() - 1000);
+  row.payload.expiresAt = row.expiresAt;
+
+  const claim = await BC.claimTransaction("pt-stale-worker", "owner-B", "trace-owner-B");
+  assert.equal(claim.ok, true);
+  assert.notEqual(claim.ownerLeaseId, oldLeaseId);
+  assert.equal(row.payload.ownerLeaseId, claim.ownerLeaseId);
+
+  const stale = await BC._completeTransaction(
+    "pt-stale-worker",
+    { bookingId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
+    "trace-owner-A",
+    oldLeaseId,
+    "owner-A"
+  );
+  assert.deepEqual(stale, { ok: false, error: BC.ERROR_CODES.STALE_WORKER });
+  assert.equal(row.payload.status, "IN_PROGRESS");
+
+  const current = await BC._completeTransaction(
+    "pt-stale-worker",
+    { bookingId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
+    "trace-owner-B",
+    claim.ownerLeaseId,
+    "owner-B"
+  );
+  assert.equal(current.ok, true);
+  assert.equal(row.payload.status, "COMPLETED");
+});
+
