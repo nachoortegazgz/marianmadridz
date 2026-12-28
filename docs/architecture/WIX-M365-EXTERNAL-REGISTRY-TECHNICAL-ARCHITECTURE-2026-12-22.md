@@ -169,7 +169,7 @@ El inventario de esquema del 2026-12-17 registra 45 colecciones, 16 NATIVE y 29 
 8. Power Automate no extrae colecciones Wix ni escribe archivos fuente, libros o CMS. Se limita a alertas y conciliación de manifiestos/estados de entrega.
 9. Para colecciones de Wix Apps se respeta la autoridad y el modelo de permisos de cada aplicación. Solo se exportan campos aprobados para la finalidad; no se copian perfiles completos, secretos, PAN/CVV ni PII no necesaria.
 
-**Rutas:** rawSharePointRouting.js conserva el mapeo determinista de 10 dominios al esquema físico de ocho raíces; no realiza I/O ni crea carpetas. El exportador general colección→SharePoint, su cursor incremental, mapping campo a campo, reintentos y read-back todavía no están implementados ni certificados en Wix Runtime. No afirmar que existe captura sin pérdida hasta probarlo por colección y revisión.
+**Rutas:** `rawSharePointRouting.js` conserva el mapeo determinista de doce dominios lógicos sobre ocho raíces físicas. La correspondencia exacta de ocho rutas RAW, cierres, trazas, inventario y laboral está en [RAW-SOURCE-EIGHT-ROOT-MAP](RAW-SOURCE-EIGHT-ROOT-MAP.md). El resolver no realiza I/O. El aprovisionador PowerShell contiene once prefijos estáticos y añade laboral por cada año solicitado. El exportador general colección→SharePoint, su cursor incremental y mapping campo a campo todavía no están implementados ni certificados en Wix Runtime. No afirmar captura sin pérdida hasta probarla por colección y revisión.
 
 **Límite de historial:** una lectura actual de una colección mutable no reconstruye estados anteriores que ya hayan sido sobrescritos en Wix. Si el requisito exige cada transición histórica, debe identificarse una fuente histórica autoritativa ya existente en el dominio; no se recreará mediante snapshots laterales ni mediante un Outbox paralelo.
 
@@ -256,10 +256,10 @@ Wix source collection (read-only) → exporter Wix → mapping explícito/versio
 - Ejecuta solo en backend Wix y lee las colecciones fuente en modo read-only.
 - Resuelve credenciales desde Wix Secrets; token no llega a frontend ni logs.
 - Comprueba Site ID y Drive ID canónicos antes de escribir.
-- Solo rutas/nombres allowlist; carpeta ausente → error, no crear automáticamente.
+- Solo rutas/nombres allowlist. El transporte Graph crea bajo demanda los segmentos de carpeta que falten únicamente dentro de la ruta allowlisted y después de validar la identidad canónica del sitio/Drive; no crea árboles de calendario completos. El aprovisionador PowerShell separado admite `Audit | Apply` para periodos explícitos y usa el Drive ID canónico.
 - Artefactos versionados/create-only; nunca sobrescribir el original emitido.
 - Read-back del contenido binario y comparación SHA-256 antes de considerar entregado el artefacto.
-- Reintentos acotados, backoff y consulta de destino tras timeout incierto; no requiere una colección Outbox paralela.
+- `sharePointGraph.js` delega reintentos en `sharePointGraphRetry.js`: hasta cuatro intentos en el caller, respeta `Retry-After` para HTTP 429 y aplica backoff acotado ante 5xx; tras timeout incierto consulta el destino antes de repetir. No requiere una colección Outbox paralela.
 - El writer no escribe datos de vuelta a Wix ni recalcula impuestos/cuentas.
 
 **Generación Excel:**
@@ -309,7 +309,7 @@ No se ha verificado el inventario live de flujos del tenant en este cambio. La r
 
 - Mantener la jerarquía física existente `AAAA/MM` donde ya esté creada y `AAAA-Tn` para entregas trimestrales.
 - No cambiar a formato `AAAAMM` sin ADR y migración.
-- No asumir que todas las particiones mensuales futuras existen. La ruta ausente genera `MISSING_CANONICAL_FOLDER`; el writer no aprovisiona carpetas automáticamente.
+- No asumir que todas las particiones mensuales futuras existen. El inventario debe distinguir rutas presentes y ausentes. El script PowerShell permite auditar o aplicar solo los periodos explícitos sobre el Drive canónico; el writer Graph puede crear bajo demanda los segmentos de una ruta allowlisted cuando procesa un artefacto autorizado. No crear árboles mensuales vacíos por calendario.
 - No usar `_QA_SINTETICO`, bibliotecas `Documents`/auxiliares ni sitios QA.
 - Los IDs de sitio/drive se leen de Wix Secrets y se comparan con el destino canónico esperado; no hardcodear tokens ni exponer IDs/secretos al frontend.
 
@@ -483,3 +483,26 @@ El diseño técnico puede considerarse implementado cuando:
 - Microsoft: [Graph permissions overview](https://learn.microsoft.com/graph/permissions-overview?tabs=http)
 - Microsoft: [Excel workbook overview](https://learn.microsoft.com/graph/excel-concept-overview)
 - Microsoft: [Power Automate licensing](https://learn.microsoft.com/power-platform/admin/power-automate-licensing/types)
+
+---
+
+## Addendum de ejecución — reconciliación de rutas Fase 1 (2026-12-28)
+
+**Evidencia de repositorio:** PR [#2002](https://github.com/nachoortegazgz/marianmadridz/pull/2002), squash commit `4bd285f7f623475aecac5da92915a8781e68489c`, integrado en `main`.
+
+- Se fijó la correspondencia exacta entre ocho raíces físicas, doce dominios del resolver y once prefijos estáticos del aprovisionador más el prefijo laboral dinámico por año.
+- `executionTraces` se ubica bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones`.
+- El script `Provision-SharePointMonthlyPartitions.ps1` valida que existan exactamente once prefijos estáticos, sin duplicados; conserva `Audit | Apply`, Site ID, biblioteca y Drive ID canónicos.
+- CI de PR #2002: PowerShell syntax, documentation quality y backend offline quality gates — SUCCESS.
+- El inventario físico más reciente mantiene pendiente `03_Cierres_Z_Diarios/2027/01`. No se ejecutó `Apply` ni se hicieron escrituras SharePoint en esta fase.
+
+### Reconciliación de las fases propuestas en la directiva adjunta
+
+La secuencia de cuatro micro-PRs se adopta como pauta de entrega, no como autorización para reconstruir el antiguo circuito RAW:
+
+1. **Fase 1 — COMPLETADA:** rutas y aprovisionamiento/documentación, PR #2002.
+2. **Fase 2 — PENDIENTE DE DISEÑO:** ampliar/ajustar el resolver existente `rawSharePointRouting.js` y sus tests. No sustituir su API vigente ni introducir nombres/rutas incompatibles.
+3. **Fase 3 — NO IMPLEMENTAR EN LOS TÉRMINOS PROPUESTOS:** no crear `rawSourceDispatch.js` ni una cola/outbox paralela. `RegistroIntegracion` conserva su contrato C3 metadata-only; cualquier cursor/puntero incremental requiere primero inspección de su esquema real, índices, política append-only e idempotencia. No asumir que `getItem`/`insertItem` ni IDs `INT_PTR_*` son compatibles.
+4. **Fase 4 — PARCIALMENTE IMPLEMENTADA:** la política Graph de reintentos ya existe en `sharePointGraphRetry.js`, incluida gestión de 429/Retry-After y 5xx. Antes de cambiarla, añadir/contrastar pruebas de contrato y evitar duplicar interceptores. El preflight App-Only valida Client ID canónico, `appid/azp`, `roles: ["Sites.Selected"]`, scopes vacíos y GET del root; la aceptación Wix Runtime continúa pendiente.
+
+**Límites inalterados:** `RawSourceOutbox` permanece eliminada; Wix CMS original sigue siendo SSOT; SharePoint solo recibe copias; Power Automate no es writer; no se habilitan cron, sync, AEAT ni producción. **RELEASE: NO-GO** hasta completar aceptación Runtime/E2E y gates restantes.
