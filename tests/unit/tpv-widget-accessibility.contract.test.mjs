@@ -38,3 +38,7 @@ test("TPV connection and cash status are announced to assistive technology", () 
     assert.match(widget, /aria-live="polite"/);
     assert.match(widget, /focus-visible/);
 });
+
+test("TPV buttons declare non-submit behavior explicitly", () => {
+    assert.doesNotMatch(widget, /<button(?![^>]*\\btype=)[^>]*>/);
+});
