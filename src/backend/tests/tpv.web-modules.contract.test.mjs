@@ -1622,8 +1622,7 @@ test("Cierre Z blocks the session while a booking balance payment intent has no 
     const repository = await source("tpv/tpvRepository.js");
     assert.match(repository, /queryTpvBookingBalanceAuditEvents\(sessionId, eventType\)/);
     assert.match(repository, /CONTROL_TYPE\.TPV_AUDIT_EVENT/);
-    assert.match(repository, /TPV_BOOKING_BALANCE_INTENT/);
-    assert.match(repository, /TPV_BOOKING_BALANCE_RESULT/);
+    assert.match(repository, /wql\.eq\("eventType", eventType\)/);
     assert.match(repository, /payload\.sessionId/);
     assert.match(repository, /requiresReconciliation: true/);
     assert.match(repository, /return pendingSales\.concat\(pendingBookingBalances\)/);
