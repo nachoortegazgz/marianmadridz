@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory = $true)][string]$TenantId,
     [Parameter(Mandatory = $true)][string]$DriveId,
     [string]$ParentPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12',
+    [string]$ExpectedAccount = 'admin@marianmadrid.es',
     [string[]]$GraphScopes = @('Files.ReadWrite')
 )
 $ErrorActionPreference = 'Stop'
@@ -14,13 +15,19 @@ if ([string]::IsNullOrWhiteSpace($DriveId)) { throw 'DriveId is required.' }
 $ExpectedPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12'
 if ($ParentPath -cne $ExpectedPath) { throw 'Canary path is outside the approved QA_Annotations/2026/12 folder.' }
 
-Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
-$tempJson = [System.IO.Path]::GetTempFileName()
-$tempReadback = [System.IO.Path]::GetTempFileName()
+$tempJson = $null
+$tempReadback = $null
 $canaryId = $null
+$connected = $false
 try {
+    Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
+    $connected = $true
     $context = Get-MgContext
-    if (-not $context -or -not $context.Account) { throw 'Microsoft Graph session was not established.' }
+    if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount) {
+        throw 'Microsoft Graph tenant/account did not match the explicitly expected identity.'
+    }
+    $tempJson = [System.IO.Path]::GetTempFileName()
+    $tempReadback = [System.IO.Path]::GetTempFileName()
     $parentPathEncoded = (($ParentPath -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
     $parentUri = "$GraphRoot/drives/$DriveId/root:/$parentPathEncoded"
     $parent = Invoke-MgGraphRequest -Method GET -Uri $parentUri -OutputType PSObject
@@ -72,7 +79,19 @@ try {
     $actualHash = (Get-FileHash -LiteralPath $tempReadback -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actualHash -ne $expectedHash) { throw 'SHAREPOINT_CANARY_HASH_MISMATCH' }
 
-    Invoke-MgGraphRequest -Method DELETE -Uri "$GraphRoot/drives/$DriveId/items/$canaryId" | Out-Null
+    $itemUri = "$GraphRoot/drives/$DriveId/items/$canaryId"
+    Invoke-MgGraphRequest -Method DELETE -Uri $itemUri | Out-Null
+    $deleted = $false
+    try {
+        $remaining = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
+        if ($remaining.id) { throw 'Exact canary item still exists after DELETE.' }
+    }
+    catch {
+        $message = [string]$_.Exception.Message
+        if ($message -match '404|itemNotFound|not found') { $deleted = $true }
+        else { throw }
+    }
+    if (-not $deleted) { throw 'Graph did not confirm exact canary deletion.' }
     $canaryId = $null
     [pscustomobject]@{ Mode = $Mode; Status = 'SUCCESS'; FileName = $fileName; Sha256 = $actualHash; HashMatched = $true; CanaryDeleted = $true } | ConvertTo-Json -Depth 5 -Compress
 }
@@ -81,7 +100,10 @@ finally {
         try { Invoke-MgGraphRequest -Method DELETE -Uri "$GraphRoot/drives/$DriveId/items/$canaryId" | Out-Null }
         catch { Write-Warning 'Canary cleanup failed; inspect and remove the exact QA-CANARY item manually.' }
     }
-    if (Test-Path -LiteralPath $tempJson) { Remove-Item -LiteralPath $tempJson -Force }
-    if (Test-Path -LiteralPath $tempReadback) { Remove-Item -LiteralPath $tempReadback -Force }
-    Disconnect-MgGraph | Out-Null
+    if ($null -ne $tempJson -and (Test-Path -LiteralPath $tempJson)) { Remove-Item -LiteralPath $tempJson -Force }
+    if ($null -ne $tempReadback -and (Test-Path -LiteralPath $tempReadback)) { Remove-Item -LiteralPath $tempReadback -Force }
+    if ($connected) {
+        try { Disconnect-MgGraph | Out-Null }
+        catch { Write-Warning 'Microsoft Graph disconnect did not complete cleanly.' }
+    }
 }
