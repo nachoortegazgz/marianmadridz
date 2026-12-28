@@ -1,13 +1,22 @@
 const MAX_USER_MESSAGE_LENGTH = 120;
-const SENSITIVE_CONTEXT_KEY = /(nif|nie|cif|vat|taxid|secret|token|password|authorization|cookie|email|phone|memberid|contactid|identity|credential|signature|hmac)/i;
+const SENSITIVE_CONTEXT_KEY = /(nif|nie|cif|vat|taxid|secret|token|password|authorization|cookie|email|phone|memberid|contactid|identity|credential|signature|hmac|api.?key|private.?key|access.?key)/i;
+const PII_PATTERNS = [
+    /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+    /\b[XYZ][0-9]{7}[A-Z]\b/gi,
+    /\b[ABCDEFGHJNPQRSUVW][0-9]{7}[0-9A-J]\b/gi,
+    /\b[0-9]{8}[A-Z]\b/gi,
+    /(?<![A-Z0-9])(?:\+?34[ .-]?)?[6789][0-9]{2}(?:[ .-]?[0-9]{3}){2}(?![A-Z0-9])/gi,
+];
+function redactPiiInString(value) {
+    return PII_PATTERNS.reduce((text, pattern) => text.replace(pattern, "[REDACTED_PII]"), value);
+}
 
-function sanitizeContext(value, depth = 0) {
+export function sanitizeContext(value, depth = 0) {
     if (value === null || value === undefined) return value ?? null;
     if (depth > 4) return "[TRUNCATED]";
     if (Array.isArray(value)) return value.slice(0, 20).map((entry) => sanitizeContext(entry, depth + 1));
     if (typeof value !== "object") {
-        if (typeof value === "string" && /\b[0-9]{8}[A-Z]\b/i.test(value)) return "[REDACTED_TAX_ID]";
-        return typeof value === "string" ? value.slice(0, 300) : value;
+        return typeof value === "string" ? redactPiiInString(value).slice(0, 300) : value;
     }
     const output = {};
     for (const [key, entry] of Object.entries(value).slice(0, 30)) {

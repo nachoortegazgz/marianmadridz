@@ -116,23 +116,35 @@ export const cleanupSyntheticExecutionTraces = webMethod(
         await requireTpvMarianManager();
         const executionId = validateExecutionId(input.executionId);
         const sourceMarker = validateExecutionSourceMarker(input.sourceMarker);
-        const result = await queryItems({
+        const pageLimit = 100;
+        const maxPages = 20;
+        const items = [];
+        let page = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { executionId: { $eq: executionId } },
             sort: [{ fieldName: "scenarioId", order: "ASC" }],
-            limit: 100,
+            limit: pageLimit,
             offset: 0,
             consistency: CONSISTENCY.STRONG,
         });
-        if (result.hasNext) fail("EXECUTION_TRACE_CLEANUP_PAGE_LIMIT_EXCEEDED");
-        for (const item of result.items) {
+        let pageCount = 1;
+        items.push(...page.items);
+        while (page.hasNext) {
+            if (pageCount >= maxPages || typeof page.next !== "function") {
+                fail("EXECUTION_TRACE_CLEANUP_PAGE_LIMIT_EXCEEDED");
+            }
+            page = await page.next();
+            pageCount++;
+            items.push(...page.items);
+        }
+        for (const item of items) {
             assertSyntheticExecutionTraceRemovalAllowed(COLLECTION, item._id, item, {
                 executionId,
                 sourceMarker,
             });
         }
         const removed = [];
-        for (const item of result.items) {
+        for (const item of items) {
             const row = await removeSyntheticExecutionTrace(item._id, { executionId, sourceMarker });
             removed.push(row._id);
         }
