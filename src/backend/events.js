@@ -1146,6 +1146,9 @@ async function _readPaidOrderTenderComposition(orderId, totalMinor) {
         "readPaidOrderTenderComposition"
     );
     const transactions = response?.orderTransactions || response?.data?.orderTransactions || response;
+    if (_safeTrim(transactions?.orderId) !== orderId) {
+        return { ok: false, reasonCode: "ORDER_PAYMENT_TRANSACTION_ORDER_ID_MISMATCH", paymentCount: 0 };
+    }
     const payments = Array.isArray(transactions?.payments) ? transactions.payments : [];
     if (!payments.length) {
         return { ok: false, reasonCode: "ORDER_PAYMENT_TRANSACTIONS_MISSING", paymentCount: 0 };

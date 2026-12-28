@@ -848,7 +848,20 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
       },
     }],
   };
-  activeOrderTransactions = { orderId, payments: [], refunds: [] };
+  activeOrderTransactions = {
+    orderId,
+    payments: [{
+      id: "approved-online-refund-origin",
+      status: "APPROVED",
+      amount: { amount: "45.50" },
+      regularPaymentDetails: {
+        offlinePayment: false,
+        gatewayTransactionId: "gateway-refund-origin-001",
+        paymentMethodName: { siteLanguageName: "Credit/Debit Cards" },
+      },
+    }],
+    refunds: [],
+  };
   nativeBookingStatuses.set(F2_BOOKING_ID, "CREATED");
   nativeBookingStatuses.set(BOOKING_ID, "CREATED");
   nativeCancellationCalls.length = 0;
@@ -1325,6 +1338,7 @@ test("EVENT-PAYMENT-13 offline cash tender is never attributed to WIX_PAYMENTS",
 
 test("EVENT-PAYMENT-14 mixed online deposit and offline Bizum balance require review without a WIX_PAYMENTS total", async () => {
   wixDataMock._reset();
+  wixDataMock._seed("CitasF2", [seedCita()]);
   const orderId = "34343434-3434-4434-8434-343434343434";
   const order = {
     _id: orderId,
