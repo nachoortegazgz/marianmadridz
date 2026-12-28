@@ -1153,3 +1153,14 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - Los marcadores `QA-` históricos siguen reconocibles para lectura y conciliación. No se clasifican registros por fecha, estado, importe o entorno.
 - El widget TPV acepta `PRUEBA-` como entrada nueva; `QA_RECORD_MARKERS_ENABLED=false` sigue desactivando la generación automática.
 - La raíz de SharePoint `MarianMadrid_RegistroFiscal` y el subárbol RAW 06 presentan ACL P0. No modificar ACL ni habilitar writers sin autorización y read-back.
+
+
+## 2026-12-28 — Reservas: grupos nativos de complementos y limpieza QA
+- Baseline de `main`: `e9074bd07c64ec20484d2efe9c440bdf4e745483`; rama aislada: `fix/bookings-addons-cleanup-20261228-r3`.
+- Se adapta la lectura de complementos a `services.listAddOnGroupsByServiceId` y se preservan en el DTO público grupo, prompt, límite, precio, moneda, tipo, cantidad y duración.
+- El Writer V2 se corrige a `bookedAddOns: [{ _id, groupId, quantity? }]`; `quantity` se omite para complementos de duración. La documentación oficial confirma `_id` y `groupId` como campos nativos, y `quantity` no aplicable a add-ons de duración.
+- El importe auxiliar aplica precio × cantidad; no inventa tarifas por hora/día. Los add-ons de duración se excluyen temporalmente de servicios duales: el cálculo de F2 actual usa el fin de F1 base y no incorpora la duración adicional. Evita solapamientos hasta adaptar disponibilidad/F2.
+- Se elimina el probe QA de concurrencia de webhooks y sus tests/harness dedicados. Se conservan marcadores `PRUEBA` y tests offline que validan lógica productiva.
+- No se ha modificado el catálogo Wix ni se han creado grupos, precios o servicios. No se ha ejecutado Runtime/E2E ni se ha probado depósito/payNow/payLater con complementos reales.
+- CI del SHA final pendiente. No publicar, cobrar, notificar, activar jobs/writers ni remitir AEAT.
+- Estado del lote: implementación aislada en PR pendiente de CI y revisión; no declarar capa de reservas GO.

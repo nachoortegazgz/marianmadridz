@@ -541,7 +541,7 @@ test('RES-MAP-08 service DTO has no catalog staff/status fields', async () => {
   assert.ok(!('status' in mapped));
 });
 
-test('RES-MAP-09 addOnOptions canonical addonId, non-GUID silently dropped', async () => {
+test('RES-MAP-09 CMS addOnOptions are not treated as Wix native booking add-ons', async () => {
   resetState();
   await invalidateStaffCache();
   const a1 = guid();
@@ -553,9 +553,7 @@ test('RES-MAP-09 addOnOptions canonical addonId, non-GUID silently dropped', asy
   });
   seedService(row);
   const mapped = await RW._mapServiceImport2ToUX(row);
-  assert.strictEqual(mapped.addOnOptions.length, 1);
-  assert.strictEqual(mapped.addOnOptions[0].addonId, a1);
-  assert.strictEqual(mapped.addOnOptions[0].price, 10);
+  assert.deepStrictEqual(mapped.addOnOptions, [], 'only Wix Bookings Add-On Groups are bookable');
 });
 
 test('RES-MAP-10 RES-22: mainMedia tolerant to string URL and Image object', async () => {
@@ -1047,7 +1045,7 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
     margin: 90, precioCosteBase: 4, internalNotes: 'CONFIDENTIAL',
     ownerEmail: 'private@example.com', arbitraryPrivateField: 'private',
     addOnOptions: [
-      { addonId, name: 'Mascarilla', price: 5, internalNotes: 'PRIVATE', margin: 4 },
+      { addonId, groupId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', groupName: 'Tratamientos', groupPrompt: 'Elige un extra', groupMaxNumberOfAddOns: 1, name: 'Mascarilla', price: 5, currency: 'EUR', maxQuantity: 3, internalNotes: 'PRIVATE', margin: 4 },
       { addonId: 'not-a-guid', name: 'Invalid', price: 1 },
     ],
     recommendations: ['Public tip', { internalNotes: 'PRIVATE' }],
@@ -1069,7 +1067,12 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
   assert.strictEqual(pub.serviceId, GID);
   assert.strictEqual(pub.onlinePayment, true);
   assert.strictEqual(pub.inPersonPayment, true);
-  assert.deepStrictEqual(pub.addOnOptions, [{ addonId, name: 'Mascarilla', price: 5, currency: 'EUR' }]);
+  assert.deepStrictEqual(pub.addOnOptions, [{
+    addonId, groupId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    groupName: 'Tratamientos', groupPrompt: 'Elige un extra',
+    groupMaxNumberOfAddOns: 1, name: 'Mascarilla', price: 5,
+    currency: 'EUR', maxQuantity: 3,
+  }]);
   assert.deepStrictEqual(pub.recommendations, ['Public tip']);
   for (const key of ['margin', 'precioCosteBase', 'internalNotes', 'ownerEmail', 'arbitraryPrivateField', 'availableStaff', 'staffOptions', 'status']) {
     assert.ok(!(key in pub), key + ' must never be exposed');
@@ -1109,17 +1112,39 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
 // ADDON CONTEXT (public export of internal resolver)
 // ---------------------------------------------------------------------------
 
-test('RES-ADDON-01 valid addon kept, unknown/non-GUID dropped', async () => {
+test('RES-ADDON-DTO-02 public service DTO omits duration add-ons for dual services', () => {
+  const serviceId = guid(), groupId = guid(), durationId = guid(), quantityId = guid();
+  const pub = RW._toPublicService({
+    serviceId, slug: 'dual', allowCombine: true, phase1Duration: 30, totalDuration: 30,
+    addOnOptions: [
+      { addonId: durationId, groupId, groupName: 'Extras', name: 'Tiempo', price: 5, currency: 'EUR', durationInMinutes: 15 },
+      { addonId: quantityId, groupId, groupName: 'Extras', name: 'Producto', price: 5, currency: 'EUR', maxQuantity: 2 },
+    ],
+  });
+  assert.deepStrictEqual(pub.addOnOptions.map((item) => item.addonId), [quantityId]);
+});
+
+test('RES-ADDON-01 accepts valid native group selections and fails closed on unknown or over-limit options', async () => {
   resetState();
   await invalidateStaffCache();
+  const groupId = guid();
   const a1 = guid();
   const a2 = guid();
-  const service = { addOnOptions: [{ addonId: a1, name: 'A1', price: 10 }] };
-  const ctx = await RW._resolveAddonContextPublic(service, [a1, a2, 'junk', null]);
+  const service = { addOnOptions: [
+    { addOnId: a1, groupId, groupMaxNumberOfAddOns: 1, name: 'A1', price: 10, currency: 'EUR', maxQuantity: 2 },
+    { addOnId: a2, groupId, groupMaxNumberOfAddOns: 1, name: 'A2', price: 12, currency: 'EUR', maxQuantity: 1 },
+  ] };
+  const ctx = await RW._resolveAddonContextPublic(service, [{ addOnId: a1, groupId, quantity: 2 }]);
   assert.ok(ctx, 'context returned');
-  const native = (ctx.nativeAddonIds || []).map(String);
-  assert.ok(native.includes(a1), 'catalog addon accepted');
-  assert.ok(!native.includes(a2), 'unknown addon rejected');
+  assert.deepStrictEqual(ctx.nativeAddonIds, [a1]);
+  assert.deepStrictEqual(ctx.selections, [{ addOnId: a1, groupId, quantity: 2 }]);
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, [guid()]),
+    (error) => error && error.code === 'INVALID_ADDON_SELECTION');
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, ['not-a-guid']),
+    (error) => error && error.code === 'INVALID_ADDON_SELECTION');
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, [
+    { addOnId: a1, groupId }, { addOnId: a2, groupId },
+  ]), (error) => error && error.code === 'INVALID_ADDON_SELECTION');
 });
 
 // ---------------------------------------------------------------------------

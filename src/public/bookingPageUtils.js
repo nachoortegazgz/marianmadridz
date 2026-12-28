@@ -17,11 +17,11 @@ export function normalizeLookupValue(value) {
     return _safeSlugOrId(decodeUrlValue(value));
 }
 
-export function normalizeAddOnIds(value, maxAddons = 5) {
+export function normalizeAddOnIds(value, maxAddons = 21) {
     if (!Array.isArray(value)) return [];
     const normalized = Array.from(new Set(value.map((item) => {
         if (typeof item === "string") return _safeTrim(item);
-        if (item && typeof item === "object") return _safeTrim(item.addonId || "");
+        if (item && typeof item === "object") return _safeTrim(item.addonId || item.addOnId || item.id || "");
         return "";
     }).filter(Boolean)));
     if (normalized.length > maxAddons) {
