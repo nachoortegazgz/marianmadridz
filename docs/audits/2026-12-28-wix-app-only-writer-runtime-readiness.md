@@ -35,7 +35,7 @@ La ruta física `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Document
 ## Gates de código
 
 - La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada por PR #2074. El runner general y el cron están habilitados en código; no se ha acreditado que este SHA esté desplegado ni ejecutándose en Wix Runtime.
-- PR #2084 retira `EXECUTION_TRACES_SYNC_ENABLED` y su latch. El writer manual PII-free de `TrazabilidadEjecuciones` requiere `requireTpvMarianManager`, no se incorpora al cron ni a los dominios de negocio por defecto; upload/read-back desde Wix Runtime sigue sin acreditarse.
+- PR #2084 retira `EXECUTION_TRACES_SYNC_ENABLED` como flag de configuración. PR #2085 añade un gate fail-closed específico en `runSharePointSync`: dry-run permitido, upload real omitido hasta aceptación app-only/Runtime/read-back. El WebMethod sigue requiriendo `requireTpvMarianManager` y no se incorpora al cron ni a los dominios de negocio por defecto; upload/read-back desde Wix Runtime sigue sin acreditarse.
 - El método manual `syncExecutionTracesToSharePoint` está protegido por `requireTpvMarianManager` (rol ADMIN o rol manager TPV); su dominio se limita a `executionTraces`.
 - El writer histórico de `QAE2ESimulaciones` está retirado; `QAE2ESimulaciones` no existe en Wix LIVE. No recrear la colección ni restaurar el writer QA antiguo.
 - La ruta lógica de trazas es `.../08_Documentos/Ejecuciones/AAAA/MM`; su existencia física actual ya está comprobada, pero ACL app-only y escritura/read-back Wix siguen sin demostrar.
