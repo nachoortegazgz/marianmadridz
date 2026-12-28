@@ -1,6 +1,6 @@
 /* Pure, deterministic semicolon-delimited CSV serializers. */
 const INVOICE_COLUMNS = Object.freeze(["Fecha","NumeroFactura","TipoFactura","NIFEmisor","NombreEmisor","NIFDestinatario","NombreDestinatario","BaseImponible","TipoIVA","CuotaIVA","TipoIRPF","CuotaIRPF","TotalFactura","MedioCobro"]);
-const Z_COLUMNS = Object.freeze(["Fecha","CierreNumero","CajaId","TotalFacturado","TotalBase","TotalIVA","TotalEfectivo","TotalTarjeta","TotalBizum","DiferenciaArqueo","Estado"]);
+const Z_COLUMNS = Object.freeze(["Fecha","CierreNumero","CajaId","VentasBrutas","Descuentos","TotalIVA","Devoluciones","VentasNetas","TotalCobrado","EfectivoContado","TarjetaContada","BizumContado","DiferenciaEfectivo","Estado"]);
 function cell(value) {
   if (value === null || value === undefined) return "";
   const raw = String(value);
@@ -38,12 +38,14 @@ export function generateZClosuresCsv(rows) {
     const minor = (v) => v === null || v === undefined ? null : Number(v) / 100;
     return [
       r.fecha || r.closedAt || r.recordTimestamp, r.cierreNumero || r.closureNumber || r.sequenceNumber,
-      r.cajaId || r.sessionId, money(r.totalFacturado ?? minor(t.totalInvoicedMinor)),
-      money(r.totalBase ?? minor(t.totalBaseMinor)), money(r.totalIVA ?? minor(t.totalTaxMinor)),
-      money(r.totalEfectivo ?? minor(t.countedByPaymentMethodMinor?.EFECTIVO)),
-      money(r.totalTarjeta ?? minor(t.countedByPaymentMethodMinor?.TARJETA)),
-      money(r.totalBizum ?? minor(t.countedByPaymentMethodMinor?.BIZUM)),
-      money(r.diferenciaArqueo ?? minor(t.differenceMinor)), r.estado || r.status,
+      r.cajaId || r.sessionId, money(minor(t.grossSalesMinor)),
+      money(minor(t.discountsMinor)), money(minor(t.taxMinor)),
+      money(minor(t.totalRefundsMinor)), money(minor(t.netSalesMinor)),
+      money(minor(t.totalCollectedMinor)),
+      money(minor(t.countedByPaymentMethodMinor?.EFECTIVO)),
+      money(minor(t.countedByPaymentMethodMinor?.TARJETA)),
+      money(minor(t.countedByPaymentMethodMinor?.BIZUM)),
+      money(minor(t.differenceMinor)), r.estado || r.status,
     ];
   });
 }
