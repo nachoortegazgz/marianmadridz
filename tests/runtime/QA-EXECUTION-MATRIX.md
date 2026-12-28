@@ -1,3 +1,7 @@
+> **Addendum vinculante — estado de anotaciones QA (2026-12-28):** cualquier referencia histórica de esta matriz a la colección/writer `QAE2ESimulaciones` queda RETIRADA y NO OPERATIVA. La consulta Wix devolvió WDE0025 y el WebMethod ya no existe en `main`; no recrear la colección, el writer ni un almacén QA paralelo. La biblioteca real `MarianMadrid_RegistroFiscal` tampoco está habilitada como destino de prueba desde esta sesión: la lectura Graph delegada de `08_Auditoria_y_Trazabilidad` no muestra un principal de aplicación, y no se ha verificado el grant app-only `Sites.Selected` ni el writer ejecutado desde Wix. No subir anotaciones hasta superar esos gates y demostrar read-back/hash y reset seguro. Las escrituras TPV/Bookings siguen sujetas a autorización operativa independiente; `?rc=test-site` no aísla CMS LIVE ni Wix Apps. Esta nota prevalece sobre cualquier procedimiento histórico contradictorio que permanezca más abajo.
+
+---
+
 ## Directriz CMS vigente — 2026-12-24
 
 - CMS propio: todas las operaciones utilizan el DAL ordinario, sus validaciones y hooks de dominio. No existe una ruta de mantenimiento Draft ni CRUD administrativo paralelo.
