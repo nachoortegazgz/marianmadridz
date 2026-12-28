@@ -3,7 +3,7 @@
 **Fecha de consolidación:** 2026-12-28  
 **Baseline GitHub:** `main@8908a08ae02ce070b55d425f8226ee9d0f0f1393`  
 **Estado:** diseño de negocio consolidado; Fase 2 pendiente; Fase 3 bloqueada.  
-**Release:** `NO-GO`. **Sincronización automática:** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
+**Release:** `NO-GO`. **Sincronización automática:** runner incremental y cron horario habilitados en código tras PR #2074; ejecución y aceptación Wix Runtime/Graph app-only aún no acreditadas.
 
 > Este documento incorpora el dossier de Dirección como decisión de diseño. No declara ejecutadas acciones en el tenant. Cuando el dossier nuevo discrepa con la topología física, el código o las ACL ya documentadas, se registra la discrepancia como gate de reconciliación; no se inventan IDs, permisos, campos ni evidencias.
 
@@ -12,7 +12,7 @@
 1. **Wix CMS / Wix Apps son el origen de verdad.** Cada dominio conserva su entidad original en la colección o aplicación que la gobierna. La capa externa consume copias; nunca devuelve cambios a Wix ni altera ventas, cobros, reservas, cierres, facturas, devoluciones, inventario o registros laborales.
 2. **No reconstruir el origen.** Los documentos/CSV externos se derivan de las fuentes autorizadas con correspondencia explícita. No se infieren campos ausentes ni se corrigen datos fuente al exportar.
 3. **RawSourceOutbox permanece eliminado.** No recrear colección, dispatcher, sidecar, recovery ni flujos equivalentes. `RegistroIntegracion` conserva únicamente su contrato técnico C3 vigente; no se convierte en un Outbox de negocio.
-4. **Cero escrituras automáticas por defecto.** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general y writer normal permanecen cerrados. No activar Fase 3 ni cambiar flags como parte de una tarea documental.
+4. **Flujo Wix → Graph habilitado en código.** El cron horario invoca `runSharePointSync()` sin latch global. La transferencia solo materializa proyecciones allowlisted; los campos restringidos pendientes de revisión siguen fallando cerrados. No confundir habilitación del código con aceptación Runtime: faltan grant app-only `write`, upload/read-back SHA-256 desde Wix y conciliación E2E.
 5. **Un solo writer operativo cuando exista autorización:** backend Wix → Microsoft Graph app-only → SharePoint. Power Automate no extrae colecciones Wix, no escribe archivos/libros ni sustituye al writer; queda limitado a observación de metadatos, alertas y conciliación auxiliar.
 6. **Separación lógica de custodias:** (A) evidencia técnica/origen atómico JSON, append-only y verificable; (B) documentación humana y entregables de gestoría (PDF/XLSX/CSV) con ACL independiente. La separación no autoriza a crear una biblioteca ni a modificar ACL sin verificar primero el destino, el modelo de permisos y la disponibilidad de la biblioteca B.
 7. **Excel/CSV son artefactos derivados y reproducibles**, nunca ledger, SSOT ni fuente para reconstruir operaciones. La clasificación contable/fiscal, deducibilidad, cuentas PGC, régimen e interpretación tributaria corresponden a la gestoría/profesional competente.
@@ -140,7 +140,7 @@ El dossier la marca finalizada a nivel de diseño/primer aprovisionamiento. La a
 
 1. Prueba canario en ruta aprobada `QA_Annotations` con UUID, datos sintéticos, hash SHA-256 y read-back desde el writer Wix. No usarlo para enviar datos reales.
 2. Confirmar que el destino, ACL, app-only grant, aislamiento, retención, integridad, idempotencia, límites y rollback están aprobados.
-3. Activación requiere autorización expresa posterior y cambio revisado del latch `SHAREPOINT_SYNC_CONFIG.ENABLED`; no forma parte de este dossier documental.
+3. La habilitación del runner no requiere latch global. La aceptación Runtime requiere comprobar grant app-only `Sites.Selected` con `write`, upload/read-back SHA-256 desde Wix y conciliación E2E; no se declara completada por CI.
 4. Monitorear `MM_IntegrationEvents`, `MM_IntegrationHealth` y alertas Teams/Power Automate solo si las conexiones reales, propietarios, licencias y conectores estándar están verificados.
 5. Probar throttling/reintentos, entrega duplicada, timeout incierto, reconciliación, dead-letter, cursor CAS, backfill y recuperación.
 
@@ -205,7 +205,7 @@ No se incluyen valores personales/fiscales inventados ni secretos en documentaci
 
 ## 7. Referencias de implementación
 
-- `src/backend/internalConfig.js` — `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
+- `src/backend/internalConfig.js` — `SHAREPOINT_SYNC_CONFIG` conserva límites, ventana incremental y TTL del lock; ya no contiene `ENABLED`.
 - `src/backend/exports/sharePointSync.js` — motor general existente, cerrado por latch.
 - `src/backend/exports/sharePointGraph.js` — Graph app-only, target canónico y upload/read-back; no asumir habilitación Runtime.
 - `src/backend/exports/rawSharePointRouting.js` — resolver de rutas vigente; no equivale al árbol propuesto en el dossier sin reconciliación.
