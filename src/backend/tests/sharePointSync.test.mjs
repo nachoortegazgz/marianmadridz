@@ -751,6 +751,12 @@ test("C3 native readers fail closed on missing readers and malformed response en
     const timestamp = "2026-12-22T11:00:00.000Z";
     const cases = [
         {
+            domain: "cash",
+            deps: { queryItems: async () => ({}) },
+            code: "SHAREPOINT_SYNC_CMS_RESPONSE_INVALID",
+            cursor: "SHAREPOINT_SYNC_CURSOR_cash_movimientos",
+        },
+        {
             domain: "bookings",
             deps: { queryExtendedBookings: async () => ({}) },
             code: "SHAREPOINT_SYNC_BOOKINGS_RESPONSE_INVALID",
