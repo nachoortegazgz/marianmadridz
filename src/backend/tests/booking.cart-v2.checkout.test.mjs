@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const { mocks } = await import('./loader.mjs');
-const core = await import('../booking/bookingCore.js');
 
 const BOOKING_ID = '11111111-1111-4111-8111-111111111111';
 const CART_ID = '22222222-2222-4222-8222-222222222222';
@@ -30,14 +29,16 @@ function defaultNativeBooking(overrides = {}) {
   };
 }
 
+let nativeBookingFactory = () => defaultNativeBooking();
+
+mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings',
+  async () => ({ extendedBookings: [{ booking: await nativeBookingFactory() }] })
+);
+
 function setNativeBookingMock(bookingOrFactory) {
-  const queryExtendedBookings = async () => {
-    const booking = typeof bookingOrFactory === 'function'
-      ? await bookingOrFactory()
-      : bookingOrFactory;
-    return { extendedBookings: [{ booking }] };
-  };
-  mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings', queryExtendedBookings);
+  nativeBookingFactory = typeof bookingOrFactory === 'function'
+    ? bookingOrFactory
+    : () => bookingOrFactory;
 }
 
 function setCartV2Mock(namespace) {
@@ -47,6 +48,8 @@ function setCartV2Mock(namespace) {
     ...namespace,
   };
 }
+
+const core = await import('../booking/bookingCore.js');
 
 function validBookingLineItems(bookingId = BOOKING_ID, status = 'IN_STOCK') {
   return [{
