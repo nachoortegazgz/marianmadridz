@@ -39,7 +39,7 @@ Esta prueba demuestra el comportamiento del código y del mock contractual; **no
 
 ## Runtime y datos
 
-<badge>NOT RUN</badge>
+**Estado Runtime: NOT RUN**
 
 - No se ejecutó una campaña autenticada Runtime de reservas o TPV en esta intervención.
 - No se abrieron sesiones de caja, no se registraron ventas/movimientos, no se ejecutaron pagos, devoluciones ni cierres X/Z, y no se escribieron registros Wix.
