@@ -73,3 +73,20 @@ test("TPV-BOOKING-05 unresolved balance intents are returned from the current se
     assert.match(repository, /externalReference: String\(payload\.externalReference \|\| ""\)/);
     assert.match(repository, /!completed\.has\(key\)/);
 });
+
+test("TPV-BOOKING-06 unresolved balance intents block Z close and completed results release the pending gate", async () => {
+    const [repository, closeWeb, closeCore] = await Promise.all([
+        readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8"),
+        readFile(new URL("../tpv/tpvCierres.web.js", import.meta.url), "utf8"),
+        readFile(new URL("../tpv/tpvCierresCore.js", import.meta.url), "utf8"),
+    ]);
+    assert.match(repository, /queryTpvBookingBalanceAuditEvents\(sessionId, "TPV_BOOKING_BALANCE_INTENT"\)/);
+    assert.match(repository, /queryTpvBookingBalanceAuditEvents\(sessionId, "TPV_BOOKING_BALANCE_RESULT"\)/);
+    assert.match(repository, /const completed = new Set\(results\.map/);
+    assert.match(repository, /return !completed\.has\(key\)/);
+    assert.match(repository, /requiresReconciliation: true/);
+    assert.match(repository, /return pendingSales\.concat\(pendingBookingBalances\)/);
+    assert.match(closeWeb, /assertNoPendingTpvSales\(totals\)/);
+    assert.match(closeCore, /pendingSalesCount > 0/);
+    assert.match(closeCore, /TPV_PENDING_SALES_PREVENT_CLOSE/);
+});
