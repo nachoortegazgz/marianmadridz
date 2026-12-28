@@ -537,7 +537,7 @@ test("SharePoint execution trace domain skips legacy unverified records", async 
 });
 
 test("execution trace SharePoint writer stays fail-closed until app-only Runtime acceptance", async () => {
-    const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
+    const deps = makeDeps({ executionTracesSyncEnabled: false });
     const result = await runSharePointSync({ domains: ["executionTraces"], dryRun: false, deps });
     assert.deepEqual(result, {
         status: "SKIPPED",
