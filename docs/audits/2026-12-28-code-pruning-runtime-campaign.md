@@ -33,6 +33,8 @@ Comprobaciones sobre el código actual:
 - PR #1972: `removeById` restringido a retirada allowlisted de `ControlOperativo`, condición y read-back STRONG.
 - PR #1978: precedencia de autorización TPV `ADMIN > PROPIETARIO > STAFF` cuando Wix devuelve varios roles. Bookings Staff no autoriza.
 - PR #1985: elimina el endpoint E2E sintético de SharePoint que escribía en la biblioteca canónica sin reset demostrado; conserva el writer operativo, preflight y dry-run.
+- PR #1978: precedencia de autorización TPV `ADMIN > PROPIETARIO > STAFF` cuando Wix devuelve varios roles. Bookings Staff no autoriza.
+- PR #1985: elimina el endpoint E2E sintético de SharePoint que escribía en la biblioteca canónica sin reset demostrado; conserva el writer operativo, preflight y dry-run.
 
 ### Evidencia CI
 
@@ -44,6 +46,9 @@ PR #1971 post-merge (`18b150a51ccb7cd81e2ddecda9147bfe42d559ec`): Layer 1 62 sui
 
 PR #1978 head `54f4f0df735fe4be0cf4a0dcde28911400674e8b`: Backend offline quality gates SUCCESS (run `52285228648`), Wix platform guards SUCCESS (run `52285228652`) y Documentation quality SUCCESS (run `52285228673`).
 - PR #1985 head `0756a98f76b38eeb6b05d2db77797ba9da87de18`: Backend offline quality gates SUCCESS (run `52286223370`) y Wix platform guards SUCCESS (run `52286223369`).
+
+PR #1978 head `54f4f0df735fe4be0cf4a0dcde28911400674e8b`: Backend offline quality gates SUCCESS (run `52285228648`), Wix platform guards SUCCESS (run `52285228652`) y Documentation quality SUCCESS (run `52285228673`). Post-merge: backend/docs CANCELLED, platform guards SUCCESS.
+- PR #1985 head `0756a98f76b38eeb6b05d2db77797ba9da87de18`: Backend offline quality gates SUCCESS (run `52286223370`) y Wix platform guards SUCCESS (run `52286223369`). Post-merge main@a9f969a4: Backend offline quality gates SUCCESS (run `52286492429`) y Wix platform guards SUCCESS (run `52286492445`).
 
 CI offline no acredita comportamiento Runtime ni sincronización del SHA con Wix Editor.
 
