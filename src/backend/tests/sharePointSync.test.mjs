@@ -192,13 +192,14 @@ test("F1-T5 dryRun fails closed when the canonical monthly folder is absent", as
 });
 
 test("F1-T5 installed @wix/ecom package exposes the documented order SDK methods", async () => {
-    const packageRoot = path.resolve(process.cwd(), "node_modules/@wix/ecom");
-    const packageJsonPath = path.join(packageRoot, "package.json");
-    assert.equal(fs.existsSync(packageJsonPath), true, "@wix/ecom must be installed");
-    const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
-    assert.equal(pkg.version, "1.0.2539");
-
-    const sdk = await import("@wix/ecom");
+    let sdk;
+    try {
+        // Resolve through the active Node/Yarn PnP loader. Do not assume a
+        // node_modules directory: this Wix repository uses wix.lock/PnP.
+        sdk = await import("@wix/ecom");
+    } catch (cause) {
+        throw new Error("DEPENDENCY_WIX_ECOM_MISSING", { cause });
+    }
     assert.equal(typeof sdk.orders?.searchOrders, "function");
     assert.equal(typeof sdk.orderTransactions?.listTransactionsForSingleOrder, "function");
 });
