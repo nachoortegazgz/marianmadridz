@@ -732,6 +732,13 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
     paymentStatus: 'NOT_PAID',
     lineItems: [{ catalogReference: { appId: storesAppId } }],
   };
+  const customPartialReferenceOrder = {
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    number: 20005,
+    status: 'APPROVED',
+    paymentStatus: 'NOT_PAID',
+    lineItems: [{ customLineItem: true, catalogReference: { appId: storesAppId } }],
+  };
   const searches = [];
   mocks.sdk['@wix/ecom::orders'] = {
     searchOrders: async (search) => {
@@ -746,16 +753,16 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
         };
       }
       return {
-        orders: [bookingOrderB, incompleteOrder],
+        orders: [bookingOrderB, incompleteOrder, customPartialReferenceOrder],
         metadata: { hasNext: false, cursors: {} },
       };
     },
   };
 
   const result = await CR.reconcileUnmarkedOrderCreatedEvents();
-  assert.equal(result.ordersRead, 4);
+  assert.equal(result.ordersRead, 5);
   assert.equal(result.reconciled, 3);
-  assert.equal(result.reviewRequired, 1);
+  assert.equal(result.reviewRequired, 2);
   assert.equal(result.failed, 0);
   assert.ok(searches.length >= 4, 'default orders and explicit PENDING/REJECTED searches must run');
 
@@ -769,7 +776,7 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
     row.eventType === 'ORDER_CREATED_RECONCILIATION_REQUIRED'
   );
   assert.equal(markers.length, 3);
-  assert.equal(alerts.length, 1);
+  assert.equal(alerts.length, 2);
   assert.ok(markers.every(row => row.traceId && row.eventId && row.orderId));
   assert.ok(markers.every(row => row.eventType === "ORDER_CREATED_RECONCILED"));
   assert.ok(markers.every(row => Number.isFinite(new Date(row.processedAt).getTime())));
@@ -780,6 +787,8 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
   assert.deepStrictEqual(mixedMarker.payload.metadata.catalogAppIds, [bookingsAppId, storesAppId],
     'valid custom lines without catalog references must not be reported as missing catalog apps');
   assert.equal(rows.some(row => row.orderId === incompleteOrder.id && row.payload?.eventType === 'ORDER_CREATED_RECONCILED'), false);
+  assert.equal(rows.some(row => row.orderId === customPartialReferenceOrder.id && row.payload?.eventType === 'ORDER_CREATED_RECONCILED'), false,
+    'custom items with a partial catalog reference must remain under manual review');
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
 
   const replay = await CR.reconcileUnmarkedOrderCreatedEvents();
