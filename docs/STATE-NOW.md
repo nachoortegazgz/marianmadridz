@@ -22,7 +22,7 @@
 
 ## SharePoint — inventario físico
 
-- Diez ramas RAW canónicas: `2026/12` y `2027/01` presentes en todas; se enumeraron los nombres exactos y los doce meses de cada rama `2027`.
+- Diez rutas PA-01 (ocho dominios RAW + Inventario + Laboral): `2026/12` y `2027/01` presentes en las diez; se enumeraron los nombres exactos. La rama RAW anidada `08_Documentos/Ejecuciones` también tiene ambos periodos y los doce meses de `2027`.
 - Excepción: `03_Cierres_Z_Diarios/2026` solo contiene `10`; faltan `2026/12` y `2027/01`, y no existe `2027`.
 - No se crearon carpetas porque la acción de creación disponible no fija el Drive ID canónico. No arriesgar escritura en una biblioteca predeterminada.
 - Issue #173 permanece abierto para aprovisionamiento dirigido al Drive ID, ACL/grant app-only y upload/read-back desde Wix.
