@@ -1,14 +1,19 @@
 # Addendum vigente — compensación dual y reconciliación de fase F2 (2026-12-28)
 
-Este addendum supersede los snapshots anteriores de las cinco compensaciones descritas aquí cuando exista contradicción. La evidencia de este corte es read-only. PR #1845, que sincroniza estados de compensación, se integró en main mediante SHA 89f67842eed490e3be05636a6d1255ea0fc32ebd.
+Este addendum registra la integración de PR #1847. La evidencia de tenant descrita debajo es de solo lectura y corresponde al estado anterior a ejecutar el nuevo job.
 
-- `ControlOperativo`: 130 registros leídos en dos páginas; cinco compensaciones `CANCEL_BOOKING` aparecen ahora `COMPLETED`, con `payload.compensationStatus=COMPLETED`, `lastError=null` y `bookingStatusAfterRepair=CANCELED`.
-- Bookings Reader V2: los cinco bookings F1 se verifican nativamente `CANCELED`, revisión 2, sin ausencias. IDs: `029b64eb-a850-40d1-97fe-a5d1db92a7e5`, `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`, `02235a5c-7405-4046-ab4e-4d97b66d9f39`, `48bebc28-1834-4d15-baea-5e873fcac617`, `875dd82d-3d79-4636-a436-3385a4f55036`.
-- Las cinco transacciones asociadas siguen `FAILED_RETRYABLE`; F1 `COMPENSATION_PENDING`, F2 `INTENT`. Cinco consultas nativas independientes por fingerprint exacto de F2 devolvieron cero resultados y sin cursor siguiente.
-- Las cinco proyecciones `CitasF2` tienen `bookingStatus=CANCELED`, pero conservan `bookingType=SIMPLE`, `pairToken=""`, `nativePhasePairUnknown=true` y metadato histórico `nativeBookingStatus=CREATED`. No son evidencia de la ausencia de F2.
-- Causa de código: el worker completa la compensación nativa de F1, pero el reconciliador deja F2 `INTENT` si no tiene bookingId; falta un job para revisar compensaciones ya completadas. PR #1847 prepara verificación de ausencia mediante Reader V2, lease expirado, fingerprint íntegro y job de reconciliación en minuto 40.
-- PR #1847 está abierta en borrador, sin conflictos de merge. CI PASS en SHA de código `8ce9e6b7b142396ecedbbf6ae36ef106c2c7c193`: Backend offline quality gates #10964, Wix platform guards #943 y Documentation quality #4202. No se han modificado los registros, ejecutado crons manuales, cancelado ni creado reservas, ni realizado pagos o notificaciones.
-- RELEASE: NO-GO. CI está verde; la reparación transaccional requiere integración autorizada, sincronización autorizada con Wix y read-back Runtime de las cinco transacciones.
+- `ControlOperativo`: cinco compensaciones `CANCEL_BOOKING` se observaron `COMPLETED`, con `payload.compensationStatus=COMPLETED`, `lastError=null` y `bookingStatusAfterRepair=CANCELED`.
+- Bookings Reader V2: los cinco bookings F1 se verificaron nativamente `CANCELED`, revisión 2.
+- Las cinco transacciones idempotentes relacionadas seguían `FAILED_RETRYABLE`, F1 `COMPENSATION_PENDING`, F2 `INTENT`. Cinco consultas nativas independientes por fingerprint exacto de F2 devolvieron cero resultados y sin cursor siguiente.
+- Las proyecciones `CitasF2` no se consideran evidencia suficiente de ausencia de F2.
+- Causa corregida en PR #1847: el reconciliador completaba la compensación nativa F1, pero no cerraba la fase hermana F2 sin bookingId. Se añadió lectura nativa fail-closed, transición a `NOT_CREATED` solo con lease expirado, antigüedad suficiente del Writer y fingerprint íntegro; resultados ambiguos pasan a `REPAIR_REQUIRED`.
+- PR #1847 integrada mediante squash en `main`: `876fa211709e1152a0d56bdabb5bbe083da865e1`. PR #1845 también está integrada. PR #1846 fue cerrada por sustituida.
+- CI de PR #1847 en SHA `d76ea93e84e94c552ea4d062281c848cff59187f`: Backend offline quality gates SUCCESS, Wix platform guards SUCCESS y Documentation quality SUCCESS. CI post-merge en `main` se lanzó y queda pendiente de resultado final.
+- El job `reconcileCompletedBookingCompensations` quedó declarado en `jobs.config` para el minuto 40 de cada hora. No se ha sincronizado con Wix, activado ni ejecutado manualmente.
+- No se han modificado los registros Wix, creado/cancelado reservas, procesado pagos ni enviado notificaciones durante esta integración.
+- AEAT/Veri*Factu permanece aislado: ningún módulo, writer, certificado, secreto ni remisión fiscal forma parte del diff.
+
+**Estado:** integración GitHub completada; recuperación de las cinco transacciones en Wix Runtime pendiente. RELEASE permanece NO-GO hasta sincronización autorizada, ejecución controlada del job y read-back de las cinco transacciones.
 
 ---
 
@@ -16,8 +21,10 @@ Este addendum supersede los snapshots anteriores de las cinco compensaciones des
 
 ## Integración GitHub
 
-- PR #1840 `fix(bookings): reconcile partial dual-booking compensation` MERGED mediante squash.\n- PR #1845 `fix(compensation): synchronize retry status fields` MERGED en `89f67842eed490e3be05636a6d1255ea0fc32ebd`.
-- `main` HEAD: `89f67842eed490e3be05636a6d1255ea0fc32ebd` (incluye PR #1845).
+- PR #1840 `fix(bookings): reconcile partial dual-booking compensation` MERGED mediante squash.
+- PR #1845 `fix(compensation): synchronize retry status fields` MERGED en `89f67842eed490e3be05636a6d1255ea0fc32ebd`.
+- PR #1847 `fix(bookings): reconcile completed dual compensation phases` MERGED en `876fa211709e1152a0d56bdabb5bbe083da865e1`.
+- `main` HEAD tras PR #1847: `876fa211709e1152a0d56bdabb5bbe083da865e1`.
 - Post-merge CI en ese SHA: Wix platform guards SUCCESS; Documentation quality SUCCESS; Backend offline quality gates SUCCESS.
 - Layer 1: 61 suites / 786 PASS / 0 FAIL. Layer 2: 44 suites / 420 PASS / 0 FAIL.
 - Reserva simple online Cart V2: 3/3 PASS. Reserva dual online: 9/9 PASS. EVENT-BOOKING-04 confirma F2 tras pago F1 como EXEMPT y sin notificación. QA-DUAL-BOOKING-08 cubre el error anidado real SLOT_NOT_AVAILABLE.
