@@ -41,7 +41,7 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: todo nuevo registro sintético se identifica mediante `QA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`. Los marcadores históricos `PRUEBA-` siguen siendo reconocibles para lectura; no se usan en nuevas escrituras. La fecha, el entorno y los flags cliente no clasifican registros.
+Clasificación de datos sintéticos: todo nuevo registro se identifica mediante `PRUEBA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`. Los marcadores históricos `QA-` siguen siendo válidos para lectura y conciliación. La generación automática permanece deshabilitada; la fecha, el entorno y los flags cliente no clasifican registros.
 
 Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
