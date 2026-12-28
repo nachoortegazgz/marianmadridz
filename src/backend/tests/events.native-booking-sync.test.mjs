@@ -1360,6 +1360,7 @@ test("EVENT-PAYMENT-11 pending and failed PSP outcomes never create fiscal movem
     })]);
     const order = {
       _id: orderId,
+      status: "PENDING",
       paymentStatus,
       currency: "EUR",
       priceSummary: { total: { amount: "45.50" } },
