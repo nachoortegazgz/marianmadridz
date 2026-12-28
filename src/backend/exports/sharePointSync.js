@@ -64,6 +64,9 @@ function patchSucceeded(result, id) {
     if (Array.isArray(result?.errors) && result.errors.length) return false;
     return Array.isArray(result?.updatedItemIds) && result.updatedItemIds.includes(id);
 }
+function payloadOf(row) {
+    return row?.payload && typeof row.payload === "object" && !Array.isArray(row.payload) ? row.payload : {};
+}
 function iso(value) {
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) throw fail("SHAREPOINT_SYNC_TIMESTAMP_INVALID");
