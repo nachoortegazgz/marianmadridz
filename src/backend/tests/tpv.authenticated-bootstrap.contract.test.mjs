@@ -157,6 +157,15 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
 
+test("TPV MEMBER authorization uses Wix roles independently of Bookings Staff mapping", async () => {
+    const security = await source("security.js");
+    const context = await source("tpv/tpvContext.js");
+    assert.match(security, /if \(identity\.subjectType === "MEMBER"\)[\s\S]*currentMember\.getRoles\(\)[\s\S]*resolveTpvMemberRole\(roles\)/);
+    assert.match(security, /DEVELOPER_WIX_USER_IDS\.includes\(identity\.subjectId\)/);
+    assert.match(context, /MEMBER identities are authorized by Wix member roles/);
+    assert.doesNotMatch(context, /only after the connected Bookings Staff identity/);
+});
+
 test("TPV access denial is data-free and never requests transaction reconciliation", async () => {
     const securityWeb = await source("security.web.js");
     const start = securityWeb.indexOf("function _handleSecurityError(");
