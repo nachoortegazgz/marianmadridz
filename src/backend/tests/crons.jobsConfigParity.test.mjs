@@ -742,6 +742,7 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
   const orderAlertId = `ALERT_ORDER_CREATED_RECONCILIATION_${mixedOrder.id}`;
   wixDataMock._seed(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, [{
     _id: orderAlertId,
+    dedupeKey: orderAlertId,
     controlType: IC.CONTROL_TYPE.ALERT,
     eventType: 'ORDER_CREATED_RECONCILIATION_REQUIRED',
     status: IC.CONTROL_STATUS.OPEN,
