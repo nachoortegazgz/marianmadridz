@@ -11,8 +11,9 @@ const RESOURCE_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const SCHEDULE_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const LOCATION_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const BOOKING_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
-const SLOT_START = '2026-11-04T10:00:00';
-const SLOT_END = '2026-11-04T11:00:00';
+const QA_START = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const SLOT_START = QA_START.toISOString().slice(0, 19);
+const SLOT_END = new Date(QA_START.getTime() + 60 * 60 * 1000).toISOString().slice(0, 19);
 
 const writerCalls = [];
 const confirmationCalls = [];
@@ -57,6 +58,29 @@ mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::getAvailabili
     if (slotsState.failAvailability) throw new Error('completed replay must bypass staff availability');
     const requested = args.flat().find((value) => value && typeof value === 'object' && value.serviceId);
     return { ...slotFixture, serviceId: requested?.serviceId || SERVICE_ID };
+  });
+
+mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings',
+  async ({ filter }) => {
+    const bookingId = filter?.["booking.id"]?.$eq || filter?.["booking.id"] || filter?.id;
+    const writer = writerCalls[0]?.booking || {};
+    const slot = writer.bookedEntity?.slot || {};
+    return {
+      extendedBookings: [{
+        booking: {
+          id: bookingId || BOOKING_ID,
+          revision: "1",
+          status: "CREATED",
+          paymentStatus: "NOT_PAID",
+          selectedPaymentOption: "ONLINE",
+          startDate: slot.startDate || SLOT_START,
+          endDate: slot.endDate || SLOT_END,
+          bookedEntity: writer.bookedEntity || { slot: { serviceId: ONLINE_SERVICE_ID } },
+          contactDetails: writer.contactDetails || { contactId: "22222222-2222-4222-8222-222222222222" },
+          bookedForSomeoneElse: false,
+        },
+      }],
+    };
   });
 mocks.sdk['bookings::staffMembers'] = {
   queryStaffMembers: async () => ({
