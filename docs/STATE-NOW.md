@@ -1,3 +1,14 @@
+# Evidencia post-merge — restauración del writer de trazabilidad (2026-12-28)
+
+- PR #2088 integrada por squash en `main`; SHA resultante: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`.
+- CI post-merge sobre ese SHA exacto: Backend offline quality gates SUCCESS (run 52379097578), Wix platform guards SUCCESS (run 52379097546) y Documentation quality SUCCESS (run 52379097558).
+- La configuración versionada conserva `EXECUTION_TRACES_SYNC_ENABLED=false`. `runSharePointSync` bloquea cualquier conjunto de dominios que incluya `executionTraces`, incluso mezclado con otros; el dry-run permanece permitido.
+- PR abiertas en la consulta posterior a la integración: 0. Issues abiertas: 32; siguen siendo trabajo real no aceptado, no se cierran por CI offline.
+- El tenant Wix sigue Published según GetSiteContext; no se ha demostrado sincronización del SHA con Wix ni ejecución Runtime. No ejecutar el writer ni activar Graph/Power Automate sin autorización y gates de app-only, ACL, upload/read-back y conciliación.
+- `RELEASE = NO-GO`. El proyecto no está cerrado: permanecen validaciones Runtime, reservas/TPV, protección de rama, Graph y fiscalidad.
+- La auditoría [preintegración PR #2088](audits/2026-12-28-github-project-closeout.md) conserva el estado y los bloqueos observados antes de integrar la restauración.
+
+---
 # Corte de consolidación GitHub — 2026-12-28 (revalidado antes de integrar la restauración)
 
 - HEAD vigente de `main`: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`.
