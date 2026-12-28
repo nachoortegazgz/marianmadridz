@@ -639,7 +639,7 @@ test("execution trace SharePoint writer stays fail-closed without explicit owner
 });
 
 test("execution trace writer stays fail-closed when mixed with another domain", async () => {
-    const deps = makeDeps();
+    const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
     const result = await runSharePointSync({ domains: ["executionTraces", "orders"], dryRun: false, deps });
     assert.deepEqual(result, {
         status: "SKIPPED",
@@ -647,4 +647,5 @@ test("execution trace writer stays fail-closed when mixed with another domain", 
         synced: 0,
     });
     assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._queries.length, 0);
 });
