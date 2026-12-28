@@ -1,3 +1,33 @@
+# Addendum — Seguridad TPV USER P0 — 2026-12-28
+
+**Baseline main verificada:** `a3163f0fb5c4fa9a6086aac666c1f103c6980194`.  
+**Rama actualizada:** `fix/tpv-user-authz-main-current-20261228`.  
+**PR:** se abrirá desde esta rama con el título *fix(security): close TPV USER identity and role escalation paths*. La PR #1964 se considera supersedida porque quedó basada en un main anterior.
+
+## Hallazgos corregidos en código
+
+- **P0-1:** la rama USER reutilizaba `currentMember.getRoles()` sin demostrar que el Site Member correspondía al `subjectId` del token USER. Se elimina esa vía. MEMBER conserva su validación de identidad y rol Wix.
+- **P0-2:** una identidad Bookings Staff conectada sin rol funcional recibía ESTILISTA por defecto. Se elimina el fallback; USER requiere identidad Bookings exacta, estado CONNECTED, recurso y rol explícito del mapa canónico.
+- Las denegaciones por rol ausente, identidad distinta/duplicada y fallo del proveedor Bookings son fail-closed.
+- USER con rol funcional ADMIN solo obtiene acceso de manager cuando el recurso está explícitamente configurado como ADMIN. MEMBER mantiene el flujo de rol Wix.
+
+## Regresión y limpieza
+
+- Pruebas actualizadas en `tpv.member-role-auth.integration.test.mjs` y `staff.identity.contract.test.mjs`.
+- Añadidas regresiones para rol Site Member no vinculado, rol funcional ausente, proveedor caído e identidad Bookings ajena.
+- Eliminadas la concesión implícita ESTILISTA y la autorización USER por rol Site Member no vinculado.
+- Se conservan los helpers legacy que siguen teniendo consumidores; no se borran módulos por antigüedad aparente.
+
+**Auditoría detallada:** `docs/audits/2026-12-28-tpv-user-authorization.md`.
+
+## Validación
+
+CI backend y Wix platform guards quedan pendientes de aceptación sobre el SHA final de la nueva PR. Las pruebas offline no acreditan Wix Runtime. No se modificaron roles, ACL, configuración o datos del tenant; tampoco pagos reales, automatizaciones, jobs, notificaciones, writers externos ni AEAT. No se publicó ni sincronizó el código en Wix.
+
+**Release: NO-GO** hasta CI final y validación Runtime/tenant autorizada.
+
+---
+
 # Addendum — conciliación ControlOperativo y cierre Z (2026-12-28)
 
 **Baseline main verificado:** `abef4a7d9eaedd19ff4a3659e8ddbf98468ff98d`; último commit de código de la corrección #1939 `48cf715a411c9bc7c598c5d6ed3d3272951085c3`. PR #1939 integrada y CI post-merge SUCCESS.
