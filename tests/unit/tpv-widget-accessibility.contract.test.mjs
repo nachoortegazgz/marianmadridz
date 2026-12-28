@@ -7,8 +7,8 @@ const widget = await readFile(new URL("../../%23htmlTPV.txt", import.meta.url), 
 test("TPV removes the manual catalog refresh control and keeps bootstrap-driven catalog loading", () => {
     assert.doesNotMatch(widget, /id="refreshCatalog"|refreshCatalog/);
     assert.match(widget, /applyCatalogBootstrap\(bootstrap\)/);
-    assert.match(widget, /obtenerServicios/);
-    assert.match(widget, /obtenerProductos/);
+    assert.match(widget, /CATALOG_SERVICES/);
+    assert.match(widget, /CATALOG_PRODUCTS/);
 });
 
 test("TPV refreshes the Wix cashier and catalog bootstrap automatically on return", () => {
