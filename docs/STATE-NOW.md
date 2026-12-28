@@ -1,3 +1,35 @@
+# Addendum operativo — reserva dual 9fd6 y disponibilidad nativa (2026-12-28)
+
+## Evidencia tenant de solo lectura
+
+- Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: `GetSiteContext` devolvió `Published` en esta intervención. No se ha publicado ni desplegado código.
+- Booking nativo `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`: `CREATED`, revision `1`, paymentStatus `UNDEFINED`, selectedPaymentOption `OFFLINE`; servicio F1 Balayage Signature; profesional `07f7344f-e7e4-4c53-854b-47fd82ac8d40`; 2026-12-29 14:30–15:10 Europe/Madrid. No se ha cancelado ni modificado.
+- Transacción `d374b87d19d63970` (pairToken): `FAILED_RETRYABLE`; F1 `COMPENSATION_PENDING` con bookingId anterior y revision 1; F2 `INTENT`, sin bookingId ni error persistido. El log de Wix sí registra `SLOT_NOT_AVAILABLE` para CreateBookings, pero el código publicado no dejó ese código en el intent F2.
+- Compensación `c23ec3aa-d416-4d5e-b312-54c217b0068d`: `RETRYING`, attempts 1, revision `null`, último error `Cannot read properties of undefined (reading '__type')`.
+- Existe una proyección `CitasF2` con bookingId F1 y pairToken vacío; no se ha modificado ni se presume que represente una pareja completa.
+- No se ha ejecutado cron manual, cancelación, escritura CMS, creación de booking, cobro ni notificación.
+
+## Disponibilidad nativa consultada
+
+- Corte Clásico: 2026-12-29 09:00–09:30, bookable `true`, recurso Andrea.
+- Balayage F1: 2026-12-29 14:30–15:10, bookable `true`, recurso Andrea.
+- Balayage F2: 2026-12-29 15:50–16:40, bookable `false` únicamente por `bookOnlineDisabled=true`, recurso Andrea.
+- F1 termina 15:10; F2 empieza 15:50: exposición de 40 minutos. Ambos slots coinciden en el mismo recurso.
+- El método Get Availability Time Slot devuelve `SLOT_NOT_FOUND` para el slot oculto F2; List Availability Time Slots sí lo devuelve con la violación explícita `bookOnlineDisabled=true`. El código actual de reservas contempla correctamente esta excepción solo para `internalPhase=true`.
+- Consulta del 2027-01-05 devolvió cero slots para estos tres servicios en la ventana solicitada; no se ha cambiado agenda ni inferido una causa.
+
+## Hallazgo de parser y corrección
+
+El error de Wix observado en logs serializa `details.applicationError.code` dentro de `Error.message` como JSON. El helper anterior solo leía `details.code`, `details.errorCode` o un mensaje que empezara por `SLOT_NOT_AVAILABLE:`; por tanto no reconocía este caso real. La rama PR #1840 amplía el parser para leer la estructura JSON anidada y añade QA-DUAL-BOOKING-08. Solo clasifica `NOT_CREATED` cuando el código explícito está presente; los timeouts y errores ambiguos continúan requiriendo reconciliación.
+
+## Jobs y límites
+
+- `src/backend/jobs.config` programa `runPendingCompensationsJob` cada hora en el minuto 30, con máximo configurado de 3 intentos. El tenant muestra attempts 1 a las 00:31; no se ha comprobado el estado de despliegue de esa configuración ni ejecutado el job manualmente.
+- La batería de escritura E2E sigue deshabilitada fail-closed por la política del proyecto: CMS LIVE compartido, `rc=test-site` no aísla datos y no está verificado el aislamiento de notificaciones. La autorización general de desarrollo no convierte una reserva con datos/contactId no clasificados como `PRUEBA` en fixture seguro.
+- No declarar éxito E2E ni reintentar el pairToken. Se requiere completar CI, integrar en PR bajo autorización de merge, desplegar bajo autorización separada y disponer de entorno Preview aislado y fixture QA explícito para pruebas de escritura.
+
+---
+
 # Addendum vigente — compensación de reservas duales (2026-12-28)
 
 Este addendum prevalece sobre snapshots anteriores cuando exista contradicción. PR #1840: [fix(bookings): reconcile partial dual-booking compensation](https://github.com/nachoortegazgz/marianmadridz/pull/1840). Rama `fix/booking-compensation-repair-required-20261228`.
