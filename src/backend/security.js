@@ -879,9 +879,14 @@ export async function requireTpvStaffCollaboratorAccess(traceId = null) {
     return context;
 }
 
+export function isTpvMarianManagerContext(context) {
+    return context?.authorized === true &&
+        (context.roleWebsite === ROL_WEBSITE.ADMIN || isTpvMemberManagerRole(context.memberRole));
+}
+
 export async function requireTpvMarianManager(traceId = null) {
     const context = await getTpvStaffCollaboratorAccessContext(traceId);
-    if (context.authorized !== true || !(context.roleWebsite === ROL_WEBSITE.ADMIN || isTpvMemberManagerRole(context.memberRole))) {
+    if (!isTpvMarianManagerContext(context)) {
         throw _createAccessDeniedError("MARIAN_MANAGER", null, traceId);
     }
     return true;
