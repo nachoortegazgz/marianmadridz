@@ -1,3 +1,17 @@
+# Addendum — B0-02 y permisos Web Module (2026-12-28)
+
+**Código base:** 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación está preparada en rama aislada fix/capa0-safe-public-errors-20261228, último SHA de esta iteración b9649a3ed3312209df600f8cfe3a31bb446f0054. CI y merge pendientes; no declarar cerrado hasta validarlos.
+
+- B0-02: responseUtils centraliza serialización pública segura; ActionableError conserva userMessage; los errores Wix/proveedor no reconocidos reciben fallback estable. bookingCore, citasManager, security.web, horario.web y reservas.web usan el serializador común. exportService.web y fiscalAggregator.web ya lo utilizaban. Tests unitarios y contractuales añadidos.
+- B0-03: resuelto por alcance. ZONA MARIAN requiere roles de miembro del sitio; se mantiene Permissions.SiteMember. La documentación Velo distingue SiteMember (miembros autenticados) de Admin (propietario y colaboradores). No se amplía a Anyone ni a colaboradores USER.
+- Wix Editor clásico: wix-web-module y .web.js son la superficie Velo documentada; .jsw está deprecated. No migrar automáticamente a @wix/web-methods, que es otra superficie del SDK.
+- El cambio solo altera envelopes de error y documentación; no cambia permisos, roles, APIs de reserva/pago, CMS, datos ni configuración Wix.
+- Runtime/tenant/E2E siguen pendientes; la sanitización offline no demuestra el mensaje observado por el usuario en el sitio publicado.
+
+Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+
+---
+
 # Addendum de estado vigente — Capa 0 después de PR #1910 (2026-12-28)
 
 **Este bloque prevalece sobre snapshots anteriores.** El SHA de código verificado antes de este cambio documental es 4e2a034867fa90416ef20b6cc758ebf5624c7129. Esta PR solo actualiza documentación; no modifica código de aplicación.
@@ -20,7 +34,6 @@
 - Código activo: no se localizaron llamadas ejecutables a suppressAuth ni módulos .jsw activos. Las operaciones auth.elevate se mantienen donde las requieren CMS o APIs nativas; no se eliminan indiscriminadamente.
 - Auditoría: audit.js sanitiza el contexto antes de persistir; _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; los tests offline verifican duplicado concurrente y fallo de persistencia.
 - **B0-16 (P2):** `#htmlWidgetCustomService.txt` registra DTO de servicio, `message.payload` y objetos `error` completos en consola (líneas 422, 705, 658 y 581). No se ha demostrado PII; retirar o allowlistar esos logs. Detalle en el informe Capa 0.
-- **B0-17 (P1 / issue #1918):** el settlement de saldo Bookings en TPV añade pagos offline Wix EFECTIVO/TARJETA/BIZUM, pero la rama PAID de `events.js` escribe el movimiento con `WIX_PAYMENTS` sin conciliar los medios nativos. Wix documenta `orderTransactions.addPayments` como Developer Preview. Además, la UI genera `paymentIntentId` en cada render; refresh/recarga pierde la clave previa y debilita la recuperación tras write incierto. No aceptar el flujo en producción hasta resolver tender mixto, intent durable y compatibilidad de plataforma, y validar Runtime.
 
 ## ACL CMS LIVE — consulta GET-only 2026-12-28
 
@@ -1071,29 +1084,3 @@ Archivo `TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json` creado y read-back ver
 No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X ni cierre Z en Runtime. La colección QA independiente no existe; no crearla. Devolución en efectivo y liquidación de reservas quedan excluidas del simulacro por sus efectos semánticos/transaccionales. El runbook `docs/TPV-MANUAL-SIMULATION-RUNBOOK.md` define secuencia, aceptación y exclusiones. Siguiente: CI de PR; tras PASS, autorización separada para sincronizar/publicar Wix y ejecutar campaña manual con marcador y read-back/conciliación.
 
 **Release:** NO-GO. CI, Wix Runtime, persistencia de campaña y conciliación E2E aún no verificados.
-
-
-## Actualización posterior a PR #1911 — 2026-12-28 09:16 Europe/Madrid
-
-### Integración Git y CI post-merge
-
-- [VERIFICADO EN GitHub] PR [#1911](https://github.com/nachoortegazgz/marianmadridz/pull/1911) está **MERGED**. Head revisado: `59c404d4929eded8d91050e10711def36eb9dbd5`; merge commit: `7fe4e86147f38d41759eda227f56762bd2fa1f7f`.
-- [VERIFICADO EN GitHub] Rama `main` avanzó después al SHA `4d8de67b7483e2fc858d7e3203963a29bb04ec22`; incorpora la integración y la actualización documental posterior.
-- [EJECUTADO EN CI — SHA main exacto] Backend offline quality gates (push main) run [52264327498](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52264327498): SUCCESS.
-- [EJECUTADO EN CI — SHA main exacto] Documentation quality run [52264327641](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52264327641): SUCCESS.
-- No se detectaron PR abiertas en el repositorio en la consulta posterior a la integración.
-
-### Estado de la campaña TPV manual LIVE
-
-- La PR #1911 integra el cambio de marcadores explícitos y anotación del widget. El flag `QA_RECORD_MARKERS_ENABLED=false` sigue siendo el contrato: no generar etiquetas QA automáticamente en operaciones ordinarias.
-- El archivo de campaña ya preparado en la biblioteca real SharePoint mantiene estado **PREPARED_CI_PASS_RUNTIME_NOT_EXECUTED**. No cambiarlo a ejecutado: no hay evidencia de invocación de WebMethods TPV en Runtime ni read-back transaccional posterior.
-- La referencia de este documento y del runbook que indicaba que la PR estaba pendiente de crear/mergear queda supersedida por esta actualización. El runbook debe leerse con este estado posterior al merge.
-
-### Bloqueo y siguiente acción segura
-
-- [NO AUTORIZADO EN ESTE corte] Sincronizar cambios GitHub con Wix Editor o publicar el sitio. El merge Git no equivale a despliegue Wix. Se requiere autorización expresa separada para ese efecto.
-- [NOT RUN] Runtime TPV: lectura inicial de sesión/caja; apertura; ventas sintéticas; pagos offline; movimientos; ticket X; primer y segundo conteo Z; read-back de cada escritura; reconstrucción/conciliación de ledger y CajaActual.
-- [BLOQUEADO POR CONTRATO] No probar devolución en efectivo mientras el backend exija confirmar una entrega física real y ejecutar el reembolso nativo Wix. No liquidar reservas reales.
-- Mantener bloqueados pagos reales/PSP, AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, jobs y writers externos. No modificar ni borrar registros históricos.
-
-**Estado TPV:** PR #1911 integrada y CI post-merge PASS; Wix Runtime y E2E manual NO EJECUTADOS. **RELEASE: NO-GO.**
