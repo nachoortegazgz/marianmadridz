@@ -207,7 +207,7 @@ No se modifica el estado fiscal, AEAT/Veri*Factu, SharePoint, roles, datos CMS, 
 
 Cada artículo debe tener como mínimo: `articleId`, `title`, `summary`, `publisher`, `author` (si existe), `publishedAt`, `canonicalUrl`, `category`, `imageUrl` (opcional), `sourceType` y `editorialStatus`.
 
-- `editorialStatus` solo permite mostrar artículos revisados/aprobados.
+- Los contenidos editoriales propios o destacados requieren estado aprobado por revisión humana. Los titulares RSS de organismos oficiales pueden mostrarse únicamente como `SOURCE_FEED`, con atribución y enlace original, sin presentarlos como análisis editorial.
 - Deduplicar por URL canónica y similitud de título; conservar fecha original de publicación.
 - No inferir actualidad a partir de la fecha de importación.
 - Los enlaces externos se abren en contexto seguro y muestran claramente el medio de origen.
@@ -222,3 +222,63 @@ Cada artículo debe tener como mínimo: `articleId`, `title`, `summary`, `publis
 - La portada distingue contenido interno y externo y siempre muestra fecha/fuente.
 - El diseño es utilizable en móvil, tablet y escritorio.
 - El portal no sacrifica los controles actuales de caja, cierre, fiscalidad, autorización ni trazabilidad.
+
+
+## 11. Implementación inicial del portal y conectores
+
+**Rama de implementación:** `feat/htmladmin-business-coach-widget`  
+**Dependencia documental:** `feat/htmladmin-business-coach-data-map`  
+**Alcance del lote:** portada editorial `#htmlAdmin`, bridge de página, lectura agregada TPV y feeds RSS oficiales. No incluye publicación Wix ni escritura CMS.
+
+### 11.1 Widget editorial
+
+Se ha incorporado una portada responsive con navegación por secciones, dashboard comercial, radar de actualidad, fuentes profesionales, lección de gestión, ideas reversibles y búsqueda de noticias en Internet. Las áreas operativas existentes (Caja, Cierre Z, Fiscal y Documentos) permanecen debajo de la portada y conservan sus identificadores y handlers originales.
+
+El dashboard distingue indicadores disponibles de los no implementados. En esta versión muestra ventas TPV brutas confirmadas, número de tickets, ticket medio y tendencia comparada. Rentabilidad, ocupación, devoluciones netas, clientes, retención y rendimiento de equipo siguen deshabilitados hasta validar sus fuentes.
+
+### 11.2 Lector comercial interno
+
+Nuevo método `getBusinessCoachOverview` en `src/backend/businessCoach.web.js`:
+
+- Acceso `Permissions.SiteMember` y comprobación server-side de identidad exacta de Marian mediante `requireMarianManagerIdentity`.
+- Lectura mediante `queryTpvRecords(TPV_COLLECTIONS.VENTAS)`, con filtro de fechas `createdAt`, consistencia del repositorio y límite de 5.000 registros.
+- Ventana móvil actual de 30 días y ventana anterior de 30 días.
+- Una venta se incluye solo si `status=CONFIRMADA`, `orderPaymentStatus=PAID`, `requiresReconciliation !== true`, cada pago está confirmado, tiene `ledgerMovementId`, suma correctamente `amountMinor` y coincide con `totalVentaMinor`.
+- Exclusión de marcadores `PRUEBA` explícitos mediante `hasPruebaMarker`.
+- La salida contiene agregados mínimos y cobertura; no expone clientes, líneas de venta ni identificadores transaccionales.
+- La métrica se denomina **ventas TPV brutas**. No resta devoluciones, no incorpora reservas online y no equivale a beneficio ni caja disponible.
+- Si la consulta falla, excede el límite o no puede garantizar cobertura completa, el método responde con error y la UI no muestra cifras parciales.
+
+### 11.3 Fuentes de Internet
+
+Feeds conectados desde backend mediante Wix Fetch:
+
+| Fuente | Endpoint | Uso |
+|---|---|---|
+| BOE | `https://www.boe.es/rss/boe.php?s=1` | RSS oficial del Diario BOE, sección I |
+| AEAT | `https://sede.agenciatributaria.gob.es/Sede/todas-noticias.xml` | RSS oficial de novedades destacadas |
+
+Los endpoints se enlazan desde las páginas oficiales de sus respectivos canales RSS. El lector limita cada descarga a 9 segundos y 1 MB de XML, procesa un máximo de 20 entradas por feed, valida HTTPS y dominio de destino, elimina HTML y trunca títulos/resúmenes. No persiste los titulares ni ejecuta scraping.
+
+Fuentes profesionales enlazadas para consulta directa, sin extracción automatizada en esta versión: BeautyMarket, Professional Beauty, Cosmetics Business y Salon Today. Sus páginas de actualidad están disponibles como enlaces; no se ha verificado un feed RSS reutilizable para cada una y no se presume que exista.
+
+La UI muestra los titulares oficiales como **titulares de fuente original** (`SOURCE_FEED`), con atribución, fecha y enlace canónico. No los presenta como análisis editorial de Marian. Las noticias destacadas, resúmenes propios y recomendaciones editoriales futuras requerirán revisión humana.
+
+El buscador abre una consulta de noticias de Google en una pestaña nueva. No existe API key, cuenta de proveedor ni scraping de resultados.
+
+### 11.4 Seguridad y límites
+
+- Nuevo guard `requireMarianManagerIdentity`: exige miembro autenticado, colaborador autorizado y coincidencia exacta de `memberId` + `contactId` con la ficha canónica de Marian en Bookings Staff.
+- El método web está limitado a miembros y repite la autorización en backend; ocultar el widget no es el control de seguridad.
+- Solo GET HTTPS a dos hosts oficiales; el enlace de cada noticia vuelve a validarse por allowlist antes de entregarlo al navegador.
+- No se realizan escrituras, pagos, notificaciones, automatizaciones, jobs, publicaciones, remisiones AEAT ni cambios de roles.
+- No se toca el agregador fiscal ni se deriva rentabilidad desde datos fiscales.
+- El conector de noticias no realiza resúmenes generativos ni envía datos de Marian a terceros.
+
+### 11.5 Validación pendiente
+
+La implementación está en rama Git aislada. Aún no se ha ejecutado el test unitario nuevo, lint, CI para el SHA final, Preview, Runtime Wix, lectura del tenant ni E2E. La existencia del código no demuestra que los endpoints RSS respondan desde el Runtime Wix ni que el esquema live de TransaccionesTPV coincida con todos los registros históricos. El primer paso de aceptación es ejecutar CI/offline y después verificar en Preview/Runtime autorizado con el miembro Marian, sin escribir datos ni activar pagos.
+
+### 11.6 Ajuste del contrato editorial
+
+Los elementos RSS de fuentes oficiales pueden mostrarse en el bloque de titulares con estado `SOURCE_FEED`, atribución y enlace a la fuente original; no son artículos editoriales aprobados ni resúmenes propios. El estado `APPROVED` se reserva para contenidos propios o destacados que hayan pasado revisión humana.
