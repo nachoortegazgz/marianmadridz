@@ -1070,10 +1070,12 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     return value;
   }
 
-  function annotateReason(reason) {
+  function annotateReason(reason, maxLength = 500) {
     const clean = String(reason || "").trim();
     const marker = currentRecordMarker();
-    return marker ? marker + " " + clean : clean;
+    const value = marker ? marker + " " + clean : clean;
+    if (value.length > maxLength) throw new Error("TPV_REASON_TOO_LONG");
+    return value;
   }
 
   function updateRecordMarkerPresentation() {
@@ -3166,7 +3168,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           const opened = await keyedAction("SESSION_OPEN", "SESSION_OPEN", {
             expectedSessionId,
             openingCash,
-            reason: annotateReason(openingConcept),
+            reason: annotateReason(openingConcept, 200),
             terminalId: "TPV",
           }, "SESSION_OPEN_RES", { retainUntilVerified: true });
           openedSessionId = opened?.sessionId;
