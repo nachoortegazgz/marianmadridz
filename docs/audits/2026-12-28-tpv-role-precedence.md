@@ -1,8 +1,8 @@
 # Auditoría P1 — precedencia de roles Wix TPV
 
 **Fecha:** 2026-12-28  
-**Baseline main:** `2505d07b206cef5934a03e41358c23256dc2965b`  
-**Rama:** `fix/tpv-role-precedence-20261228`
+**Baseline main:** `a5938812739871e3e4299f54b5eefc6585ccaf03`  
+**Rama:** `fix/tpv-role-precedence-main-current-20261228`
 
 ## Causa raíz
 
