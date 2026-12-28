@@ -13,7 +13,7 @@
 
 ## Regresión y limpieza
 
-- Pruebas actualizadas en `tpv.member-role-auth.integration.test.mjs` y `staff.identity.contract.test.mjs`.
+- Contratos canónicos alineados en `PROJECT-CANON.md`, `TPV-DEVELOPMENT-GUIDE.md`, `TPV-UNIFIED-FLOW.md` y `PROJECT-DIRECTIVES.md`: MEMBER y USER ya no comparten una fuente de roles no vinculada.
 - Añadidas regresiones para rol Site Member no vinculado, rol funcional ausente, proveedor caído e identidad Bookings ajena.
 - Eliminadas la concesión implícita ESTILISTA y la autorización USER por rol Site Member no vinculado.
 - Se conservan los helpers legacy que siguen teniendo consumidores; no se borran módulos por antigüedad aparente.
