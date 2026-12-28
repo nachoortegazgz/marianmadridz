@@ -876,7 +876,7 @@ test("marker prefix helper preserves explicit input and historical PRUEBA classi
 });
 
 
-test("TPV business writers stamp QA markers at their persistence boundaries", async () => {
+test("TPV business writers preserve explicit QA markers and keep automatic generation disabled", async () => {
     const [sales, repository, marker, cierres] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
@@ -891,14 +891,17 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
         assert.ok(writerStart >= 0, auditWriter + " exists");
         const next = sales.indexOf(String.fromCharCode(10) + "async function ", writerStart + 10);
         const body = sales.slice(writerStart, next < 0 ? sales.length : next);
-        assert.ok(body.includes("recordMarker: getSaleRecordMarker(record)"), auditWriter + " propagates QA marker");
+        assert.ok(body.includes("recordMarker: getSaleRecordMarker(record)"), auditWriter + " propagates explicit QA marker");
     }
-    assert.ok(repository.includes("markerCandidate || createQaRecordMarker(markerOptions)"));
-    assert.ok(repository.includes("record.recordMarker = recordMarker;"));
+    assert.ok(repository.includes("resolveQaRecordMarker("));
+    assert.ok(repository.includes("enabled: QA_RECORD_MARKERS_ENABLED"));
+    assert.ok(repository.includes("if (recordMarker) record.recordMarker = recordMarker;"));
+    assert.ok(repository.includes("else delete record.recordMarker;"));
     assert.match(repository, /const VOLATILE_FIELDS = new Set\(\[[\s\S]*?"recordMarker"/);
-    assert.ok(repository.includes("const markedPayload = { ...payload, recordMarker };"));
+    assert.ok(repository.includes("const markedPayload = recordMarker ? { ...payload, recordMarker } : { ...payload };"));
     assert.ok(repository.includes("...markedPayload,"));
-    assert.ok(!repository.slice(repository.indexOf("export async function appendTpvAudit")).includes("_id: eventId,\n        recordMarker,"));
+    assert.ok(!repository.includes("createQaRecordMarker("));
+    assert.ok(!repository.includes("ensureQaRecordMarker("));
     assert.ok(cierres.includes("resolveQaRecordMarker(input?.recordMarker"));
     assert.ok(cierres.includes("enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED"));
     assert.ok(cierres.includes("recordMarker,"));
