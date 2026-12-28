@@ -2306,7 +2306,8 @@ test('RES-RECHECK-01 getAvailabilityTimeSlot uses the official positional SDK si
   assert.strictEqual(end, '2026-10-20T13:00:00');
   assert.strictEqual(timeZone, 'Europe/Madrid');
   assert.strictEqual(location._id, row.locationId);
-  assert.strictEqual(location.locationType, 'OWNER_BUSINESS');
+  assert.strictEqual(location.locationType, 'BUSINESS',
+    'Availability Time Slots V2 uses BUSINESS, not the booking-writer OWNER_BUSINESS enum');
   assert.deepStrictEqual(options, {
     includeResourceTypeIds: [STAFF_TYPE],
     resourceTypes: [{ resourceTypeId: STAFF_TYPE, resourceIds: [staffResourceId] }],
@@ -2363,6 +2364,10 @@ test('RES-RECHECK-02 exact internal F2 revalidation uses ListAvailabilityTimeSlo
   assert.deepStrictEqual(result.data.candidateResourceIds, [staffResourceId]);
   assert.strictEqual(slotsState.calls.length, 1, 'hidden F2 must be revalidated through the list endpoint');
   assert.strictEqual(slotsState.calls[0].serviceId, row.serviceId);
+  assert.deepStrictEqual(slotsState.calls[0].locations, [{
+    _id: row.locationId,
+    locationType: 'BUSINESS',
+  }], 'List Availability V2 must receive the supported business-location enum');
   assert.strictEqual(slotsState.calls[0].bookable, undefined, 'internal F2 must not require online bookability');
   assert.deepStrictEqual(slotsState.calls[0].bookingPolicyViolations, {
     tooEarlyToBook: false,
