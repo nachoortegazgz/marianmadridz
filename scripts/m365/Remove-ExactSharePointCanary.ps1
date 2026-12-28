@@ -9,15 +9,15 @@ param(
     [string]$ExpectedCanaryId = 'MM-GRAPH-CANARY-20261228-01',
     [string]$ExpectedParentPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12',
     [Parameter(Mandatory = $true)][string]$ExpectedAccount,
-    [string[]]$GraphScopes = @('Files.ReadWrite')
+    [string[]]$GraphScopes = @('Sites.Selected')
 )
 $ErrorActionPreference = 'Stop'
 $GraphRoot = 'https://graph.microsoft.com/v1.0'
 if ([string]::IsNullOrWhiteSpace($DriveId) -or [string]::IsNullOrWhiteSpace($ItemId)) {
     throw 'Exact DriveId and ItemId are required.'
 }
-if ($GraphScopes.Count -ne 1 -or $GraphScopes[0] -ne 'Files.ReadWrite') {
-    throw 'Only the delegated Files.ReadWrite scope documented for DriveItem deletion is permitted.'
+if ($GraphScopes.Count -ne 1 -or $GraphScopes[0] -ne 'Sites.Selected') {
+    throw 'Only the delegated Sites.Selected scope documented for DriveItem deletion is permitted.'
 }
 $tempReadback = $null
 $connected = $false
@@ -26,7 +26,7 @@ try {
     $connected = $true
     $tempReadback = [System.IO.Path]::GetTempFileName()
     $context = Get-MgContext
-    if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount -or $context.Scopes -notcontains 'Files.ReadWrite') {
+    if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount -or $context.Scopes -notcontains 'Sites.Selected') {
         throw 'Microsoft Graph tenant/account did not match the explicitly expected identity.'
     }
 
