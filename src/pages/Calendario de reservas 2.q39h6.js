@@ -1527,7 +1527,7 @@ async function handleBooking(
 
         const result = await withTimeout(
             () => processDualBooking(requestPayload),
-            180000,
+            55000,
             "processDualBooking"
         );
 
