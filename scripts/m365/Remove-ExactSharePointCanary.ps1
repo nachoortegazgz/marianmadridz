@@ -1,0 +1,75 @@
+#requires -Version 5.1
+#requires -Modules Microsoft.Graph.Authentication
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+param(
+    [Parameter(Mandatory = $true)][string]$TenantId,
+    [Parameter(Mandatory = $true)][string]$DriveId,
+    [Parameter(Mandatory = $true)][string]$ItemId,
+    [string]$ExpectedFileName = 'MM-GRAPH-CANARY-20261228-01.json',
+    [string]$ExpectedCanaryId = 'MM-GRAPH-CANARY-20261228-01',
+    [string]$ExpectedParentPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12',
+    [string]$ExpectedAccount = 'admin@marianmadrid.es',
+    [string[]]$GraphScopes = @('Sites.Selected')
+)
+$ErrorActionPreference = 'Stop'
+$GraphRoot = 'https://graph.microsoft.com/v1.0'
+if ([string]::IsNullOrWhiteSpace($DriveId) -or [string]::IsNullOrWhiteSpace($ItemId)) {
+    throw 'Exact DriveId and ItemId are required.'
+}
+$tempReadback = [System.IO.Path]::GetTempFileName()
+Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
+try {
+    $context = Get-MgContext
+    if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount) {
+        throw 'Microsoft Graph tenant/account did not match the explicitly expected identity.'
+    }
+
+    $itemUri = "$GraphRoot/drives/$DriveId/items/$ItemId"
+    $item = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
+    if ($item.id -cne $ItemId -or $item.name -cne $ExpectedFileName -or -not $item.file) {
+        throw 'Exact item ID is not the expected canary file. Nothing was deleted.'
+    }
+    $expectedParentSuffix = '/root:/' + $ExpectedParentPath
+    if (-not ([string]$item.parentReference.path).EndsWith($expectedParentSuffix, [System.StringComparison]::Ordinal)) {
+        throw 'Canary parent path did not match the approved QA folder. Nothing was deleted.'
+    }
+    if (-not $item.'@microsoft.graph.downloadUrl') {
+        throw 'Graph did not return a download URL for exact canary content.'
+    }
+
+    Invoke-WebRequest -Uri $item.'@microsoft.graph.downloadUrl' -OutFile $tempReadback -UseBasicParsing | Out-Null
+    $payload = Get-Content -LiteralPath $tempReadback -Raw | ConvertFrom-Json
+    if ($payload.schema -cne 'MM_SHAREPOINT_CANARY_V1' -or
+        $payload.marker -cne 'PRUEBA' -or
+        $payload.canaryId -cne $ExpectedCanaryId) {
+        throw 'Canary content marker did not match the approved synthetic item. Nothing was deleted.'
+    }
+
+    if ($PSCmdlet.ShouldProcess("$DriveId/$ItemId ($ExpectedFileName)", 'Delete exact verified synthetic canary')) {
+        Invoke-MgGraphRequest -Method DELETE -Uri $itemUri | Out-Null
+        $deleted = $false
+        try {
+            $remaining = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
+            if ($remaining.id) { throw 'Exact canary item still exists after DELETE.' }
+        }
+        catch {
+            $message = [string]$_.Exception.Message
+            if ($message -match '404|itemNotFound|not found') { $deleted = $true }
+            else { throw }
+        }
+        if (-not $deleted) { throw 'Graph did not confirm exact canary deletion.' }
+        [pscustomobject]@{
+            Status = 'SUCCESS'
+            DriveId = $DriveId
+            ItemId = $ItemId
+            FileName = $ExpectedFileName
+            ParentPath = $ExpectedParentPath
+            CanaryDeleted = $true
+            ContentValidated = $true
+        } | ConvertTo-Json -Compress
+    }
+}
+finally {
+    if (Test-Path -LiteralPath $tempReadback) { Remove-Item -LiteralPath $tempReadback -Force }
+    Disconnect-MgGraph | Out-Null
+}
