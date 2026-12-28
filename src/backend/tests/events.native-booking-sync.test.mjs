@@ -1395,8 +1395,11 @@ test("EVENT-PAYMENT-14 mixed online deposit and offline Bizum balance require re
   assert.equal(cita.meta.fiscalLedgerStatus, "MANUAL_REVIEW_REQUIRED");
   const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
   assert.ok(controls.some(row => row.eventType === "ECOM_ORDER_TENDER_FISCAL_REVIEW_REQUIRED"));
-  const marker = controls.find(row => row.eventId === "evt-mixed-bizum-tender-014");
-  assert.equal(marker.payload?.automaticFiscalWrite, false);
+  const marker = controls.find(row =>
+    row.controlType === "WEBHOOK_EVENT" &&
+    row.eventId === "evt-mixed-bizum-tender-014"
+  );
+  assert.equal(marker.payload?.metadata?.automaticFiscalWrite, false);
 });
 
 test("EVENT-PAYMENT-15 transaction snapshot order identity mismatch fails closed", async () => {
