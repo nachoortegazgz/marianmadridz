@@ -582,9 +582,9 @@ test("TPV modal content uses an allowlisted DOM builder and no HTML parsing sink
 
 
 test("booking calendar discloses the native online deposit and remaining in-person balance", () => {
-  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: validThirtyPercentDeposit \\? depositMinor : null/);
-  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: service\\.onlineDepositAmountMinor/);
-  assert.match(calendarPage, /return \\{[\\s\\S]*?\\.\\.\\.service/);
+  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: validThirtyPercentDeposit \? depositMinor : null/);
+  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: service\.onlineDepositAmountMinor/);
+  assert.match(calendarPage, /return \{[\s\S]*?\.{3}service/);
 
   assert.match(calendarHtml, /id="onlineDepositBreakdown"/);
   assert.match(calendarHtml, /onlineDepositAmountMinor/);
@@ -592,7 +592,7 @@ test("booking calendar discloses the native online deposit and remaining in-pers
   assert.match(calendarHtml, /id="sumBalance"/);
 
   const summaryStart = calendarHtml.indexOf("function updateSummary()");
-  const summaryEnd = calendarHtml.indexOf("\\nfunction clearSlots", summaryStart);
+  const summaryEnd = calendarHtml.indexOf("\nfunction clearSlots", summaryStart);
   assert.ok(summaryStart >= 0 && summaryEnd > summaryStart);
   const summary = calendarHtml.slice(summaryStart, summaryEnd);
   assert.match(summary, /onlineDepositAmountMinor/);
