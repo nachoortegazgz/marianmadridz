@@ -163,7 +163,7 @@ function addonOptions(){
     if(!id||!normalizeResourceId(groupId)||x?.serviceSetupMismatch===true)return null;
     return{id,groupId,name:text(x.name||x.nameTranslated||x.title,"Complemento"),groupName:text(x.groupName,"Complementos"),
       groupPrompt:text(x.groupPrompt||x.prompt),groupMaxNumberOfAddOns:x.groupMaxNumberOfAddOns??x.maxNumberOfAddOns??null,
-      price:Math.max(0,num(x.price)),currency:text(x.currency,CONFIG.currency),chargeUnit:text(x.chargeUnit,"ONCE").toUpperCase(),
+      price:Math.max(0,num(x.price)),currency:text(x.currency,CONFIG.currency),
       durationInMinutes:durationInMinutes||0,maxQuantity:durationInMinutes?1:maxQuantity};
   }).filter(Boolean);
 }
@@ -183,7 +183,7 @@ function normalizeAddOnIds(v){return Array.from(new Set(normalizeAddOnSelections
 function selectedAddons(){const options=addonOptions();return options.filter(x=>state.addons.has(addonKey(x))).map(x=>({...x,quantity:state.addons.get(addonKey(x))||1}))}
 function selectedAddOnIds(){return Array.from(new Set(selectedAddons().map(x=>x.id)))}
 function selectedAddOnSelections(){return selectedAddons().map(x=>({addOnId:x.id,groupId:x.groupId,...(x.durationInMinutes?{}:{quantity:x.quantity})}))}
-function addonTotal(x,minutes){const d=Math.max(0,num(minutes,num(state.service?.phase1Duration)));const m=x.chargeUnit==="PER_HOUR"?d/60:x.chargeUnit==="PER_DAY"?d/1440:1;return x.price*(x.durationInMinutes?1:x.quantity)*m}
+function addonTotal(x){return x.price*(x.durationInMinutes?1:x.quantity)}
 function safeImage(v){let s=text(v);const m=s.match(/^wix:image:\/\/v1\/([^/#]+)/i);if(m)s=`https://static.wixstatic.com/media/${m[1]}`;return/^https:\/\/(static\.(?:wixstatic|parastorage)\.com|.*\.wixstatic\.com)\//i.test(s)||/^data:image\//i.test(s)?s:""}
 function renderImages(src,title){const u=safeImage(src)||CONFIG.defaultImage;["heroImage","sumImage"].forEach(id=>{const n=el(id);n.alt=`Imagen de ${text(title,"servicio")}`;n.hidden=false;n.onerror=()=>{n.onerror=null;n.src=CONFIG.defaultImage};n.src=u})}
 function normalizePhaseSlot(r){if(!r||typeof r!=="object")return null;const ref=r.slotRef&&typeof r.slotRef==="object"?r.slotRef:r.slot&&typeof r.slot==="object"?r.slot:null;const s=text(r.localStartDate||ref?.localStartDate||ref?.startDate),e=text(r.localEndDate||ref?.localEndDate||ref?.endDate);return s&&e&&ref?{localStartDate:s,localEndDate:e,slotRef:ref}:null}
@@ -296,9 +296,8 @@ function renderAddons(){
     group.items.forEach(option=>{
       const key=addonKey(option),row=document.createElement("div"),label=document.createElement("label"),checkbox=document.createElement("input"),description=document.createElement("span");
       const selected=state.addons.has(key);row.className="addon-item";label.className="addon-choice";checkbox.type="checkbox";checkbox.value=key;checkbox.checked=selected;
-      const unit=option.chargeUnit==="PER_HOUR"?" / hora":option.chargeUnit==="PER_DAY"?" / día":"";
       const duration=option.durationInMinutes?` · +${option.durationInMinutes} min`:"";
-      description.textContent=`${option.name} (+${money(option.price)}${unit})${duration}`;
+      description.textContent=`${option.name} (+${money(option.price)})${duration}`;
       checkbox.onchange=()=>{
         if(checkbox.checked){const count=selectedAddons().filter(item=>item.groupId===groupId).length,max=Number(group.max);
           if(group.max!==null&&group.max!==undefined&&Number.isFinite(max)&&count>=max){checkbox.checked=false;showError(`El grupo "${group.name}" permite elegir como máximo ${max} complemento(s).`);return}
@@ -319,8 +318,8 @@ function renderAddons(){
   });
 }
 function updateSummary(){
-  const selected=selectedAddons(),minutes=Math.max(0,num(state.service?.phase1Duration))+selected.reduce((sum,x)=>sum+x.durationInMinutes,0);
-  const e=selected.reduce((a,x)=>a+addonTotal(x,minutes),0);
+  const selected=selectedAddons();
+  const e=selected.reduce((a,x)=>a+addonTotal(x),0);
   el("sumExtras").textContent=e?money(e):"Sin complementos";
   el("sumTotal").textContent=money(num(state.service?.price)+e);
   const p=text(el("inputPreferences")?.value);
