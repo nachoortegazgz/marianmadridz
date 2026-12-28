@@ -381,7 +381,7 @@ test("TPV controller imports operational WebMethods and no longer imports the se
         const moduleName = path.split("/").pop().replace(".js", "");
         assert.ok(controller.includes('from "backend/tpv/' + moduleName + '"'), "controller must import " + moduleName);
         for (const name of names) {
-            assert.match(content, new RegExp("export const " + name + " = webMethod\\("), path + " must export " + name);
+            assert.match(content, new RegExp("export const " + name + " = webMethod\("), path + " must export " + name);
             assert.ok(controller.includes(name), "controller must consume " + name);
         }
     }
@@ -728,10 +728,10 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(controller, /getTpvAccessContext/);
     assert.match(controller, /access: accessResult/);
     assert.match(html, /MANAGER_ONLY_CONTROLS/);
-    assert.match(html, /state\\.access\\?\\.authorized === true/);
-    assert.match(html, /state\\.access\\?\\.isManager === true/);
-    assert.match(html, /element\\.hidden = !hasAccess \\|\\| \\(managerOnly && !isManager\\)/);
-    assert.match(html, /printTicketZ\\.hidden = !isManager/);
+    assert.match(html, /state\.access\?\.authorized === true/);
+    assert.match(html, /state\.access\?\.isManager === true/);
+    assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
+    assert.match(html, /printTicketZ\.hidden = !isManager/);
     assert.match(html, /exportZCurrent/);
     assert.match(html, /exportZMonthly/);
 });
