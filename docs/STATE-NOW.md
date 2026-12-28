@@ -1866,3 +1866,55 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - Pruebas añadidas: DTO público sin IDs, token 256-bit y hash persistido sin bearer, y 20 consumidores concurrentes con un solo éxito. CI PASS sobre SHA `e73146eae031ce0704c1699f663b032df07285b1`: Layer 1 62/842, Layer 2 42/417, suite completa 197/1.689/0; Wix platform guards y Markdown local links PASS.
 - Pendiente RES-17: la página de confirmación todavía admite token por query; no se localizó productor anónimo ni llamada frontend a `generateDisplayToken`. No afirmar que el transporte es seguro hasta migrar a un canal sin query y validar el retorno real de checkout. Falta invalidación proactiva al cancelar.
 - No hay cambios en Wix Runtime/tenant, publicaciones, pagos, jobs ni datos productivos.
+
+
+# Capa externa Wix → SharePoint — plan ejecutado y aceptación pendiente (2026-12-28)
+
+## Objetivo y decisiones vigentes
+
+- Wix CMS y las aplicaciones nativas Wix son el SSOT. SharePoint conserva copias documentales y evidencias derivadas; no confirma ni revierte operaciones y no escribe de vuelta en Wix.
+- Destino único actual: sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`. No usar bibliotecas antiguas `Documents/Documentos`, no crear bibliotecas QA, carpetas paralelas, `_QA_SINTETICO` ni `09_Eventos_Operativos_Raw`.
+- Único transporte/writer operativo previsto: backend Velo → Microsoft Graph app-only → biblioteca canónica. Power Automate queda limitado a observación, alertas y conciliación auxiliar; no extrae datos Wix ni escribe artefactos fuente.
+- No reconstruir `RawSourceOutbox` ni circuitos equivalentes. No usar acceso directo `wix-data` ni `suppressAuth`.
+
+## Plan implementado en repositorio
+
+1. **Fuentes y autoridad:** el diseño identifica Wix Bookings/eCommerce/Stores y las colecciones propias como fuentes autoritativas; la capa externa solo consume datos desde esas fuentes. No se convierte SharePoint en ledger ni en maestro.
+2. **Conectividad Graph:** el backend dispone de autenticación app-only mediante secretos Wix `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID` y `MM_GRAPH_DRIVE_ID`; el preflight de aplicación es Admin-only y de solo lectura.
+3. **Destino y transporte:** se conserva la biblioteca canónica y el writer `uploadAndVerifyCanonicalArtifact`, con creación sin sobrescritura (`conflictBehavior=fail`) y lectura posterior/verificación de contenido/hash.
+4. **Sincronización incremental:** `runSharePointSync()` implementa lectura paginada, ventana incremental con overlap/safety lag, presupuesto de ejecución, lock y checkpoint CAS en `ControlOperativo`; el cursor avanza después de completar la entrega verificada.
+5. **Planificación:** `syncSharePointRegistryJob` está configurado en horario `0 * * * *` e invoca el runner. PR #2074 retiró la bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED`; la configuración conserva límites/ventana/lock, no un interruptor global.
+6. **Minimización y privacidad:** los artefactos no incluyen `rawPayload` ni identificadores Wix sin procesar; usan referencias SHA-256 opacas y proyecciones allowlisted. Campos personales/restringidos pendientes de revisión y campos desconocidos fallan cerrados; no retirar estos controles para forzar una exportación.
+7. **Resiliencia e integridad:** se mantienen idempotencia, CAS, destino canónico, creación sin sobrescritura, read-back y hash. Los fallos no deben adelantar watermarks ni ocultar resultados inciertos.
+8. **Evidencia QA:** los canarios y anotaciones se identifican con prefijo/metadatos `QA-` en la biblioteca existente; no se crean colecciones, esquemas ni árboles QA paralelos. Evidencia cargada por cuenta delegada no demuestra identidad app-only de Wix.
+9. **Aislamiento fiscal:** no tocar módulos `aeat*.js`, `services/aeat_validator/`, writers fiscales ni comunicaciones AEAT. Mantener `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` y escrituras fiscales deshabilitadas.
+
+## Estado de implementación frente a aceptación
+
+| Hito | Estado | Evidencia / límite |
+|---|---|---|
+| Diseño SSOT Wix → SharePoint | Implementado en documentación/código | Wix sigue siendo autoridad; SharePoint es derivado |
+| Runner incremental y cron horario | Implementado en `main` | PR #2074; cron configurado; no prueba que Wix haya recibido/publicado ese código |
+| Eliminación de latch global | Integrado | PR #2074, commit `815d18d154822a9c000001b37d4a7df6c994b5e3` |
+| Documentación de estado y operación | Integrada | PR #2076, commit `a1969f8e1ce10d25ba2e451771c78ca22b5d6416` |
+| Preflight OAuth/Graph app-only | Código disponible; Runtime actual no acreditado | Preflight read-only no prueba permiso de escritura |
+| Grant `Sites.Selected` con `write` en sitio | Pendiente de verificación | ACL delegada de usuario no equivale al grant de aplicación |
+| Publicación/sincronización del código en Wix | Pendiente | Tenant Wix consultado aparece Draft; no afirmar deploy |
+| Canario ejecutado desde Velo Runtime | Pendiente | Requiere upload real controlado con identidad app-only |
+| Read-back SHA-256 desde Runtime | Pendiente | No sustituir por descarga delegada ni por hash local previo al upload |
+| Conciliación E2E y operación programada | Pendiente | Requiere correlacionar fuente Wix, item SharePoint, hash y watermark |
+
+## Secuencia de cierre del plan
+
+1. Verificar en Entra que la app tenga Microsoft Graph Application permission `Sites.Selected` con admin consent, sin ampliar a permisos globales innecesarios.
+2. Verificar/otorgar el grant específico de esa aplicación al sitio `MarianMadridCumplimiento` con rol `write`; registrar identidad y resultado sin exponer secretos.
+3. Confirmar que los cinco secretos requeridos existen en Wix Secrets Manager, sin leer ni imprimir sus valores en logs o PR.
+4. Publicar/sincronizar en Wix el SHA revisado de `main` y ejecutar el preflight Admin-only desde Wix Runtime.
+5. Ejecutar un único canario sintético QA en la ruta aprobada de `08_Auditoria_y_Trazabilidad`: crear archivo sin sobrescritura, leer el mismo item desde Graph y comparar SHA-256 de los bytes recuperados.
+6. Conciliar origen, referencia opaca, destino, item ID, tamaño/hash y watermark. Confirmar que un fallo no avanza cursor y que un replay no duplica el artefacto.
+7. Solo después de aceptación controlada, habilitar operación programada ordinaria para dominios con proyección y finalidad aprobadas. Los dominios con campos restringidos siguen excluidos hasta revisión documentada.
+
+## Criterio de aceptación y estado de release
+
+El código y el cron habilitados no equivalen a sincronización productiva aceptada. La aceptación exige evidencia desde Wix Runtime de identidad app-only, grant efectivo, upload, read-back SHA-256, conciliación y comportamiento de retry/CAS. Hasta entonces, estado: **IMPLEMENTADO EN CÓDIGO / RUNTIME NO ACEPTADO**. Release global permanece **NO-GO**. Aislamiento AEAT permanece invariable.
+
