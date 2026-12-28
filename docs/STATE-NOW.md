@@ -6,7 +6,7 @@
 - `syncSharePointRegistryJob` invoca directamente `runSharePointSync()`; el cron configurado es horario. Esto habilita el flujo en el código desplegado, no acredita que el nuevo código esté publicado en Wix.
 - `SHAREPOINT_SYNC_CONFIG` permanece como configuración de ventana, límites y lock; no es un interruptor de activación. Se conserva `EXECUTION_TRACES_SYNC_ENABLED` únicamente para el dominio separado de trazas.
 - La proyección de datos personales/restringidos continúa fallando cerrada cuando requiere revisión; no se elimina ese control ni se habilitan exportaciones no aprobadas. Se mantienen referencias hash, allowlists, CAS, idempotencia, destino canónico y read-back del writer.
-- CI de PR #2074: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS. CI post-merge: Wix platform guards SUCCESS; Backend offline quality gates en ejecución al último sondeo.
+- CI de PR #2074: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS en el SHA de aquella PR. Revalidación post-merge actual: `main@2aab58966ac519ff6546f854cf2915295eafb1d2` con Backend offline quality gates SUCCESS (run 52376360321) y Documentation quality SUCCESS (run 52376360440). Estos checks no acreditan Runtime Wix ni sincronización del código.
 - Wix Runtime app-only, grant `Sites.Selected` con `write`, upload/read-back SHA-256 desde Wix y conciliación E2E: NOT RUN / no acreditados. No afirmar sincronización productiva operativa hasta esa validación.
 - AEAT permanece aislado, sin cambios.
 
