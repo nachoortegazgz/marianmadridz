@@ -220,3 +220,15 @@ test("A stale first count that was originally matched can be superseded by a sec
     assert.doesNotMatch(guard, /firstAttempt\.payload\?\.matched !== false/);
     assert.match(cierres, /activeSession\.closePending !== true/);
 });
+
+test("Every authorized TPV operator can perform the manual Cierre Z; admin migrations remain manager-only", async () => {
+    const cierres = await source("src/backend/tpv/tpvCierres.web.js");
+    const context = await source("src/backend/tpv/tpvContext.js");
+    const migrations = await source("src/backend/tpv/tpvAdminMigrations.web.js");
+
+    assert.match(cierres, /export const generarCierreZ = webMethod/);
+    assert.match(cierres, /const operator = await resolveTpvContext\(traceId\)/);
+    assert.doesNotMatch(cierres, /requireTpvMarianManager/);
+    assert.match(context, /await requireTpvStaffCollaboratorAccess\(traceId\)/);
+    assert.match(migrations, /await requireTpvMarianManager\(traceId\)/);
+});
