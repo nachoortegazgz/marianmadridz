@@ -29,6 +29,10 @@ test("accepts fractional seconds in source ISO timestamps", () => {
     }), RAW + "02_Pedidos/2026/01");
 });
 
+test("routes Z closures to the daily-close legal root", () => {
+    assert.equal(resolveRawSourceMonthPath({ sourceDomain: "closures", occurredAt: "2026-04-15T10:00:00Z" }), "03_Cierres_Z_Diarios/2026/04");
+});
+
 test("routes labor under the physically observed annual folder for ACL isolation", () => {
     assert.equal(resolveRawSourceMonthPath({
         sourceDomain: "labor",
@@ -43,14 +47,15 @@ test("keeps inventory raw events separate from inventory-derived documents", () 
     }), "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2026/04");
 });
 
-test("routes all ten source domains only within the approved eight-root schema", () => {
-    assert.equal(getRawSourceRouteDomains().length, 11);
+test("routes all allowlisted source domains only within the approved eight-root schema", () => {
+    assert.equal(getRawSourceRouteDomains().length, 12);
     const expected = {
         bookings: RAW + "01_Reservas/2026/04",
         orders: RAW + "02_Pedidos/2026/04",
         payments: RAW + "03_Pagos_Transacciones/2026/04",
         tpv: RAW + "04_TPV/2026/04",
         cash: RAW + "05_Caja_Movimientos/2026/04",
+        closures: "03_Cierres_Z_Diarios/2026/04",
         refunds: RAW + "06_Devoluciones_Reembolsos/2026/04",
         invoices: RAW + "07_Facturas/2026/04",
         documents: RAW + "08_Documentos/2026/04",
