@@ -1,11 +1,13 @@
-# Corte de consolidación GitHub — 2026-12-28 21:16 Europe/Madrid
+# Corte de consolidación GitHub — 2026-12-28 21:20 Europe/Madrid
 
-- HEAD observado antes de este addendum: `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`; PR #2084 integrada.
-- PR abiertas: 0. Issues abiertas: 32. La ausencia de PR abiertas no significa cierre del proyecto.
-- Wix platform guards SUCCESS en HEAD (run 52377238889). Backend offline quality gates sobre ese HEAD estaba IN_PROGRESS en la consulta (run 52377238726); no declarar CI completa hasta leer su conclusión.
-- La lectura administrativa de branch protection para `main` devolvió HTTP 403 a la integración. Issue #210 permanece abierta; no afirmar que required checks o reglas de protección estén activas.
-- PR #2084 elimina el latch redundante de trazas. El writer de trazas se describe como manual y manager-only, fuera del cron y de los dominios por defecto. Esto no acredita Runtime ni Graph upload/read-back; conservar los gates independientes y validar el call graph antes de cualquier uso.
-- La auditoría completa de PR, issues, CI y bloqueos queda en [cierre GitHub 2026-12-28](audits/2026-12-28-github-project-closeout.md).
+- HEAD vigente observado: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a` (`docs(state): supersede historical SharePoint latch references`).
+- PR abiertas: 1 — [#2087](https://github.com/nachoortegazgz/marianmadridz/pull/2087), restauración del gate explícito fail-closed para el writer SharePoint de trazas.
+- PR #2085 y #2086 cerradas sin merge por sustitución/obsolescencia; sus cambios no deben tratarse como integrados.
+- Issues abiertas: 32.
+- Checks de HEAD `f9be93f`: Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura.
+- Checks de PR #2087: en cola sobre el SHA `1f4592bd7725e2d910fb041e15c957576acab51f`. Se añadió guard para cualquier ejecución que incluya `executionTraces` y test de dominio mixto; no fusionar hasta CI SUCCESS y revalidación de base.
+- `main` devuelve `protected=false` en la lectura de branch; issue #210 sigue abierta. No se ha modificado la protección porque requiere cambio administrativo sensible y verificación de required checks.
+- Wix GetSiteContext confirma Published, Editor clásico y Velo enabled. No acredita que el HEAD esté sincronizado ni aceptación Runtime.
 - **Decisión: RELEASE NO-GO; proyecto no cerrado.** No cerrar issues de aceptación técnica sin evidencia Runtime/tenant/fiscal. No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros o notificaciones para satisfacer este corte.
 
 ---
