@@ -92,21 +92,24 @@ test('CRON-PARITY-01 all 18 scheduled jobs are exported and the internal inspect
     'the dual-reschedule inspector is internal and must not be scheduled');
 });
 
-test('CRON-PARITY-03 standard Premium jobs use hourly-compatible recovery schedules', () => {
+test('CRON-PARITY-03 hourly jobs use distinct hourly-compatible minutes', () => {
   const cfg = JSON.parse(fs.readFileSync(JOBS_CONFIG_PATH, 'utf8'));
-  const schedules = new Map(cfg.jobs.map((job) => [job.functionName, job.executionConfig?.cronExpression]));
-  const expected = new Map([
-    ['cleanExpiredRateLimits', '0 * * * *'],
-    ['cleanExpiredDisplayTokens', '10 * * * *'],
-    ['cleanExpiredBookingControl', '20 * * * *'],
-    ['reconcileUnmarkedOrderCreatedEvents', '30 * * * *'],
-    ['reconcileMissingConfirmedBookingProjections', '45 * * * *'],
-  ]);
-  for (const [name, expression] of expected) {
-    assert.equal(schedules.get(name), expression, `${name} must remain on the hourly-compatible schedule`);
-  }
+  const hourly = cfg.jobs.filter((job) => job.executionConfig?.cronExpression?.split(' ')[1] === '*');
+  const minutes = hourly.map((job) => Number(job.executionConfig.cronExpression.split(' ')[0]));
+  assert.equal(hourly.length, 14, 'all currently hourly jobs remain hourly');
+  assert.equal(new Set(minutes).size, hourly.length, 'hourly jobs must not collide');
+  assert.deepStrictEqual(minutes, [2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57, 4, 9]);
 });
 
+test('CRON-CONFIG-01 compensation retries and physical TPV ledger lock have explicit contracts', async () => {
+  assert.equal(IC.CONCURRENCY.MAX_COMPENSATION_RETRIES, 3);
+  const validation = await fs.promises.readFile(backendPath('validation.js'), 'utf8');
+  assert.ok(validation.includes('TPV_PHYSICAL_LEDGER_LOCK'));
+  assert.ok(validation.includes('scopeField: "ledger"'));
+  assert.ok(validation.includes('dedupePrefix: "TPV_LEDGER:"'));
+  const config = await fs.promises.readFile(backendPath('internalConfig.js'), 'utf8');
+  assert.ok(config.includes('TPV V1 enables only EFECTIVO, TARJETA and BIZUM'));
+});
 test('CRON-PARITY-02 crons.js exports cover the two previously-missing jobs', () => {
   assert.strictEqual(typeof CR.verifyNightlyZClosing, 'function');
   assert.strictEqual(typeof CR.cleanAuditLogs, 'function');

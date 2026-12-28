@@ -61,6 +61,7 @@ export const TPV_COLLECTIONS = Object.freeze({
 // Read-only mapping for previously persisted logical collection discriminators.
 
 
+// TPV V1 enables only EFECTIVO, TARJETA and BIZUM. BONO, TARJETA_REGALO and OTROS are reserved for a future version; their enum values remain for read compatibility and must not be offered as V1 payment choices.
 export const TPV_PAYMENT_METHOD = Object.freeze({
   EFECTIVO: "EFECTIVO",
   TARJETA: "TARJETA",
@@ -347,6 +348,7 @@ export const CONCURRENCY = Object.freeze({
   TRANSACTION_LEASE_MS: 300000,
   TRANSACTION_MAX_WAIT_MS: 3000,
   TRANSACTION_POLL_BASE_MS: 250,
+  MAX_COMPENSATION_RETRIES: 3,
 });
 
 // Global mutex for append-only MovimientosCaja sequence/hash-chain writes.

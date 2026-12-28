@@ -71,6 +71,7 @@ PAYMENT_STATUS,
 BOOKING_FIELDS,
 CONCURRENCY,
 SDK_CONFIG,
+SHAREPOINT_SYNC_CONFIG,
 normalizeBookingType,
 BOOKING_TYPE,
 } from "backend/internalConfig";
@@ -166,7 +167,7 @@ const ABANDONED_BOOKING_TTL_MS = 10 * 60 * 1000;
 const ORDER_RECONCILIATION_MARKER_TTL_HOURS = 72;
 
 // =============================================================================
-// CRON 1: cleanExpiredLocks - 15 * * * *
+// CRON 1: cleanExpiredLocks - hourly per jobs.config
 // =============================================================================
 /**
 * CRON-09/10: contadores precisos. Solo incrementa tras éxito confirmado.
@@ -196,7 +197,7 @@ export async function cleanExpiredLocks() {
 }
 
 // =============================================================================
-// CRON: cleanExpiredRateLimits - every 5 minutes
+// CRON: cleanExpiredRateLimits - hourly per jobs.config
 // =============================================================================
 /**
  * Purges only expired RATE_LIMIT rows. The server-side condition is repeated
@@ -226,7 +227,7 @@ export async function cleanExpiredRateLimits() {
 }
 
 // =============================================================================
-// CRON: cleanExpiredDisplayTokens - every 15 minutes
+// CRON: cleanExpiredDisplayTokens - hourly per jobs.config
 // =============================================================================
 /**
  * Removes expired one-time display tokens. Only DISPLAY_TOKEN rows with an
@@ -3070,5 +3071,8 @@ export async function reconcileAbandonedBookingCheckouts() {
 
 
 export async function syncSharePointRegistryJob() {
+    if (SHAREPOINT_SYNC_CONFIG.ENABLED !== true) {
+        return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
+    }
     return runSharePointSync();
 }

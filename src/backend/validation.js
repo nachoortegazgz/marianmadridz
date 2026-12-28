@@ -4,7 +4,7 @@ MODULE: backend/validation.js
 RESPONSIBILITY: Pure validation for CMS write boundaries and fiscal identity.
 CONTRACT: Validators return true or throw SCHEMA_VIOLATION; no logging or I/O.
 DEPENDENCIES: backend/internalConfig only.
-DOMAINS: CitasF2, MapaStaff, MapaStaff, ControlOperativo, RegistrosHorariosStaff,
+DOMAINS: CitasF2, MapaStaff, ControlOperativo, RegistrosHorariosStaff,
          canonical enums and Spanish/EU tax identifiers.
 =============================================================================
 */
@@ -706,6 +706,10 @@ export function assertControlOperativo(item) {
         [CONTROL_TYPE.TPV_SESSION_LOCK]: {
             scopeField: "sessionId",
             dedupePrefix: "TPV_SESSION:",
+        },
+        [CONTROL_TYPE.TPV_PHYSICAL_LEDGER_LOCK]: {
+            scopeField: "ledger",
+            dedupePrefix: "TPV_LEDGER:",
         },
     };
     const tpvLockContract = tpvLockContracts[item.controlType];
