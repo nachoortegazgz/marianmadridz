@@ -30,7 +30,7 @@ Lectura Wix Data API con `consistentRead=true`; no se modificaron datos:
 
 ## 3. Corrección de etiquetado previa a Runtime
 
-La auditoría del código encontró que `tpvRepository.js` generaba un marcador QA automáticamente para cada evento físico y cada auditoría TPV, incluso con `QA_RECORD_MARKERS_ENABLED=false`. Eso podía etiquetar operaciones reales como QA. La rama de esta PR corrige ambos writers: los marcadores son opt-in; solo un marcador válido explícito se conserva y las operaciones sin marcador quedan sin etiqueta. La misma rama añade un campo opcional de referencia de auditoría en el widget y mensajes inequívocos para pagos offline simulados.
+La auditoría del código encontró que `tpvRepository.js` generaba un marcador PRUEBA automáticamente para cada evento físico y cada auditoría TPV, incluso con `QA_RECORD_MARKERS_ENABLED=false`. Eso podía etiquetar operaciones reales como QA. La rama de esta PR corrige ambos writers: los marcadores son opt-in; solo un marcador PRUEBA válido explícito se conserva y las operaciones sin marcador quedan sin etiqueta. La misma rama añade un campo opcional de referencia de auditoría en el widget y mensajes inequívocos para pagos offline simulados.
 
 **No ejecutar la campaña hasta que el propietario defina expresamente las operaciones LIVE autorizadas, la ACL P0 se corrija mediante autorización, y se verifique el writer y Runtime aplicables.** Esta intervención no ha sincronizado ni publicado Wix.
 
@@ -41,7 +41,7 @@ Antes de cada escritura, leer `CASHIER_STATE`; si aparece sesión inesperada, di
 1. **Apertura:** abrir sesión del día con fondo sintético de referencia 300,00 EUR. Verificar lectura posterior de sesión, movimiento de apertura, singleton `CajaActual` y auditoría. El motivo queda prefijado con el marcador.
 2. **Movimientos:** registrar una entrada y una salida pequeñas, ambas descritas como simulacro. Verificar ledger físico, `MovimientosCaja`, `ControlOperativo`, proyección de caja y read-back.
 3. **Venta pendiente:** seleccionar un servicio de precio fijo EUR, sin asociar contacto/cliente, registrar sin pago y verificar la orden Wix sintética y `TransaccionesTPV` con marcador.
-4. **Pagos simulados:** completar una venta de prueba en efectivo y otra con referencias ficticias `SIMULADO-PRUEBA-...` para tarjeta/Bizum. La interfaz debe mostrar explícitamente que, con marcador QA, se crea un registro offline sintético en Wix; no se llama a datáfono, Bizum ni PSP y no se mueve dinero. No seleccionar cliente ni usar una reserva real.
+4. **Pagos simulados:** completar una venta de prueba en efectivo y otra con referencias ficticias `SIMULADO-PRUEBA-...` para tarjeta/Bizum. La interfaz debe mostrar explícitamente que, con marcador PRUEBA, se crea un registro offline sintético en Wix; no se llama a datáfono, Bizum ni PSP y no se mueve dinero. No seleccionar cliente ni usar una reserva real.
 5. **Pago mixto secuencial:** iniciar una venta sintética y completar parciales secuenciales; comprobar que cada intención conserva la idempotencia, el marcador de la venta, el ledger y el estado del pedido original de esa venta sintética.
 6. **Ticket X:** consulta de solo lectura; verificar que no cierra sesión ni modifica los totales.
 7. **Cierre Z:** primer conteo con discrepancia controlada de 0,01 EUR para forzar segundo recuento; verificar `CIERRE_PENDIENTE`. Realizar segundo conteo con importes reales del ledger, verificar que prevalece el segundo recuento, cierre único, histórico y read-back final. No retirar efectivo.
