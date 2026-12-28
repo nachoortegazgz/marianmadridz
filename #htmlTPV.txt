@@ -714,6 +714,10 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       <!-- Operaciones de caja -->
       <section class="panel operations-panel">
         <h2>Operaciones de caja</h2>
+        <label class="status" style="display:block;margin-bottom:12px;">Referencia de auditoría / simulacro (opcional)
+          <input id="recordMarker" class="field" type="text" maxlength="19" placeholder="QA-AAAAMMDD-XXXXXXX" autocomplete="off">
+          <small>Solo para simulaciones autorizadas. Déjalo vacío en la operativa real. No activa un modo alternativo ni modifica la lógica de negocio.</small>
+        </label>
         <div class="operations-grid">
           <button id="cashIn" class="btn">Entrada de efectivo</button>
           <button id="cashOut" class="btn">Salida de efectivo</button>
@@ -1056,6 +1060,21 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   // [FIX-4] Guarda NaN: evita pintar "NaN €" si llega un importe no interpretable.
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
+
+  function currentRecordMarker() {
+    const value = String($("recordMarker")?.value || "").trim().toUpperCase();
+    if (!value) return "";
+    if (!/^QA-\d{8}-[A-Z0-9]{7}$/.test(value)) {
+      throw new Error("QA_RECORD_MARKER_INVALID");
+    }
+    return value;
+  }
+
+  function annotateReason(reason) {
+    const clean = String(reason || "").trim();
+    const marker = currentRecordMarker();
+    return marker ? marker + " " + clean : clean;
+  }
 
   // Wix native page visibility controls access. The widget contains no
   // role, token, identity or permission gate.
@@ -2111,6 +2130,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   async function requestSaleQuote(payments = []) {
     return call("SALE_VALIDATE", {
       lineItems: saleLineRequests(),
+      recordMarker: currentRecordMarker(),
       payments: payments.map((payment) => ({
         method: payment.method,
         amount: payment.amountMinor / 100,
@@ -2933,6 +2953,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
         cantidad: item.qty,
       })),
       payments: selectedPayments,
+      recordMarker: currentRecordMarker(),
     };
     let result;
     try {
@@ -3115,7 +3136,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           const opened = await keyedAction("SESSION_OPEN", "SESSION_OPEN", {
             expectedSessionId,
             openingCash,
-            reason: openingConcept,
+            reason: annotateReason(openingConcept),
             terminalId: "TPV",
           }, "SESSION_OPEN_RES", { retainUntilVerified: true });
           openedSessionId = opened?.sessionId;
@@ -3205,7 +3226,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           movementType: type,
           paymentMethod: "EFECTIVO",
           amount,
-          reason,
+          reason: annotateReason(reason),
           }, "CASH_MOVEMENT_RES");
         if (movement?.persisted !== true || !movement?.movementId ||
             movement?.sessionId !== state.session?.sessionId ||
@@ -3259,7 +3280,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       const result = await keyedAction("REFUND_" + saleId, "REFUND", {
         saleId,
         sessionId: state.session?.sessionId,
-        reason,
+        reason: annotateReason(reason),
         lineItems: refundQuote.lineItems,
         expectedAmountMinor: refundQuote.amountMinor,
         cashReturnedConfirmed: true,
@@ -3895,6 +3916,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           cashWithdrawn: form.cashWithdrawn,
           countAttempt,
           differenceReason: form.differenceReason,
+          recordMarker: currentRecordMarker(),
         }, "TICKET_Z_RES");
         if (result?.recountRequired === true && countAttempt === 1) {
           openModal("Segundo conteo obligatorio", zFirstCountSummaryHtml(result) +
@@ -3909,6 +3931,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
                 cashWithdrawn: second.cashWithdrawn,
                 countAttempt: 2,
                 differenceReason: second.differenceReason,
+                recordMarker: currentRecordMarker(),
               }, "TICKET_Z_RES");
               await completeZClose(closed, second.differenceReason, sessionId);
               return { keepOpen: true };
