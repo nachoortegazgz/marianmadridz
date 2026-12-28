@@ -8,12 +8,13 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (path) => readFile(resolve(root, path), "utf8");
 
 test("Admin cash panel uses TPV v3 state and the canonical Z writer", async () => {
-    const [page, html, cash, closes, errors] = await Promise.all([
+    const [page, html, cash, closes, errors, migrations] = await Promise.all([
         read("src/pages/ZONA MARIAN.gn7mx.js"),
         read("#htmlAdmin.txt"),
         read("src/backend/tpv/tpvCaja.web.js"),
         read("src/backend/tpv/tpvCierres.web.js"),
         read("src/backend/tpv/tpvError.js"),
+        read("src/backend/tpv/tpvAdminMigrations.web.js"),
     ]);
 
     assert.match(page, /import \{ obtenerEstadoCaja \} from "backend\/tpv\/tpvCaja\.web"/);
@@ -31,7 +32,8 @@ test("Admin cash panel uses TPV v3 state and the canonical Z writer", async () =
     assert.match(cash, /export const obtenerEstadoCaja = webMethod[\s\S]*?resolveTpvContext\(traceId\)/);
     assert.match(closes, /export const generarCierreZ = webMethod\(\s*Permissions\.Anyone/);
     assert.match(closes, /export const generarCierreZ = webMethod[\s\S]*?resolveTpvContext\(traceId\)/);
-    assert.match(closes, /requireTpvMarianManager\(traceId\)/);
+    assert.doesNotMatch(closes, /requireTpvMarianManager/);
+    assert.match(migrations, /requireTpvMarianManager\(traceId\)/);
     assert.match(closes, /normalizeClientIdempotencyKey\(input\.idempotencyKey\)/);
     assert.match(closes, /normalizeCountedByPaymentMethod\(input\.countedByPaymentMethod\)/);
     assert.match(closes, /countAttempt === 2 && !reconciliation\.matched && !reason/);
