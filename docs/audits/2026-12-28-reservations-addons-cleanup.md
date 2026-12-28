@@ -2,7 +2,8 @@
 
 ## Alcance y baseline
 - Repositorio: `nachoortegazgz/marianmadridz`.
-- Baseline de `main`: `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
+- Baseline inicial del análisis: `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
+- Reconciliación de la rama con main: `e9074bd07c64ec20484d2efe9c440bdf4e745483` (incluye el fencing de transacciones de PR #1933).
 - Rama aislada: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r2`.
 - Alcance: capa de reservas online, selección de complementos Wix Bookings V2 y eliminación de un probe de concurrencia exclusivo de QA.
 - Sin publicación Wix, cambios de catálogo, pagos reales, notificaciones ni remisiones fiscales.
@@ -31,8 +32,8 @@
 ## Límites y aceptación pendiente
 - No hay grupos nativos configurados en el catálogo Wix publicado; por ello no es posible demostrar la selección real de complementos en Runtime con los datos actuales.
 - Debe verificarse en Preview/Test Site, con un servicio autorizado que tenga Add-On Groups reales: selección, límite de grupo, cantidad, duración adicional, F1.end y desplazamiento F2, importe del carrito, payNow/payLater y lectura posterior de la reserva.
-- El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada. Wix modela los complementos como opciones de cantidad o duración; no se presupone una tarifa por hora/día que no figure en el contrato nativo. Wix modela los complementos como opciones de cantidad o duración; no se presupone una tarifa por hora/día que no figure en el contrato nativo.
-- CI, E2E Runtime y read-back siguen pendientes hasta completar los checks del SHA final.
+- El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada. Wix modela los complementos como opciones de cantidad o duración; no se presupone una tarifa por hora/día que no figure en el contrato nativo.
+- El CI debe ejecutarse sobre el SHA final de la PR reconciliada; E2E Runtime y read-back siguen pendientes.
 - No se cambia configuración comercial ni se crea ningún grupo/add-on sin definición y aprobación del propietario.
 
 ## Invariantes preservados
