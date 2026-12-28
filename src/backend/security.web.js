@@ -10,6 +10,7 @@ import { webMethod, Permissions } from "wix-web-module";
 import { makeTraceId } from "public/mmUtils";
 import {
     getStaffCollaboratorAccessContext,
+    getTpvAccessCapabilities,
     isMarianManagerIdentity,
     requireAdminPortalAccess,
 } from "backend/security";
@@ -116,6 +117,24 @@ export const checkAdminPortalAccess = webMethod(
             }, { traceId });
         } catch (error) {
             return _handleSecurityError(error, "ADMIN_PORTAL_ACCESS_FAILED", traceId);
+        }
+    }
+);
+
+/**
+ * Read-only role capabilities for TPV presentation.
+ * Permissions.Anyone is transport only; getTpvAccessCapabilities resolves the
+ * active Wix USER/MEMBER identity and configured TPV role on the server.
+ */
+export const getTpvAccessContext = webMethod(
+    Permissions.Anyone,
+    async () => {
+        const traceId = _resolveTraceId({}, "tpv-access-context");
+        try {
+            const access = await getTpvAccessCapabilities(traceId);
+            return successResponse(access, { traceId });
+        } catch (error) {
+            return _handleSecurityError(error, "TPV_ACCESS_CONTEXT_FAILED", traceId);
         }
     }
 );
