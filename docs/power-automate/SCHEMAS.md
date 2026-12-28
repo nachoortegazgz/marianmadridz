@@ -141,7 +141,7 @@ For `DEADLETTER_OPENED`, set `alertType` accordingly, use `severity: ERROR`, and
 
 ### Microsoft Graph path and canary handling
 
-When constructing Graph path-based URLs, URI-encode each path segment independently and preserve `/` as the segment separator. Resolve the destination through the exact document-library `driveId` and parent folder item ID; never fall back to the site's default drive. The canary run must retain its created `driveId` and `itemId`, read back that exact item, compare SHA-256, and delete only that same item in `finally`. A canary that cannot be deleted is an incomplete run and must be reported for manual cleanup.
+When constructing Graph path-based URLs, URI-encode each path segment independently and preserve `/` as the segment separator. Resolve the destination through the exact document-library `driveId` and parent folder item ID; never fall back to the site's default drive. The canary run must retain its created `driveId` and `itemId`, read back that exact item, compare SHA-256, and delete only that same item in `finally`. A canary that cannot be deleted is an incomplete run and must be reported for manual cleanup. The operator-run PowerShell canary uses delegated Microsoft Graph `Files.ReadWrite`, the least-privileged permission listed for DriveItem deletion; it is not the Wix app-only `Sites.Selected` preflight and does not prove that the Wix writer can access the library. Exact cleanup uses the same `driveId`/`itemId` and an `If-Match` eTag precondition. Creating the separate `02_Documentacion_Gestoria` document library is a different Graph operation and requires `Sites.Manage.All`; do not request that broader permission implicitly or substitute a folder.
 
 ### Fase 3 readiness gates
 
