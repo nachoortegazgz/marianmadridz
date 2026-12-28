@@ -73,7 +73,7 @@ Mientras `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === false`, el writer etiq
 
 La captura y entrega RAW son best-effort respecto al flujo comercial. El transporte escribe únicamente en la biblioteca canónica `MarianMadrid_RegistroFiscal`, valida el siteId/driveId, aplica allowlist estricta de rutas y resuelve carpetas existentes sin aprovisionamiento implícito. La carga es create-only mediante `conflictBehavior=fail`; un conflicto 409/412 se trata como elemento existente y solo se acepta tras read-back y coincidencia SHA-256. No hay sobrescritura ni borrado de fuentes.
 
-La retirada del opt-in manual de Graph no modifica los límites fiscales: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false` permanecen independientes. No existe flag de writer legacy de caja en el backend vigente. AEAT/SIF/QR y los efectos externos fiscales siguen fuera del circuito RAW.
+La retirada del opt-in manual de Graph no modifica el aislamiento AEAT: `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y las comunicaciones AEAT siguen cerradas mediante sus controles específicos. El gate global C3/SharePoint fue retirado; no existe flag de writer legacy de caja en el backend vigente. AEAT/SIF/QR y sus efectos externos permanecen fuera del circuito RAW.
 
 ## Custodia de los datos originales
 
