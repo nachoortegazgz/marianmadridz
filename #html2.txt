@@ -153,6 +153,45 @@
       input, select, textarea { font-size: 16px; }
     }
   </style>
+
+<style id="mm-viewport-layout">
+  html, body { width:100%; min-height:100%; margin:0; }
+  body { min-height:100dvh; overflow-x:hidden; }
+  .container {
+    width:min(920px,calc(100vw - 32px)); max-width:920px;
+    max-height:calc(100dvh - 24px); overflow:auto;
+    margin:12px auto; padding:clamp(18px,2.4vw,32px);
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    column-gap:clamp(16px,2.4vw,28px); align-content:center; text-align:left;
+  }
+  .success-icon, #confirm-title, .subtitle, .dual-badge-container,
+  .divider, .button-group { grid-column:1 / -1; }
+  .success-icon { margin-left:auto; margin-right:auto; }
+  .detail-card { margin:0; }
+  .comments-box { margin:0; }
+  .downloader-group { align-self:start; margin:0; }
+  .button-group { display:grid; grid-template-columns:1fr 1fr; margin-top:12px; }
+  .detail-row { gap:10px; }
+  @media (max-width:700px) {
+    body { overflow-y:auto; }
+    .container {
+      width:min(560px,calc(100vw - 20px)); max-height:none; overflow:visible;
+      margin:10px auto; padding:clamp(18px,5vw,28px);
+      display:block; text-align:center;
+    }
+    .detail-card { margin-bottom:14px; }
+    .comments-box { margin-bottom:14px; }
+    .downloader-group { margin-top:12px; }
+    .button-group { display:flex; margin-top:16px; }
+  }
+  @media (max-width:420px) {
+    .container { width:calc(100vw - 16px); margin:8px auto; padding:18px 14px; }
+    .downloader-group, .button-group { grid-template-columns:1fr; }
+    .detail-row { align-items:flex-start; }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
+</style>
+
 </head>
 <body>
 
