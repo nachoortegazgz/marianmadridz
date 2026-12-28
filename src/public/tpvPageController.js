@@ -7,7 +7,7 @@
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_UI, PROTOCOL_VERSION } from "public/widgetBridge";
 import { toMinorUnitsExact } from "public/mmUtils";
-import { obtenerEstadoCaja, abrirSesionCaja, reconciliarCajaLegacy } from "backend/tpv/tpvCaja.web";
+import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web";
 import {
     validarVentaBorrador,
     registrarVenta,
@@ -26,7 +26,6 @@ import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucio
 
 const REQUEST_TYPES = Object.freeze([
     "CASHIER_STATE",
-    "SESSION_RECONCILE",
     "SESSION_OPEN",
     "CATALOG_SERVICES",
     "CATALOG_PRODUCTS",
@@ -989,8 +988,6 @@ async function dispatch(message) {
         }
         case "CASHIER_STATE":
             return obtenerEstadoCaja();
-        case "SESSION_RECONCILE":
-            return reconciliarCajaLegacy();
         case "SESSION_OPEN": {
             const expectedSessionId = optionalString(payload.expectedSessionId, 160);
             if (!expectedSessionId) throw new Error("TPV_SESSION_PREVIEW_REQUIRED");
