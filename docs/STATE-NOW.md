@@ -1,14 +1,14 @@
-# Corte de consolidación GitHub — 2026-12-28 (revalidado antes de integrar la restauración)
+# Corte de consolidación GitHub — 2026-12-28 (post-merge)
 
-- HEAD vigente de `main`: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`.
-- PR abierta: #2088 (restaura el gate fail-closed del writer manual `executionTraces` y alinea estado/auditoría). PR #2085, #2086, #2087 y #2089 cerradas sin merge por sustitución/obsolescencia.
-- Issues abiertas: 32. No se cierran en bloque sin aceptación demostrada.
-- CI post-merge de `main@f9be93f`: Backend offline quality gates SUCCESS (run 52377451028); Documentation quality SUCCESS (run 52377451032).
-- PR #2088: los checks de CI deben ser SUCCESS sobre el SHA final de la rama y la base debe seguir actualizada; consultar el estado vivo de la PR antes de integrar. Verificar también los checks post-merge del SHA resultante.
-- `main` informa `protected=false`; la lectura de rules/protection devolvió HTTP 403. Issue #210 sigue abierta; no se han configurado required checks.
+- HEAD vigente de `main`: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`.
+- PR abiertas: 0. Issues abiertas: 32; se mantienen abiertas cuando requieren evidencia de Runtime, tenant, seguridad, pagos o aceptación fiscal.
+- PR #2088 integrada mediante merge commit `1cf909fc000bcbaabcedd142e106c5a5c6aec321`: restaurado `EXECUTION_TRACES_SYNC_ENABLED=false` y el guard fail-closed para cualquier llamada cuyo conjunto de dominios incluya `executionTraces`, también en llamadas mixtas.
+- CI post-merge sobre el HEAD final: Backend offline quality gates SUCCESS (run 52379097578); Wix platform guards SUCCESS (run 52379097546); Documentation quality SUCCESS (run 52379097558).
+- `main` informa `protected=false`; la lectura de rules/protection devolvió HTTP 403. Issue #210 sigue abierta; no afirmar que required checks estén configurados.
 - Wix GetSiteContext confirma Published, Editor clásico y Velo enabled. No acredita que el HEAD esté sincronizado ni aceptación Runtime.
-- **Riesgo temporal:** PR #2084 eliminó el latch del writer manual de trazas. En `main` el WebMethod conserva RBAC manager-only, pero el bloqueo de autorización explícita se restaura en PR #2088. No desplegar ni invocar el writer hasta integrar la restauración y superar los gates app-only/ACL/Runtime/read-back.
-- **Decisión: RELEASE NO-GO; proyecto no cerrado.** No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros, notificaciones o remisiones AEAT para satisfacer este corte.
+- SharePoint Wix→Graph: el runner general y su cron están habilitados en código; no se acredita ejecución Runtime, grant app-only `Sites.Selected: write`, ACL efectiva, upload/read-back ni SHA-256 desde Wix.
+- El writer manual `executionTraces` permanece bloqueado por defecto. No se ejecutó writer Graph, cron, cobro, remisión AEAT, automatización ni escritura de CMS/SharePoint en esta consolidación.
+- **Decisión: RELEASE NO-GO; proyecto no cerrado.** No cerrar issues de aceptación técnica sin evidencia Runtime/tenant/fiscal ni habilitar producción por tener CI verde.
 ---
 
 # Baseline operativo vigente — 2026-12-28 (revalidado)
