@@ -169,6 +169,7 @@ export const ERROR_CODES = Object.freeze({
     TRANSACTION_TIMEOUT: "TRANSACTION_TIMEOUT",
     TRANSACTION_NOT_INITIALIZED: "TRANSACTION_NOT_INITIALIZED",
     TRANSACTION_WRITE_CONFLICT: "TRANSACTION_WRITE_CONFLICT",
+    STALE_WORKER: "STALE_WORKER",
     PAIR_TOKEN_PAYLOAD_MISMATCH: "PAIR_TOKEN_PAYLOAD_MISMATCH",
     TRANSACTION_PREVIOUSLY_FAILED: "TRANSACTION_PREVIOUSLY_FAILED",
     TRANSACTION_REPAIR_REQUIRED: "TRANSACTION_REPAIR_REQUIRED",
@@ -1330,6 +1331,7 @@ function _readTransaction(doc) {
         payloadHash: _safeTrim(payload.payloadHash),
         ownerTraceId: _safeTrim(payload.ownerTraceId),
         ownerExecutionId: _safeTrim(payload.ownerExecutionId),
+        ownerLeaseId: _safeTrim(payload.ownerLeaseId),
         error: _safeTrim(payload.error),
         bookingId: _safeTrim(payload.bookingId || doc.bookingId),
         result: payload.result,
@@ -1571,6 +1573,7 @@ export async function _initTransaction(
         payloadHash: String(payloadHash || ""),
         ownerTraceId: String(traceId || ""),
         ownerExecutionId: String(ownerExecutionId || traceId || ""),
+        ownerLeaseId: _generateUUID(),
         expiresAt: new Date(now.getTime() + TRANSACTION_LEASE_MS),
         heartbeatAt: now,
         attempts: 1,
@@ -1581,7 +1584,7 @@ export async function _initTransaction(
             TRANSACTIONS_COL,
             _buildTransactionControl(id, state, null)
         );
-        return { success: true, isNew: true };
+        return { success: true, isNew: true, ownerLeaseId: state.ownerLeaseId };
     } catch (error) {
         if (!_isDuplicateItemError(error)) {
             log.error("_initTransaction: insert failed", {
@@ -1611,7 +1614,7 @@ export async function _initTransaction(
                 },
                 duplicateDoc
             );
-            return { success: true, isNew: true, reopened: true };
+            return { success: true, isNew: true, reopened: true, ownerLeaseId: state.ownerLeaseId };
         } catch (reopenError) {
             if (_isRevisionConflictError(reopenError)) {
                 return { success: false, error: ERROR_CODES.TOKEN_BUSY, existing: duplicateState };
@@ -1739,6 +1742,7 @@ export async function claimTransaction(
         payloadHash: tx.payloadHash,
         ownerTraceId: String(newTraceId || ""),
         ownerExecutionId: String(newOwnerExecutionId || ""),
+        ownerLeaseId: _generateUUID(),
         expiresAt: new Date(now.getTime() + TRANSACTION_LEASE_MS),
         heartbeatAt: now,
         attempts: tx.attempts + 1,
@@ -1752,6 +1756,7 @@ export async function claimTransaction(
         return {
             ok: true,
             transaction: _readTransaction(await _getTransactionById(id)),
+            ownerLeaseId: newState.ownerLeaseId,
         };
     } catch (error) {
         if (_isRevisionConflictError(error)) {
@@ -1765,7 +1770,7 @@ export async function claimTransaction(
     }
 }
 
-export async function _completeTransaction(pairToken, result, traceId) {
+export async function _completeTransaction(pairToken, result, traceId, expectedOwnerLeaseId, expectedOwnerExecutionId) {
     const id = _safeTrim(pairToken);
     if (!id) return { ok: false, error: "INVALID_PAIR_TOKEN" };
     const current = _readTransaction(await _getTransactionById(id));
@@ -1774,6 +1779,21 @@ export async function _completeTransaction(pairToken, result, traceId) {
     }
     if (current.status === "COMPLETED") {
         return { ok: true, alreadyCompleted: true };
+    }
+    const leaseId = _safeTrim(expectedOwnerLeaseId);
+    const executionId = _safeTrim(expectedOwnerExecutionId);
+    const completionTraceId = _safeTrim(traceId);
+    if (
+        !leaseId ||
+        !executionId ||
+        !completionTraceId ||
+        current.ownerLeaseId !== leaseId ||
+        current.ownerExecutionId !== executionId ||
+        current.ownerTraceId !== completionTraceId ||
+        !current.expiresAt ||
+        current.expiresAt.getTime() <= Date.now()
+    ) {
+        return { ok: false, error: ERROR_CODES.STALE_WORKER };
     }
     try {
         await _writeTransaction(

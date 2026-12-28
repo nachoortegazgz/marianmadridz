@@ -82,7 +82,7 @@ import { logger } from "backend/logger";
 import { notifyOperationalAlert } from "backend/audit";
 import { verifyFiscalHashChainIntegrity } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
-import { _completeTransaction, cancelBookingElevated, _updateCitaSafe, _getNativeBookingById, _reconcileBookingCompensationByBookingId } from "backend/booking/bookingCore";
+import { _completeTransaction, claimTransaction, cancelBookingElevated, _updateCitaSafe, _getNativeBookingById, _reconcileBookingCompensationByBookingId } from "backend/booking/bookingCore";
 import {
     reconcileUnknownTransaction,
     reconcilePaidCitasFromLedgerInternal,
@@ -2027,11 +2027,29 @@ reason: !pairToken ? "NO_PAIR_TOKEN" : "NO_VALID_RESULT_STORED",
 continue;
 }
 
-const completion = await withTimeout(
-() => _completeTransaction(pairToken, payload.result, traceId),
+const claim = await withTimeout(
+() => claimTransaction(pairToken, traceId, traceId),
+API_TIMEOUT_MS,
+"cron:claimBookingTransactionCompletion"
+);
+let completion;
+if (claim?.ok === true && claim.transaction?.ownerLeaseId) {
+completion = await withTimeout(
+() => _completeTransaction(
+pairToken,
+payload.result,
+traceId,
+claim.transaction.ownerLeaseId,
+traceId
+),
 API_TIMEOUT_MS,
 "cron:completeBookingTransaction"
 );
+} else if (claim?.reason === "ALREADY_COMPLETED") {
+completion = await _completeTransaction(pairToken, payload.result, traceId, null, null);
+} else {
+throw new Error(claim?.reason || "COMPLETION_RETRY_CLAIM_FAILED");
+}
 if (!completion || !completion.ok) {
 throw new Error(completion?.error || "COMPLETION_RETRY_FAILED");
 }
