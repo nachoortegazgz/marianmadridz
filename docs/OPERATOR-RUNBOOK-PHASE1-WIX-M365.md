@@ -14,13 +14,12 @@ Este runbook sustituye las instrucciones históricas de provisión y captura. No
 ## Flags y límites vigentes
 
 En `src/backend/internalConfig.js`:
-- `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true`
 - `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`
 - `AEAT_TPV_FISCAL_WRITES_ENABLED = false`
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false`
 - `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false`
 
-En el transporte RAW se conservan `GRAPH_QA_DELIVERY_ENABLED` y `EXPORT_TARGET_MODE = "QA_SINTETICO"`. También se retiró el módulo temporal `rawCaptureWindow.web.js`. La retirada de controles globales no equivale a aprobación de producción: **RELEASE continúa NO-GO**. No tocar `src/` en esta PR documental.
+La exportación C3 documental a SharePoint está habilitada en código; Graph app-only, ACL efectiva, upload/read-back y conciliación Runtime siguen pendientes. En el transporte RAW se conservan sus controles específicos de entrega. La retirada del gate global no modifica la separación AEAT ni equivale a aprobación de producción: **RELEASE continúa NO-GO**. No tocar `src/` en esta PR documental.
 
 ## Paso A — Provisionar particiones SharePoint 2027/01
 

@@ -41,11 +41,13 @@ test("C3 Graph config does not depend on a manual QA delivery secret", () => {
     assert.doesNotMatch(graphSource, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
 });
 
-test("C3 SharePoint routing places synthetic packages under the canonical quarterly folder", () => {
+test("C3 SharePoint routing accepts only synthetic tests or internal business archives in the canonical quarterly folder", () => {
     assert.match(graphSource, /return "05_Paquetes_Gestoria_Trimestral\/" \+ String\(year\) \+ "-T" \+ String\(quarter\)/);
     assert.doesNotMatch(graphSource, /SYNTHETIC_QA_ROOT|_QA_SINTETICO/);
-    assert.match(graphSource, /manifest\.dataClassification !== "SYNTHETIC_TEST"/);
-    assert.match(graphSource, /C3_GRAPH_PRODUCTION_DELIVERY_DISABLED/);
+    assert.match(graphSource, /BUSINESS_ARCHIVE/);
+    assert.match(graphSource, /INTERNAL_DRAFT_ONLY/);
+    assert.match(graphSource, /C3_GRAPH_DATA_CLASSIFICATION_UNSUPPORTED/);
+    assert.doesNotMatch(graphSource, /C3_GRAPH_PRODUCTION_DELIVERY_DISABLED/);
     assert.doesNotMatch(graphSource, /allowCreate/);
     const c3Transport = graphSource.slice(graphSource.indexOf("export async function uploadAndVerifySharePointPackage"));
     assert.match(c3Transport, /resolveExistingFolder\(driveId, normalizedFolderPath, token\)/);

@@ -1,5 +1,5 @@
 import test from "node:test";
-import { buildQuarterlyRegistryPackage, classifyExportRows, C3_EXPORT_PRODUCTION_SCHEMA_VERSION } from "../exports/exportContract.js";
+import { buildQuarterlyRegistryPackage, classifyExportRows, classifyFiscalSourceMovement, selectBusinessArchiveMovements, C3_EXPORT_SCHEMA_VERSION } from "../exports/exportContract.js";
 import { ensureQaRecordMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -788,6 +788,7 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
         fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
         transactionId: "tx-0001",
         concepto: "PRUEBA-20261001-ABC1234 must not be exported",
+        sourceClassification: "SYNTHETIC_TEST",
         customerName: "must not be exported",
     }];
     const input = {
@@ -813,10 +814,13 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
         rows: [{ ...rows[0], fechaExpedicion: "2028-10-01" }],
     });
     assert.equal(futurePeriod.manifest.dataClassification, "SYNTHETIC_TEST");
+    const businessArchive = buildQuarterlyRegistryPackage({ ...input, rows: [{ ...rows[0], concepto: "Servicio profesional", sourceClassification: "BUSINESS_ARCHIVE" }] });
+    assert.equal(businessArchive.manifest.dataClassification, "BUSINESS_ARCHIVE");
+    assert.equal(businessArchive.manifest.legalUseStatus, "INTERNAL_DRAFT_ONLY");
     assert.throws(() => buildQuarterlyRegistryPackage({
         ...input,
-        rows: [{ ...rows[0], concepto: "unmarked operation" }],
-    }), /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
+        rows: [rows[0], { ...rows[0], concepto: "unmarked operation", sourceClassification: "BUSINESS_ARCHIVE" }],
+    }), /C3_EXPORT_MIXED_RECORD_CLASSIFICATION/);
     assert.equal(first.manifest.artifactPurpose, "ACCOUNTING_REVIEW_DRAFT");
     assert.equal(first.manifest.legalUseStatus, "INTERNAL_DRAFT_ONLY");
     assert.equal(first.manifest.reconciliationStatus, "SOURCE_RECONCILIATION_REQUIRED");
@@ -841,14 +845,41 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
 
 
 
-test("C3 production schema classification is approval-gated and rejects synthetic markers", () => {
-    const realRow = { concepto: "Servicio profesional sin marcador" };
-    const syntheticRow = { concepto: "PRUEBA-20261214-00A1B2C operación" };
-    assert.equal(classifyExportRows([syntheticRow], false), "SYNTHETIC_TEST");
-    assert.throws(() => classifyExportRows([realRow], false), /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
-    assert.equal(classifyExportRows([realRow], true), "PRODUCTION_FISCAL");
-    assert.throws(() => classifyExportRows([syntheticRow], true), /C3_EXPORT_PRODUCTION_MARKER_FORBIDDEN/);
-    assert.equal(C3_EXPORT_PRODUCTION_SCHEMA_VERSION, "2.0.0");
+test("C3 archive classification is independent of AEAT approval and requires verified source provenance", () => {
+    const realSource = {
+        recordSource: "INTERNAL",
+        sequenceNumber: 1,
+        recordTimestamp: "2026-12-22T11:00:00.000Z",
+        hash: "a".repeat(64),
+        previousRecordHash: "0".repeat(64),
+        schemaVersion: "LEDGER_V5_FISCAL",
+        traceId: "trace-business-1",
+        transactionId: "tx-business-1",
+        fiscalPeriod: "2026-12",
+    };
+    const syntheticSource = {
+        ...realSource,
+        recordSource: "qa",
+        recordNature: "qa-evidence",
+        environment: "synthetic",
+        testRunId: "TPV-QA-001",
+        fixtureId: "TPV-QA-001",
+    };
+    assert.equal(classifyFiscalSourceMovement(realSource), "BUSINESS_ARCHIVE");
+    assert.equal(classifyFiscalSourceMovement(syntheticSource), "SYNTHETIC_TEST");
+    assert.equal(classifyFiscalSourceMovement({
+        ...realSource, recordSource: "", movementType: "SIMULATED_PAYMENT",
+        recordNature: "", environment: "", testRunId: "", fixtureId: "",
+    }), "SYNTHETIC_TEST");
+    assert.equal(classifyFiscalSourceMovement({ ...realSource, sourceType: "QA" }), "BUSINESS_ARCHIVE");
+    assert.equal(classifyFiscalSourceMovement({ recordSource: "INTERNAL", sequenceNumber: 1 }), "UNCLASSIFIED");
+    const selected = selectBusinessArchiveMovements([realSource, syntheticSource]);
+    assert.deepEqual(selected.items, [realSource]);
+    assert.equal(selected.excludedSyntheticCount, 1);
+    assert.throws(() => selectBusinessArchiveMovements([{ recordSource: "INTERNAL" }]), /FISCAL_SOURCE_RECORD_UNCLASSIFIED/);
+    assert.equal(classifyExportRows([{ sourceClassification: "BUSINESS_ARCHIVE" }]), "BUSINESS_ARCHIVE");
+    assert.throws(() => classifyExportRows([{ sourceClassification: "SYNTHETIC_TEST" }, { sourceClassification: "BUSINESS_ARCHIVE" }]), /C3_EXPORT_MIXED_RECORD_CLASSIFICATION/);
+    assert.equal(C3_EXPORT_SCHEMA_VERSION, "1.1.0");
 });
 
 test("new TPV writes accept only QA markers and reject historical PRUEBA markers", () => {
@@ -959,6 +990,7 @@ test("Capa 3 export rejects incomplete fiscal source rows", () => {
         fechaHoraRegistro: new Date("2026-10-01T10:00:00.000Z"),
         transactionId: "qa-1",
         concepto: "PRUEBA-20261001-ABC1234 operation",
+        sourceClassification: "SYNTHETIC_TEST",
     };
     assert.throws(() => buildQuarterlyRegistryPackage({
         year: 2026, quarter: 4, generatedAt: new Date(), traceId: "c3-test-2",
@@ -978,7 +1010,10 @@ test("Capa 3 preparation and SharePoint delivery are separate, manager-authorize
     const aggregator = await source("fiscalAggregator.web.js");
     const exportContract = await source("exports/exportContract.js");
     assert.match(exportContract, /hasPruebaMarker/);
-    assert.match(exportContract, /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
+    assert.match(exportContract, /FISCAL_SOURCE_RECORD_UNCLASSIFIED/);
+    assert.match(exportContract, /classifyFiscalSourceMovement/);
+    assert.match(aggregator, /selectBusinessArchiveMovements\(fetchResult\.items\)/);
+    assert.match(aggregator, /sourceClassification: "BUSINESS_ARCHIVE"/);
     assert.doesNotMatch(exportContract, /year < 2027|2027-01-01/);
     assert.doesNotMatch(aggregator, /requireRealRecords|recordNature !== "REAL"/);
     assert.match(aggregator, /tipoFactura: "BORRADOR_INTERNO"/);
@@ -1606,6 +1641,7 @@ test("C3 manager export preserves physical tax identity and withholding fields a
         irpfWithholdingRate: 0.15,
         irpfWithholdingAmount: 0.15,
         concepto: "PRUEBA-20261001-ABC1234 tip",
+        sourceClassification: "SYNTHETIC_TEST",
     };
     const result = buildQuarterlyRegistryPackage({
         year: 2026, quarter: 4, generatedAt: new Date("2026-10-02T00:00:00.000Z"),

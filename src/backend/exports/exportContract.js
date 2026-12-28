@@ -1,9 +1,7 @@
 import { createHash } from "node:crypto";
 import { hasPruebaMarker } from "backend/qaRecordMarker";
-import { AEAT_ENVIRONMENT_CONFIG } from "backend/internalConfig";
 
 export const C3_EXPORT_SCHEMA_VERSION = "1.1.0";
-export const C3_EXPORT_PRODUCTION_SCHEMA_VERSION = "2.0.0";
 export const C3_EXPORT_TYPE = "ACCOUNTING_QUARTERLY";
 
 function sha256(value) {
@@ -116,18 +114,76 @@ function quarterPeriod(year, quarter) {
     };
 }
 
-export function classifyExportRows(rows, productionApproved = AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === true) {
-    if (!Array.isArray(rows)) throw new Error("C3_EXPORT_ROWS_INVALID");
-    if (productionApproved) {
-        if (rows.some((row) => hasPruebaMarker(row))) {
-            throw new Error("C3_EXPORT_PRODUCTION_MARKER_FORBIDDEN");
+const SHA256_PATTERN = /^[a-f0-9]{64}$/i;
+
+export function classifyFiscalSourceMovement(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return "UNCLASSIFIED";
+    const recordSource = String(item.recordSource || "").trim().toUpperCase();
+    const recordNature = String(item.recordNature || "").trim().toLowerCase();
+    const environment = String(item.environment || "").trim().toLowerCase();
+    const movementType = String(item.movementType || "").trim().toUpperCase();
+    const eventType = String(item.eventType || "").trim().toUpperCase();
+    const projectionStatus = String(item.projectionStatus || "").trim().toUpperCase();
+    const status = String(item.status || "").trim().toUpperCase();
+    const explicitSynthetic =
+        hasPruebaMarker(item) ||
+        ["QA", "SMOKE_TEST", "TPV_QA_DEVELOPMENT", "TPV_QA_SYNTHETIC", "TPV_SANDBOX_SYNTHETIC"].includes(recordSource) ||
+        ["QA-EVIDENCE", "PRUEBA", "SYNTHETIC", "SIMULATED"].includes(recordNature.toUpperCase()) ||
+        ["QA", "TEST", "SYNTHETIC", "SANDBOX"].includes(environment.toUpperCase()) ||
+        Boolean(String(item.testRunId || "").trim()) ||
+        Boolean(String(item.fixtureId || "").trim()) ||
+        movementType.startsWith("SIMULATED_") ||
+        movementType.endsWith("_SIMULADO") ||
+        movementType.endsWith("_SIMULADA") ||
+        eventType.endsWith("_SIMULATED") ||
+        projectionStatus === "SIMULATED_ONLY" ||
+        status.startsWith("SIMULATED_") ||
+        (item.synthetic === true && String(item.source || "").trim().toUpperCase() === "TPV_FUNCTIONAL_TEST");
+    if (explicitSynthetic) return "SYNTHETIC_TEST";
+
+    const sequenceNumber = Number(item.sequenceNumber);
+    const recordTimestamp = item.recordTimestamp instanceof Date
+        ? item.recordTimestamp.getTime()
+        : Date.parse(String(item.recordTimestamp || ""));
+    const isVerifiedInternalBusinessRecord =
+        recordSource === "INTERNAL" &&
+        Number.isSafeInteger(sequenceNumber) && sequenceNumber > 0 &&
+        Number.isFinite(recordTimestamp) &&
+        SHA256_PATTERN.test(String(item.hash || "")) &&
+        SHA256_PATTERN.test(String(item.previousRecordHash || "")) &&
+        Boolean(String(item.schemaVersion || "").trim()) &&
+        Boolean(String(item.traceId || "").trim()) &&
+        Boolean(String(item.transactionId || "").trim()) &&
+        /^\d{4}-(0[1-9]|1[0-2])$/.test(String(item.fiscalPeriod || ""));
+    return isVerifiedInternalBusinessRecord ? "BUSINESS_ARCHIVE" : "UNCLASSIFIED";
+}
+
+export function selectBusinessArchiveMovements(items) {
+    if (!Array.isArray(items)) throw new Error("FISCAL_SOURCE_ROWS_INVALID");
+    const businessItems = [];
+    let excludedSyntheticCount = 0;
+    for (const item of items) {
+        const classification = classifyFiscalSourceMovement(item);
+        if (classification === "SYNTHETIC_TEST") {
+            excludedSyntheticCount++;
+            continue;
         }
-        return "PRODUCTION_FISCAL";
+        if (classification !== "BUSINESS_ARCHIVE") {
+            throw new Error("FISCAL_SOURCE_RECORD_UNCLASSIFIED");
+        }
+        businessItems.push(item);
     }
-    if (rows.some((row) => !hasPruebaMarker(row))) {
-        throw new Error("C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE");
+    return { items: businessItems, excludedSyntheticCount };
+}
+
+export function classifyExportRows(rows) {
+    if (!Array.isArray(rows)) throw new Error("C3_EXPORT_ROWS_INVALID");
+    if (rows.length === 0) return "BUSINESS_ARCHIVE";
+    const classifications = new Set(rows.map((row) => String(row?.sourceClassification || "")));
+    if (classifications.size !== 1 || !["SYNTHETIC_TEST", "BUSINESS_ARCHIVE"].includes([...classifications][0])) {
+        throw new Error("C3_EXPORT_MIXED_RECORD_CLASSIFICATION");
     }
-    return "SYNTHETIC_TEST";
+    return [...classifications][0];
 }
 
 function normalizeRecord(row) {
@@ -214,8 +270,7 @@ export function buildQuarterlyRegistryPackage({
     summary,
     rows,
 }) {
-    const productionApproved = AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === true;
-    const schemaVersion = productionApproved ? C3_EXPORT_PRODUCTION_SCHEMA_VERSION : C3_EXPORT_SCHEMA_VERSION;
+    const schemaVersion = C3_EXPORT_SCHEMA_VERSION;
     const period = quarterPeriod(year, quarter);
     const generatedAtIso = isoDate(generatedAt, "C3_EXPORT_GENERATED_AT_INVALID");
     const normalizedTraceId = requiredString(traceId, "C3_EXPORT_TRACE_ID_MISSING", 160);
@@ -246,9 +301,9 @@ export function buildQuarterlyRegistryPackage({
         checksumAlgorithm: "SHA-256",
         contentChecksum,
         deliveryStatus: "PREPARED_NOT_DELIVERED",
-        dataClassification: classifyExportRows(rows, productionApproved),
-        artifactPurpose: productionApproved ? "PRODUCTION_ACCOUNTING_EXPORT" : "ACCOUNTING_REVIEW_DRAFT",
-        legalUseStatus: productionApproved ? "PRODUCTION_APPROVED" : "INTERNAL_DRAFT_ONLY",
+        dataClassification: classifyExportRows(rows),
+        artifactPurpose: "ACCOUNTING_REVIEW_DRAFT",
+        legalUseStatus: "INTERNAL_DRAFT_ONLY",
         reconciliationStatus: "SOURCE_RECONCILIATION_REQUIRED",
     };
 

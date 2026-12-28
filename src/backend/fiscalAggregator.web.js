@@ -27,6 +27,7 @@ FIXES APLICADOS v5009-FISCAL-V20.1 (heredados):
 =============================================================================
 */
 
+import { selectBusinessArchiveMovements } from "backend/exports/exportContract";
 import { webMethod, Permissions } from "wix-web-module";
 
 import {
@@ -320,8 +321,18 @@ export async function getQuarterlyTaxSummaryInternal(year, quarter, options = {}
   const incompleteResult = _getFiscalFetchLimitError(fetchResult, traceId, months, "QUARTERLY_TAX_SUMMARY");
   if (incompleteResult) return incompleteResult;
 
+  let selectedMovements;
+  try {
+    selectedMovements = selectBusinessArchiveMovements(fetchResult.items);
+  } catch (error) {
+    return {
+      status: "ERROR",
+      data: null,
+      error: { code: error?.message || "FISCAL_SOURCE_RECORD_UNCLASSIFIED", message: "El periodo contiene movimientos sin clasificación fiscal verificable; no se genera un resumen parcial." },
+    };
+  }
   const state = _initTaxAccumulator(months);
-  _accumulatePage(fetchResult.items, state);
+  _accumulatePage(selectedMovements.items, state);
 
   // Sin fallback BXXXXXXXX (prohibido inventar NIF). Si falta el singleton
   // fiscal, el error se propaga al wrapper webMethod (TAX_SUMMARY_FAIL).
@@ -383,6 +394,8 @@ export async function getQuarterlyTaxSummaryInternal(year, quarter, options = {}
       })),
       reachedMaxPages: fetchResult.reachedMaxPages,
       totalPagesFetched: fetchResult.totalPages,
+      dataClassification: "BUSINESS_ARCHIVE",
+      excludedSyntheticCount: selectedMovements.excludedSyntheticCount,
     },
     error: null,
   };
@@ -409,10 +422,20 @@ export async function getLibroRegistroFacturasExpedidasInternal(year, quarter, o
   const incompleteResult = _getFiscalFetchLimitError(fetchResult, traceId, months, "SALES_LEDGER");
   if (incompleteResult) return incompleteResult;
 
+  let selectedMovements;
+  try {
+    selectedMovements = selectBusinessArchiveMovements(fetchResult.items);
+  } catch (error) {
+    return {
+      status: "ERROR",
+      data: null,
+      error: { code: error?.message || "FISCAL_SOURCE_RECORD_UNCLASSIFIED", message: "El periodo contiene movimientos sin clasificación fiscal verificable; no se genera un libro parcial." },
+    };
+  }
   let libroFilas = [];
   let orderIndex = 1;
 
-  for (const m of fetchResult.items) {
+  for (const m of selectedMovements.items) {
     const accountingAmount = _num(m.accountingAmount, "accountingAmount");
     const movementType = _readMovementType(m).toUpperCase();
     const operationNature = _readOperationNature(m);
@@ -441,6 +464,7 @@ export async function getLibroRegistroFacturasExpedidasInternal(year, quarter, o
       totalAmount: _roundMoney(accountingAmount),
       concepto: _readOperationDescription(m),
       origen: _readRecordSource(m),
+      sourceClassification: "BUSINESS_ARCHIVE",
       orderId: _safeTrim(m.orderId) || null,
       refundId: _safeTrim(m.refundId) || null,
       fechaHoraRegistro: m.recordTimestamp || null,
