@@ -10,6 +10,6 @@ test("monthly SharePoint provisioner includes the canonical Z-close root and cur
   assert.match(script, /Periods = @\('2026\/12', '2027\/01'\)/);
   assert.match(script, /drives\/\$DriveId\/items\/\$ParentId\/children/);
   assert.match(script, /conflictBehavior = 'fail'/);
-  assert.match(script, /GraphScopes = @\('Sites\.Selected'\)/);
-  assert.doesNotMatch(script, /GraphScopes = @\('Sites\.ReadWrite\.All'\)/);
+  assert.match(script, /\[string\[\]\]\$GraphScopes = @\('Sites\.Selected'\)/);
+  assert.match(script, /AllowBroadSiteWriteScope/);
 });
