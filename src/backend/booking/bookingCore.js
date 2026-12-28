@@ -26,7 +26,7 @@ FIXES HEREDADOS v5013: CORE-30..CORE-38.
 =============================================================================
 */
 
-import { bookings } from "@wix/bookings";
+import { bookings, extendedBookings } from "@wix/bookings";
 import { cartV2 } from "@wix/ecom";
 import { auth } from "@wix/essentials";
 import {
@@ -83,6 +83,8 @@ import {
 const log = logger;
 const STAFF_RESOURCE_TYPE_ID = API.STAFF_RESOURCE_TYPE_ID;
 
+const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
+
 const elevatedInsert = dalInsert;
 const elevatedUpdate = dalUpdate;
 const elevatedGet = function (collection, id) {
@@ -96,6 +98,44 @@ function elevatedQueryFind(collection, queryFn) {
     return Promise.resolve(queryFn(dalQuery(collection))).then(function (q) {
         return q.find({ consistencyMode: "strong" });
     });
+}
+
+/**
+ * Read the native Bookings V2 record through the documented Reader V2 API.
+ * The legacy bookings.getBooking path can fail before returning a revision
+ * in compensation flows; never attempt cancellation without this fresh read.
+ */
+export async function _getNativeBookingById(bookingId, traceId, timeoutLabel = "queryNativeBookingById") {
+    const id = _safeTrim(bookingId);
+    if (!_looksLikeGuid(id)) {
+        const error = new TypeError("NATIVE_BOOKING_ID_INVALID");
+        error.code = "NATIVE_BOOKING_ID_INVALID";
+        throw error;
+    }
+    const response = await withTimeout(
+        () => queryExtendedBookingsElevated({
+            filter: { "booking.id": id },
+            cursorPaging: { limit: 2 },
+        }),
+        SDK_CONFIG.TIMEOUTS.API_MS,
+        _safeTrim(timeoutLabel) || "queryNativeBookingById"
+    );
+    const rows = Array.isArray(response?.extendedBookings) ? response.extendedBookings : [];
+    if (rows.length !== 1) {
+        const error = new Error(rows.length > 1 ? "NATIVE_BOOKING_AMBIGUOUS" : "NATIVE_BOOKING_NOT_FOUND");
+        error.code = rows.length > 1 ? "NATIVE_BOOKING_AMBIGUOUS" : "NATIVE_BOOKING_NOT_FOUND";
+        error.traceId = _safeTrim(traceId);
+        throw error;
+    }
+    const booking = rows[0]?.booking;
+    const returnedId = _safeTrim(booking?.id || booking?._id);
+    if (!booking || returnedId !== id) {
+        const error = new Error("NATIVE_BOOKING_IDENTITY_MISMATCH");
+        error.code = "NATIVE_BOOKING_IDENTITY_MISMATCH";
+        error.traceId = _safeTrim(traceId);
+        throw error;
+    }
+    return booking;
 }
 
 // =============================================================================
