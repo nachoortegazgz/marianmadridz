@@ -80,7 +80,7 @@ test("BOOKING-PAYMENT-08 partial Wix deposit projects the original order and bal
     const paymentReader = section(
         events,
         "async function _readApprovedOrderPaymentTotals(",
-        "/**\\n * Repairs only the CitasF2 payment projection"
+        "/**\n * Repairs only the CitasF2 payment projection"
     );
     assert.match(paymentReader, /status !== "APPROVED"/);
     assert.match(paymentReader, /typeof details\.offlinePayment !== "boolean"/);
