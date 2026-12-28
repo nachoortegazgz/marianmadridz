@@ -1526,6 +1526,36 @@ test('RES-DUAL-08 getAvailableSlots (RES-13) delegates single-service branch', a
   assert.strictEqual(res.data[0].slotF2, null);
 });
 
+test('RES-16 public availability DTO omits staff/resource identifiers and ignores resource filters', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const staffA = guid();
+  const staffB = guid();
+  const row = baseServiceRow({});
+  const publicDate = addMadridDays(1);
+  seedService(row);
+  seedStaffApi([
+    { resourceId: staffA, name: 'Staff A', role: 'STYLIST' },
+    { resourceId: staffB, name: 'Staff B', role: 'STYLIST' },
+  ]);
+  slotsState.responses.set(row.serviceId, [
+    availSlot(publicDate + 'T11:00:00', publicDate + 'T12:00:00', [staffB]),
+  ]);
+
+  // The legacy resourceId argument is ignored; the caller cannot probe a
+  // chosen professional's private availability or retrieve internal IDs.
+  const result = await RW.getAvailableSlots(row.serviceId, staffA, publicDate);
+  assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.strictEqual(result.data.length, 1);
+  const serialized = JSON.stringify(result.data[0]);
+  assert.ok(!serialized.includes(staffA));
+  assert.ok(!serialized.includes(staffB));
+  assert.ok(!serialized.includes('candidateResourceIds'));
+  assert.ok(!serialized.includes('resourceName'));
+  assert.ok(!serialized.includes('resourceId'));
+  assert.strictEqual(result.data[0].slotF1.localStartDate, publicDate + 'T11:00:00');
+});
+
 // ---------------------------------------------------------------------------
 // EXACT STAFF RESOLUTION (RES-12 contract consumed by bookingSaga)
 // ---------------------------------------------------------------------------
@@ -2241,7 +2271,7 @@ test('RES-DISPLAY-04 unknown booking -> TOKEN_UNAVAILABLE', async () => {
   // ...y si aun asi alguien presenta un token fabricado, fail-closed TOKEN_ALREADY_CONSUMED.
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: 'forged-token-xyz' });
   assert.strictEqual(res.ok, false);
-  assert.strictEqual(res.error, 'TOKEN_NOT_FOUND');
+  assert.strictEqual(res.error, 'NOT_AVAILABLE');
 });
 
 test('RES-DISPLAY-05 visitor without token on well-formed bookingId -> AUTH_REQUIRED', async () => {
@@ -2264,8 +2294,13 @@ test('RES-DISPLAY-06 token is single-use: replay after success is rejected', asy
   const persistedToken = (wixDataMock._store.get(CONTROL_COL) || [])
     .find((row) => row.controlType === 'DISPLAY_TOKEN');
   assert.ok(persistedToken, 'DISPLAY_TOKEN record must be persisted');
+  assert.match(token, /^[A-Za-z0-9_-]{43}$/, 'new display tokens contain 256 random bits in base64url form');
+  assert.match(persistedToken._id, /^DT_[a-f0-9]{64}$/, 'only a SHA-256 token hash is stored');
+  assert.ok(!JSON.stringify(persistedToken).includes(token), 'plaintext bearer token is never persisted');
   assert.equal(typeof persistedToken.payload, 'object');
   assert.equal(persistedToken.payload.maxAttempts, IC.DISPLAY_TOKEN_CONFIG.MAX_ATTEMPTS);
+  assert.equal(persistedToken.payload.purpose, 'BOOKING_DISPLAY');
+  assert.equal(persistedToken.payload.tokenVersion, 2);
   assert.equal(Object.hasOwn(persistedToken, 'maxAttempts'), false,
     'maxAttempts is not a physical ControlOperativo root field');
   const first = await RW.getConfirmedBookingForDisplay({ displayToken: token });
@@ -2274,7 +2309,7 @@ test('RES-DISPLAY-06 token is single-use: replay after success is rejected', asy
   assert.strictEqual(replay.ok, false);
   // El consumo marca la credencial CONSUMED mediante CAS y conserva evidencia.
   // El replay devuelve TOKEN_NOT_FOUND para mantener el contrato anti-enumeración.
-  assert.strictEqual(replay.error, 'TOKEN_NOT_FOUND');
+  assert.strictEqual(replay.error, 'NOT_AVAILABLE');
 });
 
 test('RES-DISPLAY-07 expired token -> TOKEN_EXPIRED', async () => {
@@ -2290,7 +2325,7 @@ test('RES-DISPLAY-07 expired token -> TOKEN_EXPIRED', async () => {
   dt.expiresAt = new Date(Date.now() - 1000);
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: token });
   assert.strictEqual(res.ok, false);
-  assert.strictEqual(res.error, 'TOKEN_EXPIRED');
+  assert.strictEqual(res.error, 'NOT_AVAILABLE');
 });
 
 test('RES-RECHECK-01 getAvailabilityTimeSlot uses the official positional SDK signature and returns staff resources', async () => {
@@ -2338,12 +2373,14 @@ test('RES-CONTRACT-01 exports surface frozen (v10)', () => {
     'revalidateExactAvailabilitySlot', '_resolveStaffForSlotInternal',
     '_cleanExpiredDualSlotsInternal', '_getCertifiedDualSlotsInternal',
     '_invalidateCachesInternal', 'invalidateCachesInternal', 'getAvailableDays',
-    'getCertifiedDualSlots', 'getAvailableSlots', 'resolveStaffForSlot',
+    'getCertifiedDualSlots', 'getAvailableSlots',
     'getConfirmedBookingForDisplay',
   ];
   for (const name of expected) {
     assert.ok(name in RW, `missing export: ${name}`);
   }
+  assert.strictEqual('resolveStaffForSlot' in RW, false,
+    'public staff resolver removed; staff assignment stays inside the booking backend');
 });
 
 
