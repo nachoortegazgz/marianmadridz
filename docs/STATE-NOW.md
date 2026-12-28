@@ -1053,39 +1053,40 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Esta evidencia actualiza el corte anterior que indicaba que los workflows post-merge aún no habían aparecido. Es CI sobre el SHA exacto de main; no demuestra Runtime Wix, sincronización en Editor, permisos efectivos, pagos, reservas ni E2E.
 
 
-## Addendum TPV manual LIVE — 2026-12-28
+## Addendum TPV — revisión de integración y autorización (2026-12-28)
 
-**Baseline main verificada para esta rama:** `07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662`. **Rama aislada:** `fix/tpv-marker-opt-in-20261228-v2`. PR nueva pendiente de crear; no integrada ni desplegada.
+**Baseline main verificada para esta corrección:** `de12d79945998252103274f29424b89748b4bad0`. **Rama aislada:** `fix/tpv-prueba-marker-canonical-20261228-v3`. PR #1927 en revisión; no integrada ni desplegada.
 
-### Autorización y límites
+### Alcance autorizado y límites
 
-El propietario autoriza simulacros manuales TPV con escrituras sintéticas anotadas en las colecciones LIVE existentes, usando los WebMethods y lógica de producción. Pagos exclusivamente offline/simulados, sin PSP ni movimiento real de fondos. Se mantienen bloqueados AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, writers externos y liquidación de reservas reales. No se autoriza sincronizar/publicar Wix en esta intervención.
+El propietario ordenó preparar anotaciones en colecciones LIVE y biblioteca real, eliminar lógica paralela QA y utilizar código operativo para simulacros realistas, con AEAT bloqueado y pagos simulados. No especificó qué escrituras operativas TPV autoriza (apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z o devoluciones); esta instrucción no se interpreta como autorización para ejecutar ese lote. La petición sí autoriza preparar anotaciones, pero el registro/campo concreto y el writer aprobado deben determinarse sin alterar estado transaccional. No se han ejecutado escrituras TPV. No se autoriza sincronizar/publicar Wix ni modificar ACL.
 
-### Baseline Wix CMS LIVE — lectura consistente, sin escrituras
+### Baseline Wix CMS LIVE — lectura previa, sin escrituras
 
-- `TransaccionesTPV`: 8; los cinco más recientes consultados tenían `status=simulated`, `sessionId=TPV-1797976047595` y no mostraban marcador. No modificar.
-- `MovimientosCaja`: 1 registro descriptivo `Simulacro TPV · venta en efectivo`, sin marcador en los campos consultados. No modificar.
-- `CajaActual`: 0 registros; singleton aún no inicializado.
-- `ControlOperativo`: 150; filtro `controlType=TPV_AUDIT_EVENT`: 0.
+- `TransaccionesTPV`: 8; los cinco más recientes consultados tenían `status=simulated` y no mostraban marcador. No modificar.
+- `MovimientosCaja`: 1 registro descriptivo de simulacro sin marcador en los campos consultados. No modificar.
+- `CajaActual`: 0 registros.
+- `ControlOperativo`: 150; filtro `TPV_AUDIT_EVENT`: 0.
 - `HistoricoCierresZ`: 0; histórico read-only.
-- `QAE2ESimulaciones`: Wix `WDE0025`; la colección no existe. No recrearla.
+- `QAE2ESimulaciones`: `WDE0025`; la colección no existe. No recrearla.
 
-GetSiteContext confirma sitio Published, Wix Classic Editor y Velo habilitado; no demuestra que la rama esté sincronizada en Wix Runtime.
+Estos conteos son la lectura documentada del corte de 2026-12-28, no una lectura nueva posterior a los merges. GetSiteContext Published no demuestra que el SHA de GitHub esté cargado en Wix.
 
-### Hallazgo P0 y corrección en rama
+### Corrección de marcadores y estado técnico
 
-En `tpvRepository.js`, `insertTpvEvent` y `appendTpvAudit` generaban automáticamente marcadores QA para todos los eventos físicos/auditorías TPV aunque `QA_RECORD_MARKERS_ENABLED=false`. Riesgo: clasificar operativa real como QA. Esta rama corrige ambos writers para conservar solo marcadores QA válidos explícitos; el flag automático sigue false. También incorpora en `#htmlTPV.txt` un campo opcional de referencia de auditoría, lo propaga a ventas y cierre Z, prefija motivos de apertura/movimientos/devolución y distingue confirmaciones de pago offline simulado de cobros reales. No crea una colección ni una lógica comercial alternativa.
+PR #1911 integró la eliminación de generación automática de marcadores TPV. Esta PR fija `PRUEBA-AAAAMMDD-XXXXXXX` como formato canónico de nuevas escrituras, mantiene `QA-` para lectura histórica y rechaza `QA-` en nuevas operaciones. `QA_RECORD_MARKERS_ENABLED=false` permanece. El flujo de pagos mixtos sigue siendo secuencial (un cobro por petición); no se cambia a un batch atómico.
 
-### Evidencia SharePoint
+### SharePoint P0
 
-Archivo `TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json` creado y read-back verificado en la biblioteca real `MarianMadrid_RegistroFiscal`, ruta `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12`. Registra campaña `MM-TPV-MANUAL-SIM-20261228-01`, marcador `QA-20261228-CCNFMRC`, baseline LIVE y estado PREPARED; no afirma operaciones ejecutadas. [Abrir evidencia SharePoint](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12/TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json).
+La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen permisos incompatibles con la custodia requerida (Visitantes=read e Integrantes=write). No modificar ACL sin autorización; no subir nuevas evidencias ni habilitar writers hasta corrección y read-back. El artefacto histórico PREPARED se preserva; el read-back delegado no demuestra el writer app-only Wix.
 
-### Estado de ejecución y siguiente acción
+### Riesgos P1 y exclusiones
 
-No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X ni cierre Z en Runtime. La colección QA independiente no existe; no crearla. Devolución en efectivo y liquidación de reservas quedan excluidas del simulacro por sus efectos semánticos/transaccionales. El runbook `docs/TPV-MANUAL-SIMULATION-RUNBOOK.md` define secuencia, aceptación y exclusiones. Siguiente: CI de PR; tras PASS, autorización separada para sincronizar/publicar Wix y ejecutar campaña manual con marcador y read-back/conciliación.
+- Issue #1918: tender offline de reservas puede quedar clasificado como `WIX_PAYMENTS`; se requiere mapear pagos por transacción y fail-closed ante tender mixto/no identificable.
+- La afirmación Developer Preview de `orderTransactions.addPayments` aplica al módulo Velo `wix-ecom-backend`, no a la dependencia `@wix/ecom` usada en este repositorio. La referencia SDK oficial no lo marca como preview. La API solo añade registros, no cobra fondos, y el estado del pedido se recalcula asíncronamente.
+- No se ejecutan cobros reales, devoluciones de tarjeta, notificaciones, automatizaciones, jobs, writers externos ni remisiones AEAT. No se sincroniza/publica Wix.
 
-**Release:** NO-GO. CI, Wix Runtime, persistencia de campaña y conciliación E2E aún no verificados.
-
+**Release: NO-GO.** Runtime Wix autenticado, persistencia/read-back TPV, conciliación E2E y writer app-only siguen pendientes.
 
 ## Actualización posterior a PR #1911 — 2026-12-28 09:16 Europe/Madrid
 
@@ -1111,3 +1112,11 @@ No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X 
 - Mantener bloqueados pagos reales/PSP, AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, jobs y writers externos. No modificar ni borrar registros históricos.
 
 **Estado TPV:** PR #1911 integrada y CI post-merge PASS; Wix Runtime y E2E manual NO EJECUTADOS. **RELEASE: NO-GO.**
+
+
+## Addendum de marcador sintético — 2026-12-28
+
+- Nuevas escrituras sintéticas: `PRUEBA-AAAAMMDD-XXXXXXX`; las nuevas escrituras rechazan el prefijo legado `QA-`.
+- Los marcadores `QA-` históricos siguen reconocibles para lectura y conciliación. No se clasifican registros por fecha, estado, importe o entorno.
+- El widget TPV acepta `PRUEBA-` como entrada nueva; `QA_RECORD_MARKERS_ENABLED=false` sigue desactivando la generación automática.
+- La raíz de SharePoint `MarianMadrid_RegistroFiscal` y el subárbol RAW 06 presentan ACL P0. No modificar ACL ni habilitar writers sin autorización y read-back.
