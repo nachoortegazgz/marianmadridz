@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- Acceso: la página Wix aplica visibilidad para ROL MIEMBROS PROPIETARIO y ROL MIEMBROS STAFF. El transporte de WebMethods admite USER/MEMBER; la autorización real se valida en backend contra la identidad Bookings Staff conectada. Cierre Z y migraciones exigen además gerencia. HTML y visibilidad de página nunca autorizan operaciones. -->
+<!-- Acceso: la página Wix aplica visibilidad para ROL MIEMBROS PROPIETARIO y ROL MIEMBROS STAFF. El transporte de WebMethods admite USER/MEMBER; la autorización real se valida en backend contra la identidad Bookings Staff conectada. Cierre Z está disponible para los operadores TPV autorizados; las migraciones siguen exigiendo gerencia. HTML y visibilidad de página nunca autorizan operaciones. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -962,7 +962,7 @@ input[type="checkbox"], input[type="radio"] {
    - Cada ruta exige requireTpvStaffCollaboratorAccess (directamente o mediante
      resolveTpvContext); USER y MEMBER requieren identidad Wix activa y rol
      permitido consultado en backend. Bookings Staff aporta atribución opcional,
-     nunca autorización. Cierre Z y migraciones exigen además
+     nunca autorización. Cierre Z usa el guard común de operador; migraciones exigen además
      requireTpvMarianManager. getTpvIdentityContext identifica/atribuye, no autoriza.
    - La visibilidad nativa de página limita la entrada al widget, pero no sustituye
      la autorización backend.
