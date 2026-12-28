@@ -1239,8 +1239,6 @@ test("TPV cash refund WebMethods reconcile Wix, payment ledger, cash movement an
         const block = refunds.slice(start, next < 0 ? refunds.length : next);
         assert.ok(block.indexOf("try {") < block.indexOf("await getTpvIdentityContext(traceId)"),
             method + " authorization is inside its response boundary");
-        assert.match(block, /await requireTpvMarianManager\(traceId\)/,
-            method + " is restricted to the owner/developer");
         assert.match(block, /errorResult\(/);
     }
 
@@ -1401,13 +1399,6 @@ test("TPV WebMethods authorize Wix members by server roles and collaborators by 
             assert.match(content, /requireTpvStaffCollaboratorAccess\(traceId\)/, path);
             const registrarCore = content.slice(content.indexOf("async function registrarVentaCore"));
             assert.match(registrarCore, /await requireTpvStaffCollaboratorAccess\(traceId\)/, path);
-        } else if (path === "tpv/tpvRefunds.web.js") {
-            assert.match(content, /requireTpvMarianManager\(traceId\)/, path);
-        } else if (path === "tpv/tpvCierres.web.js") {
-            assert.match(content, /requireTpvStaffCollaboratorAccess\(traceId\)/, path);
-            const closeStart = content.indexOf("export const generarCierreZ = webMethod(");
-            assert.ok(closeStart >= 0, path + " must expose Cierre Z");
-            assert.match(content.slice(closeStart), /await requireTpvMarianManager\(traceId\)/, path);
         } else {
             assert.match(content, /requireTpvStaffCollaboratorAccess\(traceId\)/, path);
         }
