@@ -745,3 +745,101 @@ test("C3 native cursor pagination retains lower IDs on later same-timestamp page
     assert.equal(ordersResult.status, "SUCCESS", JSON.stringify(ordersResult));
     assert.equal(orderDeps._uploads.length, 26, "eCommerce must not skip a lower ID on a tied timestamp page");
 });
+
+
+test("C3 native readers fail closed on missing readers and malformed response envelopes", async () => {
+    const timestamp = "2026-12-22T11:00:00.000Z";
+    const cases = [
+        {
+            domain: "cash",
+            deps: { queryItems: async () => ({}) },
+            code: "SHAREPOINT_SYNC_CMS_RESPONSE_INVALID",
+            cursor: "SHAREPOINT_SYNC_CURSOR_cash_movimientos",
+        },
+        {
+            domain: "bookings",
+            deps: { queryExtendedBookings: async () => ({}) },
+            code: "SHAREPOINT_SYNC_BOOKINGS_RESPONSE_INVALID",
+            cursor: "SHAREPOINT_SYNC_CURSOR_bookings_native",
+        },
+        {
+            domain: "inventory",
+            deps: { searchInventoryItems: async () => ({}) },
+            code: "SHAREPOINT_SYNC_INVENTORY_RESPONSE_INVALID",
+            cursor: "SHAREPOINT_SYNC_CURSOR_inventory_native",
+        },
+        {
+            domain: "orders",
+            deps: { searchOrders: async () => ({}) },
+            code: "SHAREPOINT_SYNC_ECOM_ORDERS_RESPONSE_INVALID",
+            cursor: "SHAREPOINT_SYNC_CURSOR_orders",
+        },
+        {
+            domain: "payments",
+            deps: {
+                searchOrders: async () => ({ orders: [{ _id: "order-1", _updatedDate: timestamp }], metadata: { cursors: {} } }),
+                listTransactionsForSingleOrder: async () => ({ orderTransactions: {} }),
+            },
+            code: "SHAREPOINT_SYNC_ECOM_TRANSACTIONS_RESPONSE_INVALID",
+            cursor: "SHAREPOINT_SYNC_CURSOR_payments",
+        },
+        {
+            domain: "orders",
+            deps: { searchOrders: null },
+            code: "SHAREPOINT_SYNC_ECOM_READER_UNAVAILABLE",
+            cursor: "SHAREPOINT_SYNC_CURSOR_orders",
+        },
+        {
+            domain: "payments",
+            deps: {
+                searchOrders: async () => ({ orders: [{ _id: "order-1", _updatedDate: timestamp }], metadata: { cursors: {} } }),
+                listTransactionsForSingleOrder: null,
+            },
+            code: "SHAREPOINT_SYNC_ECOM_TRANSACTIONS_READER_UNAVAILABLE",
+            cursor: "SHAREPOINT_SYNC_CURSOR_payments",
+        },
+        {
+            domain: "payments",
+            deps: {
+                searchOrders: async () => ({ orders: [{ _id: "order-1", _updatedDate: timestamp }], metadata: { cursors: {} } }),
+                listTransactionsForSingleOrder: async () => ({
+                    orderTransactions: { orderId: "order-2", payments: [], refunds: [] },
+                }),
+            },
+            code: "SHAREPOINT_SYNC_ECOM_TRANSACTION_ORDER_MISMATCH",
+            cursor: "SHAREPOINT_SYNC_CURSOR_payments",
+        },
+        {
+            domain: "payments",
+            deps: {
+                searchOrders: async () => ({ orders: [{ _id: "order-1", _updatedDate: timestamp }], metadata: { cursors: {} } }),
+                listTransactionsForSingleOrder: async () => ({
+                    orderTransactions: { orderId: "order-1", payments: [{ id: "payment-1" }], refunds: [] },
+                }),
+            },
+            code: "SHAREPOINT_SYNC_TIMESTAMP_MISSING",
+            cursor: "SHAREPOINT_SYNC_CURSOR_payments",
+        },
+        {
+            domain: "payments",
+            deps: {
+                searchOrders: async () => ({ orders: [{ _id: "order-1", _updatedDate: timestamp }], metadata: { cursors: {} } }),
+                listTransactionsForSingleOrder: async () => ({
+                    orderTransactions: { orderId: "order-1", payments: [{ id: "payment-1", orderId: "order-2", createdDate: timestamp }], refunds: [] },
+                }),
+            },
+            code: "SHAREPOINT_SYNC_ECOM_TRANSACTION_ORDER_MISMATCH",
+            cursor: "SHAREPOINT_SYNC_CURSOR_payments",
+        },
+    ];
+
+    for (const scenario of cases) {
+        const deps = makeDeps({ deps: scenario.deps });
+        const result = await runSharePointSync({ domains: [scenario.domain], deps });
+        assert.equal(result.status, "FAILED", JSON.stringify({ scenario: scenario.domain, result }));
+        assert.equal(result.domains[scenario.domain].status, "FAILED_CLOSED");
+        assert.equal(result.domains[scenario.domain].code, scenario.code);
+        assert.equal(deps._uploads.length, 0);
+        assert.equal(deps._rows.has(scenario.cursor), false, "invalid reader response must not advance the domain cursor");
+    }
+});
