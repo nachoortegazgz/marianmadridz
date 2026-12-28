@@ -892,9 +892,8 @@ export async function requireTpvMarianManager(traceId = null) {
  * Authorization remains enforced independently by each protected WebMethod.
  * No subject identifiers or staff directory data are exposed to the browser.
  */
-export async function getTpvAccessCapabilities(traceId = null) {
-    const context = await getTpvStaffCollaboratorAccessContext(traceId);
-    const authorized = context.authorized === true;
+export function getTpvAccessCapabilitiesFromContext(context) {
+    const authorized = context?.authorized === true;
     const isManager = authorized && (
         context.isDeveloper === true ||
         context.roleWebsite === ROL_WEBSITE.ADMIN ||
@@ -905,6 +904,11 @@ export async function getTpvAccessCapabilities(traceId = null) {
         isManager,
         isStaff: authorized && !isManager,
     });
+}
+
+export async function getTpvAccessCapabilities(traceId = null) {
+    const context = await getTpvStaffCollaboratorAccessContext(traceId);
+    return getTpvAccessCapabilitiesFromContext(context);
 }
 
 export async function requireMarianManager(traceId = null) {
