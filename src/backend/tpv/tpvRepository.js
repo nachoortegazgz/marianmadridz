@@ -2388,6 +2388,7 @@ export async function getPendingTpvBookingBalanceIntents(sessionId) {
                 orderId: String(payload.orderId || ""),
                 sessionId,
                 paymentIntentId: String(payload.paymentIntentId || ""),
+                actorId: String(payload.actorId || ""),
                 amountMinor: Number(payload.amountMinor) || 0,
                 totalMinor: Number(payload.amountMinor) || 0,
                 method: String(payload.method || ""),

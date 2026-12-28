@@ -159,8 +159,9 @@ async function loadVerifiedBalance(cita) {
     };
 }
 
-function isRecoverablePendingBalanceIntent(intent, orderTotalMinor) {
+function isRecoverablePendingBalanceIntent(intent, orderTotalMinor, operatorId) {
     if (!intent || !UUID_V4.test(safeText(intent.paymentIntentId, 80))) return false;
+    if (safeText(intent.actorId, 180) !== safeText(operatorId, 180)) return false;
     const method = safeText(intent.method, 40).toUpperCase();
     const amountMinor = Number(intent.amountMinor);
     if (![TPV_PAYMENT_METHOD.EFECTIVO, TPV_PAYMENT_METHOD.TARJETA, TPV_PAYMENT_METHOD.BIZUM].includes(method)) {
@@ -280,7 +281,7 @@ export const obtenerReservasConSaldoTPV = webMethod(
                         const unresolvedIntents = pendingByOrder.get(orderId) || [];
                         if (unresolvedIntents.length > 1 ||
                             (unresolvedIntents.length === 1 &&
-                                !isRecoverablePendingBalanceIntent(unresolvedIntents[0], balance.order.totalMinor))) {
+                                !isRecoverablePendingBalanceIntent(unresolvedIntents[0], balance.order.totalMinor, operatorId))) {
                             items.push({
                                 bookingId,
                                 displayName: displayNameOf(cita),

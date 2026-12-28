@@ -68,6 +68,8 @@ test("TPV-BOOKING-05 unresolved balance intents are returned from the current se
     assert.match(backend, /TPV_BOOKING_BALANCE_MULTIPLE_OR_INVALID_PENDING_INTENTS/);
     assert.match(repository, /export async function getPendingTpvBookingBalanceIntents\(sessionId\)/);
     assert.match(repository, /paymentIntentId: String\(payload\.paymentIntentId \|\| ""\)/);
+    assert.match(repository, /actorId: String\(payload\.actorId \|\| ""\)/);
+    assert.match(backend, /safeText\(intent\.actorId, 180\) !== safeText\(operatorId, 180\)/);
     assert.match(repository, /externalReference: String\(payload\.externalReference \|\| ""\)/);
     assert.match(repository, /!completed\.has\(key\)/);
 });
