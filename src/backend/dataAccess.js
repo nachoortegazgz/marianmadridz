@@ -33,8 +33,6 @@ import {
     assertRemoveAllowed,
     assertSyntheticExecutionTraceRemovalAllowed,
     assertControlOperativoPurgeAllowed,
-    assertBulkUpdateAllowed,
-    assertBulkMutationDisabled,
     assertAeatFiscalOutboxUpdate,
 } from "backend/dataAccessPolicy";
 
@@ -167,7 +165,6 @@ const elevatedUpdate = auth.elevate(items.update);
 const elevatedSave = auth.elevate(items.save);
 const elevatedQuery = auth.elevate(items.query);
 const elevatedBulkPatch = auth.elevate(items.bulkPatch);
-const elevatedBulkUpdate = auth.elevate(items.bulkUpdate);
 
 async function executeQuery({
     collection,
@@ -545,26 +542,7 @@ export async function removeSyntheticExecutionTrace(id, scope = {}) {
     if (readback !== null) throw dataAccessError("EXECUTION_TRACE_CLEANUP_READBACK_FAILED");
     return { _id: normalizedId, deleted: true };
 }
-
-
-export function bulkInsert() {
-    assertBulkMutationDisabled("BULK_INSERT");
-}
-
-export function bulkUpdate(collection, records, options = {}) {
-    assertBulkUpdateAllowed(collection, records);
-    return elevatedBulkUpdate(collection, records, options);
-}
-
-export function bulkRemove(collection, ids) {
-    const count = Array.isArray(ids) ? ids.length : 0;
-    if (!Array.isArray(ids) || count === 0 || count > 1000 ||
-        ids.some((id) => typeof id !== "string" || !id.trim())) {
-        throw dataAccessError("BULK_REMOVE_IDS_INVALID");
-    }
-    throw dataAccessError("CMS_BULK_DELETE_PROHIBITED");
-}
-
+\n
 function buildBulkPatchCondition(filter) {
     if (!filter || typeof filter !== "object" || Array.isArray(filter)) {
         throw dataAccessError("BULK_PATCH_CONDITION_INVALID");
