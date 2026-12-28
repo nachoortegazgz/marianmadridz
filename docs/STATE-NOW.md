@@ -1,4 +1,32 @@
-# Estado vigente — cierre de auditoría y PR #1868 (2026-12-28 07:32 Europe/Madrid)
+# Estado vigente — auditoría y cierre de PRs (2026-12-28 07:38 Europe/Madrid)
+
+**HEAD verificado de `main`:** `788b80af99a05cc57414e48bad6c7c37b16345de`.  
+**PRs integradas:** #1868 (exportaciones CSV + Graph canary), #1877 (este registro documental), #1878 (conciliación de depósito online como pago previo al saldo TPV).  
+**CI PR #1868, SHA de rama `89ab8de90b96c45c45531eae7785c00b80aec431`:** Backend offline quality gates SUCCESS; Wix platform guards SUCCESS; Documentation quality SUCCESS; SharePoint PowerShell syntax SUCCESS.  
+**CI PR #1877, SHA `e5b74ece84b5273884ba8fd978050b94c3781dad`:** Backend offline quality gates SUCCESS; Documentation quality SUCCESS.  
+**CI PR #1878, SHA de rama `e9fde323daa89f80d43f794f859141f3a35733a0`:** Backend offline quality gates SUCCESS; Wix platform guards SUCCESS.  
+**CI post-merge sobre `788b80af99a05cc57414e48bad6c7c37b16345de`:** no se recibió ejecución de workflows de push. Los checks anteriores pertenecen a los SHA de las ramas PR, no al SHA de merge.  
+**PR abiertas verificadas:** 0 por detalle de las PR conocidas; la búsqueda indexada devolvió #1878, pero su detalle API confirma MERGED. **Issues abiertas:** 29.  
+**RELEASE: NO-GO.** Las integraciones GitHub no equivalen a aceptación Runtime/tenant ni cierran los bloqueos P0.
+
+## Cambios integrados
+
+- **PR #1868:** CSV del libro registro de facturas expedidas y cierres Z. El CSV Z consume campos persistidos reales: ventas brutas, descuentos, IVA, devoluciones, ventas netas, cobros, recuento por medio de pago y diferencia. El canario SharePoint usa Microsoft Graph `createUploadSession`, `Content-Range`, carga binaria y read-back SHA-256. El script no se ejecutó contra tenant en esta intervención.
+- **Autorización TPV:** se mantiene `requireTpvMarianManager` como guard manager/propietario, sin duplicar la comprobación de acceso de personal.
+- **PR #1878:** el adaptador TPV reconoce depósitos online regulares aprobados (`offlinePayment=false`) como pagos previos válidos al conciliar el saldo presencial sobre el mismo pedido. Reutiliza `summarizeTpvNativeOrderPayments` y valida tipo, estado, importe y recuento. Es una base de adaptador: todavía no incorpora pantalla/WebMethod de liquidación de reservas ni aceptación Runtime/E2E.
+- No se modificó el código oficial AEAT/Veri*Factu ni se habilitó producción fiscal.
+
+## Pendientes que mantienen NO-GO
+
+- P0: automatizaciones Wix ACTIVE antes de QA E2E (#520); serialización/CAS de CajaActual (#525); Cart V2 y lifecycle F2 (#1204, #1210, #1212); webhooks y reconciliación fiscal (#290, #416, #441, #415); backlog de release (#1640).
+- P1: validación real de permisos TPV en Wix Runtime (#1616), ciclo de vida F2/cancelaciones (#523), validación ACL + upload/read-back Graph de SharePoint (#173), y demás issues abiertas.
+- #209 permanece FUERA DEL MVP; Veri*Factu/AEAT continúa aislado y bloqueado para producción.
+- No se han ejecutado Runtime Wix, Preview autenticado, E2E tenant, escrituras SharePoint, cobros, notificaciones ni remisiones AEAT en esta intervención.
+- La revisión de conversaciones se limita a los hilos y resúmenes compartidos disponibles en el contexto del proyecto; GitHub y documentación canónica gobiernan el estado verificable.
+
+---
+
+# Snapshot anterior — cierre de auditoría y PR #1868 (2026-12-28 07:32 Europe/Madrid)
 
 **HEAD verificado de `main`:** `14f571869f16294df1a7bc2f06aa10dee007aa24` (squash de PR #1868).  
 **PR #1868:** MERGED; último SHA de rama antes del merge `89ab8de90b96c45c45531eae7785c00b80aec431`.  
