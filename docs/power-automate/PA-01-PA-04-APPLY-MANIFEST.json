@@ -60,7 +60,7 @@
   ],
   "periodReadback": {
     "2026/12": "10/10_PRESENT",
-    "2027/01": "0/10_MISSING"
+    "2027/01": "10/10_PRESENT"
   },
   "limitations": [
     "Manifest is not a Power Platform solution ZIP and cannot be imported directly.",
