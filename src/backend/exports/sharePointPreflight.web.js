@@ -6,13 +6,8 @@ import { logger } from "backend/logger";
 import { runSharePointPreflight } from "backend/exports/sharePointPreflightCore";
 import { requireMarianManager, requireTpvMarianManager } from "backend/security";
 import { runSharePointSync } from "backend/exports/sharePointSync";
-import { auth } from "@wix/essentials";
-import { inventoryItemsV3 } from "@wix/stores";
-import { uploadAndVerifyCanonicalArtifact } from "backend/exports/sharePointGraph";
-import { runSharePointInventoryE2E as runSharePointInventoryE2ECore } from "backend/exports/sharePointInventoryE2E";
 
 const elevatedGetSecretValue = elevate(secrets.getSecretValue);
-const elevatedSearchInventoryItems = auth.elevate(inventoryItemsV3.searchInventoryItems);
 async function readSecret(name) {
     try {
         const response = await elevatedGetSecretValue(name);
@@ -88,29 +83,6 @@ export const runSharePointSyncDryRun = webMethod(
         return runSharePointSync({ domains: Array.isArray(params?.domains) ? params.domains : undefined, dryRun: true });
     }
 );
-
-/**
- * Admin-only synthetic E2E: validates app-only auth, reads one Catalog V3
- * inventory page without exporting business records, then writes a QA-only
- * annotation through the canonical Graph writer and verifies its SHA-256.
- * It never advances source cursors or enables the scheduled synchronizer.
- */
-export const runSharePointInventoryE2E = webMethod(
-    Permissions.Admin,
-    async () => {
-        await requireMarianManager();
-        return runSharePointInventoryE2ECore({
-            getSecret: readSecret,
-            fetchFn: wixFetch.fetch,
-            searchInventoryItems: elevatedSearchInventoryItems,
-            uploadArtifact: (artifact) => uploadAndVerifyCanonicalArtifact(artifact, {
-                getSecretValue: readSecret,
-                fetchFn: wixFetch.fetch,
-            }),
-        });
-    }
-);
-
 
 async function runExecutionTraceSharePointSync(dryRun) {
     await requireTpvMarianManager("sharepoint-execution-traces");
