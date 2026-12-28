@@ -1,3 +1,15 @@
+# Corte de consolidación GitHub — 2026-12-28 21:16 Europe/Madrid
+
+- HEAD observado antes de este addendum: `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`; PR #2084 integrada.
+- PR abiertas: 0. Issues abiertas: 32. La ausencia de PR abiertas no significa cierre del proyecto.
+- Wix platform guards SUCCESS en HEAD (run 52377238889). Backend offline quality gates sobre ese HEAD estaba IN_PROGRESS en la consulta (run 52377238726); no declarar CI completa hasta leer su conclusión.
+- La lectura administrativa de branch protection para `main` devolvió HTTP 403 a la integración. Issue #210 permanece abierta; no afirmar que required checks o reglas de protección estén activas.
+- PR #2084 elimina el latch redundante de trazas. El writer de trazas se describe como manual y manager-only, fuera del cron y de los dominios por defecto. Esto no acredita Runtime ni Graph upload/read-back; conservar los gates independientes y validar el call graph antes de cualquier uso.
+- La auditoría completa de PR, issues, CI y bloqueos queda en [cierre GitHub 2026-12-28](audits/2026-12-28-github-project-closeout.md).
+- **Decisión: RELEASE NO-GO; proyecto no cerrado.** No cerrar issues de aceptación técnica sin evidencia Runtime/tenant/fiscal. No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros o notificaciones para satisfacer este corte.
+
+---
+
 # Baseline operativo vigente — 2026-12-28 (revalidado)
 
 ## SharePoint Wix → Graph — actualización 2026-12-28
