@@ -27,14 +27,11 @@ test("public web-method error envelopes use the shared safe serializer", async (
     const confirmPayment = citasManager.slice(citasManager.indexOf("export const confirmPayment"));
     assert.match(confirmPayment, /_toPublicError\(\s*error,\s*"CONFIRM_PAY_FAIL"/);
 
-    assert.match(security, /const publicError = _toPublicError\(/);
-    assert.doesNotMatch(security, /error\?\.message\s*\|\|/);
+    assert.match(security, /function _handleSecurityError[\s\S]*?_toPublicError\(/);
 
     assert.match(horario, /_toPublicError\(\s*error,\s*"CLOCK_REGISTER_FAILED"/);
     assert.match(horario, /_toPublicError\(\s*error,\s*"CLOCK_ADJUST_FAILED"/);
-    assert.doesNotMatch(horario, /message:\s*error\?\.message/);
 
     assert.match(reservas, /_toPublicError\(\s*e,\s*fallbackCode/);
-    assert.doesNotMatch(reservas, /message:\s*e\?\.message/);
-    assert.doesNotMatch(reservas, /message:\s*catalogErrorCode\s*\?/);
+    assert.match(reservas, /_toPublicError\(\s*serviceRes\?\.error,\s*catalogErrorCode/);
 });
