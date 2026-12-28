@@ -788,3 +788,9 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Runtime Wix, conciliación tenant SharePoint, RBAC efectivo, automatizaciones y E2E: pendientes.
 - No se ejecutaron cobros, notificaciones, automatizaciones, escritores Graph/SharePoint, operaciones CMS ni cambios de permisos.
 - RELEASE: NO-GO.
+
+
+### Corrección de Site Context Wix — 2026-12-28 08:29 Europe/Madrid
+- [VERIFICADO EN API Wix — GetSiteContext] Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: estado **Published**, Editor clásico, Velo habilitado, moneda EUR y timezone Europe/Madrid. Apps Bookings, Payments, Members Area y Stores Catalog V3 instaladas.
+- Esta lectura actual corrige cualquier afirmación del corte anterior que presente el sitio como Draft. Los resultados históricos de workflows que omitieron pasos por Draft describen únicamente esos runs y no deben extrapolarse al estado actual.
+- [NO COMPROBADO] La lectura de Site Context no demuestra que el código de GitHub `7183d0f00f4c54448e633d0eb0989c18cb54986c` esté sincronizado en Wix Editor ni que el widget TPV o los WebMethods se hayan ejecutado en Runtime. No se ha publicado ni sincronizado código desde este agente.
