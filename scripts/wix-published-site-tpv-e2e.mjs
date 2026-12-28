@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createQaRecordMarker } from "../src/backend/qaRecordMarker.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
-import { navigateExternalPreviewToTpv as navigatePreviewToTpv } from "./wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl } from "./wix-preview-tpv-navigation.mjs";
 
 function safeUrl(value) {
     try {
@@ -867,8 +867,7 @@ async function run() {
         };
         runtimeOrigin = await resolveTpvParentOrigin(frame);
     } else if (runtimeTarget === "preview") {
-        const tpvUrl = new URL(tpvPagePath, startUrl);
-        tpvUrl.searchParams.set("rc", "test-site");
+        const tpvUrl = buildTpvPageUrl({ tpvPagePath, startUrl, runtimeTarget });
         const tpvResponse = await page.goto(tpvUrl.href, { waitUntil: "commit", timeout: 90000 });
         assert.ok(tpvResponse, "WIX_TEST_SITE_TPV_ROUTE_RETURNED_NO_RESPONSE");
         assert.ok(tpvResponse.status() >= 200 && tpvResponse.status() < 400,
@@ -879,7 +878,7 @@ async function run() {
         runtimeOrigin = tpvFinalUrl.origin;
         frame = await waitForTpvFrame(page);
     } else {
-        const tpvUrl = new URL(tpvPagePath, startUrl);
+        const tpvUrl = buildTpvPageUrl({ tpvPagePath, startUrl, runtimeTarget });
         assert.equal(tpvUrl.origin, startUrl.origin, "TPV route must remain on the configured Wix origin");
         const tpvResponse = await page.goto(tpvUrl.href, { waitUntil: "commit", timeout: 90000 });
         assert.ok(tpvResponse, "TPV route returned no main-document response");
@@ -887,6 +886,9 @@ async function run() {
         report.tpvPageHttpStatus = tpvResponse.status();
         const tpvFinalUrl = new URL(page.url());
         assert.ok(isAllowedPublishedSiteOrigin(tpvFinalUrl.origin), "TPV route redirected outside the approved Marian Madrid origin");
+        if (runtimeTarget === "test-site") {
+            assert.equal(tpvFinalUrl.searchParams.get("rc"), "test-site", "WIX_TEST_SITE_PREVIEW_MARKER_LOST_AFTER_REDIRECT");
+        }
         runtimeOrigin = tpvFinalUrl.origin;
         frame = await waitForTpvFrame(page);
     }
