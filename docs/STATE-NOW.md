@@ -57,7 +57,8 @@ Las dos identidades delegadas conectadas (Primary/Admin y Marian) resuelven el m
 - Power Platform `marianmadrid (default)` está en estado `Succeeded` y la identidad Primary tiene `isAdmin=true`. La enumeración actual de flujos `FLUJO CIERRE Z DIARIO` y `FLUJO REGISTRO CONTA` quedó bloqueada por límite de plan de FlowStudio MCP; su estado efectivo no está verificado en esta intervención. No asumir OFF a partir de snapshots históricos, no disparar ni activar flujos.
 
 **ACL P0 (lectura Graph GET-only):**
-- `06_Inventario_y_Stock` y `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw` devuelven permisos para `Visitantes=read`, `Integrantes=write`, `Admin Marian Madrid=write`, `Marian Madrid=write`, `Propietarios=owner`.
+- La raíz exacta de la biblioteca canónica `MarianMadrid_RegistroFiscal` devuelve `Visitantes=read`, `Integrantes=write`, `Admin Marian Madrid=write`, `Marian Madrid=write`, `Propietarios=owner`.
+- `06_Inventario_y_Stock` y `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw` devuelven el mismo conjunto.
 - `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` devuelve `Integrantes=read`, Admin y Marian write, Owners owner; no se observó Visitors en la respuesta.
 - El subárbol RAW bajo 06 expone fuentes a Visitantes y permite edición a Integrantes; bloquea cualquier writer o ingestión RAW. No se modificaron ACLs; requieren autorización explícita y read-back posterior. Ver issue #173.
 
