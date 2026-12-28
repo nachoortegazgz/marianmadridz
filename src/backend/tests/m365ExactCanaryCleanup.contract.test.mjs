@@ -17,9 +17,9 @@ test("Graph canary cleanup validates exact drive, item, path and PRUEBA marker b
   assert.match(script, /-Method DELETE -Uri \$itemUri/);
   assert.match(script, /If-Match.*item\.eTag/);
   assert.match(script, /CanaryDeleted = \$true/);
-  assert.match(script, /GraphScopes = @\('Files\.ReadWrite'\)/);
+  assert.match(script, /GraphScopes = @\('Sites\.Selected'\)/);
   assert.match(script, /\[Parameter\(Mandatory = \$true\)\]\[string\]\$ExpectedAccount/);
-  assert.match(script, /context\.Scopes -notcontains 'Files\.ReadWrite'/);
+  assert.match(script, /context\.Scopes -notcontains 'Sites\.Selected'/);
   assert.doesNotMatch(script, /@marianmadrid\.es/);
   assert.match(script, /finally \{[\s\S]*?if \(\$connected\)[\s\S]*?Disconnect-MgGraph/);
   assert.doesNotMatch(script, /Sites\.ReadWrite\.All|Sites\.Manage\.All|Method POST|root:\/\*/);
@@ -34,8 +34,8 @@ test("canary upload retains its exact item ID before any read-back that may fail
   assert.match(script, /ExpectedAccount/);
   assert.match(script, /context\.TenantId -ne \$TenantId/);
   assert.match(script, /context\.Account -ne \$ExpectedAccount/);
-  assert.match(script, /GraphScopes = @\('Files\.ReadWrite'\)/);
-  assert.match(script, /context\.Scopes -notcontains 'Files\.ReadWrite'/);
+  assert.match(script, /GraphScopes = @\('Sites\.Selected'\)/);
+  assert.match(script, /context\.Scopes -notcontains 'Sites\.Selected'/);
   assert.doesNotMatch(script, /@marianmadrid\.es/);
   assert.match(script, /item\.eTag/);
   assert.match(script, /If-Match/);
