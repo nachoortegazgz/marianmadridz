@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { buildVerifiedBookingBalance } from "../tpv/tpvBookingBalanceCore.js";
 
 const sourceUrl = new URL("../tpv/tpvReservas.web.js", import.meta.url);
 const source = await readFile(sourceUrl, "utf8");
 
-test("TPV-BOOKING-01 booking balances are read from the canonical partial CitasF2 projection", () => {
+test("TPV-BOOKING-01 booking balances include unpaid and partially-paid canonical CitasF2 records", () => {
     assert.match(source, /queryItems\(\{[\s\S]*?dataCollectionId: BUSINESS_COLLECTIONS\.CITAS_F2/);
-    assert.match(source, /wql\.eq\(BOOKING_FIELDS\.PAYMENT_STATUS, PAYMENT_STATUS\.PARTIALLY_PAID\)/);
+    assert.match(source, /wql\.or\([\s\S]*?PAYMENT_STATUS\.NOT_PAID[\s\S]*?PAYMENT_STATUS\.PARTIALLY_PAID/);
     assert.match(source, /if \(isF2\(cita\)\) continue/);
     assert.match(source, /readTpvNativeOrder\(orderId\)/);
     assert.match(source, /summarizeTpvNativeOrderPayments\(payments\)/);
@@ -89,4 +90,45 @@ test("TPV-BOOKING-06 unresolved balance intents block Z close and completed resu
     assert.match(closeWeb, /assertNoPendingTpvSales\(totals\)/);
     assert.match(closeCore, /pendingSalesCount > 0/);
     assert.match(closeCore, /TPV_PENDING_SALES_PREVENT_CLOSE/);
+});
+
+
+test("TPV-BOOKING-07 full in-person payment and 70 percent online-deposit balance are both reconciled", () => {
+    const paymentStatuses = { NOT_PAID: "NOT_PAID", PARTIALLY_PAID: "PARTIALLY_PAID", PAID: "PAID" };
+    assert.deepEqual(buildVerifiedBookingBalance({
+        paymentStatus: "NOT_PAID",
+        orderTotalMinor: 10000,
+        summary: { count: 0, totalMinor: 0 },
+        paymentStatuses,
+    }), {
+        paidAmountMinor: 0,
+        pendingBalanceMinor: 10000,
+        status: "READY",
+    });
+    assert.deepEqual(buildVerifiedBookingBalance({
+        paymentStatus: "PARTIALLY_PAID",
+        orderTotalMinor: 10000,
+        summary: { count: 1, totalMinor: 3000 },
+        paymentStatuses,
+    }), {
+        paidAmountMinor: 3000,
+        pendingBalanceMinor: 7000,
+        status: "READY",
+    });
+    assert.deepEqual(buildVerifiedBookingBalance({
+        paymentStatus: "PAID",
+        orderTotalMinor: 10000,
+        summary: { count: 2, totalMinor: 10000 },
+        paymentStatuses,
+    }), {
+        paidAmountMinor: 10000,
+        pendingBalanceMinor: 0,
+        status: "PAID_AWAITING_SYNC",
+    });
+    assert.throws(() => buildVerifiedBookingBalance({
+        paymentStatus: "NOT_PAID",
+        orderTotalMinor: 10000,
+        summary: { count: 1, totalMinor: 3000 },
+        paymentStatuses,
+    }), { message: "TPV_BOOKING_BALANCE_NOT_PAID_STATE_MISMATCH" });
 });
