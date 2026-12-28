@@ -212,7 +212,7 @@ La secuencia futura es Wix SSOT → `RegistroIntegracion` → motor de validaci�
 | Efectivo | operación presencial confirmada | `MovimientosCaja` | `transactionId`, `sequenceNumber`, `previousRecordHash` | Libro de caja / cierre |
 | Devolución | reembolso confirmado en proveedor y política aplicable | evento/ledger de devolución enlazado | `refundId`, `transactionId`, referencia a operación original | Línea de rectificación/devolución |
 | Factura expedida | documento fiscal emitido | registro fiscal / SIF según modalidad | `numSerieFactura`, fecha, tipo, hash, hash anterior, `transactionId` | Registro de facturación y remisión oficial cuando corresponda |
-| Factura recibida | factura original + evidencia de pago | `appendAccountingEntry` | `documentId`, `journalEntryId`, `thirdPartyId`, `traceId` | Documento + asiento PGC |
+| Factura recibida | factura original + evidencia de pago | Sin writer activo; revisión de gestoría | `documentId`, `thirdPartyId`, `traceId` | Documento y justificantes; no asiento PGC automático |
 | Cierre Z | movimientos de caja conciliados | `HistoricoCierresZ` | periodo, secuencias, hashes inicio/fin, `traceId` | Acta y resumen de cierre |
 | Jornada | fichaje/ajuste aprobado | `RegistrosHorariosStaff` | `recordId`, `laborRecordId`, `memberId`, `recordHash`, `previousRecordHash`, `traceId` | Registro horario/export laboral |
 | Reserva | Wix Bookings V2 | `CitasF2` como proyección | `bookingId`, `serviceId`, `resourceId` | Métricas o evidencia mínima, si procede |
@@ -236,7 +236,7 @@ La matriz no autoriza exportar todos los campos enumerados del CMS: solo los est
 
 ### 9.2 Estado del writer
 
-`src/backend/accountingLedger.js::appendAccountingEntry` ya no existe: se retiró en PR #2098 por ausencia de caller de negocio. La colección `LibroAsientosContablesDetalle` se conserva, pero no se realizan asientos automáticos hasta que exista un mapeo PGC aprobado y un consumidor real.torías exigen aprobación formal de las reglas.
+`src/backend/accountingLedger.js::appendAccountingEntry` se retiró en PR #2098 por ausencia de caller de negocio. La colección `LibroAsientosContablesDetalle` se conserva, pero no se realizan asientos automáticos hasta que exista un mapeo PGC aprobado y un consumidor real. La gestoría debe aprobar formalmente las reglas.
 
 ### 9.3 Matriz PGC pendiente de aprobación
 
@@ -313,7 +313,7 @@ La exportación laboral deberá conservar los datos exigibles, identidad del tra
 - `docs/ESQUEMA_CMS.md`: snapshot físico CMS 27-11-2026.
 - `docs/audits/2026-11-27-capa3-export-preparation.md`: implementación de preparación de exportación PR #641.
 - `src/backend/exports/exportContract.js`, `src/backend/exports/exportService.web.js`, `src/backend/fiscalAggregator.web.js`: implementación actual a inspeccionar por SHA.
-- `src/backend/accountingLedger.js`: writer contable.
+- `src/backend/accountingLedger.js`: retirado en PR #2098; referencia histórica, sin writer activo.
 - `docs/AI-INDEX.md`: índice consultivo.
 
 ### Fuentes históricas que requieren revalidación
