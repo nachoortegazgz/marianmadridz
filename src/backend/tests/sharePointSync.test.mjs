@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import { runSharePointSync } from "backend/exports/sharePointSync";
-import { SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
 import fs from "node:fs";
 import path from "node:path";
 
