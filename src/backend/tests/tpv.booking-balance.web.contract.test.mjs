@@ -52,7 +52,7 @@ test("TPV-BOOKING-03 retries recover the same Wix payment and never create a sec
 
 test("TPV-BOOKING-04 the balance payment cannot exceed the native Wix order remainder", () => {
     assert.match(source, /const availableBalanceMinor = balance\.order\.totalMinor - priorSummary\.totalMinor/);
-    assert.match(source, /if \(amountMinor > availableBalanceMinor\) fail\("TPV_OVERPAYMENT"\)/);
+    assert.match(source, /if \(amountMinor > availableBalanceMinor\) \{[\s\S]*?fail\("TPV_OVERPAYMENT"\)/);
     assert.match(source, /paymentStatus === PAYMENT_STATUS\.PAID/);
     assert.match(source, /status: "PAID_AWAITING_SYNC"/);
 });
