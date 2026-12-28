@@ -356,16 +356,34 @@ async function _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTok
 // =============================================================================
 async function _markPhaseNotCreatedForSlotUnavailable(pairToken, phase, writerError, traceId) {
     const normalized = normalizeError(writerError);
+    const rawMessage = _safeTrim(writerError?.message || normalized?.message, 4000);
+    let parsedMessage = null;
+    if (rawMessage.startsWith("{")) {
+        try {
+            const parsed = JSON.parse(rawMessage);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                parsedMessage = parsed;
+            }
+        } catch (_) {
+            parsedMessage = null;
+        }
+    }
     const candidates = [
         writerError?.code,
         writerError?.errorCode,
         writerError?.details?.code,
         writerError?.details?.errorCode,
+        writerError?.details?.applicationError?.code,
+        parsedMessage?.code,
+        parsedMessage?.errorCode,
+        parsedMessage?.details?.code,
+        parsedMessage?.details?.errorCode,
+        parsedMessage?.details?.applicationError?.code,
         normalized?.code,
     ].map((value) => _safeTrim(value).toUpperCase()).filter(Boolean);
-    const message = _safeTrim(normalized?.message, 500);
+    const message = _safeTrim(parsedMessage?.message || normalized?.message, 500);
     const code = candidates.includes("SLOT_NOT_AVAILABLE") ||
-        /^SLOT_NOT_AVAILABLE(?:\b|:)/i.test(message)
+        /^SLOT_NOT_AVAILABLE(?:\\b|:)/i.test(message)
         ? "SLOT_NOT_AVAILABLE"
         : "";
     if (!code) return { ok: false, skipped: true };
