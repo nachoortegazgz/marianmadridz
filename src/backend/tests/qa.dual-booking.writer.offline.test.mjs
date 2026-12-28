@@ -20,7 +20,7 @@ const writerCalls = [];
 const confirmationCalls = [];
 const cancellationCalls = [];
 let failGetBookingForId = null;
-const slotsState = { calls: [], failAt: null };
+const slotsState = { calls: [], failAt: null, failureError: null };
 
 const staffMember = {
   _id: '22222222-2222-4222-8222-222222222222',
@@ -99,7 +99,7 @@ mocks.sdk['@wix/bookings::bookings'] = {
   createBooking: async (booking, options) => {
     writerCalls.push({ booking, options });
     if (slotsState.failAt === writerCalls.length) {
-      throw new Error('synthetic F2 Writer failure');
+      throw slotsState.failureError || new Error('synthetic F2 Writer failure');
     }
     const bookingId = writerCalls.length === 1 ? BOOKING_F1_ID : BOOKING_F2_ID;
     return {
@@ -181,6 +181,7 @@ function seedCatalog() {
   failGetBookingForId = null;
   slotsState.calls.length = 0;
   slotsState.failAt = null;
+  slotsState.failureError = null;
   nativeServiceLookups.length = 0;
 
   wixDataMock._seed('ServiciosCatalogo', [
@@ -425,6 +426,37 @@ test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without mask
   ), 'slot locks must remain leased while native compensation needs recovery');
 });
 
+
+test('QA-DUAL-BOOKING-08 nested Wix SLOT_NOT_AVAILABLE marks F2 NOT_CREATED and permits safe compensation', async () => {
+  seedCatalog();
+  slotsState.failAt = 2;
+  slotsState.failureError = new Error(JSON.stringify({
+    message: 'No available slot',
+    details: {
+      applicationError: {
+        code: 'SLOT_NOT_AVAILABLE',
+        description: 'No available slot',
+        data: {}
+      }
+    }
+  }));
+
+  const result = await executeBookingSaga(bookingPayload('trace-qa-dual-slot-not-available-008'));
+
+  assert.equal(result.status, 'ERROR');
+  assert.equal(writerCalls.length, 2);
+  assert.equal(cancellationCalls.length, 1, 'created F1 must be compensated');
+  assert.equal(cancellationCalls[0].bookingId, BOOKING_F1_ID);
+  assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0);
+
+  const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
+  const transaction = controls.find((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
+  assert.equal(transaction?.payload?.status, 'COMPENSATED');
+  assert.equal(transaction?.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATED');
+  assert.equal(transaction?.payload?.writerIntent?.phases?.F2?.status, 'NOT_CREATED');
+  assert.equal(transaction?.payload?.writerIntent?.phases?.F2?.writerErrorCode, 'SLOT_NOT_AVAILABLE');
+  assert.equal(controls.filter((row) => row.controlType === IC.CONTROL_TYPE.COMPENSATION).length, 0);
+});
 
 test('QA-DUAL-BOOKING-05 derives the internal F2 slot from F1 end plus exposureDuration when the client supplies only F1', async () => {
   seedCatalog();
