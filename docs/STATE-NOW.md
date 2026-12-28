@@ -1,12 +1,14 @@
-# Consolidación de TPV y estado de PR (2026-12-28)
+# Consolidación TPV, Business Coach y estado de PR (2026-12-28)
 
-- PR #2038 (estado documental de portal privado) y PR #2039 (TPV developer access, tipografía y accesibilidad) están fusionadas en `main`.
+- PR #2038 (documentación del portal privado), PR #2039 (TPV developer access, tipografía y accesibilidad) y PR #2044 (retención y actualización del Radar oficial de Business Coach en `#htmlAdmin`) están fusionadas en `main`.
 - PR #2039: SHA final de PR `d89f1440e1ff2cc5ccd9906f029c6f112fd22702`; squash merge `e60e56b3fe4758515694b2011796f07a9e2f712b`.
-- CI sobre SHA final de PR: Wix platform guards PASS; Documentation quality PASS; Backend offline quality gates PASS. Layer 1 PASS, Layer 2 PASS, suite completa 197 suites / 1.679 tests / 0 fallos, tests P0 modificados PASS, SDK eCommerce cart/transactions/TPV PASS y ESLint PASS.
+- PR #2044: SHA final de PR `a38b6b430d74d79b7e54ac251b9a52c11399d8cc`; squash merge `57e289b4e54fc69f64ae3dc18bcb1a18b034b883`.
+- CI de PR #2039 y PR #2044: Wix platform guards PASS; Documentation quality PASS; Backend offline quality gates PASS. En PR #2044: Layer 1 62 suites / 832 tests PASS; Layer 2 42 suites / 417 tests PASS; suite completa 197 suites / 1.679 tests / 0 fallos; tests P0 modificados PASS; SDK eCommerce cart/transactions/TPV PASS y ESLint PASS.
 - `#htmlTPV`: sin botón `refreshCatalog`; bootstrap Wix inicial de configuración, CajaActual, servicios y productos; refresh MM_READY/MM_CONTEXT al recuperar foco/visibilidad con throttle de 5 s; Avenir Light, mayúsculas, +2 pt, foco visible, labels/live regions, botones explícitos `type=button` y selección de catálogo accesible por teclado.
 - TPV developer: Wix USER ID exacto allowlisted + token activo + siteId exacto; acceso a guards staff y manager. Los demás USER mantienen la vinculación Bookings Staff CONNECTED y rol explícito. MEMBER mantiene roles Wix STAFF/PROPIETARIO/Admin por IDs/contratos existentes. Cierre Z/migraciones mantienen el guard de gerencia.
+- `#htmlAdmin`: radar oficial con refresco cada 60 min mientras está abierto/visible, pausa al ocultarse, retención local de noticias ordinarias (14 días fechadas/7 días sin fecha fiable), importantes no vistas hasta marcarlas vistas y supresión de reaparición durante 90 días. La selección se guarda en localStorage por navegador/dispositivo; no se sincroniza entre miembros ni equipos.
 - No se ha publicado ni sincronizado código con Wix. No se han cambiado roles ni permisos nativos de la página TPV en el tenant; su acceso efectivo para USER colaborador y MEMBER autorizado necesita verificación autenticada en Wix Preview/Runtime. No se han probado cobros ni operaciones reales.
-- PR #2040 (retención/refresh del Radar #htmlAdmin) y PR #2041 (metadatos de origen SharePoint) siguen fuera de esta consolidación. No se declaran integradas ni se mezclan sus cambios con el TPV.
+- PR #2040 quedó cerrada como duplicada/superada por #2044. PR #2041 (metadatos de origen SharePoint) sigue abierta, no integrada: la capa SharePoint/M365 continúa fuera del alcance MVP y no se ha activado ningún writer.
 
 ---
 
