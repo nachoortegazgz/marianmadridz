@@ -1109,17 +1109,27 @@ test('RES-DTO-01 _toPublicService uses explicit public allowlist and strips inte
 // ADDON CONTEXT (public export of internal resolver)
 // ---------------------------------------------------------------------------
 
-test('RES-ADDON-01 valid addon kept, unknown/non-GUID dropped', async () => {
+test('RES-ADDON-01 accepts valid native group selections and fails closed on unknown or over-limit options', async () => {
   resetState();
   await invalidateStaffCache();
+  const groupId = guid();
   const a1 = guid();
   const a2 = guid();
-  const service = { addOnOptions: [{ addonId: a1, name: 'A1', price: 10 }] };
-  const ctx = await RW._resolveAddonContextPublic(service, [a1, a2, 'junk', null]);
+  const service = { addOnOptions: [
+    { addOnId: a1, groupId, groupMaxNumberOfAddOns: 1, name: 'A1', price: 10, maxQuantity: 2 },
+    { addOnId: a2, groupId, groupMaxNumberOfAddOns: 1, name: 'A2', price: 12, maxQuantity: 1 },
+  ] };
+  const ctx = await RW._resolveAddonContextPublic(service, [{ addOnId: a1, groupId, quantity: 2 }]);
   assert.ok(ctx, 'context returned');
-  const native = (ctx.nativeAddonIds || []).map(String);
-  assert.ok(native.includes(a1), 'catalog addon accepted');
-  assert.ok(!native.includes(a2), 'unknown addon rejected');
+  assert.deepStrictEqual(ctx.nativeAddonIds, [a1]);
+  assert.deepStrictEqual(ctx.selections, [{ addOnId: a1, groupId, quantity: 2 }]);
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, [guid()]),
+    (error) => error && error.code === 'INVALID_ADDON_SELECTION');
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, ['not-a-guid']),
+    (error) => error && error.code === 'INVALID_ADDON_SELECTION');
+  await assert.rejects(() => RW._resolveAddonContextPublic(service, [
+    { addOnId: a1, groupId }, { addOnId: a2, groupId },
+  ]), (error) => error && error.code === 'INVALID_ADDON_SELECTION');
 });
 
 // ---------------------------------------------------------------------------
