@@ -729,9 +729,11 @@
           const recentEntries = allCacheEntries.filter(([id]) =>
             state.important?.[id] !== true || state.seen?.[id]
           );
-          const cacheEntries = importantEntries.concat(
-            recentEntries.slice(-Math.max(0, 100 - importantEntries.length))
-          );
+          const ordinarySlots = Math.max(0, 100 - importantEntries.length);
+          const retainedOrdinaryEntries = ordinarySlots > 0
+            ? recentEntries.slice(-ordinarySlots)
+            : [];
+          const cacheEntries = importantEntries.concat(retainedOrdinaryEntries);
           const seenEntries = Object.entries(state.seen || {})
             .filter(([, timestamp]) => Number(timestamp) > Date.now() - 90 * 24 * 60 * 60 * 1000)
             .slice(-500);
@@ -743,6 +745,18 @@
           return true;
         } catch (_) {
           coachNewsStatus.textContent = 'No se pudo guardar la conservación local. Comprueba el almacenamiento del navegador.';
+          return false;
+        }
+      }
+
+      function isSafeCoachNewsUrl(value) {
+        try {
+          const url = new URL(String(value || ''));
+          const host = url.hostname.toLowerCase();
+          return url.protocol === 'https:' && !url.username && !url.password &&
+            (host === 'boe.es' || host.endsWith('.boe.es') ||
+             host === 'agenciatributaria.gob.es' || host.endsWith('.agenciatributaria.gob.es'));
+        } catch (_) {
           return false;
         }
       }
@@ -769,7 +783,7 @@
         return Object.entries(state.cache || {})
           .map(([id, entry]) => ({ id, item: entry?.item || entry }))
           .filter(({ id, item }) => {
-            if (!item || state.seen[id]) return false;
+            if (!item || state.seen[id] || !isSafeCoachNewsUrl(item.canonicalUrl)) return false;
             const importantUnread = state.important[id] === true;
             return importantUnread || isCoachNewsCurrent(item, now);
           })
@@ -786,7 +800,7 @@
 
         incoming.forEach((item) => {
           const id = coachNewsItemId(item);
-          if (!id || state.seen[id] || !item.canonicalUrl) return;
+          if (!id || state.seen[id] || !isSafeCoachNewsUrl(item.canonicalUrl)) return;
           const previous = state.cache[id]?.item || state.cache[id] || {};
           state.cache[id] = {
             item: { ...previous, ...item, firstSeenAt: previous.firstSeenAt || now, cachedAt: now }
