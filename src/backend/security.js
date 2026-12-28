@@ -69,11 +69,7 @@ const ALLOWED_STAFF_ROLES = Object.freeze([
 ]);
 
 // Legacy cashier-role indicator for the ZONA MARIAN compatibility DTO; never a TPV v3 guard.
-const LEGACY_CASHIER_ROLES = Object.freeze([
-    ROL_WEBSITE.ADMIN,
-    ROL_WEBSITE.GESTION,
-    ROL_WEBSITE.ESTILISTA,
-]);
+const LEGACY_CASHIER_ROLES = ALLOWED_STAFF_ROLES;
 
 
 
