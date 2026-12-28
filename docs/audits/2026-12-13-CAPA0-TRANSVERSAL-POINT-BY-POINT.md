@@ -97,6 +97,51 @@ Fuentes de proveedor:
 - https://www.npmjs.com/package/@wix/sdk
 - https://www.npmjs.com/package/@wix/data
 
+### Revisión del grafo de módulos de alta complejidad — 2026-12-28
+
+Mapa estático de imports directos y puntos de entrada (no es un análisis dinámico de llamadas):
+
+| Módulo | Consumidores / entrada verificados | Lectura de riesgo |
+|---|---|---|
+| `events.js` (~174,6 KB) | Entrada Velo de eventos; importado por `crons.js`, `bookingSaga.js` y `citasManager.web.js`. | No es importado desde páginas. Comparte lógica de webhooks, proyección de CitasF2 y recuperación con módulos de reservas; alta concentración de efectos. |
+| `crons.js` (~130,4 KB) | Entrada programada desde `src/backend/jobs.config`; importa `events.js` y helpers de `bookingCore.js`. | Es un punto de ejecución autónoma con numerosos jobs. No refactorizar ni cambiar programación sin inventario por job, idempotencia y autorización. |
+| `reservas.web.js` (~132 KB según inventario de la auditoría) | Importado por `src/pages/Pagina de servicio 2`, `src/pages/ConfirmacionReserva` y `citasManager.web.js`. | Web Module de frontera frontend/backend; conservar la API pública y no permitir imports frontend de helpers internos. |
+| `bookingSaga.js` (~115,9 KB) | Consumido por `citasManager.web.js`; importa `events.js` y `bookingCore.js`. | El acoplamiento con eventos y core de reservas aconseja extraer solo límites puros, no dividir por tamaño. |
+| `bookingCore.js` (~104,6 KB) | Consumido por `events.js`, `crons.js`, `bookingSaga.js` y `citasManager.web.js`. | Fan-in alto: cualquier cambio de persistencia, estado o locks puede afectar reservas, webhooks y jobs. |
+| `tpvRepository.js` (~107,1 KB) | Consumido por 10 módulos TPV: `tpvExport`, `tpvAuditoria`, `tpvMovimientos`, `tpvCaja`, `tpvAdminMigrations`, `tpvCierresCore`, `tpvRefunds`, `tpvCierres`, `tpvVentas` y `tpvReservas`. | Repositorio compartido del ledger, locks y proyecciones. No extraer escrituras sin preservar secuencia/hash, idempotencia, lock físico y read-back. |
+
+**Conclusión del grafo:** el tamaño es una señal de mantenibilidad, no evidencia autónoma de defecto. El acoplamiento más sensible está en `events.js` ↔ `bookingCore.js` ↔ `bookingSaga.js`/`crons.js`, y en el fan-in de `tpvRepository.js`. No se recomienda una refactorización masiva. Si se aborda, empezar por helpers puros sin efectos, con pruebas contractuales y un único consumidor por extracción.
+
+### Revisión del diff TPV — commit `7183d0f` y flujo saldo reserva → pedido → ledger
+
+El commit `7183d0f00f4c54448e633d0eb0989c18cb54986c` añadió al widget `#htmlTPV` el panel de saldos pendientes, los tipos de mensaje `BOOKING_BALANCES_LIST`/`BOOKING_BALANCE_SETTLE`, y el controlador `src/public/tpvPageController.js`; el test `tpv.booking-balance.controller.contract.test.mjs` valida el cableado. La implementación backend se encuentra en `src/backend/tpv/tpvReservas.web.js` y usa `tpvNativeCommerce.js` y `tpvRepository.js`.
+
+**Controles verificados en código:**
+
+1. La lectura consulta `CitasF2` en estado `PARTIALLY_PAID`, excluye F2, relee el pedido Wix original y contrasta orderId, bookingId, appId Bookings, estado APPROVED, moneda y pagos aprobados. Solo expone saldo verificable; las inconsistencias quedan como `REQUIRES_RECONCILIATION`.
+2. La liquidación vuelve a resolver el colaborador Staff/Propietario y aplica rate limit en backend; exige sesión de caja abierta, la revalida dentro de `withTpvSessionLock`, valida UUID de intención, medio, importe y confirmación explícita de efectivo o pago externo.
+3. No crea pedido POS. Añade el pago offline al pedido Wix original, con fecha derivada de la intención y comprobación de pagos previos, importe acumulado y estado de pedido; `tpvNativeCommerce.js` relee el pago y el estado del pedido.
+4. `insertTpvEvent(TPV_COLLECTIONS.PAGOS, ...)` escribe en el ledger físico `MovimientosCaja` con secuencia/hash e idempotencia, y ejecuta la proyección de caja. Después se registra el evento de resultado en `ControlOperativo`.
+5. F2 se rechaza como no liquidable. Los pagos externos exigen referencia y confirmación; los importes se convierten a céntimos y no pueden superar el saldo disponible.
+
+**Hallazgo B0-17 — idempotencia de la intención no sobrevive al refresco del widget (P1).** En `#htmlTPV.txt`, `renderBookingBalances()` genera `bookingBalanceIntentId()` al crear cada botón (`settle.dataset.paymentIntentId`, alrededor de la línea 1892). El valor no se guarda en `sessionStorage`/`localStorage`; un refresco o reconstrucción del panel crea otra UUID. El backend deduplica por `paymentIntentId` mediante `appendTpvAudit`, pero no busca una intención previa sin resultado para el mismo `orderId` antes de aceptar otra UUID. Dentro de la misma vista el botón conserva la clave si falla la llamada; después de refrescar puede iniciarse una segunda intención mientras aún queda saldo. El límite de saldo evita superar el total, pero no evita un segundo parcial no deseado.
+
+**Corrección mínima recomendada:** persistir una clave por `sessionId + bookingId` hasta que el backend devuelva pago y ledger verificados; adicionalmente, bloquear en servidor una intención nueva para el mismo pedido si existe otra intención sin evento `TPV_BOOKING_BALANCE_RESULT`. La recuperación debe reutilizar la misma clave, importe y medio. No liberar la clave por timeout, `WRITE_UNKNOWN`, `READBACK_PENDING` o resultado incierto.
+
+**Hallazgo B0-18 — falta el cierre de proyección `CitasF2` tras liquidación TPV (P1).** `tpvReservas.web.js` registra pago nativo y ledger, pero no actualiza la proyección `CitasF2`. Si el pedido pasa a `PAID`, el endpoint devuelve/expone `PAID_AWAITING_SYNC` y la interfaz bloquea correctamente otro cobro. Sin embargo, el handler `wixEcom_onOrderPaymentStatusUpdated` deriva los pedidos cuyo canal no es `WEB` a `_routeNonWebOrderToManualReview`; esa ruta crea alerta y marca el evento, pero no sincroniza el estado de pago de `CitasF2`. La búsqueda del literal `PAID_AWAITING_SYNC` solo encontró el widget, `tpvReservas.web.js` y contratos de test; no hay consumidor ni reconciliador dedicado en `crons.js`.
+
+**Impacto:** un pedido nativo completamente pagado puede dejar `CitasF2` en `PARTIALLY_PAID` y permanecer indefinidamente en conciliación manual. La UI evita un segundo cobro cuando detecta `PAID_AWAITING_SYNC`, pero el circuito carece de una acción técnica acreditada que cierre la proyección.
+
+**Resolución necesaria:** definir y ejecutar una reconciliación de solo lectura contra el pedido Wix original, seguida de actualización idempotente/monótona de la proyección F1 en `CitasF2` (F2 debe seguir `EXEMPT`), con read-back y alerta si falla. La ruta debe permanecer separada de cualquier escritura fiscal/AEAT. No añadir jobs ni activar automatizaciones sin autorización específica; primero implementar el contrato y pruebas offline, después validar el flujo autenticado en Runtime.
+
+### Evidencia y límites de la revalidación
+
+- `main` después de PR #1914: `4d8de67b7483e2fc858d7e3203963a29bb04ec22`.
+- Backend offline quality gates SUCCESS sobre ese SHA: run `52264327498`; Layer 1: 62 suites / 818 PASS; Layer 2: 44 suites / 425 PASS; suite completa: 196 suites / 1.653 PASS; ESLint SUCCESS.
+- Documentation quality SUCCESS sobre el mismo SHA: run `52264327641`.
+- Wix platform guards SUCCESS sobre el SHA de código `4e2a034867fa90416ef20b6cc758ebf5624c7129` (run `52263344832`); PR #1914 solo añadió documentación, no cambió código de aplicación.
+- No se ejecutó Wix Runtime/tenant/E2E, ni se escribió en CMS LIVE, ni se creó pago. Los tests del flujo TPV saldo son contractuales/offline; no demuestran el comportamiento del proveedor ni concurrencia real.
+
 ### Criterio de cierre vigente
 
 La Capa 0 **no se declara completa**. La frontera CMS y el contexto de identidad común tienen una base consolidada; quedan pendientes B0-02, la decisión de alcance B0-03, la validación real de B0-14/B0-15, la actualización controlada de paquetes SDK y las pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita por sí solo permisos efectivos, hooks, persistencia o comportamiento de las APIs nativas en el sitio publicado.
