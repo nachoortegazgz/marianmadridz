@@ -16,7 +16,7 @@ El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, C
 |---|---|
 | Latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` | Retirados |
 | Módulo temporal `rawCaptureWindow.web.js` | Retirado |
-| `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY` | `true` |
+| Exportación C3 documental a SharePoint | Habilitada en código; Runtime Graph/ACL/upload/read-back pendiente |
 | `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED` | `false` |
 | `AEAT_TPV_FISCAL_WRITES_ENABLED` | `false` |
 | `STAFF_CLOCKING_CONFIG.WRITES_ENABLED` | `false` |
