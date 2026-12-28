@@ -710,7 +710,8 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
             price <= 100 &&
             currency === "EUR" &&
             nativePaymentOptions.inPerson === true &&
-            nativePaymentOptions.deposit !== true;
+            nativePaymentOptions.deposit !== true &&
+            !hasPricingPlan;
     const title = _safeTrim(nativeService.name) || "Servicio";
     const slug = _safeTrim(nativeService.mainSlug?.name || _readField(service, "slug")) || null;
     const mainMedia = _extractMediaUrl(nativeService.media?.mainMedia || _readField(service, "mainMedia"));
