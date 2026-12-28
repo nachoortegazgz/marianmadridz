@@ -656,25 +656,12 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 
 </style>
 
-  <!-- Responsive device adaptation: shared safety layer; existing widget styles and behavior remain unchanged. -->
+  <!-- Responsive device adaptation: constrain media and form controls without overriding widget layout or action sizing. -->
   <style id="device-responsive-overrides">
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { width: 100%; max-width: 100%; min-width: 0; }
-    img, video, canvas, svg { max-width: 100%; }
-    input, select, textarea, button { max-width: 100%; }
-    @media (max-width: 1024px) {
-      body { min-width: 0; }
-      [class*="container"], [class*="wrapper"] { max-width: 100%; }
-    }
-    @media (max-width: 768px) {
-      :root { --device-gutter: clamp(12px, 3vw, 20px); }
-      body { min-width: 0; }
-      [class*="container"], [class*="wrapper"] { min-width: 0; }
-      table { max-width: 100%; }
-    }
+    img, video, iframe, svg { max-width: 100%; }
+    input, select, textarea { max-width: 100%; }
     @media (max-width: 480px) {
-      input, select, textarea { font-size: max(16px, 1em); }
-      button, [role="button"] { min-height: 44px; }
+      input, select, textarea { font-size: 16px; }
     }
   </style>
 </head>
