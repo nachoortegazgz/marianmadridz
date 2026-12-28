@@ -181,6 +181,7 @@ function _buildControlOperativoRecord({
             loggedAt: now.toISOString(),
         },
         traceId: safeTraceId,
+        expiresAt: now,
         _createdDate: now,
     };
 }
