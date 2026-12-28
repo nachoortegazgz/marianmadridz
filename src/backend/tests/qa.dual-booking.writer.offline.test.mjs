@@ -75,6 +75,24 @@ mocks.sdk['bookings::staffMembers'] = {
   }),
 };
 
+mocks.sdk['@wix/bookings::extendedBookings'] = {
+  queryExtendedBookings: async ({ filter }) => {
+    const bookingId = filter?.["booking.id"];
+    if (failGetBookingForId === bookingId) {
+      throw new Error('synthetic native booking read failure');
+    }
+    return {
+      extendedBookings: [{
+        booking: {
+          id: bookingId,
+          revision: 2,
+          status: cancellationCalls.some((call) => call.bookingId === bookingId) ? 'CANCELED' : 'CREATED',
+        },
+      }],
+    };
+  },
+};
+
 mocks.sdk['@wix/bookings::bookings'] = {
   createBooking: async (booking, options) => {
     writerCalls.push({ booking, options });
