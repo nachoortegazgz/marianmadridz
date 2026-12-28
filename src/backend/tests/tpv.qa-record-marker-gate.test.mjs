@@ -67,7 +67,7 @@ test("F1-T2 manual TPV widget carries one explicit audit marker through operatio
     assert.match(widgetSource, /id="recordMarker"/);
     assert.match(widgetSource, /maxlength="23"/);
     assert.match(widgetSource, /placeholder="PRUEBA-AAAAMMDD-XXXXXXX"/);
-    assert.ok(widgetSource.includes("/^PRUEBA-\\\\d{8}-[A-Z0-9]{7}$/"));
+    assert.ok(widgetSource.includes("/^PRUEBA-\\d{8}-[A-Z0-9]{7}$/"));
     assert.match(widgetSource, /function currentRecordMarker\(\)/);
     assert.match(widgetSource, /recordMarker: currentRecordMarker\(\)/);
     assert.ok(widgetSource.includes("reason: annotateReason(openingConcept, 200)"));
