@@ -57,7 +57,7 @@ test("TPV Z close leaves concepts unmarked by default and preserves explicit QA 
     assert.equal(withPruebaPrefix("Cierre Z", automaticMarker, "CIERRE Z"), "Cierre Z");
     assert.doesNotMatch(withPruebaPrefix("Cierre Z", automaticMarker, "CIERRE Z"), /QA-|PRUEBA/);
 
-    const explicitMarker = "QA-20261222-ABC1234";
+    const explicitMarker = "PRUEBA-20261222-ABC1234";
     const preservedMarker = resolveQaRecordMarker(explicitMarker, {
         ...markerOptions,
         enabled: false,
