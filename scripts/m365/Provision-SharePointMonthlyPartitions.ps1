@@ -32,6 +32,17 @@ $AllowedRoots = @(
     '06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente'
 )
 
+# Contract guard: eleven static domain prefixes plus one labor prefix per requested year.
+# These are paths inside the canonical library, never first-level library roots.
+$ExpectedStaticRouteCount = 11
+if ($AllowedRoots.Count -ne $ExpectedStaticRouteCount) {
+    throw "Topologia SharePoint invalida: se esperaban $ExpectedStaticRouteCount rutas estaticas y se encontraron $($AllowedRoots.Count)."
+}
+$duplicateRoots = @($AllowedRoots | Group-Object | Where-Object { $_.Count -gt 1 })
+if ($duplicateRoots.Count -gt 0) {
+    throw "Topologia SharePoint invalida: hay prefijos duplicados: $($duplicateRoots.Name -join ', ')."
+}
+
 if ($Years.Count -gt 0) {
     $Periods = @()
     foreach ($year in $Years) {
