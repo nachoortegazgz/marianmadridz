@@ -365,7 +365,7 @@ async function _markPhaseNotCreatedForSlotUnavailable(pairToken, phase, writerEr
     ].map((value) => _safeTrim(value).toUpperCase()).filter(Boolean);
     const message = _safeTrim(normalized?.message, 500);
     const code = candidates.includes("SLOT_NOT_AVAILABLE") ||
-        /^SLOT_NOT_AVAILABLE(?:\\b|:)/i.test(message)
+        /^SLOT_NOT_AVAILABLE(?:\b|:)/i.test(message)
         ? "SLOT_NOT_AVAILABLE"
         : "";
     if (!code) return { ok: false, skipped: true };
