@@ -68,6 +68,12 @@ test("sale registration core derives the operator from authenticated Wix identit
 
 test("manager-only TPV exports and migrations retain their manager guard", () => {
     const requiredMethods = new Map([
+        ["src/backend/tpv/tpvCierres.web.js", ["generarCierreZ"]],
+        ["src/backend/tpv/tpvRefunds.web.js", [
+            "obtenerOpcionesDevolucionTPV",
+            "calcularDevolucionTPV",
+            "solicitarDevolucionTPV",
+        ]],
         ["src/backend/tpv/tpvExport.web.js", ["exportarCierresZCsv", "getMonthlyZClosuresCsv"]],
         ["src/backend/tpv/tpvAdminMigrations.web.js", [
             "migrateSyntheticLegacyCajaActualAdmin",
