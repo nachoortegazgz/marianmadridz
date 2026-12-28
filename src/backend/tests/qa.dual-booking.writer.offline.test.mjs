@@ -12,10 +12,11 @@ const SCHEDULE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const LOCATION_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const BOOKING_F1_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
 const BOOKING_F2_ID = '11111111-1111-4111-8111-111111111112';
-const F1_START = '2026-11-10T09:00:00';
-const F1_END = '2026-11-10T09:30:00';
-const F2_START = '2026-11-10T10:00:00';
-const F2_END = '2026-11-10T10:40:00';
+const QA_START = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const F1_START = QA_START.toISOString().slice(0, 19);
+const F1_END = new Date(QA_START.getTime() + 30 * 60 * 1000).toISOString().slice(0, 19);
+const F2_START = new Date(QA_START.getTime() + 60 * 60 * 1000).toISOString().slice(0, 19);
+const F2_END = new Date(QA_START.getTime() + 100 * 60 * 1000).toISOString().slice(0, 19);
 
 const writerCalls = [];
 const confirmationCalls = [];
@@ -92,12 +93,24 @@ mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBooki
     if (failGetBookingForId === bookingId) {
       throw new Error('synthetic native booking read failure');
     }
+    const writerIndex = writerCalls.findIndex((call, index) =>
+      bookingId === (index === 0 ? BOOKING_F1_ID : BOOKING_F2_ID)
+    );
+    const writer = writerCalls[writerIndex]?.booking || {};
+    const slot = writer.bookedEntity?.slot || {};
     return {
       extendedBookings: [{
         booking: {
           id: bookingId,
-          revision: 2,
+          revision: "1",
           status: cancellationCalls.some((call) => call.bookingId === bookingId) ? 'CANCELED' : 'CREATED',
+          paymentStatus: "NOT_PAID",
+          selectedPaymentOption: "ONLINE",
+          startDate: slot.startDate || F1_START,
+          endDate: slot.endDate || F1_END,
+          bookedEntity: writer.bookedEntity || { slot: { serviceId: F1_SERVICE_ID } },
+          contactDetails: writer.contactDetails || { contactId: "33333333-3333-4333-8333-333333333333" },
+          bookedForSomeoneElse: false,
         },
       }],
     };
