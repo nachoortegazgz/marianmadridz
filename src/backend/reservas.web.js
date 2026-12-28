@@ -65,7 +65,7 @@ import {
     saveItem,
     insertItem as dalInsert,
 } from "backend/dataAccess";
-import { addOns, availabilityTimeSlots, extendedBookings, services } from "@wix/bookings";
+import { availabilityTimeSlots, extendedBookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
 import { members } from "@wix/members";
 import {
@@ -100,6 +100,7 @@ import {
     _generateUUID,
     _toDateSafe,
     withTimeout,
+    BOOKINGS_ADDON_CONFIG,
 } from "public/mmUtils";
 import {
     normalizeSlotShape as _normalizeSlotShapeShared,
@@ -109,6 +110,8 @@ import {
     exposureGapMatches,
     readNonNegativeMinutes,
     parseAllowCombine,
+    normalizeCatalogAddOnGroup,
+    resolveAddOnSelections,
 } from "backend/booking/bookingUtils";
 import { logger } from "backend/logger";
 import { rateLimiter } from "backend/security";
@@ -122,7 +125,7 @@ const SERVICIOS_COL = BUSINESS_COLLECTIONS.SERVICIOS_CATALOGO;
 const CITAS_COL = BUSINESS_COLLECTIONS.CITAS_F2;
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
 const getNativeServiceElevated = auth.elevate(services.getService);
-const queryNativeAddOnsElevated = auth.elevate(addOns.queryAddOns);
+const listNativeAddOnGroupsElevated = auth.elevate(services.listAddOnGroupsByServiceId);
 const CONTROL_COL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const CT_DUAL_CACHE = CONTROL_TYPE.DUAL_CACHE;
 const CT_DAYS_CACHE = CONTROL_TYPE.DAYS_CACHE;
@@ -205,19 +208,17 @@ function _extractFirstRelationId(value) {
     return "";
 }
 
-function _resolveAddonContext(service, requestedAddonIds) {
+function _resolveAddonContext(service, requestedAddonSelections) {
     const catalog = Array.isArray(service?.addOnOptions) ? service.addOnOptions : [];
-    const catalogIds = new Set(catalog.map((a) => _safeTrim(a?.addonId || "")).filter((id) => _looksLikeGuid(id)));
-    const requested = Array.from(new Set((Array.isArray(requestedAddonIds) ? requestedAddonIds : [])
-        .map((id) => _safeTrim(id)).filter((id) => _looksLikeGuid(id))));
-    const validated = requested.filter((id) => catalogIds.has(id));
-    if (requested.length > 0 && validated.length !== requested.length) {
-        log.warn("_resolveAddonContext: addOnIds fuera de catalogo", {
-            requested: requested.length,
-            validated: validated.length,
-        });
+    const resolved = resolveAddOnSelections(catalog, Array.isArray(requestedAddonSelections) ? requestedAddonSelections : [],
+        Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21);
+    if (resolved.rejectedAddOnIds.length > 0 || resolved.groupLimitViolations.length > 0 || resolved.tooMany) {
+        const error = new Error("INVALID_ADDON_SELECTION");
+        error.code = "INVALID_ADDON_SELECTION";
+        error.details = { rejectedAddOnIds: resolved.rejectedAddOnIds, groupLimitViolations: resolved.groupLimitViolations, tooMany: resolved.tooMany };
+        throw error;
     }
-    return { addOnIds: validated, nativeAddonIds: validated };
+    return { addOnIds: resolved.addOnIds, nativeAddonIds: resolved.addOnIds, selections: resolved.selections };
 }
 
 async function _getStaffDisplayName(resourceId) {
@@ -549,31 +550,21 @@ export async function _resolveServiceIdInternal(serviceIdReq) {
     return null;
 }
 
-async function _queryNativeBookingAddOns(addonIds, serviceCurrency) {
-    const response = await withTimeout(
-        queryNativeAddOnsElevated({
-            filter: { _id: { $in: addonIds } },
-            cursorPaging: { limit: 100 },
-        }),
-        WATCHDOG_TIMEOUT_MS,
-        "queryNativeBookingAddOns"
-    );
-    if (!Array.isArray(response?.addOns)) throw new Error("NATIVE_BOOKING_ADDONS_RESPONSE_INVALID");
-    const requested = new Set(addonIds);
-    return response.addOns
-        .filter((addon) => requested.has(_safeTrim(addon?._id)))
-        .map((addon) => {
-            const addonId = _safeTrim(addon?._id);
-            const name = _safeTrim(addon?.name);
-            const price = Number(addon?.price?.value);
-            const currency = _safeTrim(addon?.price?.currency).toUpperCase();
-            if (!addonId || !name || !Number.isFinite(price) || price < 0 ||
-                !/^[A-Z]{3}$/.test(currency)) throw new Error("NATIVE_BOOKING_ADDON_INVALID");
-            if (serviceCurrency && currency !== serviceCurrency) {
-                throw new Error("NATIVE_BOOKING_ADDON_CURRENCY_MISMATCH");
-            }
-            return { addonId, name, price, currency };
-        });
+async function _queryNativeBookingAddOnGroups(serviceId, serviceCurrency) {
+    const response = await withTimeout(listNativeAddOnGroupsElevated(serviceId, {}), WATCHDOG_TIMEOUT_MS, "listNativeBookingAddOnGroups");
+    if (!Array.isArray(response?.addOnGroupsDetails)) throw new Error("NATIVE_BOOKING_ADDON_GROUPS_RESPONSE_INVALID");
+    if (response.addOnGroupsDetails.length > 3) throw new Error("NATIVE_BOOKING_ADDON_GROUP_COUNT_INVALID");
+    const groups = response.addOnGroupsDetails.map(normalizeCatalogAddOnGroup);
+    if (groups.some((group) => !group)) throw new Error("NATIVE_BOOKING_ADDON_GROUP_INVALID");
+    const addOnOptions = groups.flatMap((group) => group.addOns);
+    const seen = new Set();
+    for (const option of addOnOptions) {
+        if (serviceCurrency && option.currency !== serviceCurrency) throw new Error("NATIVE_BOOKING_ADDON_CURRENCY_MISMATCH");
+        const key = option.groupId + ":" + option.addOnId;
+        if (seen.has(key)) throw new Error("NATIVE_BOOKING_ADDON_DUPLICATE_GROUP_ITEM");
+        seen.add(key);
+    }
+    return { groups, addOnOptions };
 }
 
 export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
@@ -722,14 +713,12 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     const tagLine = _safeTrim(nativeService.tagLine || _readField(service, "tagLine")) || null;
     const description = _safeTrim(nativeService.description || _readField(service, "description")) || null;
     const recommendations = _normalizeRecommendations(_readField(service, "recomendaciones"));
-    const nativeAddonIds = Array.from(new Set(
-        (Array.isArray(nativeService.addOnDetails) ? nativeService.addOnDetails : [])
-            .map((detail) => _safeTrim(detail?.addOnId))
-            .filter(_looksLikeGuid)
-    ));
-    const addOnOptions = nativeAddonIds.length
-        ? await _queryNativeBookingAddOns(nativeAddonIds, currency)
-        : [];
+    const nativeAddOnGroups = Array.isArray(nativeService.addOnGroups) ? nativeService.addOnGroups : [];
+    const nativeAddOnCatalog = nativeAddOnGroups.length > 0
+        ? await _queryNativeBookingAddOnGroups(serviceId, currency)
+        : { groups: [], addOnOptions: [] };
+    const addOnOptions = nativeAddOnCatalog.addOnOptions;
+    const nativeAddonIds = Array.from(new Set(addOnOptions.map((option) => _safeTrim(option.addOnId)).filter(_looksLikeGuid)));
 
     return {
         catalogEntryType: "SERVICE",
@@ -1700,15 +1689,14 @@ export async function _resolveStaffForSlotInternal(params) {
             const catalogErrorCode = catalogErrorCodes.includes(svcRes?.error?.code)
                 ? svcRes.error.code
                 : null;
-            const publicError = _toPublicError(
-                catalogErrorCode ? svcRes?.error : null,
-                catalogErrorCode || "SERVICE_CONFIG_MISSING",
-                "No se pudo validar la configuración del servicio."
-            );
             return {
                 status: "ERROR",
                 data: null,
-                error: { ...publicError, traceId },
+                error: {
+                    code: catalogErrorCode || "SERVICE_CONFIG_MISSING",
+                    message: catalogErrorCode ? svcRes.error.message : "Service not in catalog",
+                    traceId,
+                },
             };
         }
         if (serviceCfg.clientHidden === true) {
