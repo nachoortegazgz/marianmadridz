@@ -83,6 +83,7 @@ import {
     _findExistingCitasForSlot,
     _completeTransaction,
     _failTransaction,
+    _markTransactionRepairRequired,
     _persistBooking,
     _updateCitaSafe,
     _forceStaffInPristineSlot,
@@ -354,6 +355,7 @@ async function _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTok
 // =============================================================================
 async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
     const list = Array.isArray(createdBookings) ? createdBookings : [];
+    const failures = [];
     for (let i = 0; i < list.length; i++) {
         const booking = list[i];
         const bookingId = (booking && booking.bookingId) || (booking && booking.id);
@@ -535,8 +537,21 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
                     traceId: traceId,
                     error: queueErr && queueErr.message,
                 });
+                failures.push({ phase: booking.phase || "UNKNOWN", bookingId: String(bookingId), queuePersisted: false });
+                continue;
             }
+            failures.push({ phase: booking.phase || "UNKNOWN", bookingId: String(bookingId), queuePersisted: true });
         }
+    }
+    if (failures.length > 0) {
+        const error = createBookingError(
+            "COMPENSATION_REQUIRED",
+            "Native booking compensation is pending reconciliation.",
+            { traceId, failedCompensations: failures }
+        );
+        error.recoveryRequired = true;
+        error.failedCompensations = failures;
+        throw error;
     }
 }
 
@@ -1155,6 +1170,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
     const createdBookings = [];
     let pairToken = "";
     let transactionStarted = false;
+    let retainSlotLocksForRepair = false;
 
     try {
         // ---------------- PHASE 0 ----------------
@@ -1452,6 +1468,13 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 { traceId: traceId }
             );
         }
+        if (replay.state === "REPAIR_REQUIRED") {
+            throw createBookingError(
+                "BOOKING_RECONCILIATION_PENDING",
+                "Previous booking has an unresolved compensation; reconciliation is required before retry.",
+                { traceId, pairToken: candidatePairToken }
+            );
+        }
         if (replay.state === "FAILED") {
             throw createBookingError(
                 ERROR_CODES.BOOKING_CREATION_FAILED,
@@ -1530,6 +1553,13 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                     ERROR_CODES.INVALID_PAYLOAD,
                     "Payload mismatch for existing pairToken",
                     { traceId: traceId }
+                );
+            }
+            if (lateReplay.state === "REPAIR_REQUIRED") {
+                throw createBookingError(
+                    "BOOKING_RECONCILIATION_PENDING",
+                    "Previous booking has an unresolved compensation; reconciliation is required before retry.",
+                    { traceId, pairToken: candidatePairToken }
                 );
             }
             if (lateReplay.state === "FAILED") {
@@ -1732,6 +1762,13 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                     ERROR_CODES.INVALID_PAYLOAD,
                     "Payload mismatch for existing pairToken",
                     { traceId: traceId }
+                );
+            }
+            if (txError === ERROR_CODES.TRANSACTION_REPAIR_REQUIRED) {
+                throw createBookingError(
+                    "BOOKING_RECONCILIATION_PENDING",
+                    "Previous booking has an unresolved compensation; reconciliation is required before retry.",
+                    { traceId, pairToken }
                 );
             }
             if (txError === ERROR_CODES.TRANSACTION_PREVIOUSLY_FAILED) {
@@ -2528,9 +2565,25 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             if (transactionStarted && pairToken) {
                 try {
                     const normSaga = normalizeError(sagaErr);
+                    if (sagaErr?.recoveryRequired === true) {
+                        retainSlotLocksForRepair = true;
+                        const repair = await _markTransactionRepairRequired(
+                            pairToken,
+                            normSaga.message || "COMPENSATION_REQUIRED",
+                            sagaErr.recovery || { failedCompensations: sagaErr.failedCompensations || [] },
+                            traceId
+                        );
+                        if (!repair?.ok) {
+                            log.error("SAGA: repair-required transaction state could not be persisted", {
+                                pairToken, traceId, error: repair?.error || "UNKNOWN"
+                            });
+                        }
+                    }
                     const uncertainStep =
                         (normSaga.details && normSaga.details.uncertainStep) || null;
-                    if (uncertainStep) {
+                    if (sagaErr?.recoveryRequired === true) {
+                        // REPAIR_REQUIRED is durable and must not be overwritten by FAILED.
+                    } else if (uncertainStep) {
                         await markTransactionResultUnknown(pairToken, uncertainStep, traceId);
                     } else {
                         await _failTransaction(
@@ -2588,6 +2641,12 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             heartbeatMonitor.stop();
             heartbeatMonitor = null;
         }
-        await _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTokens);
+        if (!retainSlotLocksForRepair) {
+            await _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTokens);
+        } else {
+            log.warn("SAGA: retaining slot locks until lease expiry because compensation requires reconciliation", {
+                pairToken, traceId, lockCount: lockKeys.length
+            });
+        }
     }
 }
