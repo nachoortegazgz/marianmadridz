@@ -1558,6 +1558,7 @@ test("Wix deployment files declare ES2021 globals locally for the Velo no-undef 
         readFile(new URL("../../public/widgetBridge.js", import.meta.url), "utf8"),
         source("fiscal/ublEn16931Builder.js"),
         source("qaRecordMarker.js"),
+        source("aeatFiscalSnapshot.js"),
     ]);
     assert.match(money, /^\/\* global BigInt \*\//);
     assert.match(widget, /^\/\* global globalThis \*\//);
