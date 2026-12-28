@@ -1111,7 +1111,7 @@ test("calendar availability API timeout is bounded to the configured Wix web-met
 test("TPV bridge validates context envelope once without duplicate handshake gates", async () => {
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
     const handlerStart = widget.indexOf('window.addEventListener("message", (event) => {', widget.indexOf("function applyNativeWixContext"));
-    const handlerEnd = widget.indexOf("\n  /* ---------- Diagnóstico de desarrollo", handlerStart);
+    const handlerEnd = widget.indexOf("\n  /* ---------- Inicialización ---------- */", handlerStart);
     assert.ok(handlerStart >= 0 && handlerEnd > handlerStart);
     const handler = widget.slice(handlerStart, handlerEnd);
     assert.ok(handler.includes("if (!isParentMessageAllowed(event)) return;"));
