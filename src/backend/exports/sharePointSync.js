@@ -34,15 +34,13 @@ const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
 const DOMAIN_SOURCES = Object.freeze({
     tpv: [BUSINESS_COLLECTIONS.TRANSACCIONES_TPV],
-    cash: {
-        movimientos: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-        cierres: BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
-    },
+    cash: [BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA],
+    closures: [BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z],
     invoices: [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE],
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
     executionTraces: [EXECUTION_TRACE_COLLECTION],
 });
-const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "invoices", "labor"]);
+const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "closures", "invoices", "labor"]);
 const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "executionTraces"]);
 
 function fail(code) {
@@ -73,7 +71,8 @@ function documentReferenceTime(domain, record, fallback) {
         payments: [record?.createdDate, record?._createdDate, record?.occurredAt, record?.updatedDate, record?._updatedDate],
         refunds: [record?.createdDate, record?._createdDate, record?.occurredAt, record?.updatedDate, record?._updatedDate],
         tpv: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
-        cash: [record?.workDate, record?.closedAt, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
+        cash: [record?.workDate, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
+        closures: [record?.closeDate, record?.workDate, record?.closedAt, record?.operationDate, record?.recordTimestamp, record?._createdDate, record?._updatedDate],
         invoices: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.generationTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
         labor: [record?.workDate, record?.recordedAt, record?.recordedTime, record?._createdDate, record?._updatedDate],
         executionTraces: [record?.occurredAt, record?._createdDate, record?._updatedDate],
@@ -513,13 +512,11 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
     try {
         for (const domain of domains) {
             if (!SUPPORTED_DOMAINS.includes(domain)) throw fail("SHAREPOINT_SYNC_DOMAIN_UNSUPPORTED");
-            const sources = domain === "cash"
-                ? Object.entries(DOMAIN_SOURCES.cash)
-                : [[domain, null]];
+            const sources = [[domain, DOMAIN_SOURCES[domain]?.[0] || null]];
             const domainState = { synced: 0, read: 0, preflighted: 0, skipped: 0, routes: new Map() };
             let complete = true;
-            for (const [sourceKey, collection] of sources) {
-                const cursorKey = domain === "cash" ? "cash_" + sourceKey : domain;
+            for (const [, collection] of sources) {
+                const cursorKey = domain === "cash" ? "cash_movimientos" : domain === "closures" ? "cash_cierres" : domain;
                 const cursor = await readCursor(deps, cursorKey);
                 const window = syncWindow(cursor, now);
                 const state = {
