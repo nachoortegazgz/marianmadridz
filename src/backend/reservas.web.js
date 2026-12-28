@@ -1,6 +1,6 @@
 /**
  * MODULE: backend/reservas.web.js
- * VERSION: v10.21-CUSTOMER-SLOT-SPACING
+ * VERSION: v10.22-AVAILABILITY-LOCATION-ENUM
  * BASE: v10.18-WIDGET-DTO-MINIMAL
  *
  * CORRECCIONES v10.21:
@@ -341,9 +341,12 @@ function _isValidSlotRange(startLocal, endLocal) {
 }
 
 /**
- * SDK-01: resuelve la ubicación para consultas de disponibilidad.
+ * AVAIL-LOC-01: resuelve la ubicación para consultas de disponibilidad.
+ * Time Slots V2 acepta BUSINESS/CUSTOM/CUSTOMER/ONLINE/PHONE/
+ * UNKNOWN_LOCATION_TYPE. OWNER_BUSINESS pertenece al contrato del booking
+ * writer y NO es válido en Availability V2. La ubicación CMS/configurada aquí
+ * es una ubicación de negocio; el writer conserva su propio mapeo.
  * El contrato del SDK para `locations` usa `_id` (TimeSlotLocation), no `id`.
- * Ref: @wix/auto_sdk_bookings_availability-time-slots (meta.d.mts).
  */
 function _resolveAvailabilityLocation(service) {
     const fromCms = _safeTrim(service && service.locationId);
@@ -362,7 +365,7 @@ function _resolveAvailabilityLocation(service) {
     }
     return {
         _id: locationId,
-        locationType: "OWNER_BUSINESS",
+        locationType: "BUSINESS",
     };
 }
 
