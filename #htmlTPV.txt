@@ -1844,8 +1844,14 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       amount.inputMode = "decimal";
       amount.className = "field";
       amount.setAttribute("aria-label", "Importe del saldo a cobrar");
-      amount.value = (item.pendingBalanceMinor / 100).toFixed(2);
+      const pendingIntent = item.pendingPaymentIntent && typeof item.pendingPaymentIntent === "object"
+        ? item.pendingPaymentIntent
+        : null;
+      amount.value = (pendingIntent
+        ? pendingIntent.amountMinor / 100
+        : item.pendingBalanceMinor / 100).toFixed(2);
       amount.maxLength = 16;
+      amount.disabled = Boolean(pendingIntent);
 
       const method = document.createElement("select");
       method.className = "field";
@@ -1856,6 +1862,10 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
         option.textContent = value === "EFECTIVO" ? "Efectivo" : value === "TARJETA" ? "Tarjeta externa" : "Bizum";
         method.appendChild(option);
       }
+      if (pendingIntent && ["EFECTIVO", "TARJETA", "BIZUM"].includes(String(pendingIntent.method || "").toUpperCase())) {
+        method.value = String(pendingIntent.method).toUpperCase();
+      }
+      method.disabled = Boolean(pendingIntent);
 
       const reference = document.createElement("input");
       reference.type = "text";
@@ -1863,7 +1873,9 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       reference.maxLength = 100;
       reference.placeholder = "Referencia del datáfono/Bizum";
       reference.setAttribute("aria-label", "Referencia de pago externo");
-      reference.hidden = true;
+      reference.value = pendingIntent?.externalReference || "";
+      reference.hidden = method.value === "EFECTIVO";
+      reference.disabled = Boolean(pendingIntent);
 
       const confirmationLabel = document.createElement("label");
       confirmationLabel.style.display = "flex";
@@ -1872,7 +1884,13 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       const confirmation = document.createElement("input");
       confirmation.type = "checkbox";
       const confirmationText = document.createElement("span");
-      confirmationText.textContent = "Confirmo la recepción física del efectivo.";
+      confirmationText.textContent = pendingIntent
+        ? "La confirmación anterior se conserva para recuperar esta misma operación."
+        : "Confirmo la recepción física del efectivo.";
+      confirmation.checked = pendingIntent
+        ? pendingIntent.cashReceivedConfirmed === true || pendingIntent.externalPaymentConfirmed === true
+        : false;
+      confirmation.disabled = Boolean(pendingIntent);
       confirmationLabel.append(confirmation, confirmationText);
 
       method.addEventListener("change", () => {
@@ -1887,17 +1905,27 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       const settle = document.createElement("button");
       settle.type = "button";
       settle.className = "btn primary";
-      settle.textContent = "Registrar saldo";
+      settle.textContent = pendingIntent ? "Recuperar operación pendiente" : "Registrar saldo";
       settle.dataset.settleBooking = item.bookingId;
-      settle.dataset.paymentIntentId = bookingBalanceIntentId();
+      settle.dataset.paymentIntentId = pendingIntent?.paymentIntentId || bookingBalanceIntentId();
+      if (pendingIntent) {
+        const recoveryNote = document.createElement("p");
+        recoveryNote.textContent = "Existe un intento anterior sin resultado conciliado. Se reutilizarán el mismo importe, medio y referencia; no modifiques los datos ni inicies otro cobro.";
+        card.appendChild(recoveryNote);
+      }
       settle.addEventListener("click", () => {
         if (state.busy) return;
         const amountValue = num(amount.value);
         const scaled = amountValue * 100;
         const amountMinor = Math.round(scaled);
+        const maximumAmountMinor = pendingIntent ? pendingIntent.amountMinor : item.pendingBalanceMinor;
         if (!Number.isFinite(scaled) || Math.abs(scaled - amountMinor) > 1e-7 ||
-            !Number.isSafeInteger(amountMinor) || amountMinor <= 0 || amountMinor > item.pendingBalanceMinor) {
-          toast("El importe debe ser válido y no superar el saldo pendiente del pedido original.");
+            !Number.isSafeInteger(amountMinor) || amountMinor <= 0 ||
+            amountMinor > maximumAmountMinor ||
+            (pendingIntent && amountMinor !== pendingIntent.amountMinor)) {
+          toast(pendingIntent
+            ? "Para recuperar la operación debes conservar exactamente el importe original."
+            : "El importe debe ser válido y no superar el saldo pendiente del pedido original.");
           return;
         }
         const external = method.value !== "EFECTIVO";

@@ -23,6 +23,7 @@ import {
 } from "./tpvNativeCommerce";
 import {
     appendTpvAudit,
+    getPendingTpvBookingBalanceIntents,
     insertTpvEvent,
     latestOpenTpvSession,
     withTpvSessionLock,
@@ -158,8 +159,21 @@ async function loadVerifiedBalance(cita) {
     };
 }
 
-function publicBalance(cita, balance) {
-    return {
+function isRecoverablePendingBalanceIntent(intent, orderTotalMinor) {
+    if (!intent || !UUID_V4.test(safeText(intent.paymentIntentId, 80))) return false;
+    const method = safeText(intent.method, 40).toUpperCase();
+    const amountMinor = Number(intent.amountMinor);
+    if (![TPV_PAYMENT_METHOD.EFECTIVO, TPV_PAYMENT_METHOD.TARJETA, TPV_PAYMENT_METHOD.BIZUM].includes(method)) {
+        return false;
+    }
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0 || amountMinor > orderTotalMinor) return false;
+    if (method === TPV_PAYMENT_METHOD.EFECTIVO) return intent.cashReceivedConfirmed === true;
+    const reference = safeText(intent.externalReference, 100);
+    return intent.externalPaymentConfirmed === true && reference.length >= 4;
+}
+
+function publicBalance(cita, balance, pendingIntent = null) {
+    const result = {
         bookingId: balance.bookingId,
         displayName: displayNameOf(cita),
         serviceId: safeText(cita?.[BOOKING_FIELDS.SERVICE_ID] || cita?.serviceId, 100),
@@ -169,6 +183,17 @@ function publicBalance(cita, balance) {
         pendingBalanceMinor: balance.pendingBalanceMinor,
         status: balance.status,
     };
+    if (pendingIntent) {
+        result.pendingPaymentIntent = {
+            paymentIntentId: safeText(pendingIntent.paymentIntentId, 80),
+            amountMinor: Number(pendingIntent.amountMinor),
+            method: safeText(pendingIntent.method, 40).toUpperCase(),
+            externalReference: safeText(pendingIntent.externalReference, 100),
+            cashReceivedConfirmed: pendingIntent.cashReceivedConfirmed === true,
+            externalPaymentConfirmed: pendingIntent.externalPaymentConfirmed === true,
+        };
+    }
+    return result;
 }
 
 function errorCode(error) {
@@ -229,6 +254,18 @@ export const obtenerReservasConSaldoTPV = webMethod(
             if (page.hasNext === true) fail("TPV_BOOKING_BALANCE_LIST_LIMIT");
 
             const rows = Array.isArray(page.items) ? page.items : [];
+            const openSession = await latestOpenTpvSession();
+            const pendingIntents = openSession
+                ? await getPendingTpvBookingBalanceIntents(openSession.sessionId)
+                : [];
+            const pendingByOrder = new Map();
+            for (const pendingIntent of pendingIntents) {
+                const orderKey = safeText(pendingIntent.orderId, 80);
+                if (!orderKey) continue;
+                const current = pendingByOrder.get(orderKey) || [];
+                current.push(pendingIntent);
+                pendingByOrder.set(orderKey, current);
+            }
             const seenOrders = new Set();
             const items = [];
             for (const cita of rows) {
@@ -240,7 +277,22 @@ export const obtenerReservasConSaldoTPV = webMethod(
                 try {
                     const balance = await loadVerifiedBalance(cita);
                     if (balance.status === "READY" && balance.pendingBalanceMinor > 0) {
-                        items.push(publicBalance(cita, balance));
+                        const unresolvedIntents = pendingByOrder.get(orderId) || [];
+                        if (unresolvedIntents.length > 1 ||
+                            (unresolvedIntents.length === 1 &&
+                                !isRecoverablePendingBalanceIntent(unresolvedIntents[0], balance.order.totalMinor))) {
+                            items.push({
+                                bookingId,
+                                displayName: displayNameOf(cita),
+                                serviceId: safeText(cita?.[BOOKING_FIELDS.SERVICE_ID] || cita?.serviceId, 100),
+                                slotStart: dateValue(cita?.[BOOKING_FIELDS.SLOT_START] || cita?.slotStart),
+                                pendingBalanceMinor: balance.pendingBalanceMinor,
+                                status: "REQUIRES_RECONCILIATION",
+                                reasonCode: "TPV_BOOKING_BALANCE_MULTIPLE_OR_INVALID_PENDING_INTENTS",
+                            });
+                            continue;
+                        }
+                        items.push(publicBalance(cita, balance, unresolvedIntents[0] || null));
                     } else if (balance.status === "PAID_AWAITING_SYNC") {
                         items.push({
                             bookingId,
