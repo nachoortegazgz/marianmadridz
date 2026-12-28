@@ -1,9 +1,8 @@
 import nodeTest from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
 import { runSharePointSync } from "backend/exports/sharePointSync";
-import { SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -26,7 +25,6 @@ function makeDeps(overrides = {}) {
     const queries = [];
     let clock = 0;
     const deps = {
-        syncConfig: { ...SHAREPOINT_SYNC_CONFIG, ENABLED: true },
         executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
@@ -73,9 +71,12 @@ function makeDeps(overrides = {}) {
     };
     return deps;
 }
-test("F1-T5 disabled sync fails closed without I/O", async () => {
-    const result = await runSharePointSync();
-    assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
+test("SharePoint registry sync runs without a global ENABLED feature flag", async () => {
+    const deps = makeDeps();
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._queries.length, 1);
+    assert.equal(deps._uploads.length, 0);
 });
 test("F1-T5 CMS pagination is bounded to 25 and uses strong reads", async () => {
     const deps = makeDeps({
