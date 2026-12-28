@@ -1,3 +1,9 @@
+> **Addendum de evidencia — 2026-12-28 09:36 Europe/Madrid:** `main` @ `7bff2569b67f4470b8bd91ecbd80ce39807d0bfc` tiene Backend offline quality gates SUCCESS y Documentation quality SUCCESS. No se encontró Wix platform guards ejecutado sobre ese SHA exacto. La PR abierta #1892 tiene sus propios checks SUCCESS en el head de la PR; no trasladar sus resultados a main. Wix Runtime autenticado/E2E no se ejecutó en esta revisión.
+>
+> La última lectura Wix registrada en la documentación del repositorio (05:29 del 2026-12-28) indica Published, pero no se releyó el tenant ahora ni se verificó la revisión de código cargada. Test Site comparte CMS LIVE; la declaración Payments TEST no acredita el modo efectivo actual. No realizar escrituras de QA en CMS compartido ni inferir aislamiento por `?rc=test-site`.
+>
+> **Decisión de propietario:** `RawSourceOutbox` fue retirada el 2026-12-22. No recrear ni activar la colección/writers. PR #1892 propone una prueba de regresión, aún no integrada.
+>
 # Política de pruebas y persistencia QA — Marian Madrid
 
 **Vigencia:** 2026-12-16 · **Autoridad:** instrucciones vigentes del propietario.  
