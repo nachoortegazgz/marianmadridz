@@ -29,8 +29,8 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
 
 test("published site is the default target while draft remains an explicit safe skip", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /expected_site_state:[\\s\\S]*?type: choice[\\s\\S]*?default: published/);
-    assert.match(workflow, /WIX_EXPECTED_SITE_STATE: \$\{\{ inputs\.expected_site_state \|\|assert.match(workflow, /WIX_EXPECTED_SITE_STATE: \\$\\{\\{ inputs\\.expected_site_state \\|\\| 'published' \\}\\}/);
+    assert.match(workflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: published/);
+    assert.match(workflow, /WIX_EXPECTED_SITE_STATE: \$\{\{ inputs\.expected_site_state \|\| 'published' \}\}/);
     assert.match(workflow, /PUBLIC_RUNTIME=SKIPPED_SITE_DRAFT/);
     assert.match(workflow, /SKIPPED_SITE_DRAFT — public crawler intentionally not executed/);
     assert.equal((workflow.match(/if: env\.WIX_EXPECTED_SITE_STATE == 'published'/g) || []).length, 3);
