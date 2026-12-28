@@ -535,7 +535,7 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
                     controlType: CONTROL_TYPE.COMPENSATION,
                     dedupeKey: compDedupeKey,
                     bookingId: String(bookingId),
-                    pairToken: _safeTrim(pairToken),
+                    
                     serviceId: _safeTrim(booking && booking.serviceId),
                     kind: COMPENSATION_KIND.CANCEL_BOOKING,
                     status: "PENDING",
