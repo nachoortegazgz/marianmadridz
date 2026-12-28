@@ -342,16 +342,11 @@ export async function addTpvNativeOfflinePayment(
     if (priorPayments.length !== expectedPriorPaymentCount) {
         fail("TPV_WIX_ORDER_PAYMENT_COUNT_MISMATCH");
     }
-    let priorReadbackMinor = 0;
-    for (const prior of priorPayments) {
-        if (!prior?.regularPaymentDetails ||
-            typeof prior.regularPaymentDetails.offlinePayment !== "boolean" ||
-            String(prior.status || "").toUpperCase() !== "APPROVED") {
-            fail("TPV_WIX_ORDER_PAYMENT_NOT_RECONCILED");
-        }
-        priorReadbackMinor += paymentAmountMinor(prior);
+    const priorSummary = summarizeTpvNativeOrderPayments(priorPayments);
+    if (priorSummary.count !== expectedPriorPaymentCount) {
+        fail("TPV_WIX_ORDER_PAYMENT_COUNT_MISMATCH");
     }
-    if (priorReadbackMinor !== expectedPriorAmountMinor) {
+    if (priorSummary.totalMinor !== expectedPriorAmountMinor) {
         fail("TPV_WIX_ORDER_PAYMENT_TOTAL_MISMATCH");
     }
 
