@@ -243,6 +243,7 @@ test("TransaccionesTPV validates backend-priced records and permits validated ed
     }));
     assert.throws(() => assertTransaccionesTPVRecord({
         ...record,
+        status: "CONFIRMADA",
         requiresReconciliation: false,
     }), /state or metadata invalid/);
 });
