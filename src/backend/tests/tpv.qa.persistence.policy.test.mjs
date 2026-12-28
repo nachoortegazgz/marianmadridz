@@ -330,7 +330,7 @@ test("every TPV WebMethod uses USER MEMBER transport and connected staff authori
                 assert.match(block, /staffAccess\.identityType/, methodName + " must use the authenticated identity type");
                 assert.match(block, /staffAccess\.subjectId/, methodName + " must use the authenticated subject ID");
             } else {
-                assert.match(block, /requireTpvStaffCollaboratorAccess|resolveTpvContext/, methodName + " must require a connected staff collaborator");
+                assert.match(block, /requireTpvStaffCollaboratorAccess|requireTpvMarianManager|resolveTpvContext/, methodName + " must require connected staff or manager authorization");
                 if (fileName === "tpvCatalogo.web.js") {
                     assert.match(block, /staffAccess\.identityType/, methodName + " must reuse the authenticated staff identity");
                     assert.match(block, /staffAccess\.subjectId/, methodName + " must reuse the authenticated subject ID");
