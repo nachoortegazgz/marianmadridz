@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { enforceTpvRateLimit, requireTpvStaffCollaboratorAccess } from "backend/security";
+import { enforceTpvRateLimit, requireTpvStaffCollaboratorAccess, requireTpvMarianManager as requireTpvZCloseManagerAccess } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { QA_RECORD_MARKERS_ENABLED, SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjection, getPendingTpvRefunds, insertTpvEvent, latestOpenTpvSession, latestTpvSession, markTpvSessionClosePending, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -586,8 +586,8 @@ export const generarCierreZ = webMethod(
         const traceId = makeTraceId("tpv-ticket-z");
 
         try {
-            // resolveTpvContext enforces the shared backend staff/member role boundary.
-            // Every authorized TPV operator may perform the manual Z close.
+            // Cierre Z is a manager-only operation; the shared guard also admits the site developer.
+            await requireTpvZCloseManagerAccess(traceId);
             const operator = await resolveTpvContext(traceId);
             assertTpvLedgerTypeSupported("physical");
             await enforceTpvRateLimit(operator.operatorId, traceId);
