@@ -1844,3 +1844,13 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - Parciales/pendientes: RES-15 rate limit anónimo individual/IP; RES-16 DTO de staff/IDs internos; RES-17 transporte e invalidación del token; RES-19 reconciliador operativo de CLEANUP_REQUIRED; RES-20 importe total esperado con add-ons/impuestos; RES-22 DTO de confirmación; RES-23 idempotencia de sesión/URL; RES-24 monitorización y recuperación de locks; RES-25 respuesta tardía tras pérdida de lease; RES-27 reglas internas de CitasF2 si se requiere matriz propia.
 - CI offline final por lote: PR #2067 197 suites/1.684 tests/0 fallos; PR #2069 197/1.686/0; PR #2070 197/1.688/0. Wix platform guards y Documentation quality PASS en sus SHA finales.
 - RELEASE reservas sigue NO-GO hasta Preview/Runtime/E2E autenticado, lectura posterior de Wix Bookings/Order, conciliación F1/F2 y aceptación TPV. No se publicó ni se ejecutaron cobros.
+
+
+## Seguridad de disponibilidad y tokens de confirmación — RES-16/RES-17 (2026-12-28)
+
+- Rama de implementación: `fix/res16-res17-public-booking-surface-20261228`, basada en main `318d968f0b49c281ffe3f332e61a7d2f1dda8ec6`.
+- RES-16 en esta rama: retirado el webMethod público `resolveStaffForSlot` (sin consumidores encontrados en el repositorio); se mantiene el resolver interno para la saga. Los webMethods públicos de disponibilidad ignoran el filtro de resourceId y proyectan un DTO allowlist sin identificadores/nombres de staff ni objetos nativos de recursos.
+- RES-17 en esta rama: tokens nuevos CSPRNG de 32 bytes, base64url, almacenamiento SHA-256, propósito `BOOKING_DISPLAY`, comprobación ACTIVE/TTL y errores públicos uniformes. Compatibilidad legacy limitada a UUID v4 previamente hasheados.
+- Pruebas añadidas: DTO público sin IDs, token 256-bit y hash persistido sin bearer, y 20 consumidores concurrentes con un solo éxito. CI PASS sobre SHA `e73146eae031ce0704c1699f663b032df07285b1`: Layer 1 62/842, Layer 2 42/417, suite completa 197/1.689/0; Wix platform guards y Markdown local links PASS.
+- Pendiente RES-17: la página de confirmación todavía admite token por query; no se localizó productor anónimo ni llamada frontend a `generateDisplayToken`. No afirmar que el transporte es seguro hasta migrar a un canal sin query y validar el retorno real de checkout. Falta invalidación proactiva al cancelar.
+- No hay cambios en Wix Runtime/tenant, publicaciones, pagos, jobs ni datos productivos.

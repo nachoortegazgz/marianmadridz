@@ -58,6 +58,7 @@
  */
 
 import { webMethod, Permissions } from "wix-web-module";
+import { createHash, randomBytes } from "node:crypto";
 import {
     query as dalQuery,
     getItem as dalGet,
@@ -2727,12 +2728,52 @@ function _toCustomerVisibleSlots(result, traceId = null) {
     const minimumSeparationMs = DTO_CONFIG.MINUTOS_INTERVALO_INICIO * 60000;
     const visible = [];
     let lastVisibleStartMs = null;
+    const toPublicPhase = (phase, serviceId) => {
+        if (!phase || typeof phase !== "object") return null;
+        const source = phase.slot && typeof phase.slot === "object"
+            ? phase.slot
+            : phase.slotRef && typeof phase.slotRef === "object"
+                ? phase.slotRef
+                : phase;
+        const localStartDate = _normalizeLocalIsoStr(
+            phase.localStartDate || source.localStartDate || source.startDate
+        );
+        const localEndDate = _normalizeLocalIsoStr(
+            phase.localEndDate || source.localEndDate || source.endDate
+        );
+        if (!localStartDate || !localEndDate) return null;
+        return {
+            localStartDate,
+            localEndDate,
+            serviceId: _safeTrim(source.serviceId || phase.serviceId || serviceId || "") || null,
+        };
+    };
     for (const item of sorted) {
         if (lastVisibleStartMs !== null && item.startMs - lastVisibleStartMs < minimumSeparationMs) continue;
-        visible.push(item.pair);
+        const pair = item.pair;
+        const serviceId = _safeTrim(pair?.serviceId || "");
+        const slotF1 = toPublicPhase(pair?.slotF1, serviceId);
+        const slotF2 = pair?.slotF2 ? toPublicPhase(pair.slotF2, "") : null;
+        if (!slotF1 || (pair?.slotF2 && !slotF2)) continue;
+        const pairToken = _safeTrim(pair?.pairToken || "");
+        visible.push({
+            slotF1: {
+                ...slotF1,
+                slot: slotF1,
+                ...(pairToken ? { pairToken } : {}),
+            },
+            slotF2: slotF2 ? {
+                ...slotF2,
+                slot: slotF2,
+                ...(pairToken ? { pairToken } : {}),
+            } : null,
+            ...(pairToken ? { pairToken } : {}),
+            serviceId: serviceId || slotF1.serviceId,
+            dateYMD: _safeTrim(pair?.dateYMD || slotF1.localStartDate.slice(0, 10)),
+        });
         lastVisibleStartMs = item.startMs;
     }
-    log.info("[availability] customer slot spacing applied", {
+    log.info("[availability] customer slot spacing and privacy DTO applied", {
         traceId, internalSlots: result.data.length, visibleSlots: visible.length,
         minimumStartSeparationMinutes: DTO_CONFIG.MINUTOS_INTERVALO_INICIO,
     });
@@ -2741,6 +2782,7 @@ function _toCustomerVisibleSlots(result, traceId = null) {
 export const getCertifiedDualSlots = webMethod(
     Permissions.Anyone,
     async (serviceId, resourceId, dateYMD, addonIds = []) => {
+        void resourceId; // Legacy positional argument; public callers cannot filter by an internal staff resource.
         try {
             if (!_isPublicBookingDateAllowed(dateYMD)) {
                 return { status: "ERROR", data: null, error: { code: "DATE_OUT_OF_RANGE", message: "Booking date is outside the public booking window." } };
@@ -2748,7 +2790,7 @@ export const getCertifiedDualSlots = webMethod(
             const visitor = await _getVisitorIdentity();
             const rateKey = _buildRateLimitKey("availability", visitor.memberId, "");
             await _rateLimitOrThrow("availability", rateKey);
-            const result = await _getCertifiedDualSlotsInternal(serviceId, resourceId, dateYMD, addonIds);
+            const result = await _getCertifiedDualSlotsInternal(serviceId, null, dateYMD, addonIds);
             return _toCustomerVisibleSlots(result);
         } catch (err) {
             return { status: "ERROR", data: null, error: _toPublicError(err, "DUAL_SLOTS_FAILED") };
@@ -2759,6 +2801,7 @@ export const getCertifiedDualSlots = webMethod(
 export const getAvailableSlots = webMethod(
     Permissions.Anyone,
     async (serviceId, resourceId, dateYMD, addonIds = []) => {
+        void resourceId; // Legacy positional argument; public callers cannot filter by an internal staff resource.
         try {
             if (!_isPublicBookingDateAllowed(dateYMD)) {
                 return { status: "ERROR", data: null, error: { code: "DATE_OUT_OF_RANGE", message: "Booking date is outside the public booking window." } };
@@ -2766,7 +2809,7 @@ export const getAvailableSlots = webMethod(
             const visitor = await _getVisitorIdentity();
             const rateKey = _buildRateLimitKey("availability", visitor.memberId, "");
             await _rateLimitOrThrow("availability", rateKey);
-            const result = await _getCertifiedDualSlotsInternal(serviceId, resourceId, dateYMD, addonIds);
+            const result = await _getCertifiedDualSlotsInternal(serviceId, null, dateYMD, addonIds);
             return _toCustomerVisibleSlots(result);
         } catch (err) {
             return { status: "ERROR", data: null, error: _toPublicError(err, "SLOTS_QUERY_FAILED") };
@@ -2774,42 +2817,41 @@ export const getAvailableSlots = webMethod(
     }
 );
 
-export const resolveStaffForSlot = webMethod(
-    Permissions.Anyone,
-    async (serviceId, start1, rId, addonIds = [], dualContext = null) => {
-        const traceId = makeTraceId("wm-staff");
-        try {
-            const requestedStart = _normalizeLocalIsoStr(start1);
-            const requestedDate = requestedStart ? requestedStart.slice(0, 10) : "";
-            if (!_isPublicBookingDateAllowed(requestedDate)) {
-                return { status: "ERROR", data: null, error: { code: "DATE_OUT_OF_RANGE", message: "Booking date is outside the public booking window." } };
-            }
-            const visitor = await _getVisitorIdentity();
-            const rateKey = _buildRateLimitKey("availability", visitor.memberId, "");
-            await _rateLimitOrThrow("availability", rateKey);
-            return await _resolveStaffForSlotInternal({
-                serviceId,
-                f1Start: start1,
-                f1End: null,
-                f2Start: dualContext?.start2 || null,
-                f2End: dualContext?.end2 || null,
-                requestedResourceId: _safeTrim(rId) || null,
-                addOnIds: addonIds,
-                requirePublicOnlineBooking: true,
-                traceId,
-            });
-        } catch (err) {
-            return { status: "ERROR", data: null, error: _toPublicError(err, "STAFF_RESOLVE_FAILED") };
-        }
-    }
-);
-
 /* =============================================================================
  * TOKENS DE VISUALIZACIÓN
  * ==========================================================================*/
+function _displayTokenHash(token) {
+    return createHash("sha256").update(String(token), "utf8").digest("hex");
+}
+
+function _legacyDisplayTokenHash(token) {
+    return _hashKey(token);
+}
+
+function _isHighEntropyDisplayToken(token) {
+    const value = String(token || "");
+    const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+    const randomBase64Url = /^[A-Za-z0-9_-]{43}$/.test(value);
+    return uuidV4 || randomBase64Url;
+}
+
+async function _findDisplayTokenRecord(token) {
+    if (!_isHighEntropyDisplayToken(token)) return null;
+    const hashes = [_displayTokenHash(token), _legacyDisplayTokenHash(token)];
+    for (const tokenHash of [...new Set(hashes)]) {
+        const record = await withTimeout(
+            dalGet(CONTROL_COL, `DT_${tokenHash}`, "strong"),
+            WATCHDOG_TIMEOUT_MS,
+            "lookupDisplayToken"
+        );
+        if (record) return { record, tokenId: `DT_${tokenHash}` };
+    }
+    return null;
+}
+
 async function _generateDisplayToken(bookingId, traceId, serviceId) {
-    const token = _generateUUID();
-    const tokenHash = _hashKey(token);
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = _displayTokenHash(token);
     const expiresAt = new Date(Date.now() + DISPLAY_TOKEN_CONFIG.TTL_MS);
     try {
         await dalInsert(CONTROL_COL, {
@@ -2822,7 +2864,11 @@ async function _generateDisplayToken(bookingId, traceId, serviceId) {
             status: "ACTIVE",
             version: 0,
             attempts: 0,
-            payload: { maxAttempts: DISPLAY_TOKEN_CONFIG.MAX_ATTEMPTS },
+            payload: {
+                maxAttempts: DISPLAY_TOKEN_CONFIG.MAX_ATTEMPTS,
+                purpose: "BOOKING_DISPLAY",
+                tokenVersion: 2,
+            },
             traceId,
         });
         return token;
@@ -2833,26 +2879,26 @@ async function _generateDisplayToken(bookingId, traceId, serviceId) {
 }
 
 async function _validateAndConsumeDisplayToken(token, traceId) {
-    const tokenHash = _hashKey(token);
-    const tokenId = `DT_${tokenHash}`;
     try {
-        const record = await withTimeout(
-            dalGet(CONTROL_COL, tokenId, "strong"),
-            WATCHDOG_TIMEOUT_MS,
-            "validateDisplayToken"
-        );
-        if (!record) return { valid: false, reason: "TOKEN_NOT_FOUND" };
-        if (record.status !== "ACTIVE") return { valid: false, reason: "TOKEN_ALREADY_CONSUMED" };
+        const match = await _findDisplayTokenRecord(token);
+        if (!match) return { valid: false, reason: "TOKEN_NOT_FOUND" };
+        const { record, tokenId } = match;
+        if (record.controlType !== CT_DISPLAY_TOKEN || record.status !== "ACTIVE") {
+            return { valid: false, reason: "TOKEN_NOT_FOUND" };
+        }
+        if (record.payload?.purpose && record.payload.purpose !== "BOOKING_DISPLAY") {
+            return { valid: false, reason: "TOKEN_NOT_FOUND" };
+        }
         const expiresAtMs = new Date(record.expiresAt).getTime();
-        if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) return { valid: false, reason: "TOKEN_EXPIRED" };
+        if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) return { valid: false, reason: "TOKEN_NOT_FOUND" };
         const maxAttempts = Number(record.payload?.maxAttempts) || DISPLAY_TOKEN_CONFIG.MAX_ATTEMPTS;
-        if (Number(record.attempts) >= maxAttempts) return { valid: false, reason: "TOKEN_MAX_ATTEMPTS_EXCEEDED" };
+        if (Number(record.attempts) >= maxAttempts) return { valid: false, reason: "TOKEN_NOT_FOUND" };
         const consumed = await _consumeDisplayToken(tokenId, traceId);
-        if (!consumed) return { valid: false, reason: "TOKEN_ALREADY_CONSUMED" };
+        if (!consumed) return { valid: false, reason: "TOKEN_NOT_FOUND" };
         return { valid: true, bookingId: record.bookingId, tokenId };
     } catch (e) {
         log.error("_validateAndConsumeDisplayToken failed", { traceId, error: e?.message });
-        return { valid: false, reason: "VALIDATION_ERROR" };
+        return { valid: false, reason: "TOKEN_NOT_FOUND" };
     }
 }
 
@@ -2882,10 +2928,12 @@ export const getConfirmedBookingForDisplay = webMethod(
         if (typeof displayToken === "string" && displayToken.length > 0) {
             const tokenValidation = await _validateAndConsumeDisplayToken(displayToken, traceId);
             if (!tokenValidation.valid) {
-                const publicReason = ["TOKEN_ALREADY_CONSUMED", "TOKEN_MAX_ATTEMPTS_EXCEEDED"].includes(tokenValidation.reason)
-                    ? "TOKEN_NOT_FOUND"
-                    : tokenValidation.reason;
-                return { ok: false, data: null, error: publicReason, message: "Invalid or expired display token." };
+                return {
+                    ok: false,
+                    data: null,
+                    error: "NOT_AVAILABLE",
+                    message: "La información de la reserva no está disponible.",
+                };
             }
             id = _safeTrim(tokenValidation.bookingId);
             if (!id || !_looksLikeGuid(id)) return { ok: false, data: null, error: "INVALID_PAYLOAD" };
@@ -2947,7 +2995,7 @@ export const generateDisplayToken = webMethod(
         const id = _safeTrim(bookingId);
         const credential = _safeTrim(confirmationToken);
         const anonymousIdentity = !visitor.isAuthenticated
-            ? `${id || "no-booking"}:${credential ? _hashKey(credential) : "no-credential"}`
+            ? `${id || "no-booking"}:${credential ? _displayTokenHash(credential) : "no-credential"}`
             : "";
         const rateKey = _buildRateLimitKey("display-token", visitor.memberId, "", anonymousIdentity);
         await _rateLimitOrThrow("display-token", rateKey);
@@ -2970,19 +3018,19 @@ export const generateDisplayToken = webMethod(
             // retries after a lost response idempotent without storing bearer
             // values in CMS or consuming the credential before display.
             if (!visitor.isAuthenticated) {
-                const credHash = _hashKey(credential);
-                priorCredentialRecord = await withTimeout(
-                    dalGet(CONTROL_COL, `DT_${credHash}`, "strong"),
-                    WATCHDOG_TIMEOUT_MS,
-                    "verifyEmissionCredential"
-                );
+                const credentialMatch = await _findDisplayTokenRecord(credential);
+                priorCredentialRecord = credentialMatch?.record || null;
                 priorCredentialExpiresAtMs = new Date(priorCredentialRecord?.expiresAt || 0).getTime();
                 const attempts = Number(priorCredentialRecord?.attempts ?? 0);
                 const configuredMaxAttempts = Number(priorCredentialRecord?.payload?.maxAttempts);
                 priorCredentialMaxAttempts = Number.isInteger(configuredMaxAttempts) && configuredMaxAttempts > 0
                     ? configuredMaxAttempts
                     : DISPLAY_TOKEN_CONFIG.MAX_ATTEMPTS;
-                const credentialMatches = priorCredentialRecord?.controlType === CT_DISPLAY_TOKEN &&
+                const credentialMatches = _isHighEntropyDisplayToken(credential) &&
+                    priorCredentialRecord?.controlType === CT_DISPLAY_TOKEN &&
+                    priorCredentialRecord?.status === "ACTIVE" &&
+                    (!priorCredentialRecord?.payload?.purpose ||
+                        priorCredentialRecord.payload.purpose === "BOOKING_DISPLAY") &&
                     _safeTrim(priorCredentialRecord?.bookingId) === id &&
                     Number.isFinite(priorCredentialExpiresAtMs) &&
                     priorCredentialExpiresAtMs > Date.now() &&
