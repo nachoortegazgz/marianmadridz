@@ -82,12 +82,13 @@ test("COMPENSATION-QUEUE-02 transaction intent failure cannot bypass durable que
 });
 
 test("COMPENSATION-QUEUE-03 pending compensation escalates transaction to REPAIR_REQUIRED", () => {
+  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8');
   assert.match(source, /const failures = \[\];/);
   assert.match(source, /failures\.push\(\{ phase: booking\.phase \|\| "UNKNOWN", bookingId: String\(bookingId\), queuePersisted: true \}\)/);
   assert.match(source, /error\.recoveryRequired = true/);
   assert.match(source, /_markTransactionRepairRequired\(/);
-  assert.match(source, /status: "REPAIR_REQUIRED"/);
-  assert.match(source, /TRANSACTION_REPAIR_REQUIRED/);
+  assert.match(core, /status: "REPAIR_REQUIRED"/);
+  assert.match(core, /TRANSACTION_REPAIR_REQUIRED/);
   assert.match(source, /replay\.state === "REPAIR_REQUIRED"/);
   assert.match(source, /if \(!retainSlotLocksForRepair\)/);
   assert.match(source, /retaining slot locks until lease expiry/);
@@ -104,7 +105,7 @@ test("COMPENSATION-QUEUE-04 compensation reads native revision through Bookings 
   assert.doesNotMatch(source, /bookings\.getBooking/);
   assert.match(cron, /const getBookingElevated = auth\.elevate\(bookings\.getBooking\)/);
   const compensationStart = cron.indexOf('if (kind === "CANCEL_BOOKING")');
-  const compensationEnd = cron.indexOf('if (kind === "FISCAL_LEDGER")', compensationStart);
+  const compensationEnd = cron.indexOf('if (kind === "FISCAL_LEDGER" || kind === "RESYNC_LEDGER_ACCOUNTING")', compensationStart);
   assert.ok(compensationStart >= 0 && compensationEnd > compensationStart);
   const compensation = cron.slice(compensationStart, compensationEnd);
   assert.match(compensation, /_getNativeBookingById\(bookingId, traceId, "cron:getBookingForCompensation"\)/);
