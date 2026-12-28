@@ -73,8 +73,8 @@ try {
     if (-not $canaryId) { throw 'Upload completed without a resolvable canary item ID; manual exact-path inspection is required.' }
     $item = Invoke-MgGraphRequest -Method GET -Uri "$GraphRoot/drives/$DriveId/items/$canaryId" -OutputType PSObject
     if ($item.id -cne $canaryId -or $item.name -cne $fileName -or -not $item.file -or
-        $item.parentReference.id -cne $parent.id) {
-        throw 'Uploaded canary item identity or parent folder did not match the exact upload target.'
+        $item.parentReference.id -cne $parent.id -or [string]::IsNullOrWhiteSpace([string]$item.eTag)) {
+        throw 'Uploaded canary item identity, parent folder or eTag did not match the exact upload target.'
     }
     $downloadUrl = [string]$item.'@microsoft.graph.downloadUrl'
     if ([string]::IsNullOrWhiteSpace($downloadUrl)) { throw 'Graph did not provide a read-back download URL.' }
@@ -83,7 +83,7 @@ try {
     if ($actualHash -ne $expectedHash) { throw 'SHAREPOINT_CANARY_HASH_MISMATCH' }
 
     $itemUri = "$GraphRoot/drives/$DriveId/items/$canaryId"
-    Invoke-MgGraphRequest -Method DELETE -Uri $itemUri | Out-Null
+    Invoke-MgGraphRequest -Method DELETE -Uri $itemUri -Headers @{ 'If-Match' = [string]$item.eTag } | Out-Null
     $deleted = $false
     try {
         $remaining = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
