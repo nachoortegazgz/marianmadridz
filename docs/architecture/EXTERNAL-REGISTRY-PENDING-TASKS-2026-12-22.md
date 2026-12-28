@@ -1,3 +1,16 @@
+# Reconciliación vigente del backlog — dossier de negocio 2026-12-28
+
+> El [Dossier consolidado de Capa Externa](CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md) añade las decisiones de negocio, la separación RAW/Gestoría, el estado real de los exportadores CSV y los datos faltantes. Esta sección prevalece sobre estados históricos de tareas de Fase 2/3 que contradigan el estado operativo de [STATE-NOW](../STATE-NOW.md).
+
+- **Fase 1:** diseño y destino canónico identificados; evidencias de aprovisionamiento y preflight son parciales/históricas. No afirmar que las ACL, retención, versionado, NoCrawl o upload/read-back desde Wix estén certificados.
+- **Fase 2:** pendiente. El generador de facturas y el generador/exportador mensual de cierres Z ya existen parcialmente en código. Pendientes: mapping CMS exacto, nombre/campos de `LibroAsientosContablesDetalle`, semántica fiscal/contable aprobada, layout Z aprobado, paginación sin límite silencioso, hardening real de ACL y biblioteca Gestoría con Drive ID propio.
+- **Fase 3:** bloqueada. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no activar cron/writer ni hacer upload de datos de negocio. Requiere canario sintético autorizado, grant app-only/ACL efectiva, read-back/hash desde Wix Runtime, monitorización y aprobación explícita.
+- **Seguridad:** el rol `Wix_AppendOnly_SinBorrado` no debe concederse a `Integrantes`. Revisar el script actual antes de Apply: el runbook histórico advierte que no crea ese rol y que su interfaz no coincide con los comandos descritos. Mantener las restricciones de 05/07 y 08.
+- **Power Automate:** no crear PA-01..PA-05 como writers ni como extractores. Solo alertas/conciliación auxiliar; confirmar conexiones/licencias antes de diseñar notificaciones.
+- **No reconstruir RawSourceOutbox ni circuitos equivalentes.**
+
+---
+
 ## Reconciliación vigente F1-T5 — 2026-12-22 (PR #1597 integrada)
 
 ## Reconciliación vigente — 2026-12-23 (supersede estados anteriores)

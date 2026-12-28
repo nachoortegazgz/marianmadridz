@@ -42,6 +42,8 @@
 
 ## Microsoft 365
 
+- [Dossier consolidado de Capa Externa (2026-12-28)](architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md) — decisiones de negocio, topología RAW/Gestoría, exportables CSV, datos faltantes y gates Fase 1–3.
+
 - [Arquitectura Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
 - [Backlog Wix → Graph](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) — tareas técnicas; estado reconciliado con STATE-NOW.
 - [Registro de campos Wix → Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) — inventario, no mapping aprobado ni libro fiscal.
