@@ -12,6 +12,10 @@
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — conservación y precedencia histórica.
 
+## Estado consolidado actual
+
+- [Dossier de estado actual del repositorio (2026-12-28)](DOSSIER-ESTADO-ACTUAL-REPOSITORIO-2026-12-28.md) — baseline GitHub, CI, Wix, reservas, TPV, SharePoint, AEAT, incidencias y plan de cierre.
+
 ## Gobierno y contratos
 
 - [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — gobierno, autoridad, SSOT y límites · [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) — procedimiento único F0–F12 y economía de contexto · [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md).
