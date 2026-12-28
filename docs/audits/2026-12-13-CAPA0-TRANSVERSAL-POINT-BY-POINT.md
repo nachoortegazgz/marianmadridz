@@ -26,7 +26,7 @@ No se ejecutaron escrituras CMS, cambios de permisos/configuración, publicació
 |---|---|---|
 | B0-02 | **INTEGRADO / CI PASS** | `responseUtils._toPublicError` serializa los errores públicos con códigos/mensajes estables; filtra códigos y mensajes de proveedor desconocidos; conserva `ActionableError.userMessage`. Consumidores migrados en booking, reservas, seguridad y fichajes. Tests unitarios y contratos de frontera superados en CI. |
 | B0-03 | **CERRADO POR ALCANCE** | `ZONA MARIAN` necesita miembros autenticados; `Permissions.SiteMember` se mantiene. No se amplía a `Anyone` ni a colaboradores USER. |
-| B0-02b | **PENDIENTE DE CI/MERGE** | Revisión posterior detectó una segunda ruta de error en `reservas.web` que reenviaba `svcRes.error.message` al cliente si faltaba la configuración de servicio. Se cambia a `_toPublicError`, se añade mensaje estable `SERVICE_CONFIG_MISSING` y contrato de regresión en una PR aislada. |
+| B0-02b | **INTEGRADO** | PR #1928; se elimina el último reenvío detectado de `svcRes.error.message` en la rama de configuración de `reservas.web`. Se mantiene el código de dominio `SERVICE_NOT_FOUND` cuando el catálogo no contiene el servicio. |
 
 **Límite probatorio:** los checks ejecutados son estáticos/offline y CI de repositorio. No prueban Wix Runtime, permisos efectivos, colecciones del tenant, hooks, persistencia, lectura posterior ni E2E publicado. No hay autorización implícita para publicar, modificar configuración/permisos, ejecutar pagos, notificaciones, automatizaciones, writers externos o AEAT.
 
@@ -99,8 +99,8 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 
 | ID | Estado revalidado | Evidencia actual y límite |
 |---|---|---|
-| B0-02 | **ABIERTO** | responseUtils._toPublicError conserva error.message. Sigue pendiente el inventario de códigos y el catálogo de mensajes públicos estables. No sustituir mensajes sin revisar los contratos de UI y los errores de dominio. |
-| B0-03 | **CONDICIONAL / SIN CAMBIO** | security.web.js conserva Permissions.SiteMember. Wix define ese permiso para miembros del sitio. No se ha demostrado que el endpoint de ZONA MARIAN deba admitir colaboradores USER; tampoco se debe cambiar a Anyone sin resolver identidad y autorización de backend equivalentes. El guard TPV sigue siendo un flujo separado. |
+| B0-02 | **IMPLEMENTADO EN MAIN / RUNTIME PENDIENTE** | PR #1926 y #1928 integran serialización pública estable en las fronteras WebMethod revisadas y eliminan el último reenvío detectado de `svcRes.error.message`. CI post-merge SUCCESS. |
+| B0-03 | **CERRADO POR ALCANCE** | `ZONA MARIAN` mantiene `Permissions.SiteMember`; no se amplía a `Anyone` ni a colaboradores USER sin requisito y autorización server-side equivalentes. |
 | B0-04 | **CERRADO EN CÓDIGO** | PR #1904 centraliza isAdmin e isCajero en getStaffCollaboratorAccessContext; security.web.js reutiliza el mismo memberId/contactId para identificar a Marian y elimina las resoluciones duplicadas. Conserva permisos y semántica de roles. CI pre-merge PASS sobre head eb7085bb0a7aa6b972566587642d92094c1c0411: Backend offline y Wix platform guards. El merge commit es 07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662; los checks post-merge deben verificarse por separado. |
 | B0-05 | **CERRADO EN CÓDIGO; REDACCIÓN ACOTADA** | audit.js::_normalizeData aplica sanitizeContext(_cloneDeep(data)) antes de persistir. actionableError.test.mjs prueba redacción recursiva de email, teléfono, NIE, CIF, NIF y claves sensibles, incluida persistencia de auditoría. No afirmar redacción universal de cualquier PII o de texto libre no cubierto por patrones. |
 | B0-14 | **PARCIALMENTE CERRADO; RUNTIME PENDIENTE** | _persistAuditRecord registra el fallo y propaga AUDIT_PERSISTENCE_FAILED; ya no es correcto el hallazgo histórico de que oculta el error. notifyOperationalAlert usa ID determinista, lectura previa, insert y relectura tras error. Se añaden pruebas offline para fallo de persistencia y entrega concurrente con la misma clave. El mock reproduce IDs duplicados con WDE0023; esto no sustituye una prueba de concurrencia en el CMS real. |
@@ -108,11 +108,9 @@ No declarar Capa 0 completa. Los cambios de fechas y clonado son correcciones ac
 
 ### B0-16 — logging de diagnóstico en widget publicado
 
-**Estado: P2 / corrección recomendada.** La inspección estática de `#htmlWidgetCustomService.txt` en `main` encontró registros de objetos completos en consola del navegador: `renderService` registra el objeto de entrada del servicio (línea 422); el handler de `MM_CONTEXT` registra `message.payload` (línea 705); y el handler de `MM_BOOK` registra el objeto `error` (línea 658). También hay logs de errores de transporte que pasan el objeto `error` completo (línea 581).
+**Estado: RESUELTO EN CÓDIGO / SINCRONIZACIÓN EDITOR Y RUNTIME PENDIENTES (PR #1924).** `#htmlWidgetCustomService.txt` ya no registra DTO de servicio, `message.payload`, objetos `error` ni origen de mensajes no confiables. Los diagnósticos restantes usan códigos técnicos acotados y campos allowlisted. Se añadió contrato estático de no-regresión. Backend offline quality gates y Wix platform guards SUCCESS en la PR.
 
-No se ha demostrado que esos valores contengan datos personales de clientes. El riesgo confirmado es la exposición innecesaria de payloads y detalles internos en consola, y su disponibilidad en herramientas de diagnóstico del navegador.
-
-**Corrección recomendada:** retirar los logs de objetos completos o sustituirlos por campos allowlisted y acotados (tipo de mensaje, código técnico estable, identificador de correlación). No registrar DTO de servicio, payloads, errores crudos ni stack traces en producción. Mantener mensajes funcionales seguros al usuario. Añadir contrato estático para evitar regresiones.
+**Pendiente:** copiar manualmente el snapshot actualizado a Wix Editor clásico, verificar coincidencia Editor/repositorio y ejecutar smoke Runtime autorizado. GitHub no sincroniza este HTML con el Editor ni demuestra el contenido del sitio publicado.
 
 ### B0-17 — settlement de saldo Bookings desde TPV: medio de pago y writer fiscal
 
@@ -127,13 +125,13 @@ No se ha demostrado que esos valores contengan datos personales de clientes. El 
 
 **Riesgo confirmado en código:** clasificación fija del medio fiscal/contable sin leer la composición de pagos. **Condición de disparo sustentada por Wix:** el estado se recalcula asíncronamente y el evento de cambio de paymentStatus se dispara al cambiar ese estado. No se ha ejecutado una transacción en el tenant.
 
-**Riesgo adicional de plataforma:** Wix documenta `orderTransactions.addPayments` como Developer Preview y advierte que estas APIs están sujetas a cambios y no están destinadas a producción. La integración depende directamente de esa API. Debe obtenerse confirmación oficial de disponibilidad/soporte para el sitio o sustituirse por una ruta estable antes de considerar producción.
+**Estado de plataforma verificado:** el código importa `orderTransactions` desde `@wix/ecom`. La documentación REST/SDK de esa superficie no etiqueta `orderTransactions.addPayments` como Developer Preview ni deprecated; el API spec devuelve `deprecated=false`. La API Velo homónima de `wix-ecom-backend` sí es Developer Preview, pero no es la importación usada por este repositorio. Wix documenta que la operación no cobra fondos, solo añade registros y recalcula `paymentStatus` asíncronamente. El código actual no transmite un identificador nativo estable de idempotencia para el pago offline y se apoya en el intent CMS y el timestamp.
 
-**Riesgo de idempotencia entre sesiones de UI:** `#htmlTPV.txt::renderBookingBalances` genera `paymentIntentId` al crear cada botón (`settle.dataset.paymentIntentId = bookingBalanceIntentId()`). Un retry sobre el mismo DOM conserva la clave, pero un refresh de lista o recarga genera otra. El backend usa el ID para la clave del intent y su timestamp para reconocer el pago nativo; `addTpvNativeOfflinePayment` no envía un `externalTransactionId` estable a Wix. Si el primer AddPayments se aplicó pero su read-back/estado quedó incierto y la UI se reconstruye, la clave de recuperación original se pierde. Con lecturas temporalmente retrasadas, puede no reconocerse el pago previo y existir riesgo de segundo AddPayments. No se ha reproducido en Runtime.
+**Riesgo de idempotencia entre sesiones de UI:** `#htmlTPV.txt::renderBookingBalances` genera `paymentIntentId` al crear cada botón. Un retry sobre el mismo DOM conserva la clave, pero un refresh de lista o recarga genera otra. El backend usa el ID para la clave del intent y el timestamp para reconocer el pago nativo; `addTpvNativeOfflinePayment` no envía un identificador externo nativo estable. Si el primer AddPayments se aplicó pero su read-back/estado quedó incierto y la UI se reconstruye, se pierde la clave de recuperación original. Con lecturas retrasadas, existe riesgo de que no se reconozca el pago previo y se intente un segundo AddPayments. No se ha reproducido en Runtime.
 
 **Corrección requerida (issue #1918):**
 - Definir cómo representar un pedido con pagos online y offline, incluidos pagos parciales y mixtos, sin inventar el enum MIXTO.
-- Leer y conciliar los pagos aprobados nativos y sus importes/medios antes de generar cualquier movimiento fiscal/contable.
+- Leer `orderTransactions.listTransactionsForSingleOrder` y conciliar pagos aprobados e importes por método antes de generar cualquier movimiento fiscal/contable. Wix recomienda sumar cada pago por su medio, usando `userDefinedName` y después `siteLanguageName`.
 - Si el writer actual no admite desglose multi-medio, conservar el estado operativo PAID de CitasF2 y enrutar el estado fiscal a MANUAL_REVIEW_REQUIRED/recuperación segura; no atribuirlo a WIX_PAYMENTS por defecto.
 - Persistir una clave de intento estable por booking+sesión/operación hasta alcanzar resultado terminal; o usar identificador externo nativo estable si Wix confirma soporte y unicidad.
 - Garantizar que un retry no duplique el pago Wix, el ledger TPV ni el movimiento fiscal; validar persistencia y read-back de cada etapa.
@@ -175,12 +173,12 @@ Fuentes de proveedor:
 
 ### Criterio de cierre vigente
 
-La Capa 0 **no se declara completa**. La frontera CMS y el contexto de identidad común tienen una base consolidada; quedan pendientes B0-02, la decisión de alcance B0-03, la validación real de B0-14/B0-15, la actualización controlada de paquetes SDK y las pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita por sí solo permisos efectivos, hooks, persistencia o comportamiento de las APIs nativas en el sitio publicado.
+La Capa 0 **permanece AMARILLA / NO CERRADA**. B0-02/B0-02b están corregidos en las fronteras WebMethod revisadas; B0-03 está cerrado por alcance; B0-16 está corregido en el repositorio, con sincronización Wix Editor pendiente. Siguen abiertos issue #261 (ACL CMS Runtime), issue #290/B0-15 (P0 claims webhook y replay Runtime), issue #291 (P1 removeById condicional), B0-14 (persistencia/concurrencia), B0-17 (#1918), SDK drift (#1931) y pruebas Wix Runtime/tenant/E2E autorizadas. Ningún check offline acredita permisos efectivos, hooks, persistencia ni comportamiento de APIs nativas en el sitio publicado.
 
 
 ## Revalidación de errores públicos y permisos Web Module — 2026-12-28
 
-**Código base de partida:** main 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación de B0-02 está preparada en una rama aislada; queda pendiente CI sobre el SHA final y merge.
+**Código base vigente:** main@a5f35723aaacf24b821bd3e4a0d2ee691c680eac; último commit de código 48cf715a411c9bc7c598c5d6ed3d3272951085c3. PR #1924/#1926/#1927/#1928/#1930/#1933/#1939 integradas; Backend offline y Wix platform guards SUCCESS en main@48cf7.
 
 | ID | Estado | Evidencia y criterio |
 |---|---|---|
