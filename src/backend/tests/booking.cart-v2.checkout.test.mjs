@@ -428,8 +428,24 @@ test('CARTV2-15 saga passes the authenticated member and contact IDs to the isol
   );
   assert.match(
     sagaSource,
-    /createBookingCartCheckout\(\s*bookingF1Id,\s*traceId,\s*\{\s*memberId:\s*sessionMemberId,\s*contactId:\s*sessionContactId/
+    /createBookingCartCheckout\(\s*bookingF1Id,\s*traceId,\s*\{\s*memberId:\s*sessionMemberId,\s*contactId:\s*sessionContactId,\s*\},\s*expectedOnlineDepositAmountMinor\s*\)/
   );
+});
+
+test('CARTV2-15B refuses missing or invalid expected deposit amounts before creating a cart', async (t) => {
+  for (const [label, amount] of [['missing', undefined], ['zero', 0], ['decimal', 3450.5], ['negative', -1]]) {
+    await t.test(label, async () => {
+      let createCalls = 0;
+      setCartV2Mock({
+        createCart: async () => { createCalls += 1; return { _id: CART_ID, customerInfo: OWNED_CART }; },
+      });
+      await assert.rejects(
+        core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-invalid-deposit-' + label, MEMBER_IDENTITY, amount),
+        (error) => error && error.code === 'CHECKOUT_FAILED'
+      );
+      assert.equal(createCalls, 0);
+    });
+  }
 });
 
 test('CARTV2-16 persists the exact Cart V2 ID only in the F1 CitasF2 projection', async () => {
