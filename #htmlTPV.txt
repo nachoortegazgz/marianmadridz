@@ -742,6 +742,41 @@ input[type="checkbox"], input[type="radio"] {
 }
 </style>
 
+
+<style id="tpv-standard-block-sizing">
+  /* UNIDAD ESTÁNDAR: ALTURA = 50% DEL ANCHO DE CADA COLUMNA. */
+  .grid > div { container-type: inline-size; }
+  .grid > div > .panel { min-height: 50cqi; }
+  /* CATÁLOGO Y TICKET: DOBLE DEL ESTÁNDAR. */
+  .grid > div:first-child > .panel:first-child,
+  .grid > div:last-child > .panel:first-child {
+    min-height: 100cqi;
+    display: flex;
+    flex-direction: column;
+  }
+  .grid > div:first-child > .panel:first-child .catalog-list,
+  .grid > div:last-child > .panel:first-child .ticket-lines {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+  /* CABECERA SIN CAMBIOS. RESTO DE BLOQUES EN TAMAÑO ESTÁNDAR. */
+  .panel h2 { font-size: 18.667px; line-height: 1.2; margin-bottom: 10px; }
+  .panel .status, .panel p, .panel label, .panel small { font-size: 13.667px; line-height: 1.3; }
+  .catalog-item, .ticket-line { font-size: 14.667px; line-height: 1.25; }
+  .tabs .btn, .payment-methods .btn { font-size: 13.667px; }
+  @media (max-width: 1050px) {
+    .grid > div > .panel { min-height: 50cqi; }
+    .grid > div:first-child > .panel:first-child,
+    .grid > div:last-child > .panel:first-child { min-height: 100cqi; }
+  }
+  @media (max-width: 600px) {
+    .grid > div > .panel { min-height: 50cqi; }
+    .grid > div:first-child > .panel:first-child,
+    .grid > div:last-child > .panel:first-child { min-height: 100cqi; }
+  }
+</style>
+
 </head>
 <body>
 <div class="shell" id="tpvApp">
