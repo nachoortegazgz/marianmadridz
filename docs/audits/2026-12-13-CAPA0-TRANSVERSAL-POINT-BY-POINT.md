@@ -199,3 +199,6 @@ Fuente oficial:
 - https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
 - https://dev.wix.com/docs/sdk/core-modules/web-methods/introduction
 
+## Hallazgo adicional — security.web error serialization (2026-12-28)
+
+`security.web.js` llamaba a `_toPublicError` en su manejador de errores sin importarlo desde `backend/responseUtils`. El fallo solo aparecía en la ruta de excepción; la ruta de éxito no lo detectaba. PR #1951 incorpora el import y una aserción contractual para evitar regresión. La autorización/roles no se modifican. Runtime Wix sigue pendiente.

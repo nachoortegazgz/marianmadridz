@@ -37,6 +37,7 @@
 - El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada. Wix modela los complementos como opciones de cantidad o duración. El MVP no expone `PER_HOUR` ni `PER_DAY` para evitar asumir tarifas o prorrateos no implementados.
 - CI pre-merge sobre `4bce138f8a2f70652202c0e1bf6398f04dc7f817`: Layer 1 825/0, Layer 2 414/0, suite consolidada 197 suites / 1.660 PASS / 0 FAIL; Documentation quality y Wix platform guards SUCCESS.
 - CI post-merge sobre `736774f5d7302baed56fd77ed04f5b76855e7059`: Backend quality gates, Documentation quality y Wix platform guards SUCCESS.
+- PR #1950 integra `RES-DUAL-04D` y la comprobación F1/F2 con add-on de duración. CI pre-merge: Layer 1 826/0, Layer 2 414/0, suite consolidada 197 suites / 1.661 PASS / 0 FAIL. CI post-merge sobre `5823816a08a0209d3e74afd9e636be41b0968037`: Backend quality gates, Documentation quality y Wix platform guards SUCCESS.
 - Se conserva `_toPublicError` en la rama de configuración de `reservas.web`; el contrato `publicErrors.contract.test.mjs` pasó en el SHA final.
 - La PR de seguimiento añade un contrato F1/F2 para verificar que un add-on de duración desplaza F2 a F1.end + exposición. E2E Runtime y read-back siguen pendientes.
 - No se cambia configuración comercial ni se crea ningún grupo/add-on sin definición y aprobación del propietario.

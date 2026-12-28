@@ -1178,3 +1178,10 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - **Pendiente:** test de regresión F1/F2 con add-on de duración (PR de seguimiento), verificación del export `listAddOnGroupsByServiceId` en la versión fijada `@wix/bookings@1.0.1704` (issue #1931), Preview/Runtime con grupo real, checkout, depósito, persistencia y read-back.
 - No se ha publicado Wix ni cambiado permisos, datos productivos, cobros reales, notificaciones, automatizaciones, jobs, writers externos ni AEAT.
 - Release de reservas: **NO-GO** hasta verificar la API en la versión/tenant real y completar E2E/read-back autorizados.
+
+## 2026-12-28 — Capa 0: error handler de identidad
+
+- Auditoría estática detectó que `security.web.js` invocaba `_toPublicError` desde `_handleSecurityError` sin importarlo desde `backend/responseUtils`. La ruta de error podía fallar con `ReferenceError` al gestionar un error de acceso.
+- La rama `fix/security-web-public-error-import-20261228` añade el import explícito y un contrato de regresión en `security.staff-guard.contract.test.mjs`.
+- PR #1951 pendiente de CI e integración; no se declara corrección integrada hasta verificar el SHA final.
+- No se ha modificado la política de autorización, roles, permisos Wix ni el comportamiento de éxito.
