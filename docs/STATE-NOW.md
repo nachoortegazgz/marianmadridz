@@ -1070,3 +1070,14 @@ Archivo `TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json` creado y read-back ver
 No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X ni cierre Z en Runtime. La colección QA independiente no existe; no crearla. Devolución en efectivo y liquidación de reservas quedan excluidas del simulacro por sus efectos semánticos/transaccionales. El runbook `docs/TPV-MANUAL-SIMULATION-RUNBOOK.md` define secuencia, aceptación y exclusiones. Siguiente: CI de PR; tras PASS, autorización separada para sincronizar/publicar Wix y ejecutar campaña manual con marcador y read-back/conciliación.
 
 **Release:** NO-GO. CI, Wix Runtime, persistencia de campaña y conciliación E2E aún no verificados.
+
+
+## 2026-12-28 — Reservas online: grupos nativos de complementos y limpieza QA
+- Baseline de `main` al iniciar el lote: `4d8de67b7483e2fc858d7e3203963a29bb04ec22`.
+- Rama de trabajo: `fix/bookings-addons-and-qa-runtime-cleanup-20261228`.
+- Implementación en curso: normalización de Wix Bookings Add-On Groups, validación grupo/cantidad, transmisión `addOnSelections` desde widget y Velo, precio por cantidad/unidad y payload Writer V2 `{ id, groupId, quantity? }`.
+- Eliminada la restricción global artificial de cinco; límite técnico compartido actualizado a 21 (3 grupos × 7 opciones), con límites reales de grupo aplicados por servidor.
+- La lectura del catálogo Wix publicada consultó 94 servicios; todos devolvieron `addOnGroups=[]` y `addOnDetails=[]`. No se alteró configuración comercial ni se inventaron servicios, precios o duraciones.
+- Se está retirando el endpoint/probe de concurrencia webhook creado exclusivamente para QA. Se conserva `qaRecordMarker` porque etiqueta explícitamente datos `PRUEBA` y no bloquea reservas.
+- Estado de validación a esta anotación: CI y pruebas todavía pendientes. No declarar reservas online GO ni add-ons Runtime verificados hasta completar CI y probar con un servicio Wix que tenga grupos reales configurados.
+- Sin cambios en `main`, publicación Wix, pagos reales, notificaciones, AEAT ni configuración del catálogo.
