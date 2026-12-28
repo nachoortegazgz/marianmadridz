@@ -623,3 +623,14 @@ test("C3 Wix Stores Catalog V3 inventory is a native SSOT source with cursor pag
     assert.equal(content.sourceReference.sourceApi, "@wix/stores.inventoryItemsV3.searchInventoryItems");
     assert.equal(JSON.stringify(content).includes("inventory-01"), false);
 });
+
+test("execution trace SharePoint writer stays fail-closed until app-only Runtime acceptance", async () => {
+    const deps = makeDeps();
+    const result = await runSharePointSync({ domains: ["executionTraces"], dryRun: false, deps });
+    assert.deepEqual(result, {
+        status: "SKIPPED",
+        reason: "EXECUTION_TRACES_SYNC_NOT_ACCEPTED",
+        synced: 0,
+    });
+    assert.equal(deps._uploads.length, 0);
+});
