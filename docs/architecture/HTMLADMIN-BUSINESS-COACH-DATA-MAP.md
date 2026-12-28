@@ -251,7 +251,7 @@ Nuevo método `getBusinessCoachOverview` en `src/backend/businessCoach.web.js`. 
 
 ### 11.3 Fuentes de Internet
 
-Feeds conectados desde backend mediante Wix Fetch:
+Feeds conectados desde backend mediante la API Fetch nativa disponible en Wix; no se importa el módulo Velo legacy `wix-fetch`:
 
 | Fuente | Endpoint | Uso |
 |---|---|---|
