@@ -33,6 +33,11 @@ test("TPV booking balance WebMethods are exposed through the authenticated widge
     assert.match(backend, /TPV_BOOKING_BALANCE_F2_NOT_PAYABLE/);
     assert.doesNotMatch(backend, /createTpvNativeOrder|appendAeatFiscalRecord|SharePoint/i);
     assert.match(html, /id="bookingBalancesPanel"/);
+    assert.match(html, /id="bookingBalancesSearch"/);
+    assert.match(html, /paidAmountMinor/);
+    assert.match(html, /totalAmountMinor/);
+    assert.match(html, /Abonado:/);
+    assert.match(html, /card\.dataset\.search/);
     assert.match(html, /call\("BOOKING_BALANCES_LIST"/);
     assert.match(html, /call\("BOOKING_BALANCE_SETTLE"/);
     assert.match(html, /paymentIntentId: settle\.dataset\.paymentIntentId/);
