@@ -18,3 +18,15 @@ export async function navigateExternalPreviewToTpv({
     }
     return waitForTpvFrame(targetPage, frameTimeoutMs);
 }
+
+/**
+ * Build the site-relative TPV URL without losing the Wix Test Site marker.
+ * Published URLs intentionally receive no preview query parameters.
+ */
+export function buildTpvPageUrl({ tpvPagePath, startUrl, runtimeTarget }) {
+    const url = new URL(tpvPagePath, startUrl);
+    if (runtimeTarget === "preview" || runtimeTarget === "test-site") {
+        url.searchParams.set("rc", "test-site");
+    }
+    return url;
+}
