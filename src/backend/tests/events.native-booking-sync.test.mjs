@@ -1422,6 +1422,7 @@ test("EVENT-PAYMENT-12 approved online deposit projects partial F1 balance and e
       },
       quantity: 1,
       price: { amount: "45.50" },
+      totalPriceAfterTax: { amount: "45.50" },
     }],
   };
   activeOrder = order;
