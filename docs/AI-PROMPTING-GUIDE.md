@@ -120,8 +120,7 @@ casos positivos, negativos, límites, duplicados y recuperación
 según el riesgo.
 Ejecuta los gates reales del repositorio y revisa el diff completo.
 Actualiza documentación canónica si cambia el contrato o el
-procedimiento. Prepara PR; no la fusiones ni despliegues sin
-autorización expresa.
+procedimiento. Prepara PR y ejecuta el merge automáticamente cuando el SHA final esté probado, los checks requeridos estén SUCCESS, la rama esté actualizada con `main` y GitHub indique `mergeable_state=clean`; no solicites validación humana adicional. Esta autorización no incluye publicar ni desplegar.
 Entrega SHA, PR, archivos, comandos, resultados y pendientes.
 ```
 
@@ -249,7 +248,7 @@ El propietario define objetivos, requisitos, prioridad, alcance, aceptación de 
 
 **Autonomía ordinaria:** lecturas, auditorías, investigación, pruebas offline, cambios reversibles en rama, documentación y preparación de PR.
 
-**Autorización específica necesaria:** merge, publicación/despliegue, cambios de permisos o secretos, operaciones sobre datos productivos, escrituras CMS/SharePoint destructivas, cobros, notificaciones, activación de automatizaciones/jobs/writers y remisiones AEAT.
+**Merge:** autorizado permanentemente tras pruebas y checks SUCCESS del SHA final, rama actualizada con `main` y `mergeable_state=clean`; fusionar sin pedir aprobación adicional. **Autorización específica independiente:** publicación/despliegue, cambios de permisos o secretos, operaciones sobre datos productivos, escrituras CMS/SharePoint destructivas, cobros, notificaciones, activación de automatizaciones/jobs/writers y remisiones AEAT.
 
 Una autorización genérica para desarrollar no autoriza automáticamente efectos externos. Si una acción está bloqueada, documenta causa y alternativa segura y continúa las tareas independientes.
 
