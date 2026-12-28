@@ -78,15 +78,15 @@ Distinguir siempre:
 - `profesionalId`: profesional que presta el servicio, cuando la venta/servicio lo requiera.
 
 Contrato documentado del TPV v3:
-- Los WebMethods usan `Permissions.Anyone` como transporte; la autorización real se ejecuta en backend: MEMBER y USER requieren rol Wix permitido obtenido mediante `currentMember.getRoles()`. `auth.getTokenInfo()` identifica la sesión USER, pero no autoriza por sí solo. Fallo de consulta o ausencia de rol permitido deniega acceso.
+- Los WebMethods usan `Permissions.Anyone` como transporte; la autorización real se ejecuta en backend y separa MEMBER de USER. `auth.getTokenInfo()` identifica el sujeto activo, pero nunca autoriza por sí solo.
 - Cada operación protegida ejecuta `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext(traceId)`/core.
-- Para `MEMBER`, backend compara el subject ID del token activo con el miembro actual y valida `currentMember.getRoles()` desde `wix-members-backend`. Solo autoriza títulos exactos `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; el rol de sistema `Admin` se trata como propietario.
-- Para `USER`, `currentMember.getRoles()` debe confirmar STAFF por ID exacto, PROPIETARIO o Admin. El token activo de tipo `USER` no basta; si la consulta falla o no devuelve un rol permitido, se deniega. La asociación Bookings Staff solo aporta atribución opcional (`contactId`, `resourceId`, `staffMemberId`, nombre); su ausencia o error no cambia la autorización una vez acreditado el rol. El rol sistema `Admin` es necesario para operaciones manager-only. No se usa email, navegador ni `MapaStaff` como autorización.
+- Para `MEMBER`, backend compara el subject ID del token activo con el miembro actual y valida `currentMember.getRoles()` desde `wix-members-backend`. STAFF se reconoce por el ID configurado exacto y PROPIETARIO por el rol Wix aprobado; Admin de sistema conserva autoridad manager.
+- Para `USER`, backend exige un registro Bookings Staff exacto con `wixUserId === subjectId`, conexión `CONNECTED`, recurso y rol funcional explícito derivado de `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`. No consulta ni hereda `currentMember.getRoles()`; la ausencia de rol no se convierte en ESTILISTA. Mapeo ausente/ambiguo, identidad no coincidente o error del proveedor Bookings deniega acceso. USER solo ejecuta operaciones manager si el rol explícito es ADMIN y supera `requireTpvMarianManager()`. No se usa email, navegador ni `MapaStaff` como autoridad.
 - Cierre Z y operaciones administrativas requieren además `requireTpvMarianManager(traceId)`; STAFF no puede ejecutar funciones de propietario.
-- Wix documenta `currentMember.getRoles()` en backend como patrón de seguridad para roles personalizados. `@wix/members` V2 no publica equivalente backend; el uso de `wix-members-backend` queda limitado a esa comprobación oficial, sin `suppressAuth` genérico.
+- Wix documenta `currentMember.getRoles()` en backend como patrón de seguridad para roles personalizados MEMBER. `@wix/members` V2 no publica equivalente backend; el uso de `wix-members-backend` queda limitado a MEMBER, sin `suppressAuth` genérico.
 - `getTpvIdentityContext()` resuelve identidad/atribución, no RBAC. La visibilidad de página es independiente y no protege WebMethods.
 
-**Estado:** guard implementado y con pruebas offline; falta Runtime autenticado con MEMBER STAFF (ID exacto), MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y USER Admin. No declarar permisos Runtime PASS hasta ejecutar esos casos.
+**Estado:** guard implementado y con pruebas offline; falta Runtime autenticado con MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER sin Bookings mapping, USER con ESTILISTA explícito, USER con rol ausente, USER con ADMIN explícito y proveedor Bookings indisponible. No declarar permisos Runtime PASS hasta ejecutar esos casos.
 
 ## 6. Datos, SSOT y persistencia
 
