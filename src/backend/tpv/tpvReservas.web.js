@@ -29,6 +29,7 @@ import {
     withTpvSessionLock,
 } from "./tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "./tpvUtils";
+import { buildVerifiedBookingBalance } from "./tpvBookingBalanceCore";
 import { makeTraceId } from "../../public/mmUtils";
 import { tpvError, tpvOk } from "./tpvEnvelope";
 
@@ -131,21 +132,14 @@ async function loadVerifiedBalance(cita) {
     verifyBookingOrder(cita, order);
 
     const paymentStatus = safeText(order.paymentStatus, 60).toUpperCase();
-    if (![PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.PAID].includes(paymentStatus)) {
-        fail("TPV_BOOKING_BALANCE_ORDER_PAYMENT_STATE_INVALID");
-    }
     const payments = await listTpvNativeOrderPayments(orderId);
     const summary = summarizeTpvNativeOrderPayments(payments);
-    if (summary.count <= 0 || summary.totalMinor <= 0 || summary.totalMinor > order.totalMinor) {
-        fail("TPV_BOOKING_BALANCE_PAYMENT_TOTAL_INVALID");
-    }
-    const pendingBalanceMinor = order.totalMinor - summary.totalMinor;
-    if (paymentStatus === PAYMENT_STATUS.PARTIALLY_PAID && pendingBalanceMinor <= 0) {
-        fail("TPV_BOOKING_BALANCE_PARTIAL_STATE_MISMATCH");
-    }
-    if (paymentStatus === PAYMENT_STATUS.PAID && pendingBalanceMinor !== 0) {
-        fail("TPV_BOOKING_BALANCE_PAID_STATE_MISMATCH");
-    }
+    const verifiedBalance = buildVerifiedBookingBalance({
+        paymentStatus,
+        orderTotalMinor: order.totalMinor,
+        summary,
+        paymentStatuses: PAYMENT_STATUS,
+    });
     return {
         bookingId,
         orderId,
@@ -153,9 +147,7 @@ async function loadVerifiedBalance(cita) {
         payments,
         summary,
         paymentStatus,
-        paidAmountMinor: summary.totalMinor,
-        pendingBalanceMinor,
-        status: paymentStatus === PAYMENT_STATUS.PAID ? "PAID_AWAITING_SYNC" : "READY",
+        ...verifiedBalance,
     };
 }
 
@@ -248,7 +240,10 @@ export const obtenerReservasConSaldoTPV = webMethod(
 
             const page = await queryItems({
                 dataCollectionId: BUSINESS_COLLECTIONS.CITAS_F2,
-                filter: wql.eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PARTIALLY_PAID),
+                filter: wql.or(
+                    wql.eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.NOT_PAID),
+                    wql.eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PARTIALLY_PAID)
+                ),
                 limit: MAX_PENDING_BOOKINGS,
                 consistency: CONSISTENCY.STRONG,
             });
@@ -372,15 +367,14 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                 if (!cita) fail("TPV_BOOKING_BALANCE_BOOKING_NOT_FOUND");
                 if (isF2(cita)) fail("TPV_BOOKING_BALANCE_F2_NOT_PAYABLE");
                 const citaPaymentStatus = paymentStatusOf(cita);
-                if (![PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.PAID].includes(citaPaymentStatus)) {
+                if (![PAYMENT_STATUS.NOT_PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.PAID].includes(citaPaymentStatus)) {
                     fail("TPV_BOOKING_BALANCE_NOT_READY");
                 }
                 const orderId = orderIdOf(cita);
                 if (!UUID.test(orderId)) fail("TPV_BOOKING_BALANCE_ORDER_ID_MISSING");
 
                 const balance = await loadVerifiedBalance(cita);
-                if (citaPaymentStatus === PAYMENT_STATUS.PARTIALLY_PAID && balance.status !== "READY" &&
-                    balance.status !== "PAID_AWAITING_SYNC") {
+                if (balance.status !== "READY" && balance.status !== "PAID_AWAITING_SYNC") {
                     fail("TPV_BOOKING_BALANCE_PROJECTION_MISMATCH");
                 }
                 if (citaPaymentStatus === PAYMENT_STATUS.PAID && balance.status !== "PAID_AWAITING_SYNC") {
