@@ -381,7 +381,7 @@ export const getMonthlyZClosuresCsv = webMethod(
                     wql.gte("operationDate", periodStart),
                     wql.lt("operationDate", periodEnd)
                 ),
-                { limit: 1000, maxRecords: 10000, sort: ["generatedAt ASC"] }
+                { limit: 1000, maxRecords: 1000, sort: ["generatedAt ASC"] }
             );
             const closedRecords = closures.filter((record) =>
                 record.closed === true &&
