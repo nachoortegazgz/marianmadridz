@@ -3,8 +3,9 @@ import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
 import { requireTpvStaffCollaboratorAccess } from "backend/security";
 
 /**
- * Builds TPV ledger attribution only after the connected Bookings Staff identity
- * has passed the shared backend authorization boundary.
+ * Builds TPV ledger attribution after the shared backend authorization boundary.
+ * MEMBER identities are authorized by Wix member roles; USER collaborators by
+ * the exact developer allowlist or connected Bookings Staff mapping.
  */
 export async function resolveTpvContext(traceId = null) {
     await requireTpvStaffCollaboratorAccess(traceId);
