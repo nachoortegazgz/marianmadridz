@@ -406,7 +406,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
     }
 });
 
-test("C3 derived CitasF2 projection is not queried or exported as a second booking SSOT", async () => {
+test("C3 bookings sync fails closed when the native reader is unavailable", async () => {
     const queries = [];
     const deps = makeDeps({
         deps: {
@@ -418,10 +418,12 @@ test("C3 derived CitasF2 projection is not queried or exported as a second booki
         },
     });
     const result = await runSharePointSync({ domains: ["bookings"], deps });
-    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.bookings.status, "FAILED_CLOSED");
+    assert.equal(result.domains.bookings.code, "SHAREPOINT_SYNC_BOOKINGS_READER_UNAVAILABLE");
     assert.equal(deps._uploads.length, 0);
-    assert.equal(queries.length, 0, "derived CitasF2 must not be queried as a second booking SSOT");
-    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_bookings"), false);
+    assert.equal(queries.length, 0, "derived CitasF2 must not be queried as a fallback SSOT");
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_bookings_native"), false);
 });
 
 test("C3 time-budget exit checkpoints verified records and resumes without loss", async () => {
