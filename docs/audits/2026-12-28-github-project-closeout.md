@@ -21,7 +21,7 @@ Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, ra
 ## CI sobre HEAD y PR actual
 
 - HEAD `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`: Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura.
-- PR #2088 head `c9fc73230797285d0ce3ebcd7c119d57c34a7676`: platform-guards y Markdown local links QUEUED en la última lectura; base actualizada con `main`.
+- PR #2088 head vigente `946b3fbb0c600b24f2028524a26145f1db11f83a`; aún no hay runs asociados a ese SHA en la última consulta. El head previo `c9fc732...` quedó supersedido; no usar sus checks.
 - Los checks PR de #2084 sobre head `3b334c906438d58dc11840eefffe44b3632ed805`: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS.
 - El check del head PR no sustituye la verificación post-merge del SHA final. Debe conservarse el estado de run post-merge.
 
