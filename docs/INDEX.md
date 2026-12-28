@@ -25,6 +25,8 @@
 
 ## Reservas y TPV
 
+- [Auditoría reservas online y complementos nativos (2026-12-28)](audits/2026-12-28-reservations-addons-cleanup.md) — hallazgos del catálogo Wix, selección por grupos, payload Bookings V2 y retirada del probe QA runtime.
+
 - [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md).
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — flujo TPV, datos, autorización, errores y cierre Z.
 - [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) · [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md).
