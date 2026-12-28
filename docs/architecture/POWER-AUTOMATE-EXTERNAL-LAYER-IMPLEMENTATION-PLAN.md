@@ -1,3 +1,13 @@
+# Addendum operativo — revalidación física 2026-12-28
+
+- La allowlist PA-01 tiene 10/10 rutas con `2026/12` y 10/10 con `2027/01` presentes: ocho rutas RAW, Inventario y Laboral.
+- La rama RAW `08_Documentos/Ejecuciones` también tiene ambos periodos presentes.
+- `03_Cierres_Z_Diarios` sigue incompleta: no existen `2026/12` ni `2027/01`; no existe la carpeta `2027`.
+- No se ejecutan scripts PowerShell locales. No se escriben carpetas sin una acción que permita seleccionar el Drive ID canónico.
+- La existencia de las particiones no acredita despliegue/activación de PA-01..PA-05. Mantener flujos OFF y release NO-GO.
+
+---
+
 > **RETIRADO / SUPERSEDIDO — 2026-12-22:** este plan de Power Automate/RAW ya no es ejecutable ni especificación vigente. Se retiran RawSourceOutbox, productores RAW, dispatcher, writer, recovery, parity y el flujo PA-02 asociado. No recrear PA-01..PA-05 como extractores o writers. El diseño vigente parte directamente de colecciones Wix originales y reserva el transporte a Wix backend + Graph; Power Automate solo alertas y conciliación auxiliar. Consultar STATE-NOW y WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE. El resto del documento se conserva exclusivamente como histórico.
 
 # Capa externa M365 — diseño y plan Power Automate alineados con rutas canónicas
