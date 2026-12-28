@@ -163,3 +163,62 @@ Esta auditoría es estática sobre el código del baseline indicado. No se consu
 No se modifica el estado fiscal, AEAT/Veri*Factu, SharePoint, roles, datos CMS, reservas, precios, cobros, notificaciones, automatizaciones ni publicación Wix.
 
 **Decisión:** aprobar esta arquitectura de consulta como base del siguiente lote. Implementar primero el lector de ventas TPV reconciliadas y los indicadores comerciales básicos. Mantener beneficio, retención, ocupación completa y marketing como no disponibles hasta resolver sus fuentes y contratos.
+
+
+## 10. Dirección visual y experiencia editorial — referencia MSN
+
+**Requisito de producto añadido por el propietario:** la página tendrá una experiencia de portal editorial tipo MSN España: dashboard visual, modular y fácil de leer, que combine inteligencia del negocio con aprendizaje y actualidad profesional. La referencia es el patrón de organización editorial (portada, jerarquía, tarjetas, secciones y feed), no una copia de marca, logotipo, contenidos ni diseño propietario de MSN.
+
+### Estructura de portada
+
+1. **Cabecera fija y limpia:** identidad Marian Madrid, fecha, saludo contextual discreto y navegación principal. No saturar la cabecera con métricas.
+2. **Navegación por áreas:** Inicio, Mi negocio, Clientes, Servicios y precios, Equipo y agenda, Marketing, Escuela y Actualidad. Caja/Cierre Z, Fiscal y Documentos permanecen accesibles en Operaciones, separados de la inteligencia.
+3. **Bloque principal editorial:** una noticia/idea principal del día o una oportunidad de negocio destacada, con imagen editorial, titular claro, resumen breve, fuente y fecha. Debe quedar identificada como noticia externa, aprendizaje o recomendación propia.
+4. **Dashboard de cifras clave:** tarjetas compactas con facturación TPV confirmada, tickets, ticket medio y tendencia, solo cuando el lector comercial esté implementado y la cobertura sea válida. Cada tarjeta explica el indicador al pulsar/abrir detalle; no usar gráficos sin interpretación.
+5. **Feed modular:** tarjetas de análisis, lecciones, ideas de mejora, actualidad del sector, marketing, tendencias de belleza, gestión de salón y experiencia de cliente. La portada mezcla bloques cortos con enlaces a vistas completas.
+6. **Panel “Aprende en 5 minutos”:** una lección por entrega, lenguaje llano, ejemplo aplicado al salón, error frecuente y una acción para practicar.
+7. **Panel “Ideas para probar”:** propuestas priorizadas con objetivo, evidencia, esfuerzo, coste/riesgo, métrica y estado. En primera versión son recomendaciones; no cambian precios, agenda, clientes ni campañas.
+8. **Plan de la semana:** máximo tres objetivos medibles, progreso y próximo paso. Las acciones no se ejecutan automáticamente.
+9. **Actualidad profesional:** feed de artículos externos de peluquería, estética, cosmética, tendencias, tecnología, marketing, gestión y normativa sectorial. Cada elemento muestra titular, extracto propio breve, medio/autor, fecha de publicación, enlace a fuente y categoría. Priorizar fuentes profesionales, fabricantes y distribuidores con documentación técnica, asociaciones sectoriales, publicaciones reconocidas y fuentes oficiales cuando el tema sea normativo.
+10. **Pie de transparencia:** fecha de actualización de los datos internos, fuentes utilizadas, cobertura, última actualización editorial y aviso cuando una sección no tenga datos suficientes.
+
+### Reglas editoriales y didácticas
+
+- Escribir en español claro, frases cortas, jerga explicada y lectura por niveles: titular, resumen, explicación y detalle opcional.
+- Cada tarjeta responde a una pregunta útil: “¿Qué ha pasado?”, “¿Por qué importa al salón?”, “¿Qué puedo aprender?” y “¿Qué puedo hacer?”.
+- Separar visualmente **dato del negocio**, **noticia externa**, **lección**, **hipótesis** y **recomendación**. Nunca presentar una hipótesis como hecho.
+- Los artículos externos se resumen sin copiar texto protegido; se conserva enlace y atribución al medio original. No publicar contenido sin fuente, fecha y URL verificable.
+- No usar titulares alarmistas, contadores vacíos, rankings sin metodología ni recomendaciones genéricas de IA.
+- La actualidad se ordena por relevancia para un salón de peluquería y estética, calidad de fuente y fecha; no solo por popularidad.
+- Para noticias regulatorias o fiscales, enlazar primero a BOE/AEAT u organismo competente y mantener el contenido fuera de la operativa fiscal del widget.
+- No utilizar datos personales de clientes o empleados para personalizar el feed. La personalización inicial se basa en secciones elegidas y datos agregados.
+- La primera versión no requiere IA generativa externa: el contenido didáctico puede ser editorial y las recomendaciones comerciales deterministas. Un editor humano valida los artículos y las propuestas antes de destacarlos.
+
+### Sistema visual y responsive
+
+- Diseño editorial de alta legibilidad: fondo neutro, tipografía sans-serif clara, jerarquía fuerte de titulares, espacios generosos y tarjetas con bordes sutiles.
+- Portada en cuadrícula responsive: escritorio con columna principal y columna secundaria; tablet con dos columnas; móvil en una columna, con tarjetas apiladas y navegación simplificada.
+- Imágenes solo cuando aporten contexto; evitar imágenes de stock repetitivas o decorativas. Las tarjetas de noticia deben incluir imagen relacionada y fuente.
+- Gráficos sencillos, con unidades y periodos visibles, leyenda clara y una frase de interpretación. Evitar dashboards densos.
+- Mantener contraste accesible, navegación por teclado, estados de foco, controles táctiles cómodos, etiquetas legibles y no depender solo del color.
+- La portada debe priorizar contenido; las funciones de caja/cierre/fiscal no se rediseñan ni se ocultan dentro de tarjetas editoriales.
+
+### Contrato del feed de actualidad
+
+Cada artículo debe tener como mínimo: `articleId`, `title`, `summary`, `publisher`, `author` (si existe), `publishedAt`, `canonicalUrl`, `category`, `imageUrl` (opcional), `sourceType` y `editorialStatus`.
+
+- `editorialStatus` solo permite mostrar artículos revisados/aprobados.
+- Deduplicar por URL canónica y similitud de título; conservar fecha original de publicación.
+- No inferir actualidad a partir de la fecha de importación.
+- Los enlaces externos se abren en contexto seguro y muestran claramente el medio de origen.
+- El feed no debe requerir scraping no autorizado. Preferir API/RSS oficial o incorporación editorial manual, respetando términos, atribución, licencias y derechos de imagen.
+- Si no hay una integración de noticias autorizada y mantenible, comenzar con una selección editorial manual. No crear automatizaciones, jobs ni escritores externos en esta fase.
+
+### Criterios adicionales de aceptación visual
+
+- En una primera pantalla se entiende qué está pasando en el negocio y qué merece atención hoy.
+- Una lectora no técnica puede comprender cada cifra y cada lección sin conocer contabilidad o marketing.
+- En menos de tres interacciones se llega al análisis detallado de una sección.
+- La portada distingue contenido interno y externo y siempre muestra fecha/fuente.
+- El diseño es utilizable en móvil, tablet y escritorio.
+- El portal no sacrifica los controles actuales de caja, cierre, fiscalidad, autorización ni trazabilidad.
