@@ -1,3 +1,14 @@
+# Baseline operativo vigente — 2026-12-28 (revalidado)
+
+- **GitHub main**: PR #2062 integrada por squash; commit de merge `2bca308c03b7be0442fc28503170d858bbe8fd73`. La actualización documental de cuarentena de compensaciones está en PR #2064 y no se considera integrada hasta CI y merge.
+- **Wix tenant**: lectura directa GetSiteContext del 2026-12-28 devuelve **Draft**, Editor clásico, Velo enabled, locale ES, timezone Europe/Madrid y moneda EUR. Wix Bookings, Payments, Stores V3 y Members Area están instalados. Esta lectura prevalece sobre cualquier snapshot histórico que diga Published; no acredita sincronización del SHA de GitHub con Wix.
+- **Automations**: el inventario de 11 ACTIVE descrito en la PR #2052 procede de una lectura previa y no está revalidado contra esta lectura actual del tenant. No asumir que siga vigente. No disparar triggers, tareas Agent Maker ni jobs; obtener inventario read-only actualizado antes de QA.
+- **Compensaciones QA**: el filtro explícito `filterQaSyntheticDispositions` está en código integrado y tiene test offline. Sigue pendiente el read-back actual de los tres controles y la persistencia de disposiciones por el WebMethod admin canónico. No ejecutar el cron ni reintentar compensaciones antes de esa cuarentena.
+- **Release**: NO-GO. Sin checkout Bookings de prueba oficialmente soportado no se aceptan F1/F2, expiración/late payment ni lifecycle F2. Runtime Wix, roles efectivos, concurrencia CajaActual, webhooks y SharePoint Graph no se declaran aceptados por CI offline.
+- **Seguridad**: no se ha publicado Wix ni cambiado pagos, reservas, CMS, roles, permisos, automatizaciones, secretos, writers fiscales, AEAT o SharePoint en esta revalidación.
+
+---
+
 # Reservas online — backlog de auditoría incorporado (2026-12-28)
 
 - Se incorpora la auditoría RES-01–RES-14 en [backlog de reservas online](audits/2026-12-28-reservas-online-auditoria-pendientes.md).
