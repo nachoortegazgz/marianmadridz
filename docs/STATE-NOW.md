@@ -1164,3 +1164,15 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - CI de PR sobre SHA `05b8733e121f23a5177e4ecee30435159d5b4271`: Backend quality gates SUCCESS (run [52270929865](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270929865)); platform guards SUCCESS (run [52270929801](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270929801)).
 - [EJECUTADO EN CI — SHA main exacto] Post-merge Backend offline quality gates run [52271197868](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52271197868): SUCCESS; Wix platform guards [52271197944](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52271197944): SUCCESS. SHA: `48cf715a411c9bc7c598c5d6ed3d3272951085c3`.
 - No se ejecutó read-back del pedido existente en Wix ni se cerró ninguna alerta productiva. La corrección es código + pruebas offline; la reconciliación real sigue pendiente.
+
+## 2026-12-28 — Reservas: grupos nativos de complementos y retirada de probe QA
+
+- Rama de trabajo: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r2`; cambios todavía no integrados.
+- Baseline de integración: `e9074bd07c64ec20484d2efe9c440bdf4e745483` (main, tras PR #1933).
+- Wix Bookings V2: el adaptador usa `services.listAddOnGroupsByServiceId` y la respuesta `addOnGroupsDetails`; el Writer V2 recibe `bookedAddOns` con `id`, `groupId` y `quantity` cuando procede.
+- La consulta del catálogo publicado encontró 94 servicios sin `addOnGroups` ni `addOnDetails`. Por tanto, actualmente no hay complementos nativos configurados que el cliente pueda elegir. No se han creado ni alterado servicios, grupos, add-ons, precios ni duraciones.
+- La rama incorpora DTO agrupado, selección por grupo, validación de pertenencia/cantidad/límites, cálculo auxiliar de importe y transporte de selecciones hasta F1.
+- Retirada el probe de concurrencia webhook exclusivo de QA y sus pruebas/harness; se conserva el marcador explícito `PRUEBA` y sus controles productivos.
+- CI del SHA final de esta rama y revisión del diff pendientes. Runtime Wix/Preview, reserva con grupo real, checkout, depósito, persistencia y read-back no ejecutados.
+- No se ha publicado Wix ni cambiado permisos, datos productivos, cobros reales, notificaciones, automatizaciones, jobs, writers externos ni AEAT.
+- Release de reservas: **NO-GO** hasta completar CI, prueba autorizada con un servicio que tenga grupos nativos reales y read-back/conciliación.
