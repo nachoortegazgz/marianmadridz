@@ -722,7 +722,16 @@
 
       function writeCoachNewsState(state) {
         try {
-          const cacheEntries = Object.entries(state.cache || {}).slice(-100);
+          const allCacheEntries = Object.entries(state.cache || {});
+          const importantEntries = allCacheEntries.filter(([id]) =>
+            state.important?.[id] === true && !state.seen?.[id]
+          );
+          const recentEntries = allCacheEntries.filter(([id]) =>
+            state.important?.[id] !== true || state.seen?.[id]
+          );
+          const cacheEntries = importantEntries.concat(
+            recentEntries.slice(-Math.max(0, 100 - importantEntries.length))
+          );
           const seenEntries = Object.entries(state.seen || {})
             .filter(([, timestamp]) => Number(timestamp) > Date.now() - 90 * 24 * 60 * 60 * 1000)
             .slice(-500);
