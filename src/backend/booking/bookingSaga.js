@@ -575,7 +575,7 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
         error.failedCompensations = failures;
         throw error;
     }
-    if (pairToken && list.length > 0) {
+    if (pairToken) {
         const transaction = await _markTransactionCompensatedIfSafe(pairToken, traceId);
         if (!transaction?.ok) {
             const error = createBookingError(
