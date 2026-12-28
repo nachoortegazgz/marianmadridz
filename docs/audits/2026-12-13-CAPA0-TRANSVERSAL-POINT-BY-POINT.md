@@ -10,7 +10,7 @@
 
 **Obsolescencia:** no hay `.jsw` activos ni imports de `wix-data` en módulos de aplicación. No se eliminan módulos por antigüedad aparente. `wix-web-module` y `.web.js` son la superficie correcta documentada para Wix Editor clásico; los hooks Velo de `data.js` siguen siendo hooks, no módulos SDK alternativos.
 
-**Deuda de SDK:** el manifiesto está fijado en `@wix/sdk 1.21.17`, `@wix/data 1.0.527`, `@wix/bookings 1.0.1704`, `@wix/ecom 1.0.2539`, `@wix/stores 1.0.997`. El feed npm de Wix consultado el 28-12-2026 publicaba versiones superiores (respectivamente 1.21.20, 1.0.557, 1.0.1893, 1.0.2801 y 1.0.1044). No se cambian paquetes ni lockfile sin una PR de compatibilidad aislada y pruebas completas; no confundir versiones más nuevas con compatibilidad demostrada.
+**Deuda de SDK:** el manifiesto está fijado en `@wix/sdk 1.21.17`, `@wix/data 1.0.527`, `@wix/bookings 1.0.1704`, `@wix/ecom 1.0.2539`, `@wix/stores 1.0.997`. El feed npm de Wix consultado el 28-12-2026 publicaba versiones superiores (respectivamente 1.21.20, 1.0.557, 1.0.1893, 1.0.2801 y 1.0.1044). No se cambian paquetes ni lockfile sin una PR de compatibilidad aislada y pruebas completas; no confundir versiones más nuevas con compatibilidad demostrada. Seguimiento: issue #1931 (P2).
 
 **Pendiente de aceptación real:** issue #291 (condición CMS de `removeById`) continúa abierto por falta de prueba Runtime Wix de la carrera read/delete. También permanecen los hallazgos de identidad/roles efectivos, escritores financieros/laborales, claims webhook, concurrencia de caja y conciliación. No se declara Capa 0 completa hasta resolver y verificar estos puntos.
 
