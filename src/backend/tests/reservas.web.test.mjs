@@ -1297,6 +1297,60 @@ test('RES-DUAL-04 dual pair: exact exposure gap and same staff; no slot snapshot
   assert.strictEqual(slotCacheRows.length, 0, 'slot availability is not persisted in ControlOperativo');
 });
 
+test('RES-DUAL-04D duration add-on extends F1 and moves F2 to F1.end + exposure', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const staffResourceId = guid();
+  const f2ServiceId = guid();
+  const durationAddOnId = guid();
+  const f1 = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2ServiceId,
+    exposureDuration: 10,
+    phase1Duration: 60,
+    phase2Duration: 30,
+    addOnOptions: [{
+      addonId: durationAddOnId,
+      name: 'Tiempo extra',
+      price: 5,
+      durationInMinutes: 15,
+    }],
+  });
+  seedService(f1);
+  seedService(baseServiceRow({
+    serviceId: f2ServiceId,
+    clientHidden: true,
+    phase1Duration: 30,
+    totalDuration: 30,
+  }));
+  seedStaffApi([{ resourceId: staffResourceId, name: 'Ana', role: 'STYLIST' }]);
+
+  // Wix returns F1's end after applying the selected 15-minute duration add-on.
+  slotsState.responses.set(f1.serviceId, [
+    availSlot('2026-10-20T09:00:00', '2026-10-20T10:15:00', [staffResourceId]),
+  ]);
+  slotsState.responses.set(f2ServiceId, [
+    availSlot('2026-10-20T10:10:00', '2026-10-20T10:40:00', [staffResourceId]),
+    availSlot('2026-10-20T10:25:00', '2026-10-20T10:55:00', [staffResourceId]),
+  ]);
+
+  const result = await RW._getCertifiedDualSlotsInternal(
+    f1.serviceId,
+    '',
+    '2026-10-20',
+    [durationAddOnId],
+  );
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data.length, 1, 'only the exact F1.end + exposure slot is returned');
+  assert.strictEqual(result.data[0].slotF1.localEndDate, '2026-10-20T10:15:00');
+  assert.strictEqual(result.data[0].slotF2.localStartDate, '2026-10-20T10:25:00');
+
+  const f1Call = slotsState.calls.find((call) => call.serviceId === f1.serviceId);
+  const f2Call = slotsState.calls.find((call) => call.serviceId === f2ServiceId);
+  assert.deepStrictEqual(f1Call.customerChoices?.addOnIds, [durationAddOnId]);
+  assert.strictEqual(f2Call.customerChoices?.addOnIds, undefined, 'F2 has no customer add-on selection');
+});
+
 test('RES-DUAL-04B customer availability returns only visible slots and persists no slot inventory', async () => {
   resetState();
   await invalidateStaffCache();
