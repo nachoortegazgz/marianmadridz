@@ -144,6 +144,16 @@
     .coach-search input{flex:1;min-width:0;min-height:42px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:8px}
     .coach-search .btn{width:auto;min-width:120px;padding:0 12px;margin:0}
     .coach-feed-empty{padding:18px;border:1px dashed var(--line-strong);border-radius:10px;color:var(--muted);font-size:12px;text-align:center}
+    .coach-retention-help{margin:0 0 9px;color:var(--muted);font-size:10.5px;line-height:1.5}
+    .coach-news-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+    .coach-news-filters span{padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:#4b5563;font-size:10px;font-weight:800}
+    .coach-news-card.is-important{border-color:#d6b77f;background:#fffdf8}
+    .coach-news-card.is-stale-important{border-style:dashed}
+    .coach-news-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+    .coach-news-actions button{min-height:32px;padding:5px 9px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:#34404d;font-size:10px;font-weight:800}
+    .coach-news-actions button:hover{border-color:var(--accent);background:var(--accent-soft)}
+    .coach-news-actions button.primary{border-color:#d6b77f;background:var(--accent-soft);color:var(--accent-ink)}
+    .coach-news-actions button:focus-visible{outline:3px solid rgba(170,135,86,.48);outline-offset:2px}
     @media(max-width:820px){.coach-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.coach-columns{grid-template-columns:1fr}}
     @media(max-width:560px){.coach-intro{align-items:stretch;flex-direction:column}.coach-action{width:100%}.coach-nav{overflow-x:auto;flex-wrap:nowrap}.coach-nav a{white-space:nowrap}.coach-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.coach-search{flex-direction:column}.coach-search .btn{width:100%}}
 
@@ -302,6 +312,8 @@
             <span class="badge">Internet</span>
           </div>
           <div class="coach-status" id="coachNewsStatus" aria-live="polite">Conectando con las fuentes oficiales al cargar el panel…</div>
+          <p class="coach-retention-help">Actualización automática cada 60 minutos mientras el panel esté abierto. Las noticias ordinarias caducan a los 14 días. Guarda las importantes para conservarlas hasta marcarlas como vistas. Esta selección se guarda en este navegador.</p>
+          <div class="coach-news-filters" aria-label="Filtros de actualidad"><span id="coachNewsCount">0 noticias</span><span id="coachImportantCount">0 importantes pendientes</span></div>
           <div class="coach-news-feed" id="coachNewsFeed">
             <div class="coach-feed-empty">La actualidad aparecerá aquí al completar la consulta.</div>
           </div>
@@ -686,29 +698,160 @@
       }
 
 
+      const COACH_NEWS_STORAGE_KEY = 'marianmadrid.businesscoach.news.v1';
+      const COACH_NEWS_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+      const COACH_NEWS_REFRESH_MS = 60 * 60 * 1000;
+      const COACH_NEWS_UNKNOWN_DATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+      let coachNewsLastRefreshAt = 0;
+      let coachNewsRequestActive = false;
+      let coachNewsAutoRefreshTimer = null;
+      let coachNewsLastSources = [];
+
+      function readCoachNewsState() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(COACH_NEWS_STORAGE_KEY) || '{}');
+          return {
+            cache: parsed && typeof parsed.cache === 'object' && parsed.cache ? parsed.cache : {},
+            important: parsed && typeof parsed.important === 'object' && parsed.important ? parsed.important : {},
+            seen: parsed && typeof parsed.seen === 'object' && parsed.seen ? parsed.seen : {}
+          };
+        } catch (_) {
+          return { cache: {}, important: {}, seen: {} };
+        }
+      }
+
+      function writeCoachNewsState(state) {
+        try {
+          const allCacheEntries = Object.entries(state.cache || {});
+          const importantEntries = allCacheEntries.filter(([id]) =>
+            state.important?.[id] === true && !state.seen?.[id]
+          );
+          const recentEntries = allCacheEntries.filter(([id]) =>
+            state.important?.[id] !== true || state.seen?.[id]
+          );
+          const ordinarySlots = Math.max(0, 100 - importantEntries.length);
+          const retainedOrdinaryEntries = ordinarySlots > 0
+            ? recentEntries.slice(-ordinarySlots)
+            : [];
+          const cacheEntries = importantEntries.concat(retainedOrdinaryEntries);
+          const seenEntries = Object.entries(state.seen || {})
+            .filter(([, timestamp]) => Number(timestamp) > Date.now() - 90 * 24 * 60 * 60 * 1000)
+            .slice(-500);
+          localStorage.setItem(COACH_NEWS_STORAGE_KEY, JSON.stringify({
+            cache: Object.fromEntries(cacheEntries),
+            important: state.important || {},
+            seen: Object.fromEntries(seenEntries)
+          }));
+          return true;
+        } catch (_) {
+          coachNewsStatus.textContent = 'No se pudo guardar la conservación local. Comprueba el almacenamiento del navegador.';
+          return false;
+        }
+      }
+
+      function isSafeCoachNewsUrl(value) {
+        try {
+          const url = new URL(String(value || ''));
+          const host = url.hostname.toLowerCase();
+          return url.protocol === 'https:' && !url.username && !url.password &&
+            (host === 'boe.es' || host.endsWith('.boe.es') ||
+             host === 'agenciatributaria.gob.es' || host.endsWith('.agenciatributaria.gob.es'));
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function coachNewsItemId(item) {
+        return String(item?.articleId || item?.canonicalUrl || '').trim();
+      }
+
+      function coachNewsTimestamp(item) {
+        const published = Date.parse(item?.publishedAt || '');
+        if (Number.isFinite(published)) return published;
+        const firstSeen = Number(item?.firstSeenAt || item?.cachedAt || 0);
+        return firstSeen > 0 ? firstSeen : Date.now();
+      }
+
+      function isCoachNewsCurrent(item, now = Date.now()) {
+        const timestamp = coachNewsTimestamp(item);
+        const hasValidPublishedDate = Number.isFinite(Date.parse(item?.publishedAt || ''));
+        const maxAge = hasValidPublishedDate ? COACH_NEWS_MAX_AGE_MS : COACH_NEWS_UNKNOWN_DATE_MAX_AGE_MS;
+        return timestamp <= now + 24 * 60 * 60 * 1000 && now - timestamp <= maxAge;
+      }
+
+      function getCoachNewsVisibleItems(state = readCoachNewsState()) {
+        const now = Date.now();
+        return Object.entries(state.cache || {})
+          .map(([id, entry]) => ({ id, item: entry?.item || entry }))
+          .filter(({ id, item }) => {
+            if (!item || state.seen[id] || !isSafeCoachNewsUrl(item.canonicalUrl)) return false;
+            const importantUnread = state.important[id] === true;
+            return importantUnread || isCoachNewsCurrent(item, now);
+          })
+          .sort((a, b) => {
+            const importantDelta = Number(state.important[b.id] === true) - Number(state.important[a.id] === true);
+            return importantDelta || coachNewsTimestamp(b.item) - coachNewsTimestamp(a.item);
+          });
+      }
+
       function renderCoachNews(data) {
-        const items = Array.isArray(data?.items) ? data.items : [];
-        const sources = Array.isArray(data?.sources) ? data.sources : [];
+        const state = readCoachNewsState();
+        const incoming = Array.isArray(data?.items) ? data.items : [];
+        const now = Date.now();
+
+        incoming.forEach((item) => {
+          const id = coachNewsItemId(item);
+          if (!id || state.seen[id] || !isSafeCoachNewsUrl(item.canonicalUrl)) return;
+          const previous = state.cache[id]?.item || state.cache[id] || {};
+          state.cache[id] = {
+            item: { ...previous, ...item, firstSeenAt: previous.firstSeenAt || now, cachedAt: now }
+          };
+        });
+
+        Object.keys(state.cache).forEach((id) => {
+          const entry = state.cache[id];
+          const item = entry?.item || entry;
+          if (state.seen[id] || !isSafeCoachNewsUrl(item?.canonicalUrl) ||
+              (!isCoachNewsCurrent(item, now) && state.important[id] !== true)) {
+            delete state.cache[id];
+            if (state.important[id] !== true || state.seen[id]) delete state.important[id];
+          }
+        });
+
+        const visible = getCoachNewsVisibleItems(state);
+        const persistenceAvailable = writeCoachNewsState(state);
+        const sources = Array.isArray(data?.sources) ? data.sources : coachNewsLastSources;
         const available = sources.filter((source) => source.status === 'AVAILABLE').length;
-        const asOf = data?.asOf ? formatInstant(data.asOf) : 'fecha no disponible';
-        coachNewsStatus.textContent = available + ' de ' + sources.length +
-          ' fuentes oficiales disponibles · consulta: ' + asOf +
-          (data?.status === 'PARTIAL' ? ' · resultado parcial' : '');
+        const asOf = data?.asOf ? formatInstant(data.asOf) : 'última consulta conservada';
+        const importantCount = visible.filter(({ id }) => state.important[id] === true).length;
+        coachNewsStatus.textContent = (sources.length
+          ? available + ' de ' + sources.length + ' fuentes oficiales disponibles'
+          : 'Estado de las fuentes oficiales no confirmado') +
+          ' · consulta: ' + asOf +
+          (data?.status === 'PARTIAL' ? ' · resultado parcial' : '') +
+          ' · actualización automática cada 60 min' +
+          (persistenceAvailable ? '' : ' · conservación local no disponible en este navegador');
+        $('coachNewsCount').textContent = visible.length + (visible.length === 1 ? ' noticia' : ' noticias');
+        $('coachImportantCount').textContent = importantCount + ' importantes pendientes';
         coachNewsFeed.replaceChildren();
-        if (!items.length) {
+
+        if (!visible.length) {
           const empty = document.createElement('div');
           empty.className = 'coach-feed-empty';
-          empty.textContent = 'No hay titulares disponibles en los canales oficiales en este momento. Consulta las fuentes profesionales de la derecha o vuelve a intentarlo.';
+          empty.textContent = 'No hay noticias actuales pendientes. Las noticias importantes que guardes aparecerán aquí hasta marcarlas como vistas.';
           coachNewsFeed.appendChild(empty);
           return;
         }
-        items.forEach((item) => {
+
+        visible.forEach(({ id, item }) => {
+          const important = state.important[id] === true;
+          const current = isCoachNewsCurrent(item, now);
           const article = document.createElement('article');
-          article.className = 'coach-news-card';
+          article.className = 'coach-news-card' + (important ? ' is-important' : '');
           const meta = document.createElement('div');
           meta.className = 'coach-news-meta';
           const category = document.createElement('span');
-          category.textContent = String(item.category || 'Actualidad');
+          category.textContent = important ? '★ IMPORTANTE' : String(item.category || 'Actualidad');
           const publisher = document.createElement('span');
           publisher.textContent = String(item.publisher || 'Fuente externa');
           const date = document.createElement('span');
@@ -719,9 +862,37 @@
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
           link.textContent = String(item.title || 'Abrir publicación original');
-          const summary = document.createElement('p');
-          summary.textContent = String(item.summary || 'Consulta el contenido completo en la fuente original.');
-          article.append(meta, link, summary);
+          const note = document.createElement('p');
+          note.textContent = important && !current
+            ? 'Noticia conservada porque está marcada como importante. Se retirará cuando la marques como vista.'
+            : 'Consulta la publicación completa en la fuente original.';
+          const actions = document.createElement('div');
+          actions.className = 'coach-news-actions';
+          const importantButton = document.createElement('button');
+          importantButton.type = 'button';
+          importantButton.className = important ? 'primary' : '';
+          importantButton.textContent = important ? 'Quitar importante' : 'Guardar importante';
+          importantButton.setAttribute('aria-pressed', important ? 'true' : 'false');
+          importantButton.addEventListener('click', () => {
+            const latest = readCoachNewsState();
+            if (latest.important[id] === true) delete latest.important[id];
+            else latest.important[id] = true;
+            writeCoachNewsState(latest);
+            renderCoachNews();
+          });
+          const seenButton = document.createElement('button');
+          seenButton.type = 'button';
+          seenButton.textContent = 'Marcar como vista';
+          seenButton.addEventListener('click', () => {
+            const latest = readCoachNewsState();
+            latest.seen[id] = Date.now();
+            delete latest.important[id];
+            delete latest.cache[id];
+            writeCoachNewsState(latest);
+            renderCoachNews();
+          });
+          actions.append(importantButton, seenButton);
+          article.append(meta, link, note, actions);
           coachNewsFeed.appendChild(article);
         });
       }
@@ -771,13 +942,29 @@
       }
       btnCoachOverviewRefresh.addEventListener('click', loadCoachOverview);
 
-      function loadCoachNews() {
+      function loadCoachNews(force = true) {
+        if (coachNewsRequestActive) return;
+        if (!force && Date.now() - coachNewsLastRefreshAt < COACH_NEWS_REFRESH_MS) return;
+        coachNewsRequestActive = true;
+        coachNewsLastRefreshAt = Date.now();
         setLoading(btnCoachRefresh, true);
         coachNewsStatus.textContent = 'Consultando BOE y Agencia Tributaria…';
         send(MESSAGE_TYPES.COACH_NEWS, {});
         loadCoachOverview();
       }
-      btnCoachRefresh.addEventListener('click', loadCoachNews);
+      btnCoachRefresh.addEventListener('click', () => loadCoachNews(true));
+
+      function startCoachNewsAutoRefresh() {
+        if (coachNewsAutoRefreshTimer) clearInterval(coachNewsAutoRefreshTimer);
+        coachNewsAutoRefreshTimer = setInterval(() => {
+          if (!document.hidden && contextData?.enableCoach === true) loadCoachNews(false);
+        }, 60 * 1000);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && contextData?.enableCoach === true) loadCoachNews(false);
+      });
+      startCoachNewsAutoRefresh();
       btnCoachSearch.addEventListener('click', () => {
         const query = String(coachSearchQuery.value || '').trim();
         if (!query) {
@@ -1228,14 +1415,14 @@
             break;
           case 'COACH_NEWS_RES':
             setLoading(btnCoachRefresh, false);
-            if (ok) renderCoachNews(data);
-            else {
-              coachNewsStatus.textContent = 'No se pudo consultar la actualidad externa. Comprueba el acceso y vuelve a intentarlo.';
-              coachNewsFeed.replaceChildren();
-              const empty = document.createElement('div');
-              empty.className = 'coach-feed-empty';
-              empty.textContent = error?.message || 'Consulta no disponible.';
-              coachNewsFeed.appendChild(empty);
+            coachNewsRequestActive = false;
+            if (ok) {
+              coachNewsLastSources = Array.isArray(data?.sources) ? data.sources : [];
+              renderCoachNews(data);
+            } else {
+              coachNewsLastRefreshAt = Date.now() - COACH_NEWS_REFRESH_MS + 10 * 60 * 1000;
+              coachNewsStatus.textContent = 'No se pudo actualizar la actualidad. Se conservan las noticias locales pendientes; se reintentará en unos 10 minutos.';
+              renderCoachNews();
             }
             break;
           case 'CASHIER_STATE_RES':

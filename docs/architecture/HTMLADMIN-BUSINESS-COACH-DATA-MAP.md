@@ -282,3 +282,19 @@ La implementación está en rama Git aislada. Aún no se ha ejecutado el test un
 ### 11.6 Ajuste del contrato editorial
 
 Los elementos RSS de fuentes oficiales pueden mostrarse en el bloque de titulares con estado `SOURCE_FEED`, atribución y enlace a la fuente original; no son artículos editoriales aprobados ni resúmenes propios. El estado `APPROVED` se reserva para contenidos propios o destacados que hayan pasado revisión humana.
+
+## 11. Ciclo de actualidad, caducidad y conservación
+
+La sección Radar oficial de `#htmlAdmin` aplica una política de actualización y retención en el navegador:
+
+- Consulta inicial al activar Business Coach y actualización manual bajo demanda.
+- Reconsulta automática cada 60 minutos mientras el widget está abierto y visible. Si la pestaña queda oculta, no se realizan peticiones periódicas; al volver a primer plano se consulta si el intervalo ya venció.
+- Los titulares con fecha de publicación caducan a los 14 días. Los titulares sin fecha fiable caducan a los 7 días desde su primera observación. Los elementos con fecha futura anómala no se muestran.
+- El usuario puede marcar cualquier titular como importante. Los importantes no vistos se conservan aunque superen la caducidad ordinaria y se muestran destacados hasta que se marquen como vistos.
+- Marcar como vista elimina el elemento del radar y evita su reaparición durante 90 días si el feed vuelve a incluirlo.
+- Los elementos ordinarios recientes se conservan en caché local hasta su caducidad, aunque una consulta posterior del RSS ya no los devuelva.
+- La caché se guarda en `localStorage`, con un máximo de 100 noticias ordinarias recientes más todas las importantes no vistas. No contiene datos personales ni datos transaccionales.
+- La conservación es por navegador/origen y dispositivo; no se sincroniza entre miembros ni equipos. Borrar los datos del sitio o usar otro navegador elimina esa selección local.
+- No se crea una colección CMS ni se habilita un job Wix. La periodicidad depende de que el widget esté abierto; no se ejecuta en segundo plano cuando el sitio está cerrado.
+
+**Criterios de aceptación:** sin duplicados por URL canónica; caducidad ordinaria efectiva; importantes pendientes visibles tras caducar; acción accesible para marcar como vista; refresco no solapado; pausa en pestaña oculta; recuperación automática al volver; fallo de red sin borrar la caché local.
