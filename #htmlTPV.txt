@@ -642,6 +642,61 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       input, select, textarea { font-size: 16px; }
     }
   </style>
+
+<style id="mm-viewport-layout">
+  html, body { width:100%; height:100%; min-height:0; margin:0; }
+  body { padding:clamp(8px,1vw,14px); overflow:hidden; }
+  .shell {
+    width:100%; max-width:none; height:calc(100dvh - clamp(16px,2vw,28px));
+    min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden;
+  }
+  .top, .bar { flex:0 0 auto; padding:9px 13px; margin-bottom:8px; }
+  .grid {
+    flex:1 1 auto; min-height:0; overflow:hidden;
+    grid-template-columns:minmax(270px,.92fr) minmax(0,1.08fr);
+    gap:10px;
+  }
+  .grid > div { min-width:0; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+  .panel { min-width:0; padding:clamp(10px,1vw,15px); }
+  .panel h2 { gap:8px; flex-wrap:wrap; }
+  .tabs { flex-wrap:wrap; }
+  .tabs .btn { min-width:0; min-height:40px; }
+  .catalog-list, .ticket-lines {
+    max-height:clamp(120px,24vh,250px); min-height:0;
+    overflow:auto; overscroll-behavior:contain;
+  }
+  #bookingBalancesList { max-height:clamp(90px,16vh,160px); overflow:auto; }
+  .operations-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .payment-methods .btn { min-width:0; }
+  .bottom-bar { flex:0 0 auto; margin-top:8px; }
+  .modal-backdrop { height:100dvh; overflow:hidden; }
+  .modal { max-height:calc(100dvh - 32px); overflow:auto; }
+  @media (max-width:1050px) {
+    body { overflow:auto; }
+    .shell { height:auto; min-height:100dvh; overflow:visible; }
+    .grid { flex:none; overflow:visible; grid-template-columns:1fr; }
+    .grid > div { overflow:visible; }
+    .catalog-list, .ticket-lines, #bookingBalancesList { max-height:320px; }
+  }
+  @media (max-width:600px) {
+    body { padding:8px; }
+    .top, .bar { align-items:flex-start; }
+    .session-bar { gap:8px; }
+    .session-bar > * { min-width:0; }
+    .session-bar .field { min-width:0; width:100%; }
+    .tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .tabs .btn { width:100%; }
+    .operations-grid { grid-template-columns:1fr; }
+    .bottom-bar { display:grid; grid-template-columns:1fr 1fr; }
+    .bottom-bar .btn { min-width:0; }
+    .ticket-line { align-items:flex-start; flex-wrap:wrap; }
+    .modal { width:100%; padding:16px; }
+    .modal .actions { flex-direction:column-reverse; }
+    .modal .actions .btn { width:100%; }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
+</style>
+
 </head>
 <body>
 <div class="shell" id="tpvApp">
