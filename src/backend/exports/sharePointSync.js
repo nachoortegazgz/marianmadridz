@@ -266,14 +266,12 @@ async function buildArtifact(domain, record, occurredAt) {
         sourceDomain: domain,
         occurredAt: iso(referenceAt),
         sourceRecordRef,
-        sourceRecordId: id,
         sourceRevision: revision,
         sourceReference: {
             platform: "WIX",
             sourceKind,
             sourceName: sourceIdentity,
             sourceApi,
-            recordId: id,
             revision,
             recordRef: sourceRecordRef,
         },
@@ -315,11 +313,9 @@ async function buildArtifact(domain, record, occurredAt) {
             throw fail("SHAREPOINT_SYNC_NATIVE_ORDER_LINK_MISSING");
         }
         content.relatedOrderRecordRef = await hashSHA256("WIX_ECOM_ORDER:" + relatedOrderId);
-        content.relatedOrderSourceRecordId = relatedOrderId;
         content.sourceReference.relatedRecord = {
             sourceName: "WIX_ECOM_ORDER",
             sourceApi: WIX_SOURCE_APIS.WIX_ECOM_ORDER,
-            recordId: relatedOrderId,
             recordRef: content.relatedOrderRecordRef,
         };
     }

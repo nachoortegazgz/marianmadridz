@@ -90,7 +90,8 @@ test("F1-T5 CMS pagination is bounded to 25 and uses strong reads", async () => 
     assert.equal(deps._queries.length, 2);
     assert.ok(deps._queries.every((query) => query.limit === 25 && query.consistency.consistentRead === true));
     assert.equal(deps._uploads.length, 2);
-    assert.equal(deps._uploads[0].content.sourceRecordId, "a");
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
+    assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.equal(deps._uploads[0].content.sourceReference.platform, "WIX");
     assert.equal(deps._uploads[0].content.sourceReference.sourceKind, "WIX_CMS_COLLECTION");
     assert.equal(deps._uploads[0].content.sourceReference.sourceName, BUSINESS_COLLECTIONS.TRANSACCIONES_TPV);
@@ -337,21 +338,20 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(deps._uploads.length, 30);
     assert.equal(deps._uploads[0].content.sourceDomain, "bookings");
     assert.equal(deps._uploads[29].content.sourceDomain, "bookings");
+    assert.equal(JSON.stringify(deps._uploads[0].content).includes("native-booking-01"), false);
+    assert.equal(JSON.stringify(deps._uploads[29].content).includes("native-booking-30"), false);
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.match(deps._uploads[29].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.equal(Object.hasOwn(deps._uploads[0].content, "rawPayload"), false);
     assert.equal(Object.hasOwn(deps._uploads[29].content, "rawPayload"), false);
-    assert.equal(deps._uploads[0].content.sourceRecordId, "native-booking-01");
     assert.deepEqual(deps._uploads[0].content.sourceReference, {
         platform: "WIX",
         sourceKind: "WIX_NATIVE_API",
         sourceName: "WIX_BOOKINGS_V2",
         sourceApi: "@wix/bookings.extendedBookings.queryExtendedBookings",
-        recordId: "native-booking-01",
         revision: "3",
         recordRef: deps._uploads[0].content.sourceRecordRef,
     });
-    assert.equal(deps._uploads[29].content.sourceRecordId, "native-booking-30");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.length, 2);
     assert.equal(calls[0].query.filter.$and[0]["booking.updatedDate"].$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
@@ -394,13 +394,11 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
         assert.equal(result.status, "SUCCESS", domain + ": " + JSON.stringify(result));
         assert.equal(deps._uploads.length, 30, domain);
         assert.equal(searchCalls.length, 2, domain);
-        assert.ok(deps._uploads.every((artifact) => artifact.content.sourceRecordId), domain + " must retain the Wix source record ID");
         assert.ok(deps._uploads.every((artifact) => artifact.content.sourceReference.platform === "WIX"), domain + " must carry a Wix source locator");
         assert.equal(deps._uploads[0].content.sourceReference.sourceApi,
             domain === "orders" ? "@wix/ecom.orders.searchOrders" : "@wix/ecom.orderTransactions.listTransactionsForSingleOrder");
+        assert.ok(deps._uploads.every((artifact) => !JSON.stringify(artifact.content).includes("order-")), domain + " must not expose raw order identifiers");
         if (domain === "payments" || domain === "refunds") {
-            assert.equal(deps._uploads[0].content.relatedOrderSourceRecordId, "order-01");
-            assert.equal(deps._uploads[0].content.sourceReference.relatedRecord.recordId, "order-01");
         }
         assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
     }
@@ -621,7 +619,6 @@ test("C3 Wix Stores Catalog V3 inventory is a native SSOT source with cursor pag
     assert.equal(Object.hasOwn(content.payload, "contactDetails"), false);
     assert.equal(Object.hasOwn(content.payload.product, "description"), false);
     assert.equal(JSON.stringify(content).includes("must-not-export"), false);
-    assert.equal(content.sourceRecordId, "inventory-01");
     assert.equal(content.sourceReference.sourceApi, "@wix/stores.inventoryItemsV3.searchInventoryItems");
-    assert.equal(content.sourceReference.recordId, "inventory-01");
+    assert.equal(JSON.stringify(content).includes("inventory-01"), false);
 });
