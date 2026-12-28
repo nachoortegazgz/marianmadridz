@@ -84,6 +84,7 @@ import {
     _completeTransaction,
     _failTransaction,
     _markTransactionRepairRequired,
+    _markTransactionCompensatedIfSafe,
     _getNativeBookingById,
     _persistBooking,
     _updateCitaSafe,
@@ -353,6 +354,35 @@ async function _bestEffortUnlockAll(lockKeys, lockOwnerId, lockVersions, lockTok
 // =============================================================================
 // BLOCK 4 - COMPENSACION
 // =============================================================================
+async function _markPhaseNotCreatedForSlotUnavailable(pairToken, phase, writerError, traceId) {
+    const normalized = normalizeError(writerError);
+    const candidates = [
+        writerError?.code,
+        writerError?.errorCode,
+        writerError?.details?.code,
+        writerError?.details?.errorCode,
+        normalized?.code,
+    ].map((value) => _safeTrim(value).toUpperCase()).filter(Boolean);
+    const message = _safeTrim(normalized?.message, 500);
+    const code = candidates.includes("SLOT_NOT_AVAILABLE") ||
+        /^SLOT_NOT_AVAILABLE(?:\\b|:)/i.test(message)
+        ? "SLOT_NOT_AVAILABLE"
+        : "";
+    if (!code) return { ok: false, skipped: true };
+    return updateBookingWriterIntent(
+        pairToken,
+        phase,
+        "NOT_CREATED",
+        {
+            writerErrorCode: code,
+            writerErrorMessage: message,
+            writerCallCompletedAt: new Date().toISOString(),
+            writerResultKnown: true,
+        },
+        traceId
+    );
+}
+
 async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
     const list = Array.isArray(createdBookings) ? createdBookings : [];
     const failures = [];
@@ -505,12 +535,14 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
                     controlType: CONTROL_TYPE.COMPENSATION,
                     dedupeKey: compDedupeKey,
                     bookingId: String(bookingId),
+                    pairToken: _safeTrim(pairToken),
                     serviceId: _safeTrim(booking && booking.serviceId),
                     kind: COMPENSATION_KIND.CANCEL_BOOKING,
                     status: "PENDING",
                     attempts: 0,
                     payload: {
                         compensationKind: COMPENSATION_KIND.CANCEL_BOOKING,
+                        pairToken: _safeTrim(pairToken),
                         serviceId: _safeTrim(booking && booking.serviceId),
                         phase: (booking && booking.phase) || "UNKNOWN",
                         status: "PENDING",
@@ -542,6 +574,19 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
         error.recoveryRequired = true;
         error.failedCompensations = failures;
         throw error;
+    }
+    if (pairToken && list.length > 0) {
+        const transaction = await _markTransactionCompensatedIfSafe(pairToken, traceId);
+        if (!transaction?.ok) {
+            const error = createBookingError(
+                "BOOKING_RECONCILIATION_PENDING",
+                "Native compensation succeeded, but another booking phase still requires reconciliation.",
+                { traceId, pairToken, unresolvedPhases: transaction?.phases || {}, reason: transaction?.reason || "UNKNOWN" }
+            );
+            error.recoveryRequired = true;
+            error.failedCompensations = [];
+            throw error;
+        }
     }
 }
 
@@ -1968,6 +2013,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                         "F1"
                     );
                 } catch (timeoutErr) {
+                    await _markPhaseNotCreatedForSlotUnavailable(pairToken, "F1", timeoutErr, traceId);
                     if (timeoutErr && timeoutErr.code === "TIMEOUT") {
                         log.error("SAGA-39: createBooking F1 timeout", {
                             traceId: traceId,
@@ -2051,6 +2097,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             "F2"
                         );
                     } catch (timeoutErr) {
+                        await _markPhaseNotCreatedForSlotUnavailable(pairToken, "F2", timeoutErr, traceId);
                         if (timeoutErr && timeoutErr.code === "TIMEOUT") {
                             log.error("SAGA-39: createBooking F2 timeout", {
                                 traceId: traceId,
@@ -2571,8 +2618,11 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                     }
                     const uncertainStep =
                         (normSaga.details && normSaga.details.uncertainStep) || null;
+                    const replayAfterCompensation = await _inspectTransactionReplay(pairToken, payloadHash);
                     if (sagaErr?.recoveryRequired === true) {
                         // REPAIR_REQUIRED is durable and must not be overwritten by FAILED.
+                    } else if (replayAfterCompensation?.state === "COMPENSATED") {
+                        // A fully compensated transaction is a safe terminal state and may be reopened by a new explicit request.
                     } else if (uncertainStep) {
                         await markTransactionResultUnknown(pairToken, uncertainStep, traceId);
                     } else {
