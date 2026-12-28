@@ -65,6 +65,7 @@ function makeDeps(overrides = {}) {
         getBooking: async (id) => ({ bookingId: id }),
         searchOrders: async () => ({ orders: [], metadata: { cursors: {} } }),
         listTransactionsForSingleOrder: async () => ({ orderTransactions: { payments: [], refunds: [] } }),
+        searchInventoryItems: async () => ({ inventoryItems: [], pagingMetadata: { cursors: {} } }),
         _rows: rows, _uploads: uploads, _queries: queries,
         _advance: (ms) => { clock += ms; },
         ...overrides.deps,
@@ -541,4 +542,61 @@ test("C3 CMS source revision is sanitized and bounded to 120 characters", async 
     assert.equal(artifact.content.sourceRevision.length, 120);
     assert.match(artifact.content.sourceRevision, /^[A-Za-z0-9._-]{1,120}$/);
     assert.ok(artifact.fileName.length <= 120);
+});
+
+test("C3 Wix Stores Catalog V3 inventory is a native SSOT source with cursor paging and allowlisted projection", async () => {
+    const inventoryItems = Array.from({ length: 30 }, (_, index) => ({
+        _id: "inventory-" + String(index + 1).padStart(2, "0"),
+        revision: "1",
+        createdDate: "2026-12-01T10:00:00.000Z",
+        updatedDate: "2026-12-22T11:" + String(index).padStart(2, "0") + ":00.000Z",
+        productId: "product-" + index,
+        variantId: "variant-" + index,
+        locationId: "location-1",
+        quantity: index + 1,
+        trackQuantity: true,
+        inTransitQuantity: 0,
+        availabilityStatus: "IN_STOCK",
+        preorderInfo: { enabled: false, message: "must-not-export" },
+        product: {
+            name: "QA-Inventory-" + index,
+            variantName: "QA-Inventory-" + index,
+            variantSku: "QA-SKU-" + index,
+            variantVisible: true,
+            brand: { id: "brand-1", name: "Marian Madrid" },
+            description: "must-not-export",
+        },
+        contactDetails: { email: "must-not-export@example.invalid" },
+    }));
+    const searchCalls = [];
+    const deps = makeDeps({
+        searchInventoryItems: async (query) => {
+            searchCalls.push(structuredClone(query));
+            const secondPage = Boolean(query.cursorPaging?.cursor);
+            const rows = inventoryItems.slice(secondPage ? 25 : 0, secondPage ? 30 : 25);
+            return {
+                inventoryItems: rows,
+                pagingMetadata: { cursors: { next: secondPage ? undefined : "inventory-next" } },
+            };
+        },
+    });
+    const result = await runSharePointSync({ domains: ["inventory"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(result.domains.inventory.synced, 30);
+    assert.equal(deps._uploads.length, 30);
+    assert.equal(searchCalls.length, 2);
+    assert.deepEqual(searchCalls[0].sort, [{ fieldName: "updatedDate", order: "ASC" }]);
+    assert.ok(searchCalls[0].filter.$and.some((clause) => clause.updatedDate?.$gte));
+    assert.deepEqual(searchCalls[1], { cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, cursor: "inventory-next" } });
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_inventory_native").payload.id, "inventory-30");
+    const content = deps._uploads[0].content;
+    assert.equal(content.sourceDomain, "inventory");
+    assert.equal(content.sourceSystem, "WIX_STORES_INVENTORY_ITEM");
+    assert.equal(content.payload.product.variantSku, "QA-SKU-0");
+    assert.equal(content.payload.quantity, 1);
+    assert.equal(content.payload.preorderInfo.enabled, false);
+    assert.equal(Object.hasOwn(content.payload, "contactDetails"), false);
+    assert.equal(Object.hasOwn(content.payload.product, "description"), false);
+    assert.equal(JSON.stringify(content).includes("must-not-export"), false);
+    assert.equal(JSON.stringify(content).includes("inventory-01"), false);
 });
