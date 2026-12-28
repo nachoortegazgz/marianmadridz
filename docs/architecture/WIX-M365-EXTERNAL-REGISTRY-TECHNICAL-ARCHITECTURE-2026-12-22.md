@@ -1,3 +1,5 @@
+> **Estado actualizado 2026-12-28:** writer contable retirado en PR #2098 fue retirado en PR #2098 por ausencia de callers; `LibroAsientosContablesDetalle` permanece como colección/hooks CMS, sin writer PGC activo. El gate global C3 se retiró en PR #2100: SharePoint acepta únicamente `BUSINESS_ARCHIVE` de movimientos `INTERNAL` con integridad verificada, siempre como `INTERNAL_DRAFT_ONLY`. AEAT mantiene aislamiento independiente. Graph Runtime/ACL/upload-readback sigue pendiente.
+
 > **Reconciliación de negocio — 2026-12-28:** el plan de dos bóvedas y la biblioteca objetivo `02_Documentacion_Gestoria` quedan descritos en [Dossier consolidado de Capa Externa](CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md). Esta decisión de diseño no acredita la creación de la segunda biblioteca ni sustituye el destino actual `MarianMadrid_RegistroFiscal`. El Drive ID completo conocido corresponde únicamente a esa biblioteca existente. La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada por PR #2074; el runner incremental y su cron están habilitados en código. Mantener sin RawSourceOutbox, sin writer Power Automate y sin cambios de ACL hasta completar la reconciliación y autorización de cada cambio de permisos. La aceptación Runtime app-only sigue pendiente.
 
 # Arquitectura técnica rectora — registro externo Wix → Microsoft 365
@@ -138,7 +140,7 @@ La carga simple de Graph admite archivos hasta 250 MB; para mayores se requiere 
 | Movimiento físico de caja | TPV repository | `MovimientosCaja` | Ledger físico append-only; pagos, movimientos y eventos X/Z según discriminador |
 | Sesión/saldo actual | TPV repository | `CajaActual` | Singleton/proyección reconstruible, nunca ledger |
 | Cierre Z v3 | `tpvCierres.web.js` + `tpvRepository.insertTpvEvent` | `MovimientosCaja` con evento `TPV_LOGICAL_TICKET_Z` y movimiento `CIERRE` | `HistoricoCierresZ` no es writer Z v3 |
-| Asientos | `accountingLedger.js::appendAccountingEntry` | `LibroAsientosContablesDetalle` | Primitive writer; no se encontró caller de negocio |
+| Asientos | writer contable retirado en PR #2098 (sin caller de negocio) | `LibroAsientosContablesDetalle` | Primitive writer; no se encontró caller de negocio |
 | Jornada | `horario.web.js` | `RegistrosHorariosStaff` | Writer bloqueado; campos de jornada completa no demostrados |
 | Configuración de jornada | Configuración Wix | `ConfigRegistroJornada` | Configuración, no registro de jornada |
 | Catálogo servicios | Bookings + configuración propia | `ServiciosCatalogo` | Reconciliar; no inferir precio fiscal desde catálogo |
@@ -221,9 +223,9 @@ El inventario de esquema del 2026-12-17 registra 45 colecciones, 16 NATIVE y 29 
 
 ### 4.4 Contabilidad
 
-`MovimientosCaja/TransaccionesTPV/Wix Orders → mapeo aprobado por gestoría → appendAccountingEntry → LibroAsientosContablesDetalle`
+`MovimientosCaja/TransaccionesTPV/Wix Orders → mapeo PGC aprobado por gestoría → (sin writer activo) → LibroAsientosContablesDetalle`
 
-- `appendAccountingEntry` exige líneas balanceadas y proporciona lock/idempotencia/hash-chain.
+- writer contable retirado exige líneas balanceadas y proporciona lock/idempotencia/hash-chain.
 - No se ha encontrado caller de negocio ni catálogo de cuentas aprobado.
 - No conectar automáticamente ventas/pagos/devoluciones a asientos hasta aprobar plan de cuentas, reglas de contrapartida, periodificación y libros aplicables.
 - Diferenciar libros fiscales IRPF/IVA de contabilidad por partida doble/PGC; no asumir que toda persona física requiere un diario PGC generado por el proyecto.
@@ -337,7 +339,7 @@ ACL real, herencia, grupos, retención, versionado, DLP, auditoría y grant app-
 | Pagos | Wix Order Transactions/PSP + movimientos | `events.js`, `tpvVentas.web.js`, `tpvRefunds.web.js` | ledger, conciliación, devoluciones | 08/Pagos | No equiparar con pedido |
 | Caja | `MovimientosCaja`; `CajaActual` snapshot | `tpvRepository.js`, `eventLog.js` | Z, informes, conciliación | 03 y 08 | Dos contratos semánticos sobre una colección; revisar por discriminador |
 | Cierre Z | `MovimientosCaja` evento `TPV_LOGICAL_TICKET_Z` | `tpvCierres.web.js` | `CajaActual`, verificación nocturna | 03 | Z v3 no usa HistoricoCierresZ |
-| Contabilidad | `LibroAsientosContablesDetalle` | `accountingLedger.js::appendAccountingEntry` | validación/lectura ledger | 05; 04 solo si libro fiscal aplica | Primitive writer sin caller negocio demostrado |
+| Contabilidad | `LibroAsientosContablesDetalle` | writer contable retirado en PR #2098 (sin caller de negocio) | validación/lectura ledger | 05; 04 solo si libro fiscal aplica | Primitive writer sin caller negocio demostrado |
 | Laboral | `RegistrosHorariosStaff` | `horario.web.js` | historial, resumen, export futuro | 07 | Writes false; campos de jornada incompletos |
 | Facturación | Wix Invoices V1 + origen fiscal/SIF real | API/documento emitido por app/proveedor; no asumir colección CMS | libro expedidas, rectificativas, gestoría | 01 original + 04 libro | App instalada; conformidad SIF no acreditada |
 | Inventario | Stores Catalog V3 / Inventory API | `@wix/stores` y lectores backend | TPV, recuento, compras/ventas | 06 | Mapping de movimientos pendiente |
