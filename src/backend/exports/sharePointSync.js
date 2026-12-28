@@ -407,6 +407,8 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
 async function processBookings(_deps, _window, _state, _cursor) {
     return true;
 }
+// Native cursor APIs sort by timestamp only. Do not discard equal-timestamp IDs:
+// page boundaries have no guaranteed secondary ID order; create-only uploads make replay safe.
 async function processNativeBookings(deps, window, state, cursor) {
     const queryExtendedBookings = nativeBookingsQuery(deps);
     if (typeof queryExtendedBookings !== "function") return true;
@@ -437,7 +439,7 @@ async function processNativeBookings(deps, window, state, cursor) {
             const timestamp = iso(occurredAt);
             const id = recordId(booking);
             if (timestamp < window.start || timestamp > window.end ||
-                timestamp < cursor.timestamp || (timestamp === cursor.timestamp && id <= cursor.id)) continue;
+                timestamp < cursor.timestamp) continue;
             const sourceBooking = { ...booking, __sharePointNativeSource: "WIX_BOOKINGS_V2" };
             const item = await processRecord(deps, "bookings", sourceBooking, occurredAt, state);
             if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
@@ -486,7 +488,7 @@ async function processNativeInventory(deps, window, state, cursor) {
             const timestamp = iso(occurredAt);
             const id = recordId(inventoryItem);
             if (timestamp < window.start || timestamp > window.end ||
-                timestamp < cursor.timestamp || (timestamp === cursor.timestamp && id <= cursor.id)) continue;
+                timestamp < cursor.timestamp) continue;
             const sourceItem = {
                 ...inventoryItem,
                 _id: inventoryItem._id || inventoryItem.id,
@@ -533,7 +535,7 @@ async function processEcom(deps, domain, window, state, cursor) {
             if (!orderTime) throw fail("SHAREPOINT_SYNC_ORDER_TIMESTAMP_MISSING");
             const timestamp = iso(orderTime);
             const orderId = recordId(order);
-            if (timestamp < cursor.timestamp || (timestamp === cursor.timestamp && orderId <= cursor.id)) continue;
+            if (timestamp < cursor.timestamp) continue;
             if (domain === "orders") {
                 const sourceOrder = { ...order, __sharePointNativeSource: "WIX_ECOM_ORDER" };
                 const item = await processRecord(deps, domain, sourceOrder, timestamp, state);
