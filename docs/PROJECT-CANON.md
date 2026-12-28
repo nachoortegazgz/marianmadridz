@@ -1,3 +1,9 @@
+> **Addendum canónico vigente — 2026-12-28:** la colección propia `RawSourceOutbox` fue retirada por decisión del propietario el 2026-12-22. No forma parte del modelo operativo vigente y no debe recrearse ni reactivarse. Los documentos RAW/Outbox previos se conservan únicamente como historial; la prueba de regresión propuesta en PR #1892 aún no está integrada.
+>
+> **TPV / saldo Bookings:** el código integrado por PR #1891 consulta saldos pendientes y registra la liquidación presencial contra el pedido Wix Bookings original, sin crear pedido POS independiente. La operación exige caja abierta, confirmación explícita, `paymentIntentId` idempotente y resultado verificable. Una intención sin resultado confirmado bloquea el cierre Z conforme a PR #1885. La proyección de depósito parcial de PR #1883 conserva el pedido original y marca F2 como exenta; no equivale a aceptación del ciclo nativo F2.
+>
+> La autoridad de estado y aceptación es [STATE-NOW](STATE-NOW.md). El contrato de flujo TPV se detalla en [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md). Ningún merge o CI offline sustituye verificación Wix Runtime.
+
 # Canon de arquitectura
 
 > **Addendum operativo vigente 2026-12-24:** no utilizar Wix CLI Preview ni fallback automatizado. El smoke público es anónimo y read-only. El workflow TPV autenticado se ejecuta manualmente contra Test Site `?rc=test-site` y queda fijado a read-only por PR #1655; no ofrece modo de escritura. CMS propio está exclusivamente LIVE y comparte datos con Published; Wix Apps también pueden producir efectos externos. El workflow de escritura de Bookings está deshabilitado fail-closed por PR #1663; no se reactiva hasta demostrar aislamiento/contención y Payments TEST efectivo. Runtime y read-back siguen siendo evidencia obligatoria.
