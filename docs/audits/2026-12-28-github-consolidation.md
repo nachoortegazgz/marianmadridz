@@ -4,7 +4,7 @@
 **Rama de referencia:** `main`  
 **HEAD inspeccionado:** `8a599e3da0d0b8deefd015f090d626b7a6b0fb1d`  
 **Intervención:** consolidación de PR abiertas, comparación con código vigente, clasificación de incidencias y actualización documental.  
-**Resultado:** 3 PR cerradas por duplicidad/supersedencia; 1 PR reabierta como Draft por una cuestión de identidad USER que requiere prueba; 32 issues permanecen abiertas. No se fusionó ninguna PR ni se modificó `main`.
+**Resultado:** 3 PR cerradas por duplicidad/supersedencia; 1 PR abierta como Draft por una cuestión de identidad USER que requiere prueba; 32 issues permanecen abiertas. La PR #1998 documental se fusionó después de superar CI en `55874f1b90f866ae42685bd957997d0a02970f7d`; no se fusionó código de aplicación.
 
 ## 1. Pull requests
 
@@ -41,7 +41,7 @@ Para el HEAD `8a599e3da0d0b8deefd015f090d626b7a6b0fb1d`, GitHub devolvió:
 - El endpoint de combined status no publicó status entries independientes.
 - No se encontraron workflow runs de evento `pull_request` para los cuatro heads revisados.
 
-Los resultados de CI de `main` no se atribuyen a las ramas cerradas ni sustituyen Wix Runtime. No se afirma aceptación Runtime, despliegue o sincronización del código al Editor Wix.
+Los resultados de CI de `main` no se atribuyen a las ramas cerradas ni sustituyen Wix Runtime. La PR #1998 (solo documentación) superó Documentation quality (run `52291361412`) y Backend offline quality gates (run `52291361316`), ambos SUCCESS, antes del merge. No se afirma aceptación Runtime, despliegue o sincronización del código al Editor Wix.
 
 ## 3. Issues
 
@@ -51,8 +51,8 @@ No se considera resuelta una issue porque el código esté integrado o el CI off
 
 ## 4. Límites y salvaguardas
 
-- No se modificó `main`; esta actualización se prepara en una rama documental independiente.
-- No se fusionó ninguna PR.
+- La PR #1998 documental se fusionó en `main` como commit `55874f1b90f866ae42685bd957997d0a02970f7d` tras CI verde; solo cambió `docs/STATE-NOW.md`, `docs/INDEX.md` y esta auditoría.
+- No se fusionó ninguna PR de código.
 - No se ejecutaron WebMethods Wix, crons, Bookings, Payments, TPV, caja, asientos, cierres Z, writers SharePoint ni remisiones AEAT.
 - No se modificaron CMS, pagos, ACL, roles ni configuración del tenant.
 - `RELEASE: NO-GO` permanece vigente.
