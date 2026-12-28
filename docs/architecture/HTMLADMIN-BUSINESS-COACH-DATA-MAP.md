@@ -258,9 +258,9 @@ Feeds conectados desde backend mediante Wix Fetch:
 | BOE | `https://www.boe.es/rss/boe.php?s=1` | RSS oficial del Diario BOE, sección I |
 | AEAT | `https://sede.agenciatributaria.gob.es/Sede/todas-noticias.xml` | RSS oficial de novedades destacadas |
 
-Los endpoints se enlazan desde las páginas oficiales de sus respectivos canales RSS. El lector limita cada descarga a 9 segundos y 1 MB de XML, procesa un máximo de 20 entradas por feed, valida HTTPS y dominio de destino, elimina HTML y trunca títulos/resúmenes. No persiste los titulares ni ejecuta scraping.
+Los endpoints se enlazan desde las páginas oficiales de sus respectivos canales RSS. El lector limita cada descarga a 9 segundos y 1 MB de XML, procesa un máximo de 20 entradas por feed, valida HTTPS y dominio de destino, elimina HTML, trunca títulos/resúmenes y filtra por términos de relevancia comercial/normativa con normalización de acentos. Un feed descargado correctamente con cero coincidencias se distingue de un feed no disponible. No persiste los titulares ni ejecuta scraping.
 
-Fuentes profesionales enlazadas para consulta directa, sin extracción automatizada en esta versión: BeautyMarket, Professional Beauty, Cosmetics Business y Salon Today. Sus páginas de actualidad están disponibles como enlaces; no se ha verificado un feed RSS reutilizable para cada una y no se presume que exista.
+Fuentes profesionales enlazadas para consulta directa, sin extracción automatizada en esta versión: BeautyMarket Peluquería y Estética, Professional Beauty, Cosmetics Business y Salon Today. Sus páginas de actualidad están disponibles como enlaces; no se ha verificado un feed RSS reutilizable para cada una y no se presume que exista.
 
 La UI muestra los titulares oficiales como **titulares de fuente original** (`SOURCE_FEED`), con atribución, fecha y enlace canónico. No los presenta como análisis editorial de Marian. Las noticias destacadas, resúmenes propios y recomendaciones editoriales futuras requerirán revisión humana.
 
