@@ -1,3 +1,5 @@
+> **Estado de implementación 2026-12-28:** el writer contable `accountingLedger.js` fue retirado en PR #2098 por ausencia de callers; `LibroAsientosContablesDetalle` permanece como colección de soporte/hook, sin posting PGC automático. El gate global C3 se retiró en PR #2100. El archivo SharePoint de negocio exige procedencia `INTERNAL` e integridad verificable y se marca `INTERNAL_DRAFT_ONLY`; no constituye remisión AEAT ni libro oficial. Graph Runtime/ACL/upload-read-back pendiente.
+
 > **AVISO DE LEGADO — 2026-12-17:** este dossier conserva el análisis histórico de la Capa 3 y de paquetes/derivados. Sus referencias PA-01..PA-07 no constituyen el catálogo de flujos RAW y no deben implementarse con esos IDs. El catálogo único vigente para la capa externa es PA-01..PA-05 según [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Wix backend/Graph es el único writer de archivos RAW; Power Automate solo observa, concilia y registra control técnico. No ejecutar instrucciones históricas de transporte o QA contenidas en este dossier.
 
 ---
@@ -62,8 +64,8 @@ Principios:
 |---|---|---|---|---|
 | Facturación expedida / SIF | Datos fiscales y hechos de venta conciliados; contrato SIF aplicable | Writers fiscales y ledger conforme a especificación; configuración fiscal canónica | Remisión AEAT cuando corresponda al sistema/modalidad; copia de evidencia en SharePoint | Writers/remisión no habilitados; configuración fiscal no acreditada |
 | VERI*FACTU | Registros de facturación de alta/anulación y cadena/hash conforme a AEAT | Registro fiscal estructurado y mecanismo de remisión SIF | AEAT como destino normativo; SharePoint como custodia secundaria | Diseño histórico; validar especificación y modalidad vigente antes de activar |
-| Contabilidad / PGC | Documentos fuente, operaciones conciliadas y reglas aprobadas por asesoría | `accountingLedger.js::appendAccountingEntry` → `LibroAsientosContablesDetalle` | Libro/diario y documentación de soporte en SharePoint; exportación al asesor | Writer implementado; mapeo automático PGC no aprobado |
-| Facturas recibidas / proveedores | Factura original, justificante, pago bancario y reglas de reconocimiento | `LibroAsientosContablesDetalle` mediante writer contable; sin movimiento de caja física por pago bancario | Original y justificantes en SharePoint; asiento estructurado exportable | Automatización bloqueada por aprobación PGC |
+| Contabilidad / PGC | Documentos fuente, operaciones conciliadas y reglas aprobadas por asesoría | `LibroAsientosContablesDetalle` (sin writer activo; módulo retirado PR #2098) | Documentación de soporte en SharePoint; sin posting automático | No hay mapeo PGC aprobado ni caller de negocio |
+| Facturas recibidas / proveedores | Factura original, justificante, pago bancario y reglas de reconocimiento | `LibroAsientosContablesDetalle` (sin writer activo); sin movimiento de caja física por pago bancario | Original y justificantes en SharePoint; asiento estructurado exportable | Automatización bloqueada por aprobación PGC |
 | Cobros, devoluciones y caja | Wix eCommerce/Payments y proveedor; efectivo confirmado en operación presencial | `MovimientosCaja` append-only; `CajaActual` es proyección; `TransaccionesTPV` es intención | Informe de cierre y evidencia conciliada en SharePoint | E2E Runtime y conciliación pendientes |
 | Cierre Z | Ledger de movimientos conciliados | `HistoricoCierresZ` append-only | Acta/CSV/PDF y manifest en SharePoint | No declarar operativo hasta E2E |
 | Jornada laboral | Eventos reales de entrada/salida, ajustes y aprobaciones | `RegistrosHorariosStaff` append-only | Exportación de registro y evidencias de ajustes a repositorio aprobado | Colección vacía en snapshot 27-11; flujo Runtime pendiente |
@@ -234,7 +236,7 @@ La matriz no autoriza exportar todos los campos enumerados del CMS: solo los est
 
 ### 9.2 Estado del writer
 
-`src/backend/accountingLedger.js::appendAccountingEntry` existe como primitiva interna. La auditoría indica validación de partida doble, hash-chain, idempotencia y persistencia append-only. No se habilita un mapeo automático PGC por defecto: el comentario del propio módulo y las auditorías exigen aprobación formal de las reglas.
+`src/backend/accountingLedger.js::appendAccountingEntry` ya no existe: se retiró en PR #2098 por ausencia de caller de negocio. La colección `LibroAsientosContablesDetalle` se conserva, pero no se realizan asientos automáticos hasta que exista un mapeo PGC aprobado y un consumidor real.torías exigen aprobación formal de las reglas.
 
 ### 9.3 Matriz PGC pendiente de aprobación
 
