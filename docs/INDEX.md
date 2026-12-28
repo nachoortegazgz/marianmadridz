@@ -69,7 +69,8 @@
 - [Errores de validación Wix deployment (2026-12-24)](audits/2026-12-24-wix-deployment-undefined-globals.md) — globals ES2021 y referencias no definidas en reservas/TPV.
 - [Globals locales para Wix deployment lint (2026-12-24)](audits/2026-12-24-wix-deployment-file-scoped-globals.md) — corrección file-scoped para BigInt/globalThis tras reproducirse no-undef.
 - [BigInt en snapshot fiscal AEAT (2026-12-28)](audits/2026-12-28-wix-aeat-snapshot-bigint.md) — corrección file-scoped y evidencia de PR #1839; validación Wix pendiente.
-- [Recuperación de compensación en reservas duales (2026-12-28)](audits/2026-12-28-dual-booking-compensation-recovery.md) — evidencia read-only del tenant, causa del fallo de lectura nativa, estado REPAIR_REQUIRED y corrección propuesta en PR #1840.
+- [Recuperación de compensación en reservas duales (2026-12-28)](audits/2026-12-28-dual-booking-compensation-recovery.md) — evidencia read-only del tenant, causa del fallo de lectura nativa y corrección en PR #1840.
+- [Reconciliación de fase F2 tras compensación (2026-12-28)](audits/2026-12-28-dual-booking-compensation-phase-reconciliation.md) — cinco cancelaciones nativas verificadas, F2 ausentes por Reader V2 y reconciliación integrada en PR #1847.
 - [Correlación MM_BOOK del widget de servicio (2026-12-24)](audits/2026-12-24-service-widget-message-correlation.md) — causa raíz, parche y límites de verificación de Runtime.
 - [Auditoría Runtime de reservas online (2026-12-24)](audits/2026-12-24-bookings-online-runtime-findings.md) — lectura Wix de Balayage F1/F2, disponibilidad nativa, parche fail-closed y aceptación pendiente.
 
