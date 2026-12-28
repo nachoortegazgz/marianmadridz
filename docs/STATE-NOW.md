@@ -19,6 +19,7 @@
 - Seguridad: security.js resuelve identidad y roles; security.web.js reutiliza el contexto común sin volver a leer al mismo miembro varias veces. No se modifican Permissions.SiteMember ni los roles.
 - Código activo: no se localizaron llamadas ejecutables a suppressAuth ni módulos .jsw activos. Las operaciones auth.elevate se mantienen donde las requieren CMS o APIs nativas; no se eliminan indiscriminadamente.
 - Auditoría: audit.js sanitiza el contexto antes de persistir; _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; los tests offline verifican duplicado concurrente y fallo de persistencia.
+- **B0-16 (P2):** `#htmlWidgetCustomService.txt` registra DTO de servicio, `message.payload` y objetos `error` completos en consola (líneas 422, 705, 658 y 581). No se ha demostrado PII; retirar o allowlistar esos logs. Detalle en el informe Capa 0.
 
 ## ACL CMS LIVE — consulta GET-only 2026-12-28
 
