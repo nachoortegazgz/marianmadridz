@@ -10,6 +10,7 @@ import { webMethod, Permissions } from "wix-web-module";
 import { makeTraceId } from "public/mmUtils";
 import {
     getStaffCollaboratorAccessContext,
+    isMarianManagerIdentity,
 } from "backend/security";
 import { findMarianStaff } from "backend/staff";
 import {
@@ -56,20 +57,9 @@ function _handleSecurityError(error, fallbackCode, traceId) {
 
 /* La identidad de Marian se resuelve en backend/staff.js. */
 async function _isMarianManagerIdentity(access, traceId) {
-    // Reuse the exact identity already resolved by the shared staff context.
-    // Never perform a second current-member lookup for the same request.
-    const memberId = String(access?.memberId || "").trim();
-    const contactId = String(access?.contactId || "").trim();
-    if (!memberId || !contactId) return false;
-
+    // Reuse the canonical identity predicate shared with protected web methods.
     const marian = await findMarianStaff(traceId);
-    if (!marian) return false;
-    return Boolean(
-        marian.memberId &&
-        marian.memberId === memberId &&
-        marian.contactId &&
-        marian.contactId === contactId
-    );
+    return isMarianManagerIdentity(access, marian);
 }
 
 export const checkStaffCollaboratorAccess = webMethod(

@@ -11,6 +11,7 @@ import wixMembersFrontend from "wix-members-frontend";
 import { location } from "@wix/site-location";
 
 import { checkStaffCollaboratorAccess } from "backend/security.web.js";
+import { getBusinessCoachNews, getBusinessCoachOverview } from "backend/businessCoach.web";
 import { obtenerEstadoCaja } from "backend/tpv/tpvCaja.web";
 import { generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { exportarCierresZCsv, getMonthlyZClosuresCsv } from "backend/tpv/tpvExport.web";
@@ -95,6 +96,8 @@ const ACTIONS = {
     EXTERNAL_PREPARE: ({ payload }) => prepareExternalRegistryPackage(payload || {}),
     EXTERNAL_EVENTS: ({ payload }) => getExternalIntegrationEvents({ limit: payload?.limit ?? 25 }),
     EXTERNAL_DELIVER: ({ payload }) => deliverExternalRegistryPackage({ artifactId: payload?.artifactId }),
+    COACH_NEWS: () => getBusinessCoachNews(),
+    COACH_OVERVIEW: () => getBusinessCoachOverview(),
 
 };
 
@@ -173,6 +176,8 @@ $w.onReady(async () => {
             "EXTERNAL_PREPARE",
             "EXTERNAL_EVENTS",
             "EXTERNAL_DELIVER",
+            "COACH_NEWS",
+            "COACH_OVERVIEW",
         ],
         slug: "administracion",
         traceId,
@@ -202,6 +207,7 @@ $w.onReady(async () => {
                 enableCashier: cashierRes?.status === "SUCCESS",
                 enableFiscal: true,
                 enableDocuments: true,
+                enableCoach: true,
 
                 cashierState:
                     cashierState?.status === "SUCCESS" ? cashierState.data : null,
