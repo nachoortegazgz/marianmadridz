@@ -3,14 +3,16 @@ MODULE: backend/security.js
 RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
 TPV WebMethods use Permissions.Anyone only as transport; every protected
-operation enforces requireTpvStaffCollaboratorAccess() server-side. MEMBER and
-USER identities must pass the active Wix identity check and the server-side
-currentMember.getRoles() lookup: STAFF is recognized by the configured Wix role
-ID, PROPIETARIO by its approved role, and system Admin by its Wix role. A USER
-token alone never grants access; Bookings Staff mapping is attribution only.
-Manager-only operations additionally require the Wix Admin or owner role via
-requireTpvMarianManager(). Legacy non-TPV staff methods retain
-requireStaffCollaboratorAccess() and requireMarianManager().
+operation enforces requireTpvStaffCollaboratorAccess() server-side. MEMBER
+identities require an exact active-member/token subject match and an approved
+server-side Wix role: STAFF is recognized by the configured role ID and
+PROPIETARIO by its approved role. USER identities require an exact CONNECTED
+Bookings Staff mapping by wixUserId and an explicitly configured website role;
+Site Member roles are not reused for USER tokens. A USER token or missing
+website role never grants access. Manager-only operations additionally require
+the Wix owner role for MEMBER or an explicitly configured ADMIN Bookings Staff
+identity for USER via requireTpvMarianManager(). Legacy non-TPV staff methods
+retain requireStaffCollaboratorAccess() and requireMarianManager().
 getTpvIdentityContext() resolves active USER/MEMBER tokens for attribution and
 is not an authorization substitute.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
@@ -748,10 +750,11 @@ export async function getTpvIdentityContext(traceId = null) {
  * legacy member-only staff guard used by non-TPV WebMethods.
  *
  * MEMBER: the active Site Member identity and approved Wix role are required.
- * USER: an approved Wix role is preferred; otherwise an exact CONNECTED Bookings
- * Staff record matching wixUserId and carrying an allowlisted website role is
- * required. A USER token alone is never authorization.
- * Manager-only operations additionally require PROPIETARIO or Admin.
+ * USER: only an exact CONNECTED Bookings Staff identity matching wixUserId and
+ * carrying an explicitly configured website role is authorized. Site Member
+ * roles are not reused for USER tokens because they are not bound to that subject.
+ * Manager-only operations additionally require PROPIETARIO or an explicitly
+ * configured ADMIN Bookings Staff identity.
  */
 export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     const identity = await getTpvIdentityContext(traceId);
@@ -808,65 +811,25 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     }
 
     if (identity.subjectType === "USER") {
-        // USER is a Wix user identity, not an authorization grant. Prefer an
-        // approved Site Member role when available; Editor/Dashboard USER
-        // sessions may not have a Site Member context, so fall back to the
-        // exact CONNECTED Bookings Staff identity mapping.
-        let memberRole = null;
-        try {
-            memberRole = resolveTpvMemberRole(await currentMember.getRoles());
-        } catch (cause) {
-            log.warn("TPV Wix USER member-role lookup unavailable; checking connected Bookings Staff identity", {
-                traceId: traceId || null,
-                errorCode: String(cause?.code || "WIX_USER_ROLES_UNAVAILABLE"),
-            });
-        }
-
-        if (isTpvMemberAuthorizedRole(memberRole)) {
-            if (memberRole === "ADMIN") {
-                return Object.freeze({
-                    authenticated: true,
-                    authorized: true,
-                    identityType: "USER",
-                    subjectId: identity.subjectId,
-                    wixUserId: identity.subjectId,
-                    memberId: null,
-                    contactId: identity.contactId || null,
-                    memberRole,
-                    roleWebsite: ROL_WEBSITE.ADMIN,
-                    staffMemberId: null,
-                    resourceId: null,
-                    displayName: "Wix Admin",
-                });
-            }
-            return Object.freeze({
-                authenticated: true,
-                authorized: true,
-                identityType: "USER",
-                subjectId: identity.subjectId,
-                wixUserId: identity.subjectId,
-                memberId: null,
-                contactId: identity.contactId || null,
-                memberRole,
-                roleWebsite: "WIX_COLLABORATOR",
-                staffMemberId: null,
-                resourceId: null,
-                displayName: "Wix collaborator",
-            });
-        }
-
+        // A USER token is a Wix collaborator identity, not a Site Member identity.
+        // currentMember.getRoles() is not bound to this USER subject and must not
+        // grant access here. Require an exact, fresh CONNECTED Bookings Staff
+        // mapping and an explicit role from the canonical resource-role map.
         let staff = null;
         try {
             staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
         } catch (cause) {
-            // The mapping is an authorization source in this fallback path.
+            // Bookings is the authorization source for USER collaborators.
             // Provider failure therefore denies access rather than granting it.
             log.warn("TPV USER connected Bookings Staff authorization lookup failed closed", {
                 traceId: traceId || null,
                 errorCode: String(cause?.code || "STAFF_IDENTITY_LOOKUP_UNAVAILABLE"),
             });
         }
-        const roleWebsite = staff?.roleWebsite || ROL_WEBSITE.ESTILISTA;
+
+        // An absent or unknown canonical role stays empty and fails the allowlist;
+        // never infer ESTILISTA (or any other privilege) from a missing assignment.
+        const roleWebsite = _readStaffRole(staff);
         const authorized = Boolean(
             staff &&
             staff.identityStatus === "CONNECTED" &&
@@ -881,12 +844,12 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
             subjectId: identity.subjectId,
             wixUserId: identity.subjectId,
             memberId: null,
-            contactId: authorized ? staff.contactId || identity.contactId || null : null,
+            contactId: authorized ? staff.contactId || null : null,
             memberRole: null,
             roleWebsite: authorized ? roleWebsite : null,
-            staffMemberId: authorized ? staff.staffMemberId : null,
+            staffMemberId: authorized ? staff.staffMemberId || null : null,
             resourceId: authorized ? staff.resourceId : null,
-            displayName: authorized ? staff.displayName : null,
+            displayName: authorized ? staff.displayName || null : null,
         });
     }
 
