@@ -1453,7 +1453,7 @@ test("EVENT-PAYMENT-12 approved online deposit projects partial F1 balance and e
   assert.equal(f1[IC.BOOKING_FIELDS.ORDER_ID], orderId);
   assert.equal(f1.meta.partialPayment.amountPaidMinor, 1365);
   assert.equal(f1.meta.partialPayment.balanceDueMinor, 3185);
-  assert.equal(f1.totalAmount, 45.5);
+  assert.equal(f1.totalAmount, 42, "the canonical booking service amount remains unchanged; the order total includes tax");
   assert.equal(f2.paymentStatus, "EXEMPT");
   assert.equal(f2[IC.BOOKING_FIELDS.ORDER_ID], orderId);
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0,
