@@ -645,6 +645,13 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
       },
       expected: { online: false, inPerson: false },
     },
+    {
+      price: 0,
+      rateType: "NO_FEE",
+      options: { online: false, inPerson: true },
+      fixed: {},
+      expected: { online: false, inPerson: true },
+    },
   ];
 
   for (const [index, scenario] of cases.entries()) {
@@ -656,9 +663,11 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
     });
     seedService(row, {
       payment: {
-        rateType: "FIXED",
+        rateType: scenario.rateType || "FIXED",
         fixed: {
-          price: { value: String(scenario.price), currency: "EUR" },
+          ...(scenario.rateType === "NO_FEE" ? {} : {
+            price: { value: String(scenario.price), currency: "EUR" },
+          }),
           ...scenario.fixed,
         },
         options: scenario.options,
