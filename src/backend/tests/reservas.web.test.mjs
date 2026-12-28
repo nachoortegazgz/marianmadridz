@@ -1347,6 +1347,51 @@ test('RES-DUAL-04C hidden F2 with online booking disabled still forms a same-sta
   });
 });
 
+test('RES-DUAL-ADDON-01 duration add-on extends F1 availability and F2 starts after extended F1 plus exposure', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const staffResourceId = guid();
+  const f2ServiceId = guid();
+  const addonId = guid();
+  const groupId = guid();
+  const f1 = baseServiceRow({
+    allowCombine: true,
+    linkedPhases: f2ServiceId,
+    phase1Duration: 60,
+    phase2Duration: 30,
+    exposureDuration: 10,
+    totalDuration: 100,
+  });
+  seedService(f1, {
+    addOnGroupsDetails: [{
+      groupId, groupName: 'Tiempo extra', prompt: 'Selecciona extensión',
+      maxNumberOfAddOns: 1,
+      addOns: [{
+        addOnId: addonId, name: '15 minutos extra',
+        price: { value: '10', currency: 'EUR' }, durationInMinutes: 15,
+      }],
+    }],
+  });
+  seedService(baseServiceRow({
+    serviceId: f2ServiceId, clientHidden: true, phase1Duration: 30, totalDuration: 30,
+  }));
+  seedStaffApi([{ resourceId: staffResourceId, name: 'Ana', role: 'STYLIST' }]);
+  slotsState.responses.set(f1.serviceId, [
+    availSlot('2026-10-20T09:00:00', '2026-10-20T10:15:00', [staffResourceId]),
+  ]);
+  slotsState.responses.set(f2ServiceId, [
+    availSlot('2026-10-20T10:25:00', '2026-10-20T10:55:00', [staffResourceId]),
+  ]);
+
+  const result = await RW._getCertifiedDualSlotsInternal(f1.serviceId, '', '2026-10-20', [addonId]);
+  assert.strictEqual(result.status, 'SUCCESS');
+  assert.strictEqual(result.data.length, 1);
+  assert.strictEqual(result.data[0].slotF1.localEndDate, '2026-10-20T10:15:00');
+  assert.strictEqual(result.data[0].slotF2.localStartDate, '2026-10-20T10:25:00');
+  const f1AvailabilityCall = slotsState.calls.find((call) => call.serviceId === f1.serviceId);
+  assert.deepStrictEqual(f1AvailabilityCall.customerChoices, { addOnIds: [addonId] });
+});
+
 test('RES-DUAL-05 gap below exposure -> no pair (fail-closed empty)', async () => {
   resetState();
   await invalidateStaffCache();

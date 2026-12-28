@@ -179,7 +179,6 @@ function normalizeAddOnSelections(v){
   }
   return out;
 }
-function normalizeAddOnIds(v){return Array.from(new Set(normalizeAddOnSelections(v).map(x=>x.id)))}
 function selectedAddons(){const options=addonOptions();return options.filter(x=>state.addons.has(addonKey(x))).map(x=>({...x,quantity:state.addons.get(addonKey(x))||1}))}
 function selectedAddOnIds(){return Array.from(new Set(selectedAddons().map(x=>x.id)))}
 function selectedAddOnSelections(){return selectedAddons().map(x=>({addOnId:x.id,groupId:x.groupId,...(x.durationInMinutes?{}:{quantity:x.quantity})}))}

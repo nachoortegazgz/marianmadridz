@@ -147,7 +147,7 @@ test("booking calendar reports malformed availability slots instead of silently 
 
 test("calendar addon and slot hints render through DOM text, not innerHTML", () => {
   assert.doesNotMatch(calendarHtml, /\.innerHTML\s*=/);
-  assert.match(calendarHtml, /hint\.textContent="No hay complementos adicionales para este servicio\."/);
+  assert.match(calendarHtml, /hint\.textContent="Este servicio no tiene complementos configurados\."/);
   assert.match(calendarHtml, /hint\.textContent=m/);
   assert.match(calendarHtml, /replaceChildren\(hint\)/);
 });
@@ -362,8 +362,8 @@ test("booking preferences do not promise preferred-professional assignment", () 
 });
 
 test("selected add-ons are sent to both day and slot availability requests", () => {
-  assert.match(calendarHtml, /action:"days",[\s\S]*?addOnIds:normalizeAddOnIds\(\[\.\.\.state\.addons\]\)/);
-  assert.match(calendarHtml, /action:"slots",[\s\S]*?addOnIds:normalizeAddOnIds\(\[\.\.\.state\.addons\]\)/);
+  assert.match(calendarHtml, /action:"days",[\s\S]*?addOnIds:selectedAddOnIds\(\),addOnSelections:selectedAddOnSelections\(\)/);
+  assert.match(calendarHtml, /action:"slots",[\s\S]*?addOnIds:selectedAddOnIds\(\),addOnSelections:selectedAddOnSelections\(\)/);
   assert.match(calendarHtml, /i\.onchange=\(\)=>\{i\.checked\?state\.addons\.add\(x\.id\):state\.addons\.delete\(x\.id\);state\.selectedDay="";clearSlots/);
 });
 
