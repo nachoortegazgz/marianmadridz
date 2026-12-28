@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Marian Madrid — Propietaria</title>
+  <title>Marian Madrid — Business Coach</title>
   <style>
     :root {
       --bg:#f7f8fa; --surface:#fff; --ink:#23272f; --muted:#69707c;
@@ -98,7 +98,56 @@
     .footer{margin-top:24px;text-align:center;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
   
 
-</style>
+
+
+    /* ── Business Coach editorial portal ── */
+    .coach-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding:8px;border:1px solid var(--line);border-radius:14px;background:#fff}
+    .coach-nav a{padding:8px 12px;border-radius:8px;color:#34404d;text-decoration:none;font-size:12px;font-weight:800}
+    .coach-nav a:hover,.coach-nav a:focus-visible{background:var(--accent-soft);color:var(--accent-ink)}
+    .coach-home{margin-bottom:22px}
+    .coach-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:16px;padding:clamp(20px,3vw,30px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(115deg,#fff 0%,#f6f2ec 100%)}
+    .coach-kicker{margin-bottom:6px;color:var(--accent-ink);font-size:10px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}
+    .coach-intro h2{color:#24313e;font-family:var(--font-serif);font-size:clamp(25px,3.3vw,36px);font-weight:500;line-height:1.1}
+    .coach-intro p{max-width:680px;margin-top:8px;color:var(--muted);font-size:13px}
+    .coach-action{width:auto;min-width:170px;padding:0 16px;margin:0;white-space:nowrap}
+    .coach-section{margin:0 0 16px;padding:18px;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow-sm);scroll-margin-top:12px}
+    .coach-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .coach-section h3{font-size:16px;font-weight:850;color:#263340}
+    .coach-section-head .badge{padding:4px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+    .coach-section-head p{margin-top:4px;color:var(--muted);font-size:12px}
+    .coach-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .coach-kpi{padding:14px;border:1px solid var(--line);border-radius:11px;background:#fbfcfd}
+    .coach-kpi span{display:block;color:var(--muted);font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+    .coach-kpi strong{display:block;margin:7px 0 3px;color:#34404d;font-family:var(--font-serif);font-size:20px;font-weight:500}
+    .coach-kpi small{display:block;color:var(--muted);font-size:10.5px;line-height:1.4}
+    .coach-note{margin-top:11px;padding:10px 12px;border-radius:9px;background:var(--warning-soft);color:#78531e;font-size:11.5px;line-height:1.5}
+    .coach-columns{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:16px}
+    .coach-news-feed{display:grid;gap:10px}
+    .coach-news-card{padding:13px;border:1px solid var(--line);border-radius:11px;background:#fff}
+    .coach-news-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;color:var(--muted);font-size:10px}
+    .coach-news-meta span:first-child{color:var(--accent-ink);font-weight:900;text-transform:uppercase;letter-spacing:.05em}
+    .coach-news-card a{color:#263747;text-decoration:none;font-size:14px;font-weight:850;line-height:1.35}
+    .coach-news-card a:hover{text-decoration:underline;color:var(--accent-ink)}
+    .coach-news-card p{margin-top:6px;color:var(--muted);font-size:11.5px;line-height:1.5}
+    .coach-status{margin:8px 0 12px;color:var(--muted);font-size:11px}
+    .coach-source-list{display:grid;gap:8px}
+    .coach-source-list a{display:block;padding:10px 11px;border:1px solid var(--line);border-radius:9px;color:#34404d;text-decoration:none;font-size:12px;font-weight:800}
+    .coach-source-list a:hover{border-color:var(--accent);background:var(--accent-soft)}
+    .coach-source-list small{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:500}
+    .coach-learning{display:grid;gap:10px}
+    .coach-learning-card{padding:15px;border:1px solid var(--line);border-radius:11px;background:#fbfcfd}
+    .coach-learning-card .tag{display:inline-block;margin-bottom:7px;color:var(--accent-ink);font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+    .coach-learning-card h4{margin-bottom:6px;color:#293744;font-size:14px}
+    .coach-learning-card p,.coach-learning-card li{color:var(--muted);font-size:11.5px;line-height:1.55}
+    .coach-learning-card ul{margin:7px 0 0 17px}
+    .coach-search{display:flex;gap:8px;margin-top:10px}
+    .coach-search input{flex:1;min-width:0;min-height:42px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:8px}
+    .coach-search .btn{width:auto;min-width:120px;padding:0 12px;margin:0}
+    .coach-feed-empty{padding:18px;border:1px dashed var(--line-strong);border-radius:10px;color:var(--muted);font-size:12px;text-align:center}
+    @media(max-width:820px){.coach-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.coach-columns{grid-template-columns:1fr}}
+    @media(max-width:560px){.coach-intro{align-items:stretch;flex-direction:column}.coach-action{width:100%}.coach-nav{overflow-x:auto;flex-wrap:nowrap}.coach-nav a{white-space:nowrap}.coach-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.coach-search{flex-direction:column}.coach-search .btn{width:100%}}
+
+  </style>
 
   <!-- Responsive device adaptation: constrain media and form controls without overriding widget layout or action sizing. -->
   <style id="device-responsive-overrides">
@@ -122,6 +171,8 @@
   }
   .widget-container > .hero,
   .widget-container > .banner,
+  .widget-container > .coach-nav,
+  .widget-container > .coach-home,
   .widget-container > .footer { grid-column:1 / -1; margin:0; }
   .hero { min-height:96px; padding:clamp(14px,1.8vw,24px); }
   h1 { font-size:clamp(24px,2.4vw,36px); }
@@ -145,6 +196,8 @@
     .widget-container { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .widget-container > .hero,
     .widget-container > .banner,
+    .widget-container > .coach-nav,
+    .widget-container > .coach-home,
     #cashPanel,
     .widget-container > .footer { grid-column:1 / -1; }
     #fiscalPanel, #documentsPanel { grid-column:span 1; }
@@ -169,14 +222,15 @@
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
 </style>
 
+
 </head>
 <body>
   <div class="widget-container">
     <header class="hero">
       <div>
-        <p class="hero-eyebrow">Administracion</p>
-        <h1>Panel Marian Madrid</h1>
-        <p class="subtitle" id="userInfo">Identidad de sesión no mostrada</p>
+        <p class="hero-eyebrow">Business Coach · Dirección empresarial</p>
+        <h1>Marian Madrid</h1>
+        <p class="subtitle" id="userInfo">Inteligencia, formación y actualidad para dirigir el salón.</p>
       </div>
       <span class="role-badge" id="roleBadge">PERMISOS WIX</span>
     </header>
@@ -184,6 +238,125 @@
     <div class="banner error" id="errorBanner"></div>
     <div class="banner info" id="infoBanner"></div>
     <div class="banner warn" id="warnBanner"></div>
+
+    <nav class="coach-nav" aria-label="Navegación Business Coach">
+      <a href="#coachOverview">Resumen</a>
+      <a href="#coachNews">Actualidad</a>
+      <a href="#coachLearning">Aprende</a>
+      <a href="#coachIdeas">Ideas</a>
+      <a href="#coachSources">Fuentes</a>
+      <a href="#cashPanel">Operaciones</a>
+    </nav>
+
+    <section class="coach-home" id="coachHome">
+      <header class="coach-intro">
+        <div>
+          <div class="coach-kicker">Marian Madrid · Business Coach</div>
+          <h2>Tu negocio, con perspectiva.</h2>
+          <p>Un espacio para entender los números, aprender gestión de salón y seguir la actualidad profesional. Los datos se muestran solo cuando su origen y cobertura están verificados.</p>
+        </div>
+        <button class="btn btn-accent coach-action" id="btnCoachRefresh" type="button">Actualizar actualidad</button>
+      </header>
+
+      <section class="coach-section" id="coachOverview">
+        <div class="coach-section-head">
+          <div>
+            <h3>Tu negocio, en un vistazo</h3>
+            <p>Ventas TPV confirmadas y conciliadas en periodos comparables.</p>
+          </div>
+          <button class="btn btn-outline coach-action" id="btnCoachOverviewRefresh" type="button">Actualizar análisis</button>
+        </div>
+        <div class="coach-kpis">
+          <article class="coach-kpi"><span>Ventas TPV brutas</span><strong id="coachRevenueValue">Consultando…</strong><small id="coachRevenueNote">Ventas confirmadas, pagadas y conciliadas.</small></article>
+          <article class="coach-kpi"><span>Tickets</span><strong id="coachTicketsValue">—</strong><small>Operaciones TPV únicas completadas.</small></article>
+          <article class="coach-kpi"><span>Ticket medio</span><strong id="coachAverageValue">—</strong><small id="coachAverageNote">Ventas brutas ÷ tickets completados.</small></article>
+          <article class="coach-kpi"><span>Tendencia</span><strong id="coachTrendValue">—</strong><small id="coachTrendNote">Comparación con los 30 días anteriores.</small></article>
+        </div>
+        <p class="coach-note" id="coachDataQuality">Consultando ventas TPV conciliadas. La rentabilidad, ocupación y devoluciones netas seguirán separadas hasta validar sus fuentes.</p>
+      </section>
+
+      <div class="coach-columns">
+        <section class="coach-section" id="coachNews">
+          <div class="coach-section-head">
+            <div>
+              <h3>Radar oficial</h3>
+              <p>Novedades oficiales relevantes para la actividad del salón, con fecha y enlace a la publicación original. La prensa sectorial está en Fuentes profesionales.</p>
+            </div>
+            <span class="badge">Internet</span>
+          </div>
+          <div class="coach-status" id="coachNewsStatus" aria-live="polite">Conectando con las fuentes oficiales al cargar el panel…</div>
+          <div class="coach-news-feed" id="coachNewsFeed">
+            <div class="coach-feed-empty">La actualidad aparecerá aquí al completar la consulta.</div>
+          </div>
+        </section>
+
+        <aside>
+          <section class="coach-section" id="coachSources">
+            <div class="coach-section-head">
+              <div>
+                <h3>Fuentes profesionales</h3>
+                <p>Consulta directa de medios y organismos de referencia.</p>
+              </div>
+            </div>
+            <div class="coach-source-list">
+              <a href="https://www.beautymarket.es/peluqueria/articulos.php?idenc=13" target="_blank" rel="noopener noreferrer">BeautyMarket · Peluquería<small>Noticias, tendencias y gestión del salón profesional.</small></a>
+              <a href="https://www.beautymarket.es/estetica/articulos.php?idenc=24" target="_blank" rel="noopener noreferrer">BeautyMarket · Estética<small>Actualidad profesional de estética y belleza.</small></a>
+              <a href="https://professionalbeauty.co.uk/posts" target="_blank" rel="noopener noreferrer">Professional Beauty<small>Noticias, tendencias y gestión de salones y spas.</small></a>
+              <a href="https://cosmeticsbusiness.com/" target="_blank" rel="noopener noreferrer">Cosmetics Business<small>Mercado, cosmética, innovación y regulación.</small></a>
+              <a href="https://www.salontoday.com/articles" target="_blank" rel="noopener noreferrer">Salon Today<small>Gestión, marketing, liderazgo y crecimiento de salones.</small></a>
+              <a href="https://www.boe.es/rss/" target="_blank" rel="noopener noreferrer">BOE · Canales RSS<small>Normativa y disposiciones oficiales.</small></a>
+              <a href="https://sede.agenciatributaria.gob.es/Sede/informacion-institucional/suscripcion-rss-newsletter/rss.html" target="_blank" rel="noopener noreferrer">Agencia Tributaria · RSS<small>Novedades oficiales; consulta separada, no modifica el módulo fiscal.</small></a>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <div class="coach-columns">
+        <section class="coach-section" id="coachLearning">
+          <div class="coach-section-head">
+            <div><h3>Aprende en 5 minutos</h3><p>Conceptos de gestión explicados con ejemplos sencillos.</p></div>
+          </div>
+          <div class="coach-learning">
+            <article class="coach-learning-card">
+              <span class="tag">Gestión comercial</span>
+              <h4>¿Qué es el ticket medio?</h4>
+              <p>Es el importe medio de cada venta completada. Ayuda a entender cuánto compra cada cliente en una visita; no mide por sí solo el beneficio.</p>
+              <p><strong>Fórmula:</strong> ventas confirmadas ÷ número de tickets confirmados.</p>
+              <ul><li>Ejemplo didáctico: 1.200 € en 30 tickets = 40 € por ticket.</li><li>Para mejorarlo, primero identifica qué servicios complementarios aportan valor real.</li></ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="coach-section" id="coachIdeas">
+          <div class="coach-section-head">
+            <div><h3>Ideas para probar</h3><p>Experimentos pequeños, medibles y reversibles.</p></div>
+          </div>
+          <div class="coach-learning">
+            <article class="coach-learning-card">
+              <span class="tag">Experimento · sin automatismos</span>
+              <h4>Revisar el valor de cada visita</h4>
+              <p>Durante una semana, observa qué complementos recomiendan las profesionales y cuáles aceptan las clientas. No cambies precios ni protocolos sin validación.</p>
+              <ul><li>Objetivo: detectar recomendaciones útiles, no forzar ventas.</li><li>Medición: aceptación de complementos ÷ propuestas realizadas.</li><li>Decisión: mantener solo lo que aporte valor y margen demostrado.</li></ul>
+            </article>
+            <article class="coach-learning-card">
+              <span class="tag">Plan semanal</span>
+              <h4>Tres acciones de dirección</h4>
+              <ul><li>Revisar los servicios más demandados en la agenda.</li><li>Comprobar que precios, duración y protocolos están actualizados.</li><li>Elegir una mejora y definir cómo medir su resultado.</li></ul>
+            </article>
+          </div>
+        </section>
+      </div>
+
+      <section class="coach-section">
+        <div class="coach-section-head">
+          <div><h3>Buscar información en Internet</h3><p>Consulta noticias recientes y documentación profesional. Los resultados se abren en una nueva pestaña.</p></div>
+        </div>
+        <div class="coach-search">
+          <input id="coachSearchQuery" type="search" maxlength="160" placeholder="Ej. tendencias de coloración, gestión de citas, cosmética profesional" aria-label="Buscar información en Internet">
+          <button class="btn btn-outline" id="btnCoachSearch" type="button">Buscar noticias</button>
+        </div>
+      </section>
+    </section>
 
     <!-- ══════════════════ CAJA ══════════════════ -->
     <section class="panel" id="cashPanel">
@@ -306,6 +479,8 @@
         EXTERNAL_EVENTS:'EXTERNAL_EVENTS', EXTERNAL_EVENTS_RES:'EXTERNAL_EVENTS_RES',
         EXTERNAL_PREPARE:'EXTERNAL_PREPARE', EXTERNAL_PREPARE_RES:'EXTERNAL_PREPARE_RES',
         EXTERNAL_DELIVER:'EXTERNAL_DELIVER', EXTERNAL_DELIVER_RES:'EXTERNAL_DELIVER_RES',
+        COACH_NEWS:'COACH_NEWS', COACH_NEWS_RES:'COACH_NEWS_RES',
+        COACH_OVERVIEW:'COACH_OVERVIEW', COACH_OVERVIEW_RES:'COACH_OVERVIEW_RES',
       };
 
       const VALID_TYPES = new Set(Object.values(MESSAGE_TYPES));
@@ -366,6 +541,12 @@
       const $ = (id) => document.getElementById(id);
       const errorBanner=$('errorBanner'), infoBanner=$('infoBanner'), warnBanner=$('warnBanner');
       const userInfo=$('userInfo'), roleBadge=$('roleBadge');
+      const coachNewsFeed=$('coachNewsFeed'), coachNewsStatus=$('coachNewsStatus');
+      const btnCoachRefresh=$('btnCoachRefresh'), coachSearchQuery=$('coachSearchQuery'), btnCoachSearch=$('btnCoachSearch');
+      const btnCoachOverviewRefresh=$('btnCoachOverviewRefresh');
+      const coachRevenueValue=$('coachRevenueValue'), coachRevenueNote=$('coachRevenueNote');
+      const coachTicketsValue=$('coachTicketsValue'), coachAverageValue=$('coachAverageValue'), coachAverageNote=$('coachAverageNote');
+      const coachTrendValue=$('coachTrendValue'), coachTrendNote=$('coachTrendNote'), coachDataQuality=$('coachDataQuality');
 
 
 
@@ -429,6 +610,8 @@
             setLoading(btnCreateSnapshot, false);
           }
           if (type === MESSAGE_TYPES.EXTERNAL_EVENTS) setLoading(btnLoadPrepared, false);
+          if (type === MESSAGE_TYPES.COACH_NEWS) setLoading(btnCoachRefresh, false);
+          if (type === MESSAGE_TYPES.COACH_OVERVIEW) setLoading(btnCoachOverviewRefresh, false);
           if (type === MESSAGE_TYPES.EXTERNAL_DELIVER) {
             activeExternalRequest = false;
             if (activeDeliveryButton) setLoading(activeDeliveryButton, false);
@@ -484,6 +667,110 @@
         if (!Number.isFinite(n)) return '--';
         return new Intl.NumberFormat('es-ES',{style:'currency',currency:contextData?.currencyCode||'EUR'}).format(n);
       }
+
+
+      function renderCoachNews(data) {
+        const items = Array.isArray(data?.items) ? data.items : [];
+        const sources = Array.isArray(data?.sources) ? data.sources : [];
+        const available = sources.filter((source) => source.status === 'AVAILABLE').length;
+        const asOf = data?.asOf ? formatInstant(data.asOf) : 'fecha no disponible';
+        coachNewsStatus.textContent = available + ' de ' + sources.length +
+          ' fuentes oficiales disponibles · consulta: ' + asOf +
+          (data?.status === 'PARTIAL' ? ' · resultado parcial' : '');
+        coachNewsFeed.replaceChildren();
+        if (!items.length) {
+          const empty = document.createElement('div');
+          empty.className = 'coach-feed-empty';
+          empty.textContent = 'No hay titulares disponibles en los canales oficiales en este momento. Consulta las fuentes profesionales de la derecha o vuelve a intentarlo.';
+          coachNewsFeed.appendChild(empty);
+          return;
+        }
+        items.forEach((item) => {
+          const article = document.createElement('article');
+          article.className = 'coach-news-card';
+          const meta = document.createElement('div');
+          meta.className = 'coach-news-meta';
+          const category = document.createElement('span');
+          category.textContent = String(item.category || 'Actualidad');
+          const publisher = document.createElement('span');
+          publisher.textContent = String(item.publisher || 'Fuente externa');
+          const date = document.createElement('span');
+          date.textContent = item.publishedAt ? formatInstant(item.publishedAt) : 'Fecha no indicada';
+          meta.append(category, publisher, date);
+          const link = document.createElement('a');
+          link.href = String(item.canonicalUrl || '');
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = String(item.title || 'Abrir publicación original');
+          const summary = document.createElement('p');
+          summary.textContent = String(item.summary || 'Consulta el contenido completo en la fuente original.');
+          article.append(meta, link, summary);
+          coachNewsFeed.appendChild(article);
+        });
+      }
+
+      function renderCoachOverview(data) {
+        const current = data?.current || {};
+        if (data?.status !== 'AVAILABLE' ||
+            !Number.isSafeInteger(Number(current.grossSalesMinor)) ||
+            !Number.isSafeInteger(Number(current.ticketCount))) {
+          coachRevenueValue.textContent = 'No disponible';
+          coachTicketsValue.textContent = '—';
+          coachAverageValue.textContent = '—';
+          coachTrendValue.textContent = '—';
+          coachDataQuality.textContent = 'El backend no ha confirmado una lectura completa. No se muestran cifras parciales.';
+          return;
+        }
+        coachRevenueValue.textContent = money(Number(current.grossSalesMinor) / 100);
+        coachTicketsValue.textContent = String(current.ticketCount);
+        coachAverageValue.textContent = current.averageTicketMinor == null
+          ? '—'
+          : money(Number(current.averageTicketMinor) / 100);
+        coachRevenueNote.textContent = 'Últimos 30 días · ' + Number(current.includedCount || 0) + ' ventas válidas';
+        coachAverageNote.textContent = current.ticketCount > 0
+          ? 'Promedio de ventas brutas por ticket confirmado.'
+          : 'No hay tickets confirmados en este periodo.';
+        if (data.changePercent == null) {
+          coachTrendValue.textContent = 'Sin base';
+          coachTrendNote.textContent = 'No hay ventas anteriores suficientes para comparar.';
+        } else {
+          const change = Number(data.changePercent);
+          coachTrendValue.textContent = (change > 0 ? '+' : '') + change.toLocaleString('es-ES') + '%';
+          coachTrendNote.textContent = 'Frente a los 30 días anteriores · ventas brutas.';
+        }
+        coachDataQuality.textContent =
+          'Fuente: TransaccionesTPV mediante lector canónico. ' +
+          'Periodo: ' + formatInstant(current.from) + ' a ' + formatInstant(current.to) + '. ' +
+          'Incluidas: ' + Number(data.includedCount || 0) +
+          ' · Excluidas: ' + Number(data.excludedCount || 0) +
+          ' (PRUEBA: ' + Number(data.excluded?.qa || 0) +
+          ', no conciliadas o incompletas: ' + Number(data.excluded?.unsettled || 0) + '). ' +
+          'Ventas brutas: no descuentan devoluciones. Rentabilidad y ocupación aún no disponibles.';
+      }
+      function loadCoachOverview() {
+        setLoading(btnCoachOverviewRefresh, true);
+        coachDataQuality.textContent = 'Consultando ventas TPV completas y conciliadas…';
+        send(MESSAGE_TYPES.COACH_OVERVIEW, {});
+      }
+      btnCoachOverviewRefresh.addEventListener('click', loadCoachOverview);
+
+      function loadCoachNews() {
+        setLoading(btnCoachRefresh, true);
+        coachNewsStatus.textContent = 'Consultando BOE y Agencia Tributaria…';
+        send(MESSAGE_TYPES.COACH_NEWS, {});
+        loadCoachOverview();
+      }
+      btnCoachRefresh.addEventListener('click', loadCoachNews);
+      btnCoachSearch.addEventListener('click', () => {
+        const query = String(coachSearchQuery.value || '').trim();
+        if (!query) {
+          coachSearchQuery.focus();
+          warn('Escribe un tema para buscar información profesional.');
+          return;
+        }
+        const url = 'https://www.google.com/search?tbm=nws&q=' + encodeURIComponent(query + ' peluquería estética belleza profesional');
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
 
         /* ── Caja ── */
       function appendDetailRow(parent, label, value, className) {
@@ -887,14 +1174,17 @@
         const flags = {
           cash: contextData.enableCashier !== false,
           fiscal: contextData.enableFiscal !== false,
-          documents: contextData.enableDocuments !== false
+          documents: contextData.enableDocuments !== false,
+          coach: contextData.enableCoach === true
         };
         $('cashPanel').style.display = flags.cash ? 'block' : 'none';
         $('fiscalPanel').style.display = flags.fiscal ? 'block' : 'none';
         $('documentsPanel').style.display = flags.documents ? 'block' : 'none';
+        $('coachHome').style.display = flags.coach ? 'block' : 'none';
 
         // Cargas iniciales
         if (flags.cash) send(MESSAGE_TYPES.CASHIER_STATE, {});
+        if (flags.coach) loadCoachNews();
 
         if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
         clearBanners();
@@ -908,6 +1198,29 @@
         const ok = status === 'SUCCESS';
 
         switch (type) {
+          case 'COACH_OVERVIEW_RES':
+            setLoading(btnCoachOverviewRefresh, false);
+            if (ok) renderCoachOverview(data);
+            else {
+              coachRevenueValue.textContent = 'No disponible';
+              coachTicketsValue.textContent = '—';
+              coachAverageValue.textContent = '—';
+              coachTrendValue.textContent = '—';
+              coachDataQuality.textContent = error?.message || 'No se pudo completar la consulta comercial.';
+            }
+            break;
+          case 'COACH_NEWS_RES':
+            setLoading(btnCoachRefresh, false);
+            if (ok) renderCoachNews(data);
+            else {
+              coachNewsStatus.textContent = 'No se pudo consultar la actualidad externa. Comprueba el acceso y vuelve a intentarlo.';
+              coachNewsFeed.replaceChildren();
+              const empty = document.createElement('div');
+              empty.className = 'coach-feed-empty';
+              empty.textContent = error?.message || 'Consulta no disponible.';
+              coachNewsFeed.appendChild(empty);
+            }
+            break;
           case 'CASHIER_STATE_RES':
             if (ok) {
               if (contextData) contextData.cashierState = data;
@@ -1114,6 +1427,7 @@
             enableCashier: false,
             enableFiscal: false,
             enableDocuments: false,
+            enableCoach: false,
             timeZone: 'Europe/Madrid',
             currencyCode: 'EUR'
           }, false);
