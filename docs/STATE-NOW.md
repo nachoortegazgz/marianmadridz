@@ -1,3 +1,52 @@
+# Addendum de estado vigente — Capa 0 después de PR #1910 (2026-12-28)
+
+**Este bloque prevalece sobre snapshots anteriores.** El SHA de código verificado antes de este cambio documental es 4e2a034867fa90416ef20b6cc758ebf5624c7129. Esta PR solo actualiza documentación; no modifica código de aplicación.
+
+## Integración y CI exacto
+
+- PR #1904 integrada: refactor de identidad y roles de ZONA MARIAN.
+- PR #1910 integrada: pruebas de persistencia/deduplicación de auditoría y actualización del informe Capa 0.
+- Merge commit #1910: 4e2a034867fa90416ef20b6cc758ebf5624c7129.
+- Backend offline sobre el merge commit: SUCCESS, run 52263344821. Layer 1: 62 suites / 818 tests; Layer 2: 44 suites / 425 tests; suite completa: 196 suites / 1.653 tests; 0 fallos. SDK guards, npm audit, ESLint y pruebas cambiadas P0: SUCCESS.
+- Wix platform guards: SUCCESS, run 52263344832.
+- Documentation quality: SUCCESS, run 52263344830.
+- La prueba concurrente de alertas usa el mock CMS. No demuestra atomicidad o read-back en el CMS real.
+
+## Arquitectura Capa 0 revalidada
+
+- CMS: dataAccess.js es la frontera común de operaciones @wix/data; dataAccessPolicy.js aplica allowlists y restricciones de escritura. El barrido de código no encontró CRUD CMS activo fuera del DAL. data.js conserva los hooks Velo requeridos.
+- APIs de dominio: Bookings, eCommerce, Orders y Members mantienen sus SDK nativos; no se fuerzan a pasar por el DAL CMS.
+- Seguridad: security.js resuelve identidad y roles; security.web.js reutiliza el contexto común sin volver a leer al mismo miembro varias veces. No se modifican Permissions.SiteMember ni los roles.
+- Código activo: no se localizaron llamadas ejecutables a suppressAuth ni módulos .jsw activos. Las operaciones auth.elevate se mantienen donde las requieren CMS o APIs nativas; no se eliminan indiscriminadamente.
+- Auditoría: audit.js sanitiza el contexto antes de persistir; _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; los tests offline verifican duplicado concurrente y fallo de persistencia.
+- **B0-16 (P2):** `#htmlWidgetCustomService.txt` registra DTO de servicio, `message.payload` y objetos `error` completos en consola (líneas 422, 705, 658 y 581). No se ha demostrado PII; retirar o allowlistar esos logs. Detalle en el informe Capa 0.
+
+## ACL CMS LIVE — consulta GET-only 2026-12-28
+
+Las colecciones MovimientosCaja, LibroAsientosContablesDetalle, HistoricoCierresZ, RegistrosHorariosStaff, CajaActual, ControlOperativo, AeatFiscalLedger y AeatFiscalOutbox devuelven PRIVILEGED en itemRead/itemInsert/itemUpdate/itemRemove y specialPermissions=[].
+La enumeración actual contiene 45 colecciones y no incluye PaquetesGestoria. La documentación Wix define PRIVILEGED como acceso solo para administradores del sitio y usuarios con permisos especiales. No se cambió ninguna ACL ni se ejecutaron escrituras.
+Issue #261 permanece abierta hasta probar en Wix Runtime que los escritores backend autorizados siguen operando y que CMS_EDITOR recibe rechazo efectivo.
+
+## Pendientes que impiden declarar Capa 0 completa
+
+- **B0-02 — errores públicos:** _toPublicError conserva error.message; faltan catálogo de códigos/mensajes y revisión de todos los envelopes públicos. También hay consumidores que devuelven normalizeError.message directamente. No exponer mensajes brutos de proveedores.
+- **B0-03 — identidad USER/MEMBER:** security.web.js conserva Permissions.SiteMember. No está demostrado que ZONA MARIAN deba aceptar colaboradores USER. No abrir a Anyone sin autorización equivalente de servidor.
+- **B0-14 — alertas y auditoría:** contratos offline correctos; falta concurrencia, persistencia y read-back en CMS Runtime.
+- **B0-15 / issue #290 (P0):** claims deterministas, lease, versionado y CAS/fencing implementados en ocho handlers. Falta validar entregas/replays y recuperación entre instancias en Runtime.
+- **Issue #525 (P0):** CajaActual ya comparte lock fiscal y CAS; falta concurrencia real, read-back y recuperación Runtime.
+- **Issue #291 (P1):** removeById valida tipo persistido y usa bulkRemove condicional; falta validación Runtime.
+- **Issue #210 (P1):** branch protection y required checks de main siguen registrados como pendientes. No se modificaron reglas de rama ni permisos.
+- **Versiones SDK:** package.json/lockfile mantienen versiones exactas pero inferiores a publicaciones posteriores; ejemplos comprobados: @wix/sdk 1.21.17 frente a 1.21.20 y @wix/data 1.0.527 frente a 1.0.557. No actualizar sin npm, lockfile regenerado, changelog, SDK guards y validación Wix.
+- **Runtime:** no se ha ejecutado Preview/Runtime/tenant E2E ni probado que el código de GitHub esté sincronizado con el sitio publicado.
+
+## Wix tenant — lectura actual
+
+GetSiteContext confirma Published, Wix Editor clásico y Velo habilitado para Marian Madrid. Esto no demuestra que el código de main esté publicado ni valida hooks, permisos efectivos de cada identidad o comportamiento de las APIs nativas. No se hicieron escrituras ni cambios de configuración en Wix.
+
+**Release: NO-GO.** No publicar, activar pagos/capturas reales, notificaciones, automatizaciones, jobs, writers externos ni remisiones AEAT por el hecho de que CI offline esté verde.
+
+---
+
 # Addendum de estado vigente — Capa 0 transversal (2026-12-28)
 
 **Precedencia:** este bloque es la referencia más reciente para Capa 0, HEAD y evidencia CI. Las secciones inferiores se conservan como historial; no deben prevalecer sobre este addendum.
