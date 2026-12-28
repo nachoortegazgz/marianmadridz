@@ -146,7 +146,8 @@ function Ensure-Folder {
     }
 }
 
-$site = Invoke-Graph -Method GET -Uri "$GraphRoot/sites/$SiteId?%24select=id,webUrl" -Body $null
+$siteUri = '{0}/sites/{1}?$select=id,webUrl' -f $GraphRoot, $SiteId
+$site = Invoke-Graph -Method GET -Uri $siteUri -Body $null
 if ($site.id -ne $SiteId) { throw 'El sitio Graph no coincide con el SiteId canonico.' }
 $driveResponse = Invoke-Graph -Method GET -Uri "$GraphRoot/sites/$SiteId/drives?%24select=id,name" -Body $null
 $drive = @($driveResponse.value | Where-Object { $_.id -ceq $DriveId -and $_.name -ceq $LibraryName })
