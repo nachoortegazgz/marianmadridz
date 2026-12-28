@@ -1,3 +1,16 @@
+# Addendum — corrección navegación TPV Test Site (2026-12-28)
+
+**Rama:** `fix/tpv-test-site-query-preservation-20261228`. **Base:** `3146933201513a8d5bb2fcd9d55a48507d2a9282`.
+
+- Hallazgo reproducible por construcción de URL: `new URL("/tpv", startUrl)` sustituye la ruta raíz y descarta `?rc=test-site`. El runner podía abandonar el contexto Test Site al navegar a `/tpv`.
+- Corrección: helper común `buildTpvPageUrl` conserva/establece `rc=test-site` para Test Site y Preview no-editor; Published no recibe parámetros de Preview.
+- Regresión: pruebas para Test Site, Preview y Published; el runner también comprueba que una redirección Test Site conserve el marcador.
+- Alcance: solo navegación/runner y tests offline. No se ejecutó el sitio Wix ni se cambió CMS, reservas, caja, pagos, SharePoint, AEAT, automatizaciones o configuración del tenant.
+- Estado de validación: pendiente de CI de PR; no declarar Runtime PASS. El 403 previo no queda atribuido exclusivamente a este defecto.
+- **Release: NO-GO** hasta completar autenticación/Runtime y los demás gates ya documentados.
+
+---
+
 # Addendum — consolidación GitHub (2026-12-28)
 
 **HEAD de main inspeccionado:** `8a599e3da0d0b8deefd015f090d626b7a6b0fb1d`.  
