@@ -21,7 +21,9 @@ Este addendum registra la integración de PR #1847. La evidencia de tenant descr
 
 ## Integración GitHub
 
-- PR #1840 `fix(bookings): reconcile partial dual-booking compensation` MERGED mediante squash.\n- PR #1845 `fix(compensation): synchronize retry status fields` MERGED en `89f67842eed490e3be05636a6d1255ea0fc32ebd`.
+- PR #1840 `fix(bookings): reconcile partial dual-booking compensation` MERGED mediante squash.
+- PR #1845 `fix(compensation): synchronize retry status fields` MERGED en `89f67842eed490e3be05636a6d1255ea0fc32ebd`.
+- PR #1847 `fix(bookings): reconcile completed dual compensation phases` MERGED en `876fa211709e1152a0d56bdabb5bbe083da865e1`.
 - `main` HEAD tras PR #1847: `876fa211709e1152a0d56bdabb5bbe083da865e1`.
 - Post-merge CI en ese SHA: Wix platform guards SUCCESS; Documentation quality SUCCESS; Backend offline quality gates SUCCESS.
 - Layer 1: 61 suites / 786 PASS / 0 FAIL. Layer 2: 44 suites / 420 PASS / 0 FAIL.
