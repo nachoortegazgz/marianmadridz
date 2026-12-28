@@ -407,7 +407,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
                 assert.match(block, /staffAccess\.identityType/);
                 assert.match(block, /staffAccess\.subjectId/);
             }
-            assert.match(block, /requireTpvStaffCollaboratorAccess\(traceId\)|resolveTpvContext\(traceId\)/, methodName + " must enforce the connected staff guard");
+            assert.match(block, /requireTpvStaffCollaboratorAccess\(traceId\)|requireTpvMarianManager\(traceId\)|resolveTpvContext\(traceId\)/, methodName + " must enforce staff or manager authorization");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || attribution < firstWrite, methodName + " must resolve attribution before writes");
         }
