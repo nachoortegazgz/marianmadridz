@@ -1,6 +1,6 @@
 # Trazabilidad canónica — requisito, código, pruebas y aceptación
 
-**Corte:** 2026-12-24 · **Base funcional revisada:** `main@61969a1250ca75e99cc85c4ccb246fbdf4769c38`  
+**Corte:** 2026-12-28 · **Base funcional revisada:** `main@a5938812739871e3e4299f54b5eefc6585ccaf03`  
 **Fuente única del estado:** [STATE-NOW](STATE-NOW.md).
 
 ## 1. Reglas de lectura
@@ -18,7 +18,7 @@
 | Dominio | Decisión vinculante | Implementación principal | Pruebas / contrato | Estado |
 |---|---|---|---|---|
 | TPV MEMBER | Roles exactos `ROL MIEMBROS STAFF` / `ROL MIEMBROS PROPIETARIO`; sistema Admin | `security.js`, `tpvMemberRolesCore.js`, guard central | `tpv.member-roles.core.test.mjs`, `tpv.member-role-auth.integration.test.mjs`; PR #1637 | CODE + CI PASS; Runtime por identidad NOT RUN |
-| TPV USER | Colaborador Bookings Staff y allowlist `ROL_WEBSITE`; USER Admin es manager | `security.js`, `staff.js` | contratos de identidad/WebMethods | CODE + CI PASS; Runtime NOT RUN |
+| TPV USER | Autorización mediante `currentMember.getRoles()`; Wix devuelve roles de miembro + Admin a propietarios/colaboradores con permisos administrativos y rechaza otras identidades USER. Precedencia `ADMIN > PROPIETARIO > STAFF`; Bookings Staff solo atribución | `security.js`, `tpvMemberRolesCore.js`, `tpvOperatorContext.js` | `tpv.member-roles.core.test.mjs`, `tpv.member-role-auth.integration.test.mjs`, contratos de identidad/WebMethods | CODE + CI; Runtime NOT RUN |
 | TPV manager-only | Cierre Z/migraciones solo propietario/Admin | `requireTpvMarianManager` y WebMethods | contratos TPV roles | CODE + CI PASS; Runtime NOT RUN |
 | Anotaciones QA | `QAE2ESimulaciones` NATIVE; datos sintéticos allowlisted, sin PII/payloads; sin modo Draft ni bypass de hooks | `qaE2eAnnotations.web.js`, `qaE2eAnnotationsCore.js`, `dataAccess.js::insertItem/removeQaE2eAnnotation`, política CMS ordinaria | `qa-e2e-annotations.contract.test.mjs`, `qa-e2e-annotations.core.test.mjs`, [contrato](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md) | CODE en PR de refactor; CI y Runtime pendientes |
 | F1/F2 indivisible | F1 reservable/pagada; F2 interna no reservable; mismo recurso; inicio F1.end + exposiciónDuracion | `bookingSaga.js`, `bookingCore.js`, `citasManager.web.js`, journal/reconciliación | `citasManager.dual-reschedule-journal.test.mjs`, `citasManager.dual-reschedule-locking.test.mjs`, suites duales | CODE + CI PASS; Writer V2/reschedule/cancel Runtime NOT RUN |

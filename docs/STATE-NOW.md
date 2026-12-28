@@ -1,3 +1,34 @@
+# Addendum — precedencia de roles Wix en TPV — 2026-12-28
+
+**Baseline main:** `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`.  
+**Rama:** `fix/tpv-role-precedence-main-latest-20261228`.
+
+## Hallazgo P1 confirmado
+
+`resolveTpvMemberRole()` evaluaba STAFF antes que PROPIETARIO y Admin. Cuando Wix devuelve varios roles en una sola respuesta, STAFF podía ocultar una autoridad manager válida y hacer que `requireTpvMarianManager()` denegase cierres Z y operaciones administrativas a propietarios/administradores.
+
+La documentación oficial de Wix indica que `currentMember.getRoles()` devuelve los roles del miembro autenticado y, para propietarios/colaboradores con permisos administrativos, esos roles más `{ name: "Admin" }`; las demás identidades USER no pueden resolver la consulta. Por ello se conserva el guard Wix y no se crea un fallback de autorización por Bookings Staff.
+
+## Corrección
+
+- Prioridad canónica: `ADMIN > ROL MIEMBROS PROPIETARIO > STAFF`.
+- MEMBER y USER mantienen `currentMember.getRoles()` como fuente Wix de autorización.
+- Bookings Staff permanece como atribución opcional, no como RBAC.
+- Se corrigen pruebas que simulaban una identidad USER con roles STAFF aislados, sin representar la semántica documentada de Wix.
+- Se añade cobertura unitaria e integración para roles simultáneos, prioridad manager y denegación cuando el lookup Wix falla aunque exista atribución Bookings.
+
+## Evidencia
+
+- Unitarias e integración modificadas en `tpv.member-roles.core.test.mjs`, `tpv.member-role-auth.integration.test.mjs` y `staff.identity.contract.test.mjs`.
+- Contratos canónicos alineados; auditoría: `docs/audits/2026-12-28-tpv-role-precedence.md`.
+- CI final pendiente. Wix Runtime/tenant sigue pendiente.
+
+**Release: NO-GO** hasta CI del SHA final y aceptación Runtime autorizada.
+
+**Fuente oficial Wix:** https://dev.wix.com/docs/velo/apis/wix-members-backend/current-member/get-roles
+
+---
+
 # Addendum — remediaciones TPV y estado de release (2026-12-28)
 
 **Baseline main verificado:** `43df5b31f68998ed0f16cb8157c94a0a7823bd76`. Este addendum prevalece sobre snapshots y notas históricas posteriores de este archivo.
@@ -356,7 +387,8 @@ Fusionar automáticamente PRs cuando el SHA final esté probado, todos los check
 
 | Área | Código / CI | Runtime Wix |
 |---|---|---|
-| USER CONNECTED + ADMIN, incluso con error/roles vacíos | PASS en tests de autorización y manager guard | Pendiente |
+| USER no administrativo con lookup Wix rechazado, incluso si Bookings Staff está CONNECTED | DENIED; Bookings no autoriza | Runtime pendiente |
+| USER propietario/colaborador admin con roles múltiples | ADMIN prevalece sobre PROPIETARIO y STAFF en tests; Runtime pendiente |
 | MEMBER STAFF/PROPIETARIO y MEMBER sin rol | PASS en tests de roles y rechazo | Pendiente |
 | Anónimo | Guard fail-closed devuelve UNAUTHORIZED | Pendiente |
 | Bridge, allowlist marianmadrid.es y Editor Wix | Código inspeccionado; `editor.wix.com` cubierto por sufijo `.wix.com` | Pendiente |

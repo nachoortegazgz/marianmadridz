@@ -27,3 +27,17 @@ test("TPV owner role has manager authority; staff role does not", () => {
     assert.equal(isTpvMemberManagerRole("ADMIN"), true);
     assert.equal(isTpvMemberAuthorizedRole(null), false);
 });
+
+
+test("TPV manager roles take precedence over STAFF when Wix returns multiple roles", () => {
+    const staff = { _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" };
+    const owner = { title: "ROL MIEMBROS PROPIETARIO" };
+    const admin = { name: "Admin" };
+
+    assert.equal(resolveTpvMemberRole([staff, owner]), "ROL MIEMBROS PROPIETARIO");
+    assert.equal(resolveTpvMemberRole([staff, admin]), "ADMIN");
+    assert.equal(resolveTpvMemberRole([owner, admin]), "ADMIN");
+    assert.equal(resolveTpvMemberRole([staff, owner, admin]), "ADMIN");
+    assert.equal(isTpvMemberManagerRole(resolveTpvMemberRole([staff, owner])), true);
+    assert.equal(isTpvMemberManagerRole(resolveTpvMemberRole([staff, owner, admin])), true);
+});
