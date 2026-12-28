@@ -1,3 +1,40 @@
+# Addendum de estado vigente — Capa 0 transversal (2026-12-28)
+
+**Precedencia:** este bloque es la referencia más reciente para Capa 0, HEAD y evidencia CI. Las secciones inferiores se conservan como historial; no deben prevalecer sobre este addendum.
+
+## F0 — baseline GitHub y CI
+
+- main: 07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662. PR #1903 (documentación de estado) y PR #1904 (refactor de identidad Capa 0) están integradas.
+- PR #1904: head pre-merge eb7085bb0a7aa6b972566587642d92094c1c0411; merge commit 07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662.
+- Pre-merge CI #1904: Backend offline SUCCESS (run 52261339634): Layer 1 61 suites/807 tests; Layer 2 44 suites/425 tests; suite completa 196 suites/1647 tests; sin fallos. SDK guards, ESLint y npm audit SUCCESS. Wix platform guards SUCCESS (run 52261339706).
+- Post-merge main@07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662: Backend offline SUCCESS (run 52261630564): Layer 1 807/807; Layer 2 425/425; suite completa 1647/1647; SDK guards, ESLint y npm audit SUCCESS. Wix platform guards SUCCESS (run 52261630673).
+- Los workflows acreditan solo las capas ejecutadas sobre esos SHA. No acreditan Wix Runtime, permisos efectivos, CMS live, E2E ni sincronización del código publicado.
+
+## Capa 0 — estado de integración
+
+- CMS propio: dataAccess.js centraliza operaciones @wix/data y dataAccessPolicy.js aplica allowlists/guards. La búsqueda de código actual localizó las operaciones items.get/query/insert/update/remove/bulkPatch en dataAccess.js; no encontró CRUD CMS activo directo fuera del DAL. data.js conserva los hooks Velo requeridos.
+- Seguridad: security.js mantiene la resolución común de identidad/roles; PR #1904 elimina lecturas duplicadas en security.web.js y reutiliza memberId/contactId y flags derivados del mismo contexto. Se mantienen Permissions.SiteMember y las reglas de rol existentes.
+- La búsqueda de código activo no encontró llamadas ejecutables a suppressAuth ni archivos .jsw activos. Las coincidencias de suppressAuth están en comentarios/documentación/tests.
+- Bookings, eCommerce, Members y otras APIs nativas siguen usando sus SDK de dominio; no se convierten en consumidores del DAL CMS.
+- Auditoría: audit.js ya aplica sanitizeContext antes de persistir data; tests actuales cubren email, teléfono, NIE, CIF, NIF y claves sensibles. _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; se añaden pruebas offline para carrera y fallo de persistencia en PR #1906 (pendiente CI/merge).
+
+## Hallazgos pendientes
+
+- B0-02: _toPublicError sigue propagando error.message; falta inventario de códigos y catálogo de mensajes públicos estables.
+- B0-03: Permissions.SiteMember en ZONA MARIAN se conserva. La necesidad de admitir colaboradores USER no está demostrada; no abrir el WebMethod a Anyone sin identidad/autorización equivalente.
+- B0-14: persistencia y deduplicación tienen contratos offline, pero falta comprobar la concurrencia y lectura posterior en CMS Runtime real.
+- B0-15: claims de webhook usan lease de 10 minutos, versionado y CAS/fencing. Falta demostrar idempotencia de todos los side effects ante expiración y solapamiento en Runtime.
+- Paquetes SDK fijados en package.json están por detrás de versiones publicadas posteriores (ejemplos verificados: @wix/sdk 1.21.17 frente a 1.21.20; @wix/data 1.0.527 frente a 1.0.557). No actualizar hasta regenerar lockfile con npm, revisar changelogs y pasar SDK guards/Runtime. El entorno de ejecución local no pudo acceder al registro npm.
+- No se ha ejecutado Wix Preview/Runtime/tenant E2E ni se ha probado sincronización de main con el código publicado.
+
+## Wix tenant — lectura actual
+
+GetSiteContext confirma que Marian Madrid (188bed94-177c-4bc9-a9f0-35080d874f3e) está Published, usa Wix Editor clásico y tiene Velo habilitado. Esta lectura de metadatos no demuestra que el merge 07ebaa esté desplegado ni que las configuraciones CMS/permisos/hook sean las esperadas. No se hicieron escrituras ni cambios en Wix.
+
+**Release:** NO-GO hasta completar la validación Wix Runtime/tenant/E2E y los gates de negocio independientes. No se publicaron cambios ni se activaron pagos, notificaciones, automatizaciones, jobs, writers externos o AEAT.
+
+---
+
 # Addendum de estado vigente — revalidación tenant Wix y release (2026-12-28)
 
 **Precedencia:** esta sección supersede cualquier snapshot anterior de esta misma fecha cuando describa HEAD, estado del sitio, datos CMS, automatizaciones, compensaciones o PR/CI. Las secciones inferiores se conservan como historial.
