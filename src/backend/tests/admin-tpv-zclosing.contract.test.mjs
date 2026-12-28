@@ -38,9 +38,9 @@ test("Admin cash panel uses TPV v3 state and the canonical Z writer", async () =
     for (const method of ["obtenerOpcionesDevolucionTPV", "calcularDevolucionTPV", "solicitarDevolucionTPV"]) {
         const start = refunds.indexOf("export const " + method + " = webMethod(");
         assert.ok(start >= 0, "refund method exists: " + method);
-        const next = refunds.indexOf("\\n);", start);
+        const next = refunds.indexOf("\n);", start);
         assert.match(refunds.slice(start, next < 0 ? refunds.length : next),
-            /await requireTpvMarianManager\\(traceId\\)/, method + " is manager-only");
+            /await requireTpvMarianManager\(traceId\)/, method + " is manager-only");
     }
     assert.match(closes, /normalizeClientIdempotencyKey\(input\.idempotencyKey\)/);
     assert.match(closes, /normalizeCountedByPaymentMethod\(input\.countedByPaymentMethod\)/);
