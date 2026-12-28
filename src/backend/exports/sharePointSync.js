@@ -552,9 +552,9 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
     const executionTracesOnly = Array.isArray(domains) &&
         domains.length === 1 && domains[0] === "executionTraces";
     const syncEnabled = executionTracesOnly
-        ? EXECUTION_TRACES_SYNC_ENABLED === true
-        : SHAREPOINT_SYNC_CONFIG.ENABLED === true;
-    if (!(deps.forceEnabled === true || syncEnabled || dryRun === true)) {
+        ? (deps.executionTracesSyncEnabled ?? EXECUTION_TRACES_SYNC_ENABLED) === true
+        : (deps.syncConfig || SHAREPOINT_SYNC_CONFIG).ENABLED === true;
+    if (!(syncEnabled || dryRun === true)) {
         return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
     }
     const traceId = (deps.makeTraceId || makeTraceId)("sharepoint-sync");
