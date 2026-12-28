@@ -148,7 +148,10 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
 
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
-    assert.match(widget, /Cierre Z está disponible para todos los operadores TPV autorizados/);
+    assert.match(widget, /Cierre Z, devoluciones, auditoría y exportaciones solo se muestran a gerencia/);
+    assert.match(widget, /MANAGER_ONLY_CONTROLS/);
+    assert.match(widget, /accessResult\?\.status === "SUCCESS"/);
+    assert.match(widget, /state\.access\?\.isManager === true/);
     assert.match(widget, /La configuración nativa de acceso de página debe verificarse en Wix Preview\/Runtime/);
     assert.doesNotMatch(widget, /Permissions\.SiteMember/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
