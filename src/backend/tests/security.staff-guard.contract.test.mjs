@@ -7,6 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("STAFF-ACCESS-01 shares Bookings connected identity and structured guard", async () => {
   const security = await read("../security.js");
   const securityWeb = await read("../security.web.js");
+  assert.match(securityWeb, /import\s*\{[^}]*_toPublicError[^}]*\}\s*from\s*"backend\/responseUtils"/);
   assert.match(security, /export async function requireStaffCollaboratorAccess\(traceId/);
   assert.match(security, /error\.code = code/);
   assert.match(security, /_createStaffCollaboratorAccessError\("UNAUTHORIZED", traceId\)/);
