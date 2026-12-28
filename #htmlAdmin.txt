@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Marian Madrid — Propietaria</title>
+  <title>Marian Madrid — Business Coach</title>
   <style>
     :root {
       --bg:#f7f8fa; --surface:#fff; --ink:#23272f; --muted:#69707c;
@@ -161,9 +161,9 @@
   <div class="widget-container">
     <header class="hero">
       <div>
-        <p class="hero-eyebrow">Administracion</p>
-        <h1>Panel Marian Madrid</h1>
-        <p class="subtitle" id="userInfo">Identidad de sesión no mostrada</p>
+        <p class="hero-eyebrow">Business Coach · Dirección empresarial</p>
+        <h1>Marian Madrid</h1>
+        <p class="subtitle" id="userInfo">Inteligencia, formación y actualidad para dirigir el salón.</p>
       </div>
       <span class="role-badge" id="roleBadge">PERMISOS WIX</span>
     </header>
@@ -200,10 +200,10 @@
           <button class="btn btn-outline coach-action" id="btnCoachOverviewRefresh" type="button">Actualizar análisis</button>
         </div>
         <div class="coach-kpis">
-          <article class="coach-kpi"><span>Ventas TPV</span><strong>En conexión</strong><small>Requiere ventas confirmadas y conciliadas.</small></article>
-          <article class="coach-kpi"><span>Ticket medio</span><strong>No disponible</strong><small>Se calcula con tickets confirmados, no con movimientos de caja.</small></article>
-          <article class="coach-kpi"><span>Ocupación</span><strong>No disponible</strong><small>Necesita capacidad ofertada y reservas F1 completas.</small></article>
-          <article class="coach-kpi"><span>Rentabilidad</span><strong>Pendiente</strong><small>Faltan costes variables y gastos validados.</small></article>
+          <article class="coach-kpi"><span>Ventas TPV brutas</span><strong id="coachRevenueValue">Consultando…</strong><small id="coachRevenueNote">Ventas confirmadas, pagadas y conciliadas.</small></article>
+          <article class="coach-kpi"><span>Tickets</span><strong id="coachTicketsValue">—</strong><small>Operaciones TPV únicas completadas.</small></article>
+          <article class="coach-kpi"><span>Ticket medio</span><strong id="coachAverageValue">—</strong><small id="coachAverageNote">Ventas brutas ÷ tickets completados.</small></article>
+          <article class="coach-kpi"><span>Tendencia</span><strong id="coachTrendValue">—</strong><small id="coachTrendNote">Comparación con los 30 días anteriores.</small></article>
         </div>
         <p class="coach-note" id="coachDataQuality">Consultando ventas TPV conciliadas. La rentabilidad, ocupación y devoluciones netas seguirán separadas hasta validar sus fuentes.</p>
       </section>
