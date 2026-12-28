@@ -44,6 +44,13 @@ const DOMAIN_SOURCES = Object.freeze({
 });
 const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "closures", "invoices", "labor", "inventory"]);
 const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "executionTraces"]);
+const WIX_SOURCE_APIS = Object.freeze({
+    WIX_BOOKINGS_V2: "@wix/bookings.extendedBookings.queryExtendedBookings",
+    WIX_ECOM_ORDER: "@wix/ecom.orders.searchOrders",
+    WIX_ECOM_PAYMENT: "@wix/ecom.orderTransactions.listTransactionsForSingleOrder",
+    WIX_ECOM_REFUND: "@wix/ecom.orderTransactions.listTransactionsForSingleOrder",
+    WIX_STORES_INVENTORY_ITEM: "@wix/stores.inventoryItemsV3.searchInventoryItems",
+});
 
 function fail(code) {
     const error = new Error(code);
@@ -246,16 +253,30 @@ async function buildArtifact(domain, record, occurredAt) {
     const revision = recordRevision(record);
     const sourceCollection = record?.__sharePointSourceCollection || null;
     const nativeSource = record?.__sharePointNativeSource || null;
-    const sourceIdentity = sourceCollection || nativeSource || domain;
+    const sourceIdentity = sourceCollection || nativeSource || (domain === "executionTraces" ? EXECUTION_TRACE_COLLECTION : domain);
     const sourceRecordRef = await hashSHA256(sourceIdentity + ":" + id);
+    const sourceApi = nativeSource ? WIX_SOURCE_APIS[nativeSource] : "backend/dataAccess.queryItems";
+    if (nativeSource && !sourceApi) throw fail("SHAREPOINT_SYNC_SOURCE_API_UNMAPPED");
+    const sourceKind = sourceCollection ? "WIX_CMS_COLLECTION"
+        : nativeSource ? "WIX_NATIVE_API" : "WIX_OPERATIONAL_COLLECTION";
     const content = {
-        schemaVersion: "mm-sp-sync/v4",
-        mappingVersion: sourceCollection ? "wix-cms-ssot/1" : nativeSource ? "wix-native-ssot/1" : "execution-trace/1",
+        schemaVersion: "mm-sp-sync/v5",
+        mappingVersion: sourceCollection ? "wix-cms-ssot/2" : nativeSource ? "wix-native-ssot/2" : "wix-operational-source/1",
         eventId: sourceIdentity + ":" + sourceRecordRef + ":v" + revision,
         sourceDomain: domain,
         occurredAt: iso(referenceAt),
         sourceRecordRef,
+        sourceRecordId: id,
         sourceRevision: revision,
+        sourceReference: {
+            platform: "WIX",
+            sourceKind,
+            sourceName: sourceIdentity,
+            sourceApi,
+            recordId: id,
+            revision,
+            recordRef: sourceRecordRef,
+        },
     };
     if (domain === "executionTraces") {
         const executionTrace = projectExecutionTrace(record);
@@ -294,6 +315,13 @@ async function buildArtifact(domain, record, occurredAt) {
             throw fail("SHAREPOINT_SYNC_NATIVE_ORDER_LINK_MISSING");
         }
         content.relatedOrderRecordRef = await hashSHA256("WIX_ECOM_ORDER:" + relatedOrderId);
+        content.relatedOrderSourceRecordId = relatedOrderId;
+        content.sourceReference.relatedRecord = {
+            sourceName: "WIX_ECOM_ORDER",
+            sourceApi: WIX_SOURCE_APIS.WIX_ECOM_ORDER,
+            recordId: relatedOrderId,
+            recordRef: content.relatedOrderRecordRef,
+        };
     }
     return {
         sourceDomain: domain,
