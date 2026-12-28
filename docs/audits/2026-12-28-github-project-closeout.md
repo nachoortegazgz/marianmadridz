@@ -2,7 +2,7 @@
 
 ## Alcance y método
 
-Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, rama principal, PR abiertas/todas, issues abiertas, workflow runs recientes y documentos vigentes. Se revisó el historial de conversaciones del proyecto y se contrastaron las decisiones de negocio con el código y la documentación actual. No se modificaron datos Wix, SharePoint, Entra ID, Power Automate, secretos, permisos, automatizaciones ni publicación.
+Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, rama principal, PR abiertas/todas, issues abiertas, workflow runs recientes y documentos vigentes. Se revisaron los hilos y resúmenes de conversaciones del proyecto disponibles en el contexto de esta sesión y se contrastaron con el código/documentación. No se dispuso del texto íntegro de todos los chats del proyecto; por tanto, no se afirma una revisión exhaustiva de conversaciones no visibles. No se modificaron datos Wix, SharePoint, Entra ID, Power Automate, secretos, permisos, automatizaciones ni publicación.
 
 ## Estado confirmado
 
