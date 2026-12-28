@@ -1871,6 +1871,11 @@ input[type="checkbox"], input[type="radio"] {
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
       state.quoteLoading === true || state.saleQuote?.saleReady !== true;
     $("retryCashState").disabled = !hasAccess || state.busy;
+    const zExportMonth = $("zExportMonth");
+    if (zExportMonth && !zExportMonth.value) {
+      const now = new Date();
+      zExportMonth.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    }
     const zExportMonthGroup = $("zExportMonthGroup");
     if (zExportMonthGroup) zExportMonthGroup.hidden = !isManager;
     const exportZCurrent = $("exportZCurrent");
@@ -1879,7 +1884,7 @@ input[type="checkbox"], input[type="radio"] {
     }
     const exportZMonthly = $("exportZMonthly");
     if (exportZMonthly) {
-      exportZMonthly.disabled = !isManager || state.busy || !/^\\d{4}-\\d{2}$/.test($("zExportMonth")?.value || "");
+      exportZMonthly.disabled = !isManager || state.busy || !/^\d{4}-\d{2}$/.test($("zExportMonth")?.value || "");
     }
     const printTicketZ = $("printTicketZ");
     if (printTicketZ) {
@@ -3782,7 +3787,7 @@ input[type="checkbox"], input[type="radio"] {
 
   function downloadCsvContent(csv, filename) {
     if (typeof csv !== "string" || !csv) throw new Error("La exportación Z no contiene CSV.");
-    const safeFilename = String(filename || "cierres-z.csv").replace(/[\\/:*?"<>|]/g, "-");
+    const safeFilename = String(filename || "cierres-z.csv").replace(/[^A-Za-z0-9._-]/g, "-");
     const content = csv.charCodeAt(0) === 0xFEFF ? csv : "\ufeff" + csv;
     const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
