@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory = $true)][string]$TenantId,
     [Parameter(Mandatory = $true)][string]$DriveId,
     [Parameter(Mandatory = $true)][string]$ItemId,
+    [Parameter(Mandatory = $true)][string]$ExpectedETag,
     [string]$ExpectedFileName = 'MM-GRAPH-CANARY-20261228-01.json',
     [string]$ExpectedCanaryId = 'MM-GRAPH-CANARY-20261228-01',
     [string]$ExpectedParentPath = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12',
@@ -33,14 +34,14 @@ try {
 
     $itemUri = "$GraphRoot/drives/$DriveId/items/$ItemId"
     $item = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
-    if ($item.id -cne $ItemId -or $item.name -cne $ExpectedFileName -or -not $item.file) {
+    if ($item.id -cne $ItemId -or $item.name -cne $ExpectedFileName -or -not $item.file -or $item.eTag -cne $ExpectedETag) {
         throw 'Exact item ID is not the expected canary file. Nothing was deleted.'
     }
     $expectedParentSuffix = '/root:/' + $ExpectedParentPath
     if (-not ([string]$item.parentReference.path).EndsWith($expectedParentSuffix, [System.StringComparison]::Ordinal)) {
         throw 'Canary parent path did not match the approved QA folder. Nothing was deleted.'
     }
-    if (-not $item.'@microsoft.graph.downloadUrl' -or [string]::IsNullOrWhiteSpace([string]$item.eTag)) {
+    if (-not $item.'@microsoft.graph.downloadUrl' -or [string]::IsNullOrWhiteSpace($ExpectedETag)) {
         throw 'Graph did not return the exact canary download URL and eTag.'
     }
 
@@ -53,7 +54,7 @@ try {
     }
 
     if ($PSCmdlet.ShouldProcess("$DriveId/$ItemId ($ExpectedFileName)", 'Delete exact verified synthetic canary')) {
-        Invoke-MgGraphRequest -Method DELETE -Uri $itemUri -Headers @{ 'If-Match' = [string]$item.eTag } | Out-Null
+        Invoke-MgGraphRequest -Method DELETE -Uri $itemUri -Headers @{ 'If-Match' = $ExpectedETag } | Out-Null
         $deleted = $false
         try {
             $remaining = Invoke-MgGraphRequest -Method GET -Uri $itemUri -OutputType PSObject
