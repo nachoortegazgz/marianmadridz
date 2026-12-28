@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- Acceso: HTML y visibilidad de página nunca autorizan operaciones. El backend valida USER desarrollador allowlisted o MEMBER/USER con rol y vinculación TPV autorizados. Cierre Z está disponible para todos los operadores TPV autorizados; las migraciones administrativas siguen exigiendo gerencia. La configuración nativa de acceso de página debe verificarse en Wix Preview/Runtime. -->
+<!-- Acceso: el contexto server-side autoriza visibilidad (USER desarrollador/Admin, MEMBER Staff/Propietaria); Cierre Z, devoluciones, auditoría y exportaciones solo se muestran a gerencia. Cada WebMethod vuelve a autorizar en backend. La ACL nativa de página se verifica aparte en Wix Preview/Runtime. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -1275,6 +1275,7 @@ input[type="checkbox"], input[type="radio"] {
     quoteSequence: 0,
     cashStateSyncStatus: "UNKNOWN",
     cashStateSyncError: null,
+    access: Object.freeze({ authorized: false, isManager: false }),
   };
 
   const TPV_CONTROL_IDS = Object.freeze([
@@ -1285,6 +1286,9 @@ input[type="checkbox"], input[type="radio"] {
   const SESSION_REQUIRED_CONTROLS = new Set([
     "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
     "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
+  ]);
+  const MANAGER_ONLY_CONTROLS = new Set([
+    "refund", "ticketZ", "audit", "exportMovements", "exportAudit",
   ]);
 
   /* ---------- Toast ---------- */
@@ -1839,18 +1843,30 @@ input[type="checkbox"], input[type="radio"] {
     const isOpen = operationalStatus === "ABIERTA";
     const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
     const canOpenSession = state.session?.canOpenSession === true;
-    $("openCash").disabled = state.busy || isOpen || !canOpenSession;
+    const hasAccess = state.access?.authorized === true;
+    const isManager = hasAccess && state.access?.isManager === true;
+    $("openCash").hidden = !hasAccess;
+    $("openCash").disabled = !hasAccess || state.busy || isOpen || !canOpenSession;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
+      const managerOnly = MANAGER_ONLY_CONTROLS.has(id);
+      element.hidden = !hasAccess || (managerOnly && !isManager);
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
       const closePendingAction = id === "ticketZ" && isClosePending;
-      element.disabled = state.busy || (requiresSession && !isOpen && !closePendingAction);
+      element.disabled = !hasAccess || state.busy || (requiresSession && !isOpen && !closePendingAction);
     });
-    $("saveSale").disabled = state.busy ||
+    $("saveSale").hidden = !hasAccess;
+    $("saveSale").disabled = !hasAccess || state.busy ||
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
       state.quoteLoading === true || state.saleQuote?.saleReady !== true;
-    syncBookingBalanceControls(isOpen);
+    $("retryCashState").disabled = !hasAccess || state.busy;
+    const printTicketZ = $("printTicketZ");
+    if (printTicketZ) {
+      printTicketZ.hidden = !isManager;
+      printTicketZ.disabled = !isManager || state.busy;
+    }
+    syncBookingBalanceControls(isOpen && hasAccess);
   }
 
   function renderSession(session) {
@@ -4374,9 +4390,14 @@ input[type="checkbox"], input[type="radio"] {
     if (document.visibilityState === "visible") refreshContextOnReturn();
   });
 
-  // El contexto MM_CONTEXT actualiza datos de sesión y catálogo; Wix controla el acceso.
+  // MM_CONTEXT carries minimal server-resolved role capabilities; backend guards remain authoritative.
   function applyNativeWixContext(context) {
     const data = context?.payload || context?.data || context || {};
+    const accessResult = data.bootstrap?.access;
+    state.access = Object.freeze({
+      authorized: accessResult?.status === "SUCCESS" && accessResult?.data?.authorized === true,
+      isManager: accessResult?.status === "SUCCESS" && accessResult?.data?.isManager === true,
+    });
     renderPaymentSummary();
     updateControlAvailability();
   }
@@ -4427,15 +4448,23 @@ input[type="checkbox"], input[type="radio"] {
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    $("connStatus").className = "dot " + (connected ? "ok" : "error");
+    const accessResult = context.data?.bootstrap?.access;
+    const accessVerified = state.access.authorized === true;
+    $("connStatus").className = "dot " + (connected && accessVerified ? "ok" : "error");
     const configurationUnavailable = context.data?.configurationStatus === "ERROR";
     $("connLabel").textContent = connected
-      ? (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · TPV lista")
+      ? (!accessVerified
+        ? (accessResult?.status === "SUCCESS" ? "Acceso TPV no autorizado" : "Acceso TPV no verificado")
+        : (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · TPV lista"))
       : "Conectando con Wix";
     // Keep controls aligned with session state even when optional bootstrap data is degraded.
     updateControlAvailability();
 
     if (connected && context.data?.contextRefresh === true) {
+      if (!state.access.authorized) {
+        updateControlAvailability();
+        return;
+      }
       const bootstrap = context.data?.bootstrap || {};
       state.bootstrap = bootstrap;
       applyCatalogBootstrap(bootstrap);
