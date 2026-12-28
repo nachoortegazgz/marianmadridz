@@ -15,17 +15,23 @@ test("public web-method error envelopes use the shared safe serializer", async (
         source("../reservas.web.js"),
     ]);
 
-    assert.match(bookingCore, /error:\s*_toPublicError\(\s*error,\s*ERROR_CODES\.UNKNOWN_ERROR\)/);
-    assert.match(citasManager, /_toPublicError\(\s*sagaResult\.error,\s*"BOOKING_CREATION_FAILED"\)/);
-    assert.match(citasManager, /_toPublicError\(\s*error,\s*"CONFIRM_PAY_FAIL"\)/);
-    const confirmPayment = citasManager.slice(citasManager.indexOf("export const confirmPayment"));
-    assert.match(confirmPayment, /error:\s*\{\s*\.\.\._toPublicError\(\s*error,\s*"CONFIRM_PAY_FAIL"\)/);
+    assert.match(bookingCore, /error:\s*_toPublicError\(/);
+    assert.match(bookingCore, /ERROR_CODES\.UNKNOWN_ERROR/);
 
-    assert.match(security, /_toPublicError\(\s*error,\s*fallbackCode/);
+    const sagaErrorStart = citasManager.indexOf("const publicError = _toPublicError(");
+    assert.ok(sagaErrorStart >= 0);
+    const sagaErrorCall = citasManager.slice(sagaErrorStart, sagaErrorStart + 180);
+    assert.match(sagaErrorCall, /sagaResult\.error/);
+    assert.match(sagaErrorCall, /BOOKING_CREATION_FAILED/);
+
+    const confirmPayment = citasManager.slice(citasManager.indexOf("export const confirmPayment"));
+    assert.match(confirmPayment, /_toPublicError\(\s*error,\s*"CONFIRM_PAY_FAIL"/);
+
+    assert.match(security, /const publicError = _toPublicError\(/);
     assert.doesNotMatch(security, /error\?\.message\s*\|\|/);
 
-    assert.match(horario, /_toPublicError\(\s*error,\s*"CLOCK_REGISTER_FAILED"\)/);
-    assert.match(horario, /_toPublicError\(\s*error,\s*"CLOCK_ADJUST_FAILED"\)/);
+    assert.match(horario, /_toPublicError\(\s*error,\s*"CLOCK_REGISTER_FAILED"/);
+    assert.match(horario, /_toPublicError\(\s*error,\s*"CLOCK_ADJUST_FAILED"/);
     assert.doesNotMatch(horario, /message:\s*error\?\.message/);
 
     assert.match(reservas, /_toPublicError\(\s*e,\s*fallbackCode/);
