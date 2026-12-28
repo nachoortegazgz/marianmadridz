@@ -1829,6 +1829,7 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 
 ## Checkout — revalidación de reserva nativa (2026-12-28)
 
-- PR de seguimiento pendiente: Cart V2 solo puede continuar si la reserva nativa existe, sigue en CREATED, selectedPaymentOption ONLINE, paymentStatus NOT_PAID/UNDEFINED, no ha empezado y mantiene revision, servicio, contacto y slot. Se vuelve a leer antes de devolver la URL.
+- PR #2070 (RES-21/RES-27) supera CI en SHA `7b9a5f1a162ae312aa776fab4f25e129c7206da1`: Layer 1 62/841, Layer 2 42/417, suite 197/1.688, 0 fallos; Wix platform guards y Documentation quality PASS. PR pendiente de merge.
+- Cart V2 solo continúa si la reserva nativa existe, sigue en CREATED, selectedPaymentOption ONLINE, paymentStatus NOT_PAID/UNDEFINED, no ha empezado y mantiene revision, servicio, contacto y slot; se vuelve a leer antes de devolver la URL.
 - La matriz de estado nativa reserva/pago se ajusta a la documentación Wix: todos los paymentStatus son válidos para todos los booking status. Las reglas internas CitasF2 deben definirse aparte si procede.
-- Pendiente CI final y Runtime Wix; no se ha hecho checkout real.
+- Runtime Wix y checkout real siguen sin verificarse.
