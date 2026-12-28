@@ -242,7 +242,7 @@ test("CRON-ABANDONED-07 hourly job is wired to the exported reconciler", async (
   const job = jobs.jobs.find(item => item.functionName === "reconcileAbandonedBookingCheckouts");
   assert.ok(job);
   assert.equal(job.functionLocation, "/crons.js");
-  assert.equal(job.executionConfig.cronExpression, "32 * * * *");
+  assert.equal(job.executionConfig.cronExpression, "32 * * * *"); // Core hourly slot
   assert.equal(typeof CR.reconcileAbandonedBookingCheckouts, "function");
 });
 
