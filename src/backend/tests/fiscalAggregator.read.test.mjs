@@ -139,3 +139,17 @@ test('TAXID-01 fiscal aggregator delegates issuer identity to the canonical Wix 
   assert.doesNotMatch(source, /dalQuery\(MAPA_STAFF_COL\)/);
   assert.doesNotMatch(source, /CONFIG_SISTEMA_FISCAL/);
 });
+
+
+test("READ-07 fiscal aggregator resolves physical issuer, recipient and IRPF fields", () => {
+  assert.equal(T.readIssuerTaxId({ NIFEmisor: "B12345678" }), "B12345678");
+  assert.equal(T.readRecipientTaxId({ NIFDestinatario: "12345678Z" }), "12345678Z");
+  assert.equal(T.readIrpfWithholdingRate({ IRPFWithholdingRate: 0.15 }), 0.15);
+  assert.equal(T.readIrpfWithholdingAmount({ IRPFWithholdingAmount: 15.25 }), 15.25);
+  assert.equal(T.readRecipientTaxId({}), null);
+  assert.throws(
+    () => T.readIrpfWithholdingRate({ IRPFWithholdingRate: "invalid" }),
+    (error) => error.code === "FISCAL_LEDGER_NUMERIC_FIELD_INVALID" &&
+      error.meta?.field === "irpfWithholdingRate"
+  );
+});
