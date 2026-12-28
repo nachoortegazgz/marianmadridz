@@ -1175,3 +1175,10 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - No se modifica el catálogo Wix ni se crean grupos, precios o servicios. No se ha ejecutado Runtime/E2E ni se ha probado depósito/payNow/payLater con complementos reales.
 - CI del SHA final pendiente. No publicar, cobrar, notificar, activar jobs/writers ni remitir AEAT.
 - Estado del lote: implementación aislada en PR pendiente de CI y revisión; no declarar capa de reservas GO.
+
+
+### Verificación de catálogo Wix (solo lectura, 2026-12-28)
+- `Query Services`: HTTP 200; 94 servicios, `total=94`, offset 0, sin página siguiente.
+- Servicios con `addOnGroups`: 0. Grupos devueltos: 0. Complementos devueltos: 0.
+- Resultado funcional actual: ningún servicio publicado ofrece complementos porque el catálogo nativo Wix no tiene grupos configurados. El widget muestra el aviso de que el servicio no tiene complementos configurados.
+- No se crearon ni modificaron grupos, complementos, precios o servicios. La prueba Runtime de selección real queda bloqueada hasta que el propietario configure al menos un grupo nativo en un servicio de prueba/aceptación.

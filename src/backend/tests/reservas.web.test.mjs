@@ -165,13 +165,11 @@ mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBooki
     };
   });
 const nativeServices = new Map();
-const nativeAddOns = new Map();
+const nativeAddOnGroups = new Map();
 mocks.sdk['services::getService'] = async (serviceId) =>
   nativeServices.get(String(serviceId)) || null;
-mocks.sdk['addOns::queryAddOns'] = async (query) => {
-  const ids = query?.filter?._id?.$in || [];
-  return { addOns: ids.map((id) => nativeAddOns.get(String(id))).filter(Boolean) };
-};
+mocks.sdk['services::listAddOnGroupsByServiceId'] = async (serviceId) =>
+  nativeAddOnGroups.get(String(serviceId)) || { addOnGroupsDetails: [] };
 
 
 const RW = await import('backend/reservas.web.js');
@@ -187,23 +185,21 @@ function resetState() {
   nativeBookingsState.error = null;
   nativeBookingsState.calls.length = 0;
   nativeServices.clear();
-  nativeAddOns.clear();
+  nativeAddOnGroups.clear();
 }
 
 function seedService(row, nativeOverrides = {}) {
   const rows = wixDataMock._store.get(SVC_COL) || [];
   rows.push({ _id: row.serviceId, ...row });
   wixDataMock._store.set(SVC_COL, rows);
-  const nativeAddonDetails = (Array.isArray(row.addOnOptions) ? row.addOnOptions : [])
-    .filter((addon) => addon?.addonId)
-    .map((addon) => {
-      nativeAddOns.set(addon.addonId, {
-        _id: addon.addonId,
-        name: addon.name,
-        price: { value: String(addon.price), currency: row.currency || "EUR" },
-      });
-      return { addOnId: addon.addonId };
-    });
+  const addOnGroupsDetails = Array.isArray(nativeOverrides.addOnGroupsDetails)
+    ? nativeOverrides.addOnGroupsDetails
+    : [];
+  const { addOnGroupsDetails: _details, ...nativeServiceOverrides } = nativeOverrides;
+  nativeAddOnGroups.set(row.serviceId, { addOnGroupsDetails });
+  const addOnGroups = Array.isArray(nativeServiceOverrides.addOnGroups)
+    ? nativeServiceOverrides.addOnGroups
+    : addOnGroupsDetails.map((group) => group.groupId || group.id || group._id);
   nativeServices.set(row.serviceId, {
     _id: row.serviceId,
     name: row.title,
@@ -211,8 +207,8 @@ function seedService(row, nativeOverrides = {}) {
     tagLine: row.tagLine,
     hidden: false,
     mainSlug: row.slug ? { name: row.slug } : null,
-    addOnDetails: nativeAddonDetails,
-    staffMemberIds: Array.isArray(nativeOverrides.staffMemberIds) ? nativeOverrides.staffMemberIds : [],
+    addOnGroups,
+    staffMemberIds: Array.isArray(nativeServiceOverrides.staffMemberIds) ? nativeServiceOverrides.staffMemberIds : [],
     schedule: {
       availabilityConstraints: {
         durations: [{ minutes: Number(row.phase1Duration) }],
@@ -225,11 +221,10 @@ function seedService(row, nativeOverrides = {}) {
       fixed: { price: { value: String(row.price), currency: row.currency } },
       options: { online: row.onlinePayment !== false, inPerson: row.inPersonPayment !== false },
     },
-    ...nativeOverrides,
+    ...nativeServiceOverrides,
   });
   return row;
 }
-
 function baseServiceRow(over = {}) {
   const row = {
     serviceId: guid(),
@@ -305,14 +300,27 @@ test('RES-MAP-SSOT-02 variable native pricing never falls back to duplicate CMS 
   assert.strictEqual(publicDto.currency, null);
 });
 
-test('RES-MAP-SSOT-03 native Bookings add-on price overrides duplicate CMS price', async () => {
+test('RES-MAP-SSOT-03 native Wix add-on group price overrides duplicate CMS price', async () => {
   resetState();
   const addonId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const groupId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   const row = baseServiceRow({ addOnOptions: [{ addonId, name: 'Tratamiento extra', price: 10 }] });
-  seedService(row);
-  nativeAddOns.set(addonId, { _id: addonId, name: 'Tratamiento extra', price: { value: '15.50', currency: 'EUR' } });
+  seedService(row, {
+    addOnGroupsDetails: [{
+      groupId, groupName: 'Extras', prompt: 'Elige un extra', maxNumberOfAddOns: 1,
+      addOns: [{
+        addOnId: addonId, name: 'Tratamiento extra',
+        price: { value: '15.50', currency: 'EUR' }, chargeUnit: 'PER_HOUR', maxQuantity: 2,
+      }],
+    }],
+  });
   const mapped = await RW._mapServiceImport2ToUX(row);
-  assert.deepStrictEqual(mapped.addOnOptions, [{ addonId, name: 'Tratamiento extra', price: 15.5, currency: 'EUR' }]);
+  assert.deepStrictEqual(mapped.addOnOptions, [{
+    addOnId: addonId, addonId, id: addonId, groupId, groupName: 'Extras',
+    groupPrompt: 'Elige un extra', groupMaxNumberOfAddOns: 1,
+    name: 'Tratamiento extra', price: 15.5, currency: 'EUR', chargeUnit: 'PER_HOUR',
+    durationInMinutes: null, maxQuantity: 2, serviceSetupMismatch: false,
+  }]);
 });
 
 test('RES-MAP-SSOT-01 native Bookings price overrides duplicate CMS price', async () => {

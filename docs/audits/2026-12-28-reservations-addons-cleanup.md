@@ -40,3 +40,10 @@
 - F2 no se ofrece como servicio seleccionable al cliente.
 - No se modifican pagos reales, notificaciones, jobs, writers externos, AEAT ni Veri*Factu.
 - No se eliminan los marcadores PRUEBA ni los tests offline que ejercitan el código productivo; se retira únicamente el endpoint/harness de concurrencia QA aislado.
+
+
+### Verificación de catálogo Wix (solo lectura, 2026-12-28)
+- `Query Services`: HTTP 200; 94 servicios, `total=94`, offset 0, sin página siguiente.
+- Servicios con `addOnGroups`: 0. Grupos devueltos: 0. Complementos devueltos: 0.
+- Resultado funcional actual: ningún servicio publicado ofrece complementos porque el catálogo nativo Wix no tiene grupos configurados. El widget muestra el aviso de que el servicio no tiene complementos configurados.
+- No se crearon ni modificaron grupos, complementos, precios o servicios. La prueba Runtime de selección real queda bloqueada hasta que el propietario configure al menos un grupo nativo en un servicio de prueba/aceptación.
