@@ -1751,3 +1751,53 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - Las noticias ordinarias caducan a los 14 días (7 días si carecen de fecha fiable). Las marcadas como importantes se conservan hasta marcarlas como vistas.
 - Estado local en `localStorage`, por navegador/dispositivo; no se sincroniza entre miembros. No hay job ni refresco cuando el widget está cerrado.
 - El widget y la política están integrados en `main`; este lote añade el test contractual de retención. Runtime Wix y E2E siguen pendientes.
+
+
+## Reanudación de correcciones pendientes — 2026-12-28 (baseline verificada)
+
+### Fuente y sincronización
+- HEAD de `main`: `5026e97ccd971cf31de2b0e4aed47346429b89e6`.
+- PR #2058 integrada: protección contractual TPV y resolución de la comprobación de `@wix/ecom`. Los checks Backend offline quality gates y Wix platform guards finalizaron SUCCESS en el SHA de la PR; no equivalen a aceptación Runtime.
+- PR #2060 integrada: backlog de auditoría online RES-01–RES-14 incorporado a `docs/audits/2026-12-28-reservas-online-auditoria-pendientes.md`, `docs/INDEX.md` y este estado.
+- PR #2059 quedó sustituida y cerrada; no mantenerla como rama de integración.
+- PR #2052 sigue abierta, con base divergida y `mergeable=false`; su evidencia documental no se considera integrada ni actual. No fusionar hasta resincronizarla y validar de nuevo su contenido.
+- La búsqueda GitHub de esta intervención devuelve 32 issues abiertas. La lista exacta puede cambiar; consultar GitHub antes de cada lote.
+
+### Wix tenant — lectura actual
+- GetSiteContext del sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` devuelve **Draft**, Editor clásico, Velo activo, EUR y Europe/Madrid. Esta lectura directa prevalece sobre snapshots anteriores que describían Published.
+- Wix Bookings, Wix Payments, Wix Stores V3 y Members Area constan instalados.
+- No se ha consultado ni ejecutado un checkout, evento, cron, automation, writer ni cambio de configuración en esta intervención.
+- No inferir aislamiento CMS a partir de `?rc=test-site`; la evidencia histórica del proyecto indica que las colecciones CMS propias comparten LIVE.
+- La lectura actual no demuestra que ningún SHA de GitHub esté sincronizado en Wix Editor.
+
+### P0 — estado real y acción admisible
+
+| Issue | Estado sustentado por evidencia | Bloqueo / acción siguiente |
+|---|---|---|
+| #520 Automatizaciones Wix | Inventario documentado en iteración previa: 11 ACTIVE, 7 PREINSTALLED protegidas y 4 APPLICATION. No se ha repetido ahora la consulta completa ni inspeccionado las instrucciones/historial de los agentes. | Mantener E2E que pueda disparar efectos externos bloqueado. Obtener lectura soportada de detalle/historial de Agent Maker y clasificar los 4 flujos modificables; no alterar las 7 preinstaladas protegidas. |
+| #525 CajaActual CAS | Implementación #528 y hardening posterior integrados; pruebas offline registradas. | Runtime de concurrencia/read-back/fencing no ejecutado. CMS LIVE no debe recibir operaciones económicas de prueba. |
+| #1204 checkout tardío | La documentación Wix consultada en la issue establece que eliminar el carrito no prueba invalidación de un intento de pago en curso. | Falta entorno Bookings no productivo soportado; fail-closed ante estado ambiguo. |
+| #1210 ciclo F2 | No hay prueba de que F2 pase a CONFIRMED tras el pago único F1. No usar confirmación manual prohibida para checkout eCommerce. | Requiere checkout Bookings de prueba y lectura nativa antes/después; sin ello no liberar reservas duales. |
+| #1212 entorno Bookings | Wix Help Center indica que Test Purchase no admite servicios Wix Bookings. | Obtener confirmación oficial de Wix de alternativa soportada o decisión del propietario sobre rediseño. No publicar ni ejecutar pagos reales para probar. |
+| #416 compensaciones/caja | Existen compensaciones históricas pendientes y snapshots sintéticos; el estado actual debe revalidarse read-only antes de actuar. | No reintentar cron ni crear movimientos/asientos/refunds. Requiere conciliación autoritativa por IDs y gate fiscal explícito. |
+| #290 claims webhooks | Claim con lease/CAS/fencing e idempotencia está implementado y cuenta con pruebas offline registradas. | No se ha demostrado delivery/replay/recuperación entre instancias en Runtime Wix. |
+| #441 webhook POS | Clasificación por canal y exclusión de POS integradas en código; conciliación histórica se remite a #416. | Falta Runtime E2E y recuperación histórica controlada; no ejecutar writer fiscal. |
+| #1640 release NO-GO | Es el backlog de gates B1–B4/C1–C4, no una tarea única de código. | Resolver por gates independientes y aprobación explícita para permisos, SharePoint, jobs, flags, publicación y cutover. |
+
+### P1/P2 y deuda restante
+- #173 SharePoint QA Graph: falta validación de ACL efectiva, upload/read-back con canario PRUEBA y cleanup exacto; no activar sync general ni cron.
+- #1616 autorización TPV: guard y precedencia de roles están integrados con pruebas offline; falta matriz Runtime de MEMBER STAFF, MEMBER PROPIETARIO, miembro sin rol, USER colaborador y no autenticado.
+- #291 retirada CMS condicional: implementación y tests offline integrados; Runtime CMS condicional no validado.
+- #261 permisos de ledgers: lectura histórica de permisos PRIVILEGED; falta probar escritores elevados y Content Manager con identidades controladas. No cambiar ACL.
+- #1918 tender offline/mixto: correcciones integradas; falta read-after-write/retry incierto y conciliación end-to-end sin cobro real.
+- #523 CitasF2: handler y reconciliación implementados; divergencias históricas requieren lectura correlacionada actual y Runtime, sin mutar proyecciones a ciegas.
+- #522 flags de pago de servicios: mapper usa capacidades nativas; queda decisión de negocio para restricciones IN_PERSON de servicios ocultos y E2E interno.
+- #210 protección de main: la política de branch protection/required checks no se ha verificado ni configurado.
+- #1931 actualización SDK: deuda P2; no hacer upgrade masivo sin changelog, compatibilidad Editor clásico, instalación reproducible y suite completa.
+- Los demás issues abiertos se mantienen en el backlog; no cerrar por implementación parcial o evidencia histórica.
+
+### Resultado de esta iteración
+- Revalidación GitHub y Wix realizada; estado documental actualizado.
+- No hay cambios funcionales seguros adicionales que puedan aceptarse sin ejecución Runtime, decisión de negocio o autorización de efectos externos. En particular, no se puede convertir un bloqueo de entorno Bookings en PASS con mocks, testMode de Stores o checkout manual.
+- No ejecutado: tests locales/offline en este entorno, CI nuevo para esta actualización documental, Wix Preview/Runtime/E2E, escrituras CMS, Graph upload, cron, automatizaciones, cobros, notificaciones, fiscalidad o publicación.
+- **RELEASE NO-GO** se mantiene. AEAT/Veri*Factu sigue en TEST_EXTERNAL; producción fiscal y writers externos permanecen bloqueados.
