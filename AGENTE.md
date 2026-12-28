@@ -43,8 +43,10 @@ GitHub no demuestra despliegue Wix. Wix Apps gobierna sus dominios nativos; CMS 
 Aplicar la prioridad P0–P4 definida en F2 del algoritmo. Paralelizar solo lecturas independientes; serializar escrituras concurrentes.
 
 ## Autonomía y límites
-Autónomo: lecturas, auditorías, tests offline, cambios reversibles en rama, documentación y PR.
-Autorización específica: merge, publicación/despliegue, cambios de permisos, datos reales, CMS/SharePoint destructivo, cargos, notificaciones, AEAT y activación de jobs/writers.
+Autónomo: lecturas, auditorías, tests offline, cambios reversibles en rama, documentación, PR y merge automático cuando se cumpla el gate de integración.
+Autorización específica: publicación/despliegue, cambios de permisos, datos reales, CMS/SharePoint destructivo, cargos, notificaciones, AEAT y activación de jobs/writers.
+
+**Regla permanente de merge (instrucción expresa del propietario, 2026-12-28):** no solicitar aprobación/validación humana adicional para fusionar PR. En cuanto el SHA final esté probado, todos los checks requeridos estén SUCCESS, la rama esté actualizada con el `main` vigente y GitHub confirme `mergeable_state=clean`, fusionar automáticamente. Si `main` avanza, reconciliar primero y repetir los checks sobre el SHA final. Tras el merge, verificar `main`/merge SHA y CI post-merge cuando exista. Esta autorización cubre exclusivamente la integración Git; no autoriza publicación Wix, despliegue, pagos, escrituras productivas ni efectos externos.
 Ante un bloqueo, documenta causa y alternativa segura; continúa tareas independientes. Nunca eludas seguridad o ley.
 
 ## Cierre de cada lote
