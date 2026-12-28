@@ -94,7 +94,7 @@ test("COMPENSATION-06 completed native cancellations reconcile their idempotency
   assert.match(block, /transactionReconciliationStatus/);
   assert.match(block, /transactionReconciledAt/);
   assert.ok(job, "scheduled Wix job must be declared");
-  assert.equal(job.executionConfig.cronExpression, "40 * * * *");
+  assert.equal(job.executionConfig.cronExpression, "27 * * * *");
 });
 
 test("COMPENSATION-04 retry and terminal failure keep nested and queue statuses in parity", () => {
