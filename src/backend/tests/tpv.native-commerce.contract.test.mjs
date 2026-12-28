@@ -97,6 +97,7 @@ test("terminal declined attempts are ignored while approved online and offline o
         "(" + source.slice(start, end).replace("export function ", "function ") + ")",
         {
             fail: (code) => { throw new Error(code); },
+            TERMINAL_UNSUCCESSFUL_PAYMENT_STATUSES: new Set(["DECLINED", "CANCELED", "VOIDED"]),
             paymentAmountMinor: (payment) => payment.amountMinor,
             paymentMethod: (payment) => payment.method || "",
         }
