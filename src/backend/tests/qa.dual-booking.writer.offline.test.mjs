@@ -170,7 +170,7 @@ mocks.sdk['@wix/bookings::services'] = {
       },
       payment: {
         rateType: "FIXED",
-        fixed: { price: { value: serviceId === F1_SERVICE_ID ? "80" : "0", currency: "EUR" } },
+        fixed: { price: { value: String(catalogRow?.price ?? (serviceId === F1_SERVICE_ID ? 80 : 0)), currency: "EUR" } },
         options: { online: serviceId === F1_SERVICE_ID, inPerson: true },
       },
       onlineBooking: { enabled: serviceId === F1_SERVICE_ID },
@@ -319,7 +319,7 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(cancellationCalls.length, 0);
 });
 
-test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates internal F2 without manual confirmation', async () => {
+test('QA-DUAL-ONLINE-BOOKING-01 charges only the 30% F1 deposit through Cart V2 and keeps F2 non-payable', async () => {
   seedCatalog();
   const cartId = '99999999-9999-4999-8999-999999999999';
   mocks.sdk['@wix/ecom::cartV2'] = {
@@ -351,7 +351,7 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
           businessInfo: { currencyCode: 'EUR' },
         },
         summary: {
-          priceSummary: { total: { amount: '80.00' } },
+          priceSummary: { total: { amount: '55.50' } },
           violations: [],
         },
       };
@@ -366,6 +366,9 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
     },
   };
 
+  const f1CatalogRow = (wixDataMock._store.get('ServiciosCatalogo') || [])
+    .find((row) => String(row.serviceId) === F1_SERVICE_ID);
+  f1CatalogRow.price = 185;
   const payload = bookingPayload('trace-qa-dual-online-success-001');
   payload.channelType = IC.CHANNEL_TYPE.ONLINE;
   const result = await executeBookingSaga(payload);
@@ -373,6 +376,7 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
   assert.equal(result.status, 'SUCCESS', JSON.stringify(result));
   assert.equal(result.data.isDual, true);
   assert.equal(result.data.requiresPayment, true);
+  assert.equal(result.data.checkoutTotalAmount, '55.50');
   assert.deepEqual(result.data.bookingIds, [BOOKING_F1_ID, BOOKING_F2_ID]);
   assert.match(result.data.checkoutUrl, /^https:\/\/checkout\.example\.test\//);
   assert.equal(writerCalls.length, 2);
