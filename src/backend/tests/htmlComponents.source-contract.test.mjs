@@ -373,6 +373,16 @@ test("calendar preserves an intentionally empty add-on selection across same-ser
   assert.ok(!calendarHtml.includes("if(state.addons.size===0)state.addons="));
 });
 
+test("service widget diagnostics never log raw service DTOs, message payloads or error objects", () => {
+  assert.doesNotMatch(serviceHtml, /console\.log\s*\(/);
+  assert.doesNotMatch(serviceHtml, /payload:\s*message\.payload/);
+  assert.doesNotMatch(serviceHtml, /console\.(?:warn|error)\([\s\S]{0,160},\s*(?:error|ctxError|message\.payload)\s*\)/);
+  assert.doesNotMatch(serviceHtml, /renderService input/);
+  assert.match(serviceHtml, /const safeDiagnosticCode =/);
+  assert.match(serviceHtml, /MM_CONTEXT_RECEIVED/);
+  assert.match(serviceHtml, /MM_BOOK_ERROR/);
+});
+
 test("service widget keeps the booking action locked after a successful navigation is restored from bfcache", () => {
   assert.match(serviceHtml, /if \(!event\.persisted \|\| !state\.contextReceived \|\| !state\.bookingStarted\) return/);
   assert.match(serviceHtml, /button\.disabled = true/);
