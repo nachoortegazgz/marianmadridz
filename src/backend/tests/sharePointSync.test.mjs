@@ -227,8 +227,8 @@ test("C3 cash sources keep independent cursors across a later Z close", async ()
         occurredAt: closeArtifacts[0].occurredAt,
         timeZone: closeArtifacts[0].timeZone,
     }), "03_Cierres_Z_Diarios/2026/12");
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash").payload.id, "cash-30");
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_closures").payload.id, "z-close-2330");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "cash-30");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_cierres").payload.id, "z-close-2330");
     assert.equal(queries.filter((query) => query.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 2);
     assert.equal(queries.filter((query) => query.dataCollectionId === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z).length, 1);
 });
