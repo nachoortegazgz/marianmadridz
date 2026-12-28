@@ -19,7 +19,7 @@ Este addendum prevalece sobre snapshots anteriores cuando exista contradicción.
 
 ## Verificación y límites
 
-- PR #1840 está abierta en Draft. En el SHA de implementación inicial `3c51c08043a94f9fe4cab63e6ca25a658a3dcd8c`, Documentation y Wix platform guards finalizaron SUCCESS; Backend offline estaba IN_PROGRESS. La actualización documental de este addendum cambia el HEAD; los checks deben confirmarse de nuevo sobre el SHA final.
+- PR #1840 está abierta y lista para revisión, sin integrar. En el SHA de implementación inicial `3c51c08043a94f9fe4cab63e6ca25a658a3dcd8c`, Documentation y Wix platform guards finalizaron SUCCESS; Backend offline quedó cancelado al avanzar el HEAD. En el SHA de código `c254845cc5166dd11868b7e360de992a886f5de0`, Backend offline y Documentation estaban IN_PROGRESS y Wix platform guards en cola; el cambio documental posterior exige confirmar checks sobre el HEAD final.
 - Estado combinado de commit: sin statuses publicados en la consulta realizada.
 - Tests offline, Runtime Wix, cron de compensación, cancelación nativa, actualización CMS y E2E: no declarados PASS/no ejecutados en este corte.
 - F2 antiguo no conserva `SLOT_NOT_AVAILABLE` ni `resultUncertain`; no se puede clasificar automáticamente como `NOT_CREATED`. Tras la cancelación de F1, debe verificarse F2 antes de cerrar la transacción o permitir reintento.
