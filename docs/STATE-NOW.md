@@ -1,4 +1,26 @@
-# Estado vigente — auditoría TPV y capa externa (2026-12-28 08:24 Europe/Madrid)
+# Estado vigente — auditoría TPV y capa externa (2026-12-28)
+
+## Addendum — auditoría Capa 0 transversal (28-12-2026)
+
+**HEAD de `main` al inicio de la auditoría:** `b4156f0cf317fd5d920e6e582e0a592bb45b4d74`.  
+**HEAD de `main` al crear la PR #1892:** `7183d0f00f4c54448e633d0eb0989c18cb54986c`.  
+**SHA de implementación y pruebas verificado:** `486932a6644ce70f13672557ab494f7be7928ce2` · PR #1892 ABIERTA, no integrada.
+
+### Dictamen de los cuatro hallazgos
+
+- **T1 RawSourceOutbox — descartado como corrección.** La colección fue eliminada del CMS y su workstream retirado por decisión del propietario el 2026-12-22. No incluirla en `DATA_ACCESS_WRITE_POLICY`. PR #1892 añade una regresión que verifica que permanezca fuera de todas las listas de escritura.
+- **T2 TransaccionesTPV — sin cambio funcional.** `tpvVentas.web.js` crea la intención con `orderId: null`, `status: PENDING_PAYMENT` y `requiresReconciliation: true`, porque el pedido nativo aún no está creado. La validación y la prueba existente rechazan `false` en ese estado. No relajar.
+- **T3 MovimientosCaja — corrección implementada en PR #1892.** `_isEventLogProjectionCompletion` comparaba solo las claves de `next`, permitiendo que una actualización parcial omitiera campos del ledger. Se compara la unión de claves de ambos registros; ausente y `undefined` son equivalentes, `null` conserva su semántica; `_id` sigue validando identidad y `_updatedDate`/`_revision` se excluyen de la comparación. Se cubren prototipos/orden de claves, omisiones, metadatos y mutaciones económicas/fiscales.
+- **T4 Crons — corregido en PR #1892.** `jobs.config` declara 18 entradas: 17 operativas y `syncSharePointRegistryJob` cerrado por `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, además del inspector interno no programado. Se alinea el encabezado de `crons.js`.
+
+### CI y límites de evidencia
+
+- Sobre SHA exacto `486932a6644ce70f13672557ab494f7be7928ce2`: **Backend offline quality gates SUCCESS** (Layer 1, Layer 2, suite completa, pruebas P0, verificadores SDK y ESLint) y **Wix platform guards SUCCESS**.
+- La primera ejecución Backend falló porque `tpv-pre-e2e-contract.test.mjs` exigía el patrón antiguo `Object.keys(next)`. Se actualizó el contrato para comprobar la comparación bidireccional; la segunda ejecución pasó.
+- **Runtime Wix, tenant, CMS LIVE y E2E: NOT RUN.** CI offline no acredita comportamiento Runtime ni persistencia real.
+- Sin cambios en `main`; sin merge, publicación, despliegue, escrituras CMS, activación de jobs/writers, pagos, notificaciones ni remisiones AEAT. RELEASE continúa NO-GO.
+
+---
 
 **HEAD funcional de `main` antes de esta actualización documental:** `0cc33b42497867b02d380ea7ea276fd86ad2da81`.  
 **PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo), #1887 (separación del dominio de cierres Z y ruta Graph `03_Cierres_Z_Diarios`), #1888 (provisión de particiones mensuales Z), #1884 (liquidación de saldo de reservas, hilo paralelo), #1885 (bloqueo de cierre Z con pagos de reserva pendientes, hilo paralelo).  
