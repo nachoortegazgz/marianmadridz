@@ -92,3 +92,14 @@ test("COMPENSATION-QUEUE-03 pending compensation escalates transaction to REPAIR
   assert.match(source, /if \(!retainSlotLocksForRepair\)/);
   assert.match(source, /retaining slot locks until lease expiry/);
 });
+
+test("COMPENSATION-QUEUE-04 compensation reads native revision through Bookings Reader V2", () => {
+  const core = readFileSync(join(here, '..', 'booking', 'bookingCore.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(core, /extendedBookings\.queryExtendedBookings/);
+  assert.match(core, /filter:\s*\{\s*"booking\.id":\s*id\s*\}/);
+  assert.match(core, /cursorPaging:\s*\{\s*limit:\s*2\s*\}/);
+  assert.match(source, /_getNativeBookingById\(String\(bookingId\), traceId, "getBookingForCompensation"\)/);
+  assert.match(cron, /_getNativeBookingById\(bookingId, traceId, "cron:getBookingForCompensation"\)/);
+  assert.doesNotMatch(source, /bookings\.getBooking/);
+  assert.doesNotMatch(cron, /bookings\.getBooking/);
+});
