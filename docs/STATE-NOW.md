@@ -1,3 +1,73 @@
+# Addendum — estado final tras PR #1971, #1972, #1978 y #1985 (2026-12-28)
+
+**Main actual:** `27c190859f37238ff663fea40280274c5069c9f7`. PR #1971 (Add-On DTO), #1972 (ControlOperativo CAS/read-back), #1978 (precedencia RBAC), #1985 (retirada de E2E SharePoint sintético), #1979 (evidencia CI) y #1987 (auditoría documental) integradas.
+
+**CI:**
+- PR #1971: CI pre-merge y post-merge SUCCESS.
+- PR #1972: CI pre-merge SUCCESS; backend post-merge run `52284131610` CANCELLED.
+- PR #1978: Backend offline, platform guards y Documentation quality SUCCESS pre-merge; backend y documentación post-merge CANCELLED, platform guards post-merge SUCCESS.
+- PR #1985: Backend offline y Wix platform guards SUCCESS pre-merge; backend offline y platform guards SUCCESS post-merge sobre main `a9f969a4f0109f1894d9b54c4b0ecea28aacf028`.
+- PR #1979: Backend offline quality gates y Documentation quality SUCCESS.
+- PR #1987: Backend offline quality gates y Documentation quality SUCCESS pre-merge; post-merge main CI en curso al preparar este addendum.
+
+## Cambios de código y aceptación pendiente
+
+- **PR #1958:** CAS condicional para reconciliar el singleton legacy `CajaActual`; read-back del trace y estado canónico. Falta atomicidad Runtime real.
+- **PR #1959:** concilia el tender del pedido antes de la escritura fiscal; pagos offline/mixtos/no conciliados pasan a revisión manual.
+- **PR #1962:** recuperación durable del intent de saldo Bookings tras recarga; conserva ID e importe/medio/referencia/confirmación. Falta Runtime read-after-write/retry.
+- **PR #1963:** CAS para resolver alertas de pedidos tras marcador y read-back. Falta validación tenant Runtime.
+- **PR #1968:** RBAC USER/MEMBER con roles Wix backend; Bookings Staff solo atribución.
+- **PR #1971:** DTO público Add-On Groups estricto; catálogo consultado con 94 servicios y 0 grupos/add-ons; no se crearon extras.
+- **PR #1972:** retirada allowlisted de ControlOperativo con condición y read-back STRONG.
+- **PR #1978:** prioridad `ADMIN > PROPIETARIO > STAFF` para roles simultáneos; STAFF no oculta autoridad manager.
+- **PR #1985:** elimina `runSharePointInventoryE2E`, su helper y suite de mocks. Evita escribir artefactos QA en la biblioteca SharePoint canónica sin reset demostrado. Preflight, dry-run y writer operativo se conservan.
+
+## Estado Runtime
+
+- Issues #525, #291, #1918 y #1616 siguen abiertas para aceptación Runtime, concurrencia, read-after-write/retry e identidad/roles.
+- Sitio Published, Editor clásico, Velo enabled. CMS propio LIVE compartido; `?rc=test-site` no aísla datos ni efectos de Wix Apps.
+- El workflow autenticado read-only requiere `WIX_TPV_STORAGE_STATE_JSON`; no se ha verificado el secreto ni despachado el workflow desde las herramientas disponibles.
+- No se ejecutó E2E autenticado, no se crearon datos `PRUEBA` en Wix, no hubo escrituras Bookings/TPV/Orders/Payments/SharePoint, notificaciones, automatizaciones ni remisiones AEAT.
+
+## Poda de código
+
+Se retiró un helper huérfano anterior (`staff.js::isMarianResource`) y el endpoint E2E SharePoint sintético sin reset seguro. Las búsquedas actuales no encuentran handlers Bookings V1 deprecated activos, módulos `.jsw` runtime ni llamadas ejecutables `suppressAuth`. No se borra más código sin probar que carece de consumidores Wix.
+
+**RELEASE: NO-GO.** CI offline no sustituye sincronización Wix, Runtime autenticado, lectura posterior, concurrencia ni conciliación E2E.
+
+---
+
+# Addendum — estado tras remediaciones TPV/CMS/Bookings y auditoría de poda (2026-12-28)
+
+**Main actual:** `66bc2dceb2cbc0e9152d2072e3e896cb9ec0ae4a`. PR #1971, #1972 y #1979 integradas. PR #1971 tiene CI pre-merge y post-merge SUCCESS; PR #1979 documenta la evidencia y la poda Runtime.
+
+## Correcciones integradas
+
+- **PR #1958:** CAS condicional para reconciliar el singleton legacy `CajaActual`; evita sobrescribir un snapshot cambiado y verifica read-back. Runtime de atomicidad Wix pendiente.
+- **PR #1959:** concilia el tender del pedido antes de la escritura fiscal; pagos offline/mixtos/no conciliados se enrutan a revisión manual.
+- **PR #1962:** recuperación durable del intent de saldo Bookings después de recarga; conserva ID e importe/medio/referencia/confirmación originales. Runtime pendiente.
+- **PR #1963:** CAS para resolver alertas de pedidos después de confirmar el marcador y read-back. Runtime/tenant pendiente.
+- **PR #1968:** RBAC TPV para USER y MEMBER basado exclusivamente en identidad Wix activa y roles backend; Bookings Staff solo aporta atribución. Runtime pendiente.
+- **PR #1971:** DTO público de Add-On Groups conserva campos necesarios con validación estricta. Wix informó 94 servicios publicados y ninguno con grupos/add-ons; no se crearon ni editaron servicios.
+- **PR #1972:** retirada allowlisted de ControlOperativo con condición y read-back STRONG; pruebas de carrera y read-back offline.
+
+## Estado de caja y Runtime
+
+- Issue #525 sigue OPEN para aceptación Runtime de concurrencia, lectura posterior y recuperación de escritores CajaActual. La reconciliación legacy ya tiene además CAS específico por `_updatedDate`.
+- Issue #291 sigue OPEN para validar la operación condicional/read-back en Wix Runtime; el código y regresiones offline están integrados por PR #1972.
+- Issues #1918 y #1616 siguen OPEN para read-after-write/retry de pagos e identidad/roles en Runtime, respectivamente.
+- Sitio: Published, Editor clásico, Velo enabled. CMS propio LIVE compartido; `?rc=test-site` no aísla datos ni efectos Wix Apps.
+- La batería autenticada read-only requiere `WIX_TPV_STORAGE_STATE_JSON`; no se ha verificado el secreto ni despachado el workflow desde las herramientas disponibles.
+- No se ha ejecutado E2E autenticado, no se ha creado ningún dato `PRUEBA` en Wix y no se han efectuado escrituras de Bookings, TPV, Orders, Payments, SharePoint ni AEAT.
+
+## Poda de código
+
+Además de retirar `runSharePointInventoryE2E` por riesgo de contaminar la biblioteca canónica sin reset, la pasada actual no encuentra handlers Bookings V1 deprecados en código activo, módulos `.jsw` activos, llamadas ejecutables `suppressAuth` ni referencias de código a `staff.js::isMarianResource` (ya eliminado). No se borra más código: los stubs Wix, hooks, WebMethods, tests negativos y utilidades restantes no están demostrados como huérfanos. Ver [auditoría de poda y Runtime](audits/2026-12-28-code-pruning-runtime-campaign.md).
+
+**RELEASE: NO-GO.** CI offline no sustituye sincronización Wix, Runtime autenticado, lectura posterior, concurrencia ni conciliación E2E.
+
+---
+
 # Addendum — estado tras remediaciones TPV/CMS/Bookings y auditoría de poda (2026-12-28)
 
 **Main actual:** `66bc2dceb2cbc0e9152d2072e3e896cb9ec0ae4a`. PR #1971, #1972 y #1979 integradas. PR #1971 tiene CI pre-merge y post-merge SUCCESS; PR #1979 documenta la evidencia y la poda Runtime.

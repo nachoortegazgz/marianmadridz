@@ -2,7 +2,7 @@
 
 ## Baseline y alcance
 
-- Código de aplicación: main `66bc2dceb2cbc0e9152d2072e3e896cb9ec0ae4a` (PR #1971 Add-On DTO, PR #1972 retirada ControlOperativo CAS/read-back y PR #1979 actualización documental integradas).
+- Código de aplicación: main `27c190859f37238ff663fea40280274c5069c9f7` (PR #1971 Add-On DTO, PR #1972 retirada ControlOperativo CAS/read-back y PR #1979 actualización documental integradas).
 - Alcance: poda de símbolos obsoletos, handlers Wix V1 deprecados, módulos `.jsw`, llamadas `suppressAuth`, contratos de regresión y viabilidad de la campaña autenticada Runtime.
 - No se ejecutan cambios en Wix Editor, publicación, datos CMS, reservas, pagos, notificaciones, automatizaciones, jobs, SharePoint ni AEAT.
 
@@ -31,6 +31,10 @@ Comprobaciones sobre el código actual:
 - PR #1968: USER y MEMBER requieren rol Wix permitido obtenido en backend; Bookings Staff es atribución, nunca autorización.
 - PR #1971: DTO público de Add-On Groups conserva campos necesarios con validación estricta. Wix informó 94 servicios publicados y ninguno con grupos/add-ons; no se crearon ni editaron servicios.
 - PR #1972: `removeById` restringido a retirada allowlisted de `ControlOperativo`, condición y read-back STRONG.
+- PR #1978: precedencia de autorización TPV `ADMIN > PROPIETARIO > STAFF` cuando Wix devuelve varios roles. Bookings Staff no autoriza.
+- PR #1985: elimina el endpoint E2E sintético de SharePoint que escribía en la biblioteca canónica sin reset demostrado; conserva el writer operativo, preflight y dry-run.
+- PR #1978: precedencia de autorización TPV `ADMIN > PROPIETARIO > STAFF` cuando Wix devuelve varios roles. Bookings Staff no autoriza.
+- PR #1985: elimina el endpoint E2E sintético de SharePoint que escribía en la biblioteca canónica sin reset demostrado; conserva el writer operativo, preflight y dry-run.
 
 ### Evidencia CI
 
@@ -39,6 +43,11 @@ Comprobaciones sobre el código actual:
 
 PR #1971 post-merge (`18b150a51ccb7cd81e2ddecda9147bfe42d559ec`): Layer 1 62 suites / 828 PASS / 0 FAIL; Layer 2 43 suites / 419 PASS / 0 FAIL; suite completa 198 suites / 1.676 PASS / 0 FAIL; npm audit, SDK checks y ESLint SUCCESS. Run `52284907939`.
 - PR #1979 (`33a3fbdb4fbb7ecf3fb8f4336b106e2f5e69b99f`): Documentation quality y Backend offline quality gates SUCCESS (run `52285295728`).
+
+- PR #1978 head `54f4f0df735fe4be0cf4a0dcde28911400674e8b`: Backend offline quality gates SUCCESS (run `52285228648`), Wix platform guards SUCCESS (run `52285228652`) y Documentation quality SUCCESS (run `52285228673`). Post-merge: backend/docs CANCELLED, platform guards SUCCESS.
+- PR #1985 head `0756a98f76b38eeb6b05d2db77797ba9da87de18`: Backend offline quality gates SUCCESS (run `52286223370`) y Wix platform guards SUCCESS (run `52286223369`). Post-merge main@a9f969a4: Backend offline quality gates SUCCESS (run `52286492429`) y Wix platform guards SUCCESS (run `52286492445`).
+- PR #1979: Documentation quality SUCCESS (run `52285271378`) and Backend offline quality gates SUCCESS (run `52285295728`).
+- PR #1987 head `5eedf7a5a6220e949e5335789ae14c0b142ba6fe`: Backend offline quality gates SUCCESS (run `52286850838`) and Documentation quality SUCCESS (run `52286850860`).
 
 CI offline no acredita comportamiento Runtime ni sincronización del SHA con Wix Editor.
 
@@ -68,4 +77,4 @@ No se crearon ni modificaron reservas, sesiones TPV, ventas, movimientos, pagos,
 
 ## Conclusión
 
-Código: remediaciones #1958–#1972 integradas y verificadas offline, incluyendo RBAC Wix y CAS/read-back. PR #1971 añade la corrección del DTO de complementos; el catálogo no tiene grupos configurados. Poda: un helper huérfano ya eliminado; no se ha borrado ningún otro elemento sin evidencia de que carezca de consumidores Wix. Runtime: no ejecutado por falta de un canal autenticado y entorno de escritura aislado verificables. RELEASE permanece NO-GO.
+Código: remediaciones #1958–#1985 integradas, incluyendo RBAC Wix, CAS/read-back, corrección DTO de Add-On Groups y retirada del endpoint E2E sintético de SharePoint. PR #1971 añade la corrección del DTO; el catálogo no tiene grupos configurados. Poda: helper huérfano y dos harness/endpoints E2E sintéticos retirados (#1949 y #1985); no se ha borrado otro código sin evidencia de que carezca de consumidores Wix. Runtime: no ejecutado por falta de un canal autenticado y entorno de escritura aislado verificables. RELEASE permanece NO-GO.
