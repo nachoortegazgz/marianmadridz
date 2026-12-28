@@ -2,7 +2,7 @@
 
 **HEAD de main inspeccionado:** `8a599e3da0d0b8deefd015f090d626b7a6b0fb1d`.  
 **PR abiertas tras la consolidación:** #1996 (Draft; contrato USER TPV pendiente de evidencia).  
-**PR cerradas sin merge:** #1994 (resolución CAS ya integrada en main por #1963), #1995 (duplicada de #1994), #1997 (precedencia de roles, tests y auditoría ya presentes en main). No se fusionó ninguna PR ni se modificó main.
+**PR cerradas sin merge:** #1994 (resolución CAS ya integrada en main por #1963), #1995 (duplicada de #1994), #1997 (precedencia de roles, tests y auditoría ya presentes en main). La PR #1998, solo documental, se fusionó en `55874f1b90f866ae42685bd957997d0a02970f7d` tras Documentation quality y Backend offline quality gates SUCCESS (runs `52291361412` y `52291361316`). No se fusionó código de aplicación.
 
 **CI de main:** Backend offline quality gates SUCCESS (run `52289489419`) y Documentation quality SUCCESS (run `52289489405`). No hay checks/workflow runs de evento pull_request publicados para los cuatro heads revisados; el CI de main no se atribuye a las ramas PR ni demuestra Runtime.
 
