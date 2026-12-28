@@ -367,7 +367,8 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             guarded: ["migrateSyntheticLegacyCajaActualAdmin", "registerQaSyntheticCompensationDispositionAdmin"],
         },
         "tpvExport.web.js": {
-            guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV", "exportarCierresZCsv"],
+            guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
+            managerOnly: ["exportarCierresZCsv"],
         },
         "tpvAuditoria.web.js": {
             guarded: ["obtenerAuditoriaTPV"],
@@ -389,6 +390,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             ...(policy.guarded || []),
             ...(policy.readOnly || []),
             ...(policy.informational || []),
+            ...(policy.managerOnly || []),
             ...Object.keys(policy.disabled || {}),
         ].sort();
         const exported = Array.from(source.matchAll(/^export const (\w+) = webMethod\(/gm), (match) => match[1]).sort();
@@ -410,6 +412,17 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             assert.match(block, /requireTpvStaffCollaboratorAccess\(traceId\)|requireTpvMarianManager\(traceId\)|resolveTpvContext\(traceId\)/, methodName + " must enforce staff or manager authorization");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || attribution < firstWrite, methodName + " must resolve attribution before writes");
+        }
+
+        for (const methodName of policy.managerOnly || []) {
+            const block = getWebMethodSource(source, methodName);
+            const managerGuard = block.indexOf("await requireTpvMarianManager(traceId)");
+            assert.notEqual(managerGuard, -1, methodName + " must enforce manager authorization");
+            assert.equal(managerGuard, block.indexOf("await "), methodName + " must authorize before any awaited read or mutation");
+            assert.doesNotMatch(block, /await requireTpvStaffCollaboratorAccess\\(traceId\\)/, methodName + " manager guard already enforces connected staff access; avoid duplicate lookup");
+            assert.match(block, /await getTpvIdentityContext\\(traceId\\)/, methodName + " must resolve operator attribution after authorization");
+            const firstWrite = block.search(writeOperations);
+            assert.ok(firstWrite < 0 || managerGuard < firstWrite, methodName + " must authorize before writes");
         }
 
         for (const methodName of policy.informational || []) {
