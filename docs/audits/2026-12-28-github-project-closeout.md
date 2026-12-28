@@ -1,37 +1,35 @@
-# Auditoría de consolidación GitHub — 2026-12-28 (corte preintegración PR #2088)
+# Auditoría de consolidación GitHub — 2026-12-28 (corte post-merge)
 
 ## Alcance y método
 
-Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, rama principal, PR abiertas/todas, issues abiertas, workflow runs recientes, árbol del repositorio y documentos vigentes. No se modificaron datos Wix, SharePoint, Entra ID, Power Automate, secretos, permisos, automatizaciones ni publicación.
+Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, rama principal, PR abiertas/todas, issues abiertas, workflow runs recientes y documentos vigentes. Se revisó el historial de conversaciones del proyecto y se contrastaron las decisiones de negocio con el código y la documentación actual. No se modificaron datos Wix, SharePoint, Entra ID, Power Automate, secretos, permisos, automatizaciones ni publicación.
 
-## Estado confirmado — actualización 21:20 Europe/Madrid
+## Estado confirmado
 
-- Repositorio: `nachoortegazgz/marianmadridz`, público y no archivado.
-- Rama por defecto: `main`.
-- HEAD vigente al corte: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a` (`docs(state): supersede historical SharePoint latch references`).
-- PR abierta: 1 (#2088, restauración del gate fail-closed de executionTraces con actualización documental). PR #2085, #2086, #2087 y #2089 cerradas sin merge por sustitución/obsolescencia.
-- Issues abiertas: 32 (consulta paginada de la colección de issues; se excluyen PR por su campo `pull_request`).
-- PR #2084 integrada en HEAD `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`.
-- PR #2083 integrada en `22a2a3e7b94d118db0504195522afd9fbbb87f50`.
-- PR #2081 integrada en `2aab58966ac519ff6546f854cf2915295eafb1d2`.
-- PR #2082 cerrada sin merge; no incorporar su estado como código vigente.
-- PR #2080 integrada en `79307571d0de80cfab58c9a878c64854d3a17460`.
-- Hay otras PR cerradas como duplicadas/sustituidas; el estado individual se conserva en GitHub.
+- Repositorio: `nachoortegazgz/marianmadridz`, rama por defecto `main`.
+- HEAD vigente: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`.
+- PR abiertas: 0. Issues abiertas: 32.
+- PR #2088 integrada mediante merge commit `1cf909fc000bcbaabcedd142e106c5a5c6aec321`; restaura el gate fail-closed de escrituras SharePoint del dominio manual `executionTraces`.
+- PR #2084 fue integrada previamente y retiró el latch; el cambio de seguridad quedó revertido por #2088. La configuración vigente vuelve a ser `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- PR #2083 integrada en `22a2a3e7b94d118db0504195522afd9fbbb87f50`, reconciliando Wix Published, runner/cron general y snapshots históricos.
+- PR #2081 integrada en `2aab58966ac519ff6546f854cf2915295eafb1d2`; PR #2080 integrada en `79307571d0de80cfab58c9a878c64854d3a17460`.
+- PR #2082, #2085–#2090 cerradas sin merge por sustitución/duplicidad; el estado integrado se determina por `main`, no por ramas cerradas.
+- `main` informa `protected=false`; la lectura administrativa de branch protection devolvió HTTP 403. Issue #210 permanece abierta.
 
-## CI sobre HEAD y PR actual
+## CI post-merge sobre el HEAD final
 
-- HEAD `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`: Backend offline quality gates SUCCESS (run 52377451028) y Documentation quality SUCCESS (run 52377451032).
-- PR #2088: no integrar hasta que todos los checks requeridos sean SUCCESS sobre el SHA final y la base coincida con `main`; después verificar CI post-merge sobre el nuevo HEAD.
-- Los checks PR de #2084 sobre head `3b334c906438d58dc11840eefffe44b3632ed805`: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS.
-- El check del head PR no sustituye la verificación post-merge del SHA final. Debe conservarse el estado de run post-merge.
+- Backend offline quality gates: SUCCESS, run [52379097578](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52379097578).
+- Wix platform guards: SUCCESS, run [52379097546](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52379097546).
+- Documentation quality: SUCCESS, run [52379097558](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52379097558).
+- Estos checks verifican código y documentación; no acreditan publicación del nuevo HEAD en Wix, aceptación Runtime ni permisos Graph de escritura.
 
-## Revisión del último cambio SharePoint
+## Revisión de seguridad SharePoint
 
-- PR #2084 eliminó el latch fail-closed y dejó el writer manual manager-only ejecutable en el código de `main`; no hay evidencia de despliegue Wix ni ejecución Graph Runtime. PR #2088 restaura `EXECUTION_TRACES_SYNC_ENABLED=false` y aplica el guard a cualquier llamada donde `domains.includes("executionTraces")`, también en mezclas con otros dominios. La prueba mixta verifica cero consultas/uploads. El fix aún no está integrado.
-
-PR #2084 retira `EXECUTION_TRACES_SYNC_ENABLED` y la rama `SKIPPED` para el dominio manual `executionTraces`. Su descripción afirma que el writer sigue manual, protegido por `requireTpvMarianManager`, fuera del cron y de los dominios de negocio por defecto. El diff elimina la configuración y las referencias en pruebas.
-
-La eliminación del latch no equivale a habilitar sincronización automática ni a certificar Graph. Deben seguir verificándose el call graph, el control de autorización, la allowlist de campos, el destino canónico y los gates independientes. No se ha ejecutado upload/read-back desde Wix ni se ha probado Runtime sobre este SHA.
+- PR #2084 retiró temporalmente `EXECUTION_TRACES_SYNC_ENABLED`, dejando el writer manual manager-only ejecutable sin demostrar grant `Sites.Selected: write`, ACL efectiva, despliegue Wix Runtime ni upload/read-back SHA-256.
+- PR #2088 restauró `EXECUTION_TRACES_SYNC_ENABLED=false` y el guard en `runSharePointSync` para cualquier llamada donde `domains.includes("executionTraces")`, también si se mezcla con otros dominios.
+- El dry-run sigue permitido; la ejecución real devuelve `SKIPPED` por defecto. Los tests inyectan el override únicamente para probar la proyección; se comprueban cero consultas/uploads en los casos bloqueados.
+- `executionTraces` no se añade a defaults ni cron. No se ejecutó el WebMethod writer ni upload Graph en esta revisión.
+- El runner general y su cron horario permanecen habilitados en código desde PR #2074. Esto no demuestra que el código esté sincronizado con Wix ni que se haya ejecutado en Runtime.
 
 ## Incidencias abiertas representativas
 
