@@ -10,6 +10,8 @@ const root = join(here, "..", "..", "..");
 const read = (path) => readFileSync(join(root, path), "utf8");
 const saleSource = read("src/backend/tpv/tpvVentas.web.js");
 const closeSource = read("src/backend/tpv/tpvCierres.web.js");
+const repositorySource = read("src/backend/tpv/tpvRepository.js");
+const widgetSource = read("#htmlTPV.txt");
 
 const options = {
     idempotencyKey: "f1-t2-qa-marker-test",
@@ -48,4 +50,21 @@ test("F1-T2 explicit QA marker is preserved while automatic synthesis is disable
 test("F1-T2 QA marker generation remains explicitly opt-in", () => {
     const config = read("src/backend/internalConfig.js");
     assert.match(config, /export const QA_RECORD_MARKERS_ENABLED = false;/);
+});
+test("F1-T2 physical ledger and TPV audit markers are opt-in, not automatic production labels", () => {
+    assert.match(repositorySource, /resolveQaRecordMarker\([\s\S]*?enabled:\s*QA_RECORD_MARKERS_ENABLED/);
+    assert.match(repositorySource, /if \(recordMarker\) record\.recordMarker = recordMarker;\s*else delete record\.recordMarker;/);
+    assert.match(repositorySource, /const markedPayload = recordMarker \? \{ \.\.\.payload, recordMarker \} : \{ \.\.\.payload \};/);
+    assert.doesNotMatch(repositorySource, /markerCandidate\s*\|\|\s*createQaRecordMarker/);
+    assert.doesNotMatch(repositorySource, /ensureQaRecordMarker\(/);
+});
+test("F1-T2 manual TPV widget carries one explicit audit marker through operational write forms", () => {
+    assert.match(widgetSource, /id="recordMarker"/);
+    assert.match(widgetSource, /function currentRecordMarker\(\)/);
+    assert.match(widgetSource, /recordMarker: currentRecordMarker\(\)/);
+    assert.ok(widgetSource.includes("reason: annotateReason(openingConcept, 200)"));
+    assert.ok(widgetSource.includes("function annotateReason(reason, maxLength = 500)"));
+    assert.ok(widgetSource.includes("reason: annotateReason(reason, 500)"));
+    assert.ok(widgetSource.includes("reason: annotateReason(reason, 200)"));
+    assert.match(widgetSource, /recordMarker: currentRecordMarker\(\)/);
 });
