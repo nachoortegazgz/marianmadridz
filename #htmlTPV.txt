@@ -706,6 +706,9 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
         <h2>Reservas con saldo pendiente</h2>
         <p class="status">Consulta el pedido original de Wix. El TPV registra el pago presencial en ese pedido; no crea una orden POS independiente.</p>
         <button id="refreshBookingBalances" class="btn" type="button">Actualizar reservas pendientes</button>
+        <label class="status" for="bookingBalancesSearch">Buscar cliente o reserva
+          <input id="bookingBalancesSearch" class="field" type="search" maxlength="120" placeholder="Nombre, servicio o referencia de reserva" autocomplete="off">
+        </label>
         <div id="bookingBalancesList" aria-live="polite" aria-busy="false">
           <p>Consulta las reservas con saldo pendiente.</p>
         </div>
@@ -1823,12 +1826,27 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     for (const item of items) {
       const card = document.createElement("article");
       card.className = "booking-balance-card";
+      card.dataset.search = [
+        item.displayName,
+        item.bookingId,
+        item.serviceId,
+      ].map((value) => String(value || "").toLocaleLowerCase("es")).join(" ");
       const heading = document.createElement("strong");
       heading.textContent = String(item.displayName || "Cliente") + " · " +
         (Number.isSafeInteger(item.pendingBalanceMinor) ? (item.pendingBalanceMinor / 100).toFixed(2) + " €" : "saldo no verificable");
       card.appendChild(heading);
       const detail = document.createElement("p");
-      detail.textContent = "Reserva: " + String(item.bookingId || "—") + " · Estado: " + String(item.status || "UNKNOWN");
+      const paidMinor = Number.isSafeInteger(item.paidAmountMinor) ? item.paidAmountMinor : null;
+      const totalMinor = Number.isSafeInteger(item.totalAmountMinor) ? item.totalAmountMinor : null;
+      const service = String(item.serviceId || "").trim();
+      const slot = item.slotStart ? new Date(item.slotStart) : null;
+      const slotLabel = slot && Number.isFinite(slot.getTime()) ? " · Cita: " + slot.toLocaleString("es-ES") : "";
+      detail.textContent = "Reserva: " + String(item.bookingId || "—") +
+        (service ? " · Servicio: " + service : "") +
+        (paidMinor !== null && totalMinor !== null
+          ? " · Abonado: " + (paidMinor / 100).toFixed(2) + " € de " + (totalMinor / 100).toFixed(2) + " €"
+          : " · Abonado: no verificable") +
+        slotLabel + " · Estado: " + String(item.status || "UNKNOWN");
       card.appendChild(detail);
       if (item.status !== "READY" || !Number.isSafeInteger(item.pendingBalanceMinor) || item.pendingBalanceMinor <= 0) {
         const warning = document.createElement("p");
@@ -1985,6 +2003,12 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   }
 
   $("refreshBookingBalances").onclick = () => runOperation(loadBookingBalances);
+  $("bookingBalancesSearch").addEventListener("input", () => {
+    const query = String($("bookingBalancesSearch").value || "").trim().toLocaleLowerCase("es");
+    $("bookingBalancesList").querySelectorAll(".booking-balance-card").forEach((card) => {
+      card.hidden = query !== "" && !String(card.dataset.search || "").includes(query);
+    });
+  });
 
 
   async function executeSynchronizedCall(type, payload, responseType) {

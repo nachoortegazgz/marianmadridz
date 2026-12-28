@@ -581,7 +581,9 @@ export function assertTransaccionesTPVRecord(item) {
         item.sourceType !== TPV_RUNTIME_POLICY.SOURCE_TYPE ||
         !(item.recordTimestamp instanceof Date) || Number.isNaN(item.recordTimestamp.getTime()) ||
         typeof item.requiresReconciliation !== "boolean" ||
-        (item.orderId == null && item.requiresReconciliation !== true) ||
+        (item.orderId == null && item.requiresReconciliation !== true &&
+            !(item.requiresReconciliation === false &&
+                ["DRAFT", "PENDING_PAYMENT"].includes(String(item.status).trim().toUpperCase()))) ||
         !(item.createdAt instanceof Date) || Number.isNaN(item.createdAt.getTime()) ||
         typeof item.paymentSelection !== "object" || !Array.isArray(item.paymentSelection) ||
         typeof item.currency !== "string" || item.currency !== "EUR") {

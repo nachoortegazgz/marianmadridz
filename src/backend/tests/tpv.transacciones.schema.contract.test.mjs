@@ -136,3 +136,28 @@ test("TransaccionesTPV fiscalRecipient is immutable and confirmedAt can only be 
         /TPV_CONFIRMED_AT_IMMUTABLE/
     );
 });
+
+test("TransaccionesTPV permits unreconciled draft intents without a Wix order", () => {
+    for (const status of ["DRAFT", "PENDING_PAYMENT"]) {
+        assert.equal(
+            assertTransaccionesTPVRecord(transactionRecord({
+                status,
+                orderId: null,
+                requiresReconciliation: false,
+            })),
+            true,
+            status + " draft intent must not require reconciliation before order creation"
+        );
+    }
+});
+
+test("TransaccionesTPV still requires reconciliation for null-order non-draft states", () => {
+    assert.throws(
+        () => assertTransaccionesTPVRecord(transactionRecord({
+            status: "CONFIRMADA",
+            orderId: null,
+            requiresReconciliation: false,
+        })),
+        /state or metadata invalid/
+    );
+});
