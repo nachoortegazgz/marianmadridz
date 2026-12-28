@@ -18,6 +18,27 @@
 - Bookings, eCommerce, Members y otras APIs nativas siguen usando sus SDK de dominio; no se convierten en consumidores del DAL CMS.
 - Auditoría: audit.js ya aplica sanitizeContext antes de persistir data; tests actuales cubren email, teléfono, NIE, CIF, NIF y claves sensibles. _persistAuditRecord propaga AUDIT_PERSISTENCE_FAILED. notifyOperationalAlert usa ID determinista y lectura-insert-relectura; se añaden pruebas offline para carrera y fallo de persistencia en PR #1907; CI offline SUCCESS sobre head b715238f3b5871ccbb6e2ad6ead53fd3cb4e94a9. La concurrencia real y la persistencia en CMS Runtime siguen pendientes.
 
+## Permisos CMS LIVE — lectura Data Permissions API (2026-12-28)
+
+Consulta GET-only de la configuración de permisos para las colecciones financieras, fiscales, de caja y laborales. En las ocho colecciones consultadas, itemRead/itemInsert/itemUpdate/itemRemove devuelven PRIVILEGED y specialPermissions=[]:
+- MovimientosCaja
+- LibroAsientosContablesDetalle
+- HistoricoCierresZ
+- RegistrosHorariosStaff
+- CajaActual
+- ControlOperativo
+- AeatFiscalLedger
+- AeatFiscalOutbox
+
+La enumeración actual contiene 45 colecciones y no incluye PaquetesGestoria. La documentación oficial Wix define PRIVILEGED como acceso reservado a administradores del sitio y usuarios con permisos especiales. No se modificaron ACLs ni se realizaron escrituras. Issue #261 permanece abierta exclusivamente para demostrar en Wix Runtime que los escritores backend autorizados siguen operando y que CMS_EDITOR recibe rechazo efectivo; una lectura de configuración no prueba la ejecución del writer.
+
+## Bloqueos transversales dependientes de Runtime
+
+- Issue #290 (P0): los ocho handlers Bookings/eCommerce ya usan claims deterministas, lease, versionado y CAS/fencing; falta validación Runtime de entregas/replays y recuperación entre instancias.
+- Issue #525 (P0): el código de CajaActual fue unificado bajo lock fiscal compartido en PR #528; falta demostrar concurrencia real, read-back y recuperación en Runtime.
+- Issue #291 (P1): removeById valida tipo persistido y usa bulkRemove condicional; faltan pruebas Runtime de la operación condicional.
+- Issue #210 (P1): branch protection/required checks de main sigue registrado como pendiente; no se modificó configuración GitHub ni reglas de rama en esta intervención.
+
 ## Hallazgos pendientes
 
 - B0-02: _toPublicError sigue propagando error.message; falta inventario de códigos y catálogo de mensajes públicos estables.
