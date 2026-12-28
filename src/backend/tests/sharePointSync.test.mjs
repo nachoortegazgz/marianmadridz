@@ -537,7 +537,7 @@ test("SharePoint execution trace domain skips legacy unverified records", async 
 });
 
 test("execution trace SharePoint writer stays fail-closed until app-only Runtime acceptance", async () => {
-    const deps = makeDeps({ executionTracesSyncEnabled: false });
+    const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
     const result = await runSharePointSync({ domains: ["executionTraces"], dryRun: false, deps });
     assert.deepEqual(result, {
         status: "SKIPPED",
@@ -637,7 +637,7 @@ test("C3 Wix Stores Catalog V3 inventory is a native SSOT source with cursor pag
 });
 
 test("execution trace writer stays fail-closed when mixed with another domain", async () => {
-    const deps = makeDeps();
+    const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
     const result = await runSharePointSync({ domains: ["executionTraces", "orders"], dryRun: false, deps });
     assert.deepEqual(result, {
         status: "SKIPPED",
