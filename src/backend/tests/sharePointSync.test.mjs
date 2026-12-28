@@ -25,6 +25,7 @@ function makeDeps(overrides = {}) {
     const queries = [];
     let clock = 0;
     const deps = {
+        executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
         getItem: async (_collection, id) => rows.get(id) || null,
@@ -625,7 +626,7 @@ test("C3 Wix Stores Catalog V3 inventory is a native SSOT source with cursor pag
 });
 
 test("execution trace SharePoint writer stays fail-closed until app-only Runtime acceptance", async () => {
-    const deps = makeDeps();
+    const deps = makeDeps({ executionTracesSyncEnabled: false });
     const result = await runSharePointSync({ domains: ["executionTraces"], dryRun: false, deps });
     assert.deepEqual(result, {
         status: "SKIPPED",
