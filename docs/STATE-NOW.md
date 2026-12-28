@@ -1166,3 +1166,12 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - Permanecen abiertos: reconciliación CAS TPV (#12), E2E de recuperación de pedidos/pagos/reembolsos (#9–#11) y campaña Runtime (#14). El cambio ESLint (#13) sigue diferido por incompatibilidad previa del plugin Wix.
 - **Release: NO-GO** hasta completar Runtime autenticado, read-back, conciliación y aceptación. Fiscal producción, cobros reales, notificaciones y writers externos siguen bloqueados.
 - Detalle y matriz de 14 hallazgos: [auditoría de correcciones P0](audits/2026-12-28-auditoria-correcciones-p0-bookings-sharepoint.md).
+
+
+## Actualización — reconciliación de pedidos con líneas personalizadas (2026-12-28)
+
+- PR [#1939](https://github.com/nachoortegazgz/marianmadridz/pull/1939) integrada en `48cf715a411c9bc7c598c5d6ed3d3272951085c3`.
+- `reconcileUnmarkedOrderCreatedEvents()` acepta líneas sin `catalogReference` únicamente cuando Wix marca explícitamente `customLineItem === true`; las líneas de catálogo incompletas y las custom con referencia parcial siguen en revisión manual.
+- Las líneas custom no se incluyen en `catalogAppIds`; no se añaden escrituras de stock, caja, ledger ni pagos.
+- CI de PR sobre SHA `05b8733e121f23a5177e4ecee30435159d5b4271`: Backend quality gates SUCCESS (run [52270929865](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270929865)); platform guards SUCCESS (run [52270929801](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270929801)).
+- No se ejecutó read-back del pedido existente en Wix ni se cerró ninguna alerta productiva. La corrección es código + pruebas offline; la reconciliación real sigue pendiente.
