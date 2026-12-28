@@ -1038,61 +1038,29 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Esta evidencia actualiza el corte anterior que indicaba que los workflows post-merge aún no habían aparecido. Es CI sobre el SHA exacto de main; no demuestra Runtime Wix, sincronización en Editor, permisos efectivos, pagos, reservas ni E2E.
 
 
-## Addendum TPV manual LIVE — 2026-12-28
+## Addendum TPV — revisión de integración y autorización (2026-12-28)
 
-**Baseline main verificada para esta rama:** `07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662`. **Rama aislada:** `fix/tpv-marker-opt-in-20261228-v2`. PR nueva pendiente de crear; no integrada ni desplegada.
+**Baseline main antes de esta corrección:** `5fe40ae4788a35948800fba95f5736157280a88f`. PR #1896 (normalización de fechas hash AEAT), #1911 (eliminación de marcadores TPV automáticos), #1910 (contratos de auditoría Capa 0) y #1915 (estado post-merge) están integradas en GitHub. La CI post-merge de PR #1911 sobre main@4d8de67 terminó SUCCESS: Backend offline quality gates run 52264327498 y Documentation quality run 52264327641. La integración Git no acredita Wix Runtime.
 
-### Autorización y límites
+### Alcance autorizado y límites
 
-El propietario autoriza simulacros manuales TPV con escrituras sintéticas anotadas en las colecciones LIVE existentes, usando los WebMethods y lógica de producción. Pagos exclusivamente offline/simulados, sin PSP ni movimiento real de fondos. Se mantienen bloqueados AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, writers externos y liquidación de reservas reales. No se autoriza sincronizar/publicar Wix en esta intervención.
+El propietario ordenó preparar anotaciones en colecciones LIVE y biblioteca real, retirar lógica paralela QA y utilizar código operativo para simulacros realistas, con AEAT bloqueado y pagos simulados. No definió el conjunto exacto de escrituras TPV que autoriza (apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z, devoluciones). Esta orden no se interpreta como autorización para ejecutar esas operaciones. No se han ejecutado escrituras TPV ni sincronizado/publicado Wix.
 
-### Baseline Wix CMS LIVE — lectura consistente, sin escrituras
+Marcador canónico nuevo: `PRUEBA-AAAAMMDD-XXXXXXX`; compatibilidad con `QA-...` histórico para lectura y conciliación. Las nuevas escrituras rechazan el prefijo histórico `QA-`. `QA_RECORD_MARKERS_ENABLED=false`. La ACL P0 de SharePoint impide nuevos uploads/writers hasta corrección autorizada y read-back. AEAT/SIF/Veri*Factu, notificaciones, automatizaciones y writers externos permanecen bloqueados.
 
-- `TransaccionesTPV`: 8; los cinco más recientes consultados tenían `status=simulated`, `sessionId=TPV-1797976047595` y no mostraban marcador. No modificar.
-- `MovimientosCaja`: 1 registro descriptivo `Simulacro TPV · venta en efectivo`, sin marcador en los campos consultados. No modificar.
-- `CajaActual`: 0 registros; singleton aún no inicializado.
-- `ControlOperativo`: 150; filtro `controlType=TPV_AUDIT_EVENT`: 0.
+### Baseline Wix CMS LIVE — lectura previa, sin escrituras
+
+- `TransaccionesTPV`: 8; los cinco más recientes consultados tenían `status=simulated` y no mostraban marcador. No modificar.
+- `MovimientosCaja`: 1 registro descriptivo de simulacro sin marcador en los campos consultados. No modificar.
+- `CajaActual`: 0 registros.
+- `ControlOperativo`: 150; filtro `TPV_AUDIT_EVENT`: 0.
 - `HistoricoCierresZ`: 0; histórico read-only.
-- `QAE2ESimulaciones`: Wix `WDE0025`; la colección no existe. No recrearla.
+- `QAE2ESimulaciones`: `WDE0025`; la colección no existe. No recrearla.
 
-GetSiteContext confirma sitio Published, Wix Classic Editor y Velo habilitado; no demuestra que la rama esté sincronizada en Wix Runtime.
+Estos conteos son la lectura documentada del corte de 2026-12-28, no una lectura nueva posterior a los merges. GetSiteContext Published no demuestra que el SHA de GitHub esté cargado en Wix.
 
-### Hallazgo P0 y corrección en rama
+### SharePoint P0
 
-En `tpvRepository.js`, `insertTpvEvent` y `appendTpvAudit` generaban automáticamente marcadores QA para todos los eventos físicos/auditorías TPV aunque `QA_RECORD_MARKERS_ENABLED=false`. Riesgo: clasificar operativa real como QA. Esta rama corrige ambos writers para conservar solo marcadores QA válidos explícitos; el flag automático sigue false. También incorpora en `#htmlTPV.txt` un campo opcional de referencia de auditoría, lo propaga a ventas y cierre Z, prefija motivos de apertura/movimientos/devolución y distingue confirmaciones de pago offline simulado de cobros reales. No crea una colección ni una lógica comercial alternativa.
+La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen permisos incompatibles con la custodia requerida (Visitantes=read e Integrantes=write). No modificar ACL sin autorización; no subir nuevas evidencias ni habilitar writers hasta corrección y read-back. El artefacto histórico PREPARED se preserva; el read-back delegado no demuestra el writer app-only Wix.
 
-### Evidencia SharePoint
-
-Archivo `TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json` creado y read-back verificado en la biblioteca real `MarianMadrid_RegistroFiscal`, ruta `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12`. Registra campaña `MM-TPV-MANUAL-SIM-20261228-01`, marcador `QA-20261228-CCNFMRC`, baseline LIVE y estado PREPARED; no afirma operaciones ejecutadas. [Abrir evidencia SharePoint](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12/TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json).
-
-### Estado de ejecución y siguiente acción
-
-No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X ni cierre Z en Runtime. La colección QA independiente no existe; no crearla. Devolución en efectivo y liquidación de reservas quedan excluidas del simulacro por sus efectos semánticos/transaccionales. El runbook `docs/TPV-MANUAL-SIMULATION-RUNBOOK.md` define secuencia, aceptación y exclusiones. Siguiente: CI de PR; tras PASS, autorización separada para sincronizar/publicar Wix y ejecutar campaña manual con marcador y read-back/conciliación.
-
-**Release:** NO-GO. CI, Wix Runtime, persistencia de campaña y conciliación E2E aún no verificados.
-
-
-## Actualización posterior a PR #1911 — 2026-12-28 09:16 Europe/Madrid
-
-### Integración Git y CI post-merge
-
-- [VERIFICADO EN GitHub] PR [#1911](https://github.com/nachoortegazgz/marianmadridz/pull/1911) está **MERGED**. Head revisado: `59c404d4929eded8d91050e10711def36eb9dbd5`; merge commit: `7fe4e86147f38d41759eda227f56762bd2fa1f7f`.
-- [VERIFICADO EN GitHub] Rama `main` avanzó después al SHA `4d8de67b7483e2fc858d7e3203963a29bb04ec22`; incorpora la integración y la actualización documental posterior.
-- [EJECUTADO EN CI — SHA main exacto] Backend offline quality gates (push main) run [52264327498](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52264327498): SUCCESS.
-- [EJECUTADO EN CI — SHA main exacto] Documentation quality run [52264327641](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52264327641): SUCCESS.
-- No se detectaron PR abiertas en el repositorio en la consulta posterior a la integración.
-
-### Estado de la campaña TPV manual LIVE
-
-- La PR #1911 integra el cambio de marcadores explícitos y anotación del widget. El flag `QA_RECORD_MARKERS_ENABLED=false` sigue siendo el contrato: no generar etiquetas QA automáticamente en operaciones ordinarias.
-- El archivo de campaña ya preparado en la biblioteca real SharePoint mantiene estado **PREPARED_CI_PASS_RUNTIME_NOT_EXECUTED**. No cambiarlo a ejecutado: no hay evidencia de invocación de WebMethods TPV en Runtime ni read-back transaccional posterior.
-- La referencia de este documento y del runbook que indicaba que la PR estaba pendiente de crear/mergear queda supersedida por esta actualización. El runbook debe leerse con este estado posterior al merge.
-
-### Bloqueo y siguiente acción segura
-
-- [NO AUTORIZADO EN ESTE corte] Sincronizar cambios GitHub con Wix Editor o publicar el sitio. El merge Git no equivale a despliegue Wix. Se requiere autorización expresa separada para ese efecto.
-- [NOT RUN] Runtime TPV: lectura inicial de sesión/caja; apertura; ventas sintéticas; pagos offline; movimientos; ticket X; primer y segundo conteo Z; read-back de cada escritura; reconstrucción/conciliación de ledger y CajaActual.
-- [BLOQUEADO POR CONTRATO] No probar devolución en efectivo mientras el backend exija confirmar una entrega física real y ejecutar el reembolso nativo Wix. No liquidar reservas reales.
-- Mantener bloqueados pagos reales/PSP, AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, jobs y writers externos. No modificar ni borrar registros históricos.
-
-**Estado TPV:** PR #1911 integrada y CI post-merge PASS; Wix Runtime y E2E manual NO EJECUTADOS. **RELEASE: NO-GO.**
+**Release: NO-GO.** Runtime Wix autenticado, persistencia/read-back TPV, conciliación y Capa 3 app-only siguen pendientes.
