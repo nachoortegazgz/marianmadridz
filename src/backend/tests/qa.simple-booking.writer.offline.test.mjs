@@ -6,6 +6,7 @@ const IC = await import('backend/internalConfig.js');
 const MU = await import('public/mmUtils.js');
 
 const SERVICE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11';
+const ONLINE_SERVICE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa12';
 const RESOURCE_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const SCHEDULE_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const LOCATION_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
@@ -48,13 +49,14 @@ mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::listAvailabil
   async (payload) => {
     slotsState.calls.push(payload);
     if (slotsState.failAvailability) throw new Error('completed replay must bypass staff availability');
-    return { timeSlots: [slotFixture] };
+    return { timeSlots: [{ ...slotFixture, serviceId: payload.serviceId || SERVICE_ID }] };
   });
 mocks.webMethods.register('@wix/bookings', 'availabilityTimeSlots::getAvailabilityTimeSlot',
   async (...args) => {
     slotsState.getCalls.push(args);
     if (slotsState.failAvailability) throw new Error('completed replay must bypass staff availability');
-    return slotFixture;
+    const requested = args.flat().find((value) => value && typeof value === 'object' && value.serviceId);
+    return { ...slotFixture, serviceId: requested?.serviceId || SERVICE_ID };
   });
 mocks.sdk['bookings::staffMembers'] = {
   queryStaffMembers: async () => ({
@@ -241,8 +243,8 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
   slotsState.failAvailability = false;
 
   wixDataMock._seed('ServiciosCatalogo', [{
-    _id: SERVICE_ID,
-    serviceId: SERVICE_ID,
+    _id: ONLINE_SERVICE_ID,
+    serviceId: ONLINE_SERVICE_ID,
     slug: 'qa-corte-online',
     title: 'QA Corte Online',
     price: 115,
@@ -314,7 +316,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
     memberId: '11111111-1111-4111-8111-111111111111',
     contactId: '22222222-2222-4222-8222-222222222222',
     rgpdConsent: true,
-    serviceId: SERVICE_ID,
+    serviceId: ONLINE_SERVICE_ID,
     channelType: IC.CHANNEL_TYPE.ONLINE,
     slotF1: {
       localStartDate: SLOT_START,
