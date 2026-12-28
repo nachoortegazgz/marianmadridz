@@ -1155,10 +1155,23 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - La raíz de SharePoint `MarianMadrid_RegistroFiscal` y el subárbol RAW 06 presentan ACL P0. No modificar ACL ni habilitar writers sin autorización y read-back.
 
 
+## Actualización — auditoría P0 Booking/SharePoint (2026-12-28)
+
+- PR [#1930](https://github.com/nachoortegazgz/marianmadridz/pull/1930) integrada en `eb6cd1afa986268af8fb16ae2fb0816447f2bc9e`: preflight SharePoint limitado a DTO allowlisted y logs minimizados. Backend quality gates y platform guards SUCCESS en el SHA de PR.
+- PR [#1933](https://github.com/nachoortegazgz/marianmadridz/pull/1933) integrada en `e9074bd07c64ec20484d2efe9c440bdf4e745483`: fencing de transacciones Booking por `ownerLeaseId`, propietario de ejecución, trace, expiración y CAS; cron reclama un lease nuevo antes de completar. Backend quality gates y platform guards SUCCESS en el SHA de PR.
+- La PR #1927 también se integró en `43201c678c457b5a72a66e9d432f61cd065e2e51` tras los checks requeridos SUCCESS.
+- [EJECUTADO EN CI — SHA main exacto] Tras ambos merges, Backend offline quality gates (push main) run [52270120204](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270120204): SUCCESS; Wix platform guards [52270120195](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270120195): SUCCESS. SHA: `e9074bd07c64ec20484d2efe9c440bdf4e745483`.
+- No se ejecutó Wix Preview/Runtime ni se sincronizó/publicó Wix. Los resultados CI acreditan exclusivamente los tests/guards ejecutados sobre los SHA indicados.
+- Estado de los hallazgos 2 y 8: no reproducidos/falsos positivos según inspección de helpers y contrato de caja; no aplicar parches que conviertan timeouts en NOT_CREATED ni dupliquen devoluciones.
+- Permanecen abiertos: reconciliación CAS TPV (#12), E2E de recuperación de pedidos/pagos/reembolsos (#9–#11) y campaña Runtime (#14). El cambio ESLint (#13) sigue diferido por incompatibilidad previa del plugin Wix.
+- **Release: NO-GO** hasta completar Runtime autenticado, read-back, conciliación y aceptación. Fiscal producción, cobros reales, notificaciones y writers externos siguen bloqueados.
+- Detalle y matriz de 14 hallazgos: [auditoría de correcciones P0](audits/2026-12-28-auditoria-correcciones-p0-bookings-sharepoint.md).
+
+
 ## 2026-12-28 — Reservas: grupos nativos de complementos y limpieza QA
-- Baseline de `main`: `e9074bd07c64ec20484d2efe9c440bdf4e745483`; rama aislada: `fix/bookings-addons-cleanup-20261228-r3`.
+- Baseline de `main`: `ca95b4e9f9c9b7f4dfa3547205acf7507187c47f`; rama aislada: `fix/bookings-addons-cleanup-20261228-r3`.
 - Se adapta la lectura de complementos a `services.listAddOnGroupsByServiceId` y se preservan en el DTO público grupo, prompt, límite, precio, moneda, tipo, cantidad y duración.
-- El Writer V2 se corrige a `bookedAddOns: [{ _id, groupId, quantity? }]`; `quantity` se omite para complementos de duración. La documentación oficial confirma `_id` y `groupId` como campos nativos, y `quantity` no aplicable a add-ons de duración.
+- El Writer V2 se corrige a `bookedAddOns: [{ _id, groupId, quantity? }]`; `quantity` se omite para complementos de duración.
 - El importe auxiliar aplica precio × cantidad; no inventa tarifas por hora/día. Los add-ons de duración se excluyen temporalmente de servicios duales: el cálculo de F2 actual usa el fin de F1 base y no incorpora la duración adicional. Evita solapamientos hasta adaptar disponibilidad/F2.
 - Se elimina el probe QA de concurrencia de webhooks y sus tests/harness dedicados. Se conservan marcadores `PRUEBA` y tests offline que validan lógica productiva.
 - No se ha modificado el catálogo Wix ni se han creado grupos, precios o servicios. No se ha ejecutado Runtime/E2E ni se ha probado depósito/payNow/payLater con complementos reales.
