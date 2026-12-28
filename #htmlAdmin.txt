@@ -236,7 +236,7 @@
               <a href="https://www.beautymarket.es/peluqueria/articulos.php?idenc=13" target="_blank" rel="noopener noreferrer">BeautyMarket · España<small>Actualidad de peluquería y estética profesional.</small></a>
               <a href="https://professionalbeauty.co.uk/posts" target="_blank" rel="noopener noreferrer">Professional Beauty<small>Noticias, tendencias y gestión de salones y spas.</small></a>
               <a href="https://cosmeticsbusiness.com/" target="_blank" rel="noopener noreferrer">Cosmetics Business<small>Mercado, cosmética, innovación y regulación.</small></a>
-              <a href="https://www.salontoday.com/" target="_blank" rel="noopener noreferrer">Salon Today<small>Gestión, marketing, liderazgo y crecimiento de salones.</small></a>
+              <a href="https://www.salontoday.com/articles" target="_blank" rel="noopener noreferrer">Salon Today<small>Gestión, marketing, liderazgo y crecimiento de salones.</small></a>
               <a href="https://www.boe.es/rss/" target="_blank" rel="noopener noreferrer">BOE · Canales RSS<small>Normativa y disposiciones oficiales.</small></a>
               <a href="https://sede.agenciatributaria.gob.es/Sede/informacion-institucional/suscripcion-rss-newsletter/rss.html" target="_blank" rel="noopener noreferrer">Agencia Tributaria · RSS<small>Novedades oficiales; consulta separada, no modifica el módulo fiscal.</small></a>
             </div>
