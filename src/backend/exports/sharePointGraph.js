@@ -156,15 +156,21 @@ function encodePath(path) {
     return String(path || "").split("/").filter(Boolean).map(encodeURIComponent).join("/");
 }
 
+function assertC3DataClassification(manifest) {
+    if (manifest?.dataClassification === "SYNTHETIC_TEST") return;
+    if (manifest?.dataClassification === "BUSINESS_ARCHIVE" &&
+        manifest.artifactPurpose === "ACCOUNTING_REVIEW_DRAFT" &&
+        manifest.legalUseStatus === "INTERNAL_DRAFT_ONLY") return;
+    throw fail("C3_GRAPH_DATA_CLASSIFICATION_UNSUPPORTED");
+}
+
 function targetFolderPath(manifest) {
     const year = Number(manifest?.period?.year);
     const quarter = Number(manifest?.period?.quarter);
     if (!Number.isInteger(year) || !Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
         throw fail("C3_GRAPH_ARTIFACT_PERIOD_INVALID");
     }
-    if (manifest.dataClassification !== "SYNTHETIC_TEST") {
-        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
-    }
+    assertC3DataClassification(manifest);
     return "05_Paquetes_Gestoria_Trimestral/" + String(year) + "-T" + String(quarter);
 }
 
@@ -366,9 +372,7 @@ async function _putAndVerifyGraphFile({
 
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
-    if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {
-        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
-    }
+    assertC3DataClassification(artifact.manifest);
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),
         secret(SECRETS.GRAPH_CLIENT_ID),
