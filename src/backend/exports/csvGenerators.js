@@ -32,6 +32,28 @@ export function generateInvoiceRegisterCsv(rows) {
     r.paymentMethod || r.medioPago,
   ]);
 }
+export function selectMonthlyZClosures(rows, year, month) {
+  if (!Array.isArray(rows) || !Number.isSafeInteger(year) || !Number.isSafeInteger(month) ||
+      month < 1 || month > 12) {
+    throw new Error("TPV_Z_EXPORT_PERIOD_INVALID");
+  }
+  const monthKey = String(year) + "-" + String(month).padStart(2, "0");
+  const selected = rows.filter((record) =>
+    record?.closed === true && String(record.operationDate || "").slice(0, 7) === monthKey
+  );
+  const sessions = new Set();
+  for (const record of selected) {
+    const sessionId = String(record.sessionId || "").trim();
+    if (!sessionId || sessions.has(sessionId)) throw new Error("TPV_Z_EXPORT_DUPLICATE_CLOSURE");
+    sessions.add(sessionId);
+  }
+  return selected.sort((left, right) => {
+    const leftTime = new Date(left.generatedAt || left.operationDate || 0).getTime();
+    const rightTime = new Date(right.generatedAt || right.operationDate || 0).getTime();
+    return leftTime - rightTime || String(left.sessionId).localeCompare(String(right.sessionId));
+  });
+}
+
 export function generateZClosuresCsv(rows) {
   return serialize(Z_COLUMNS, rows, (r) => {
     const t = r.totals || r;
