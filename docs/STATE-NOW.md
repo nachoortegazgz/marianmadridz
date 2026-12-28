@@ -1,9 +1,18 @@
-# Estado vigente — auditoría y cierre TPV (2026-12-28 07:40 Europe/Madrid)
+# Estado vigente — auditoría TPV y capa externa (2026-12-28 07:59 Europe/Madrid)
 
-**HEAD de código validado en `main`:** `788b80af99a05cc57414e48bad6c7c37b16345de`.  
-**PRs integradas:** #1852 (autorización USER conectado), #1853 (eliminación de actualización manual), #1868 (CSV de gerencia + Graph canary), #1877 (estado), #1878 (adaptador de pagos previos).  
-**PR abierta al corte:** #1879, exclusivamente documental para este cierre. Tras su merge, objetivo PR abiertas: 0. **Issues abiertas:** 29.  
+**HEAD de código validado en `main`:** `c636392bbe1b6bc07d41fab87b032e19527e4c37`.  
+**PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo).  
+**PR abierta al corte:** #1884 (liquidación de saldo de reservas; fuera del alcance de este hilo y con Backend CI fallido en su SHA consultado). #1880 está cerrada sin merge. **Issues abiertas:** 29; 10 con prioridad P0 (incluida #1640 etiquetada `priority:P0`).  
 **RELEASE: NO-GO.** CI verde no acredita aceptación Runtime, tenant ni E2E publicado.
+
+## Capa externa — estado y límites verificados
+
+- **#1868 MERGED:** exportaciones CSV de gerencia por sesión y canario Graph. **#1881 MERGED:** `getMonthlyZClosuresCsv({year,month})`, solo MANAGER/PROPIETARIO, lectura de la proyección lógica `TPV_LOGICAL_TICKET_Z` almacenada en `MovimientosCaja`, filtrado mensual por `operationDate`, solo cierres confirmados, rechazo de sesiones duplicadas, orden cronológico y paginación acotada a 10.000. El generador usa los campos reales `generatedAt` y `reportId`.
+- **#1882 MERGED:** el script de canario conserva el `itemId` tras upload y permite cleanup por `driveId/itemId` exactos. `Remove-ExactSharePointCanary.ps1` exige tenant/cuenta, nombre, ruta, contenido `PRUEBA`, canaryId y eTag esperado; usa `If-Match` y verifica la ausencia posterior. CI de PR sobre SHA `81ea2a05e71161e0522dc72060b3725cf4b34663`: Backend offline, Wix platform guards, PowerShell syntax y Documentation SUCCESS. **El script aún no se ha ejecutado en el tenant.**
+- **Canario existente:** `MM-GRAPH-CANARY-20261228-01.json`, driveId `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`, itemId `01KPIOMP5KMF4ZR5R4DFEZACFPQ7PMQ7IQ`, eTag `"{987961AA-3CF6-4919-9008-AF87DEC87D10},1"`. Read-back Graph confirmado: JSON `MM_SHAREPOINT_CANARY_V1`, marker `PRUEBA`, canaryId coincidente. **Sigue presente** porque el conector de SharePoint disponible solo borra por path relativo al drive predeterminado; no expone DELETE por driveId/itemId para esta biblioteca no predeterminada. No usar borrado path-based para arriesgar otra biblioteca. El script de cleanup exacto se debe ejecutar desde PowerShell con sesión Graph delegada y scope `Files.ReadWrite`; DELETE Graph mueve el elemento a la papelera, no lo purga permanentemente.
+- **Bibliotecas:** Graph devolvió `MarianMadrid_RegistroFiscal` y `Documents`; no existe `02_Documentacion_Gestoria`. La API Graph de creación de lista/biblioteca documenta `Sites.Manage.All` como permiso mínimo delegado/aplicación y `Sites.ReadWrite.All` como superior para aplicación. La auditoría Entra de 2026-12-17 ya registró permisos globales `Sites.ReadWrite.All` y `Sites.FullControl.All` en la app Wix; no son permisos que debamos ampliar. Su alcance global es un riesgo de mínimo privilegio pendiente de remediación aprobada. No se creó una carpeta como sustituto de la biblioteca.
+- **App-only Wix:** no se ejecutó el intercambio `client_credentials` de la app Wix ni el preflight con esa identidad; el read-back anterior fue mediante el conector Microsoft Graph, no acredita al writer Wix. El flujo Wix → Graph → SharePoint → lectura posterior → conciliación sigue sin E2E validado.
+- **Gates preservados:** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `EXECUTION_TRACES_SYNC_ENABLED=false`, `RELEASE: NO-GO`; sin activación de writers, automatizaciones, notificaciones, pagos reales ni AEAT. `/zona-marian` no está validada en Runtime.
 
 ## TPV — Micro-PR A y B
 
