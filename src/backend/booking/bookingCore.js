@@ -291,7 +291,21 @@ const _confirmOrDeclineElevatedRaw = auth.elevate(
     bookings.confirmOrDeclineBooking
 );
 
-export async function createBookingCartCheckout(bookingId, traceId, memberIdentity, expectedDepositAmountMinor) {
+export async function createBookingCartCheckout(
+    bookingId,
+    traceId,
+    memberIdentity,
+    expectedDepositAmountMinor,
+    lifecycleCallbacks = {}
+) {
+    const lifecycle = lifecycleCallbacks && typeof lifecycleCallbacks === "object"
+        ? lifecycleCallbacks
+        : {};
+    const notifyLifecycle = async (handlerName, payload) => {
+        if (typeof lifecycle[handlerName] === "function") {
+            await lifecycle[handlerName](payload);
+        }
+    };
     const normalizedBookingId = _safeTrim(bookingId);
     if (!_looksLikeGuid(normalizedBookingId)) {
         throw createBookingError(
@@ -351,6 +365,11 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
     }
 
     try {
+        // Persist the cart identity before any validation/calculation can fail.
+        // This leaves a durable recovery pointer if the remote delete also fails.
+        const cartCreatedAt = new Date().toISOString();
+        await notifyLifecycle("onCartCreated", { cartId, createdAt: cartCreatedAt });
+
         // Create Cart may return an open-access cart when the caller identity
         // is not propagated. Never expose a checkout URL unless Wix confirms
         // that this isolated booking cart belongs to the authenticated member.
@@ -498,6 +517,9 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
             );
         }
 
+        const checkoutUrlCreatedAt = new Date().toISOString();
+        await notifyLifecycle("onCheckoutReady", { cartId, checkoutUrlCreatedAt });
+
         return {
             cartId: cartId,
             checkoutUrl: checkoutUrl,
@@ -505,6 +527,8 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
             currencyCode: currencyCode,
         };
     } catch (error) {
+        let cleanupSucceeded = false;
+        let cleanupError = null;
         try {
             await withTimeout(
                 function () {
@@ -513,12 +537,30 @@ export async function createBookingCartCheckout(bookingId, traceId, memberIdenti
                 apiTimeoutMs,
                 "deleteCartV2"
             );
-        } catch (cleanupError) {
+            cleanupSucceeded = true;
+        } catch (failure) {
+            cleanupError = failure;
             log.error("CHECKOUT_CART_CLEANUP_FAILED", {
                 traceId: _safeTrim(traceId),
                 cartId,
-                error: cleanupError?.message || String(cleanupError),
+                error: failure?.message || String(failure),
             });
+        }
+
+        if (!cleanupSucceeded) {
+            try {
+                await notifyLifecycle("onCleanupRequired", {
+                    cartId,
+                    cleanupAttemptedAt: new Date().toISOString(),
+                    cleanupErrorCode: _safeTrim(cleanupError?.code) || "CLEANUP_FAILED",
+                });
+            } catch (intentError) {
+                log.error("CHECKOUT_CART_CLEANUP_INTENT_FAILED", {
+                    traceId: _safeTrim(traceId),
+                    cartId,
+                    error: intentError?.message || String(intentError),
+                });
+            }
         }
         throw error;
     }

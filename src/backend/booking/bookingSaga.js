@@ -2173,6 +2173,22 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                         );
                     }
 
+                    const persistCheckoutIntent = async (metadata) => {
+                        const persisted = await updateBookingWriterIntent(
+                            pairToken,
+                            "F1",
+                            "CREATED",
+                            metadata,
+                            traceId
+                        );
+                        if (!persisted?.ok) {
+                            throw createBookingError(
+                                ERROR_CODES.DATABASE_ERROR,
+                                "Could not persist F1 Cart V2 lifecycle intent",
+                                { traceId, phase: "F1", uncertainStep: "CART_V2_LIFECYCLE" }
+                            );
+                        }
+                    };
                     const checkout = await createBookingCartCheckout(
                         bookingF1Id,
                         traceId,
@@ -2180,7 +2196,25 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             memberId: sessionMemberId,
                             contactId: sessionContactId,
                         },
-                        expectedOnlineDepositAmountMinor
+                        expectedOnlineDepositAmountMinor,
+                        {
+                            onCartCreated: ({ cartId, createdAt }) => persistCheckoutIntent({
+                                cartId,
+                                checkoutState: "CART_CREATED",
+                                cartCreatedAt: createdAt,
+                            }),
+                            onCheckoutReady: ({ cartId, checkoutUrlCreatedAt }) => persistCheckoutIntent({
+                                cartId,
+                                checkoutState: "CHECKOUT_READY",
+                                checkoutUrlCreatedAt,
+                            }),
+                            onCleanupRequired: ({ cartId, cleanupAttemptedAt, cleanupErrorCode }) => persistCheckoutIntent({
+                                cartId,
+                                checkoutState: "CLEANUP_REQUIRED",
+                                cleanupAttemptedAt,
+                                cleanupErrorCode,
+                            }),
+                        }
                     );
 
                     // Timestamp the moment the checkout URL is ready to be returned.

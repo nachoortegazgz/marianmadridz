@@ -13,7 +13,9 @@
 
 - Se incorpora la auditoría RES-01–RES-14 en [backlog de reservas online](audits/2026-12-28-reservas-online-auditoria-pendientes.md).
 - La revisión adicional RES-15–RES-28 se reconcilió contra el main vigente y quedó registrada en el mismo backlog. PR #2067 contiene las correcciones RES-15 (ventana de fechas públicas y bloqueo de servicios Bookings sin onlineBooking.enabled), RES-26 (revision estricta) y RES-28 (merge conservador de proyecciones). RES-18 ya estaba protegido por retirada lógica condicional CAS en dataAccess.
-- PR #2067: el código superó CI en 7755951b6badf6c9657abd31ccf611bc64e78db6 (Layer 1 62/837; Layer 2 42/417; suite 197/1.684, 0 fallos; guards y documentación PASS). Tras integrar PR #2068, la rama se rebasó sobre main@b01360c2b12545ee4bacd70d28867c42154d12e4; cabeza 43270cbd4065482ef4271101632ca1505b40504c. Pendiente repetir checks sobre esta cabeza final.
+- PR #2067 fusionada en `3ca99c678f15360a0a3ea06a796fa92782dc7e4a`; CI del SHA final `3ddd36d3f48e4a168bfde1b8d797693305d1e551`: Layer 1 62/837, Layer 2 42/417, suite 197/1.684, 0 fallos; Wix platform guards y Documentation quality PASS.
+- PR #2068 (límites de duplicidad Bookings) fusionada en `b01360c2b12545ee4bacd70d28867c42154d12e4`.
+- PR #2069 (RES-19 Cart V2 lifecycle) supera CI en SHA `aebe6c7ebb5d1d5d5aa9dfa0ae8f271e4029dd84`: Layer 1 62/839, Layer 2 42/417, suite 197/1.686, 0 fallos; Wix platform guards y Documentation quality PASS. PR pendiente de merge.
 - Pendientes de reservas: rate limiting anónimo por visitante/IP, DTO público de staff, transporte/invalidez de tokens, carritos huérfanos con cleanup fallido, importe total esperado, revalidación nativa antes del checkout, minimización de DTO de confirmación, idempotencia de checkout, monitorización/reconciliación de locks, respuestas tardías tras pérdida de lease y matriz reserva/pago. No se declaran resueltos por la CI offline.
 - RELEASE de reservas continúa NO-GO: sin Preview/Runtime/E2E autenticado, lectura posterior de Wix Bookings/Order ni aceptación de flujos F1/F2 y pagos.
 - P0 de aceptación: timeout/resultado desconocido, integridad/recuperación F1-F2, checkout abandonado y confirmación de pago real.
@@ -1816,3 +1818,10 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - No hay cambios funcionales seguros adicionales que puedan aceptarse sin ejecución Runtime, decisión de negocio o autorización de efectos externos. En particular, no se puede convertir un bloqueo de entorno Bookings en PASS con mocks, testMode de Stores o checkout manual.
 - No ejecutado: tests locales/offline en este entorno, CI nuevo para esta actualización documental, Wix Preview/Runtime/E2E, escrituras CMS, Graph upload, cron, automatizaciones, cobros, notificaciones, fiscalidad o publicación.
 - **RELEASE NO-GO** se mantiene. AEAT/Veri*Factu sigue en TEST_EXTERNAL; producción fiscal y writers externos permanecen bloqueados.
+
+
+## Cart V2 — trazabilidad de carritos huérfanos (2026-12-28)
+
+- PR de seguimiento pendiente: Cart V2 persiste el cartId en writerIntent F1 antes de calcular checkout, marca CHECKOUT_READY al obtener URL y CLEANUP_REQUIRED cuando falla deleteCart. La evidencia queda en ControlOperativo mediante updateBookingWriterIntent.
+- No se activa un job ni se cancela booking por un error de cleanup. Falta un reconciliador explícito, lectura del estado del carrito/pedido y prueba Runtime de pago tardío.
+- No se ejecutan cobros ni cambios de datos productivos; CI offline no acredita comportamiento del tenant.

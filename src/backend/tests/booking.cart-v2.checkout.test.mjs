@@ -491,10 +491,16 @@ test('CARTV2-15 saga passes the authenticated member and contact IDs to the isol
     new URL('../booking/bookingSaga.js', import.meta.url),
     'utf8'
   );
-  assert.match(
-    sagaSource,
-    /createBookingCartCheckout\(\s*bookingF1Id,\s*traceId,\s*\{\s*memberId:\s*sessionMemberId,\s*contactId:\s*sessionContactId,\s*\},\s*expectedOnlineDepositAmountMinor\s*\)/
-  );
+  const callStart = sagaSource.indexOf('const checkout = await createBookingCartCheckout(');
+  const callEnd = sagaSource.indexOf(');', callStart);
+  assert.ok(callStart >= 0 && callEnd > callStart, 'Cart V2 call must exist');
+  const checkoutCall = sagaSource.slice(callStart, callEnd);
+  assert.match(checkoutCall, /memberId:\s*sessionMemberId/);
+  assert.match(checkoutCall, /contactId:\s*sessionContactId/);
+  assert.match(checkoutCall, /expectedOnlineDepositAmountMinor/);
+  assert.match(checkoutCall, /onCartCreated/);
+  assert.match(checkoutCall, /onCheckoutReady/);
+  assert.match(checkoutCall, /onCleanupRequired/);
 });
 
 test('CARTV2-15B refuses missing or invalid expected deposit amounts before creating a cart', async (t) => {
@@ -528,4 +534,78 @@ test('CARTV2-16 persists the exact Cart V2 ID only in the F1 CitasF2 projection'
   assert.match(sagaSource, /const resolvedCartId =\s*\(checkoutStepResult && checkoutStepResult\.cartId\) \|\| null;/);
   assert.match(sagaSource, /const resolvedCheckoutStartedAt =\s*\(checkoutStepResult && checkoutStepResult\.checkoutStartedAt\) \|\| null;/);
   assert.match(sagaSource, /const checkoutStartedAt = new Date\(\)\.toISOString\(\);/);
+});
+
+
+test('CARTV2-17 persists cart lifecycle callbacks before and after checkout URL creation', async () => {
+  const events = [];
+  setCartV2Mock({
+    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+    calculateCart: async () => ({
+      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+      summary: {
+        violations: [],
+        priceSummary: { total: { amount: '48.50' } },
+        paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
+      },
+    }),
+    getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
+  });
+
+  await core.createBookingCartCheckout(
+    BOOKING_ID,
+    'trace-cart-lifecycle-ready',
+    MEMBER_IDENTITY,
+    1455,
+    {
+      onCartCreated: async (payload) => events.push({ type: 'CART_CREATED', ...payload }),
+      onCheckoutReady: async (payload) => events.push({ type: 'CHECKOUT_READY', ...payload }),
+      onCleanupRequired: async (payload) => events.push({ type: 'CLEANUP_REQUIRED', ...payload }),
+    }
+  );
+
+  assert.deepEqual(events.map((event) => event.type), ['CART_CREATED', 'CHECKOUT_READY']);
+  assert.equal(events[0].cartId, CART_ID);
+  assert.ok(events[0].createdAt);
+  assert.equal(events[1].cartId, CART_ID);
+  assert.ok(events[1].checkoutUrlCreatedAt);
+});
+
+test('CARTV2-18 records CLEANUP_REQUIRED when Wix cart deletion fails', async () => {
+  const events = [];
+  setCartV2Mock({
+    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+    calculateCart: async () => ({
+      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+      summary: {
+        violations: [{ code: 'BOOKING_ITEM_UNAVAILABLE' }],
+        priceSummary: { total: { amount: '48.50' } },
+        paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
+      },
+    }),
+    deleteCart: async () => {
+      const error = new Error('simulated delete failure');
+      error.code = 'WIX_TIMEOUT';
+      throw error;
+    },
+  });
+
+  await assert.rejects(
+    core.createBookingCartCheckout(
+      BOOKING_ID,
+      'trace-cart-cleanup-required',
+      MEMBER_IDENTITY,
+      1455,
+      {
+        onCartCreated: async (payload) => events.push({ type: 'CART_CREATED', ...payload }),
+        onCleanupRequired: async (payload) => events.push({ type: 'CLEANUP_REQUIRED', ...payload }),
+      }
+    ),
+    (error) => error && error.code === 'CHECKOUT_FAILED'
+  );
+
+  assert.deepEqual(events.map((event) => event.type), ['CART_CREATED', 'CLEANUP_REQUIRED']);
+  assert.equal(events[1].cartId, CART_ID);
+  assert.equal(events[1].cleanupErrorCode, 'WIX_TIMEOUT');
+  assert.ok(events[1].cleanupAttemptedAt);
 });
