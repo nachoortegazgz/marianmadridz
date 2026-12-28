@@ -781,6 +781,16 @@ test('CARTV2-15B refuses missing or invalid expected deposit amounts before crea
   }
 });
 
+test('CARTV2-15A requires the saga price snapshot and passes the full expected amount', async () => {
+  const sagaSource = await readFile(
+    new URL('../booking/bookingSaga.js', import.meta.url),
+    'utf8'
+  );
+  assert.match(sagaSource, /amountSnapshot\.amountReconciliationRequired === true/);
+  assert.match(sagaSource, /Math\.round\(amountSnapshot\.totalAmount \* 100\)/);
+  assert.match(sagaSource, /expectedOnlineBookingAmountMinor,/);
+});
+
 test('CARTV2-16 persists the exact Cart V2 ID only in the F1 CitasF2 projection', async () => {
   const sagaSource = await readFile(
     new URL('../booking/bookingSaga.js', import.meta.url),
