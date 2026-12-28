@@ -2,6 +2,7 @@ const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TOKEN_ROOT = "https://login.microsoftonline.com";
 export const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
 export const CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
+export const CANONICAL_CLIENT_ID = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef";
 export const REQUIRED_GRAPH_SECRETS = Object.freeze([
     "MM_GRAPH_TENANT_ID",
     "MM_GRAPH_CLIENT_ID",
@@ -96,6 +97,15 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
         }, { code: "GRAPH_TARGET_NOT_CANONICAL" });
     }
 
+    if (secrets.MM_GRAPH_CLIENT_ID !== CANONICAL_CLIENT_ID) {
+        return result("BLOCKED", {
+            checkedAt: now(),
+            secrets: secretStatus,
+            target: { canonicalMatch: true },
+            graph: { attempted: false },
+        }, { code: "GRAPH_CLIENT_ID_NOT_CANONICAL" });
+    }
+
     let tokenResponse;
     try {
         tokenResponse = await fetchFn(
@@ -147,12 +157,15 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
     const claims = decodeJwtClaims(token);
     const roles = claims?.roles || [];
     const scopes = claims?.scopes || [];
-    const sitesSelectedPresent = roles.some((role) => role.toLowerCase() === "sites.selected");
+    const sitesSelectedPresent = roles.includes("Sites.Selected");
+    const tokenClientIds = [claims?.appid, claims?.azp].filter((value) => typeof value === "string" && value);
+    const clientIdMatches = tokenClientIds.length > 0 && tokenClientIds.every((value) => value === CANONICAL_CLIENT_ID);
     const claimsStatus = {
         claimsAvailable: Boolean(claims),
         roles,
         scopes,
         sitesSelectedPresent,
+        clientIdMatches,
         delegatedScopePresent: scopes.length > 0,
         aud: claims?.aud ?? null,
         appid: claims?.appid ?? null,
@@ -165,6 +178,14 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
             oauth: { authenticated: true, tokenType: "Bearer", claims: claimsStatus },
             graph: { attempted: false },
         }, { code: "GRAPH_APP_ROLE_CLAIMS_UNAVAILABLE" });
+    }
+    if (!clientIdMatches) {
+        return result("BLOCKED", {
+            checkedAt: now(),
+            secrets: secretStatus,
+            oauth: { authenticated: true, tokenType: "Bearer", claims: claimsStatus },
+            graph: { attempted: false },
+        }, { code: "GRAPH_TOKEN_CLIENT_ID_MISMATCH" });
     }
     if (scopes.length > 0) {
         return result("BLOCKED", {
@@ -182,7 +203,7 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
             graph: { attempted: false },
         }, { code: "GRAPH_APP_ROLE_MISSING_SITES_SELECTED" });
     }
-    if (roles.length !== 1) {
+    if (roles.length !== 1 || roles[0] !== "Sites.Selected") {
         return result("BLOCKED", {
             checkedAt: now(),
             secrets: secretStatus,
