@@ -100,6 +100,18 @@ export function parseRssFeed(xml, source) {
  * Aggregates only fully settled TPV sales. Refunds are intentionally not
  * netted here; the metric is explicitly gross confirmed TPV sales.
  */
+function appliedPaymentMinor(payment) {
+    const stored = Number(payment?.amountMinor);
+    if (Number.isSafeInteger(stored) && stored > 0) return stored;
+    const applied = Number(payment?.importeAplicado);
+    if (!Number.isFinite(applied) || applied <= 0) return null;
+    const minor = Math.round(applied * 100);
+    return Number.isSafeInteger(minor) && minor > 0 &&
+        Math.abs(applied * 100 - minor) < 0.000001
+        ? minor
+        : null;
+}
+
 export function aggregateConfirmedTpvSales(records, { currentStart, previousStart, periodEnd } = {}) {
     const currentFrom = new Date(currentStart);
     const previousFrom = new Date(previousStart);
@@ -127,14 +139,14 @@ export function aggregateConfirmedTpvSales(records, { currentStart, previousStar
         }
         const totalMinor = Number(record?.totalVentaMinor);
         const payments = Array.isArray(record?.paymentSelection) ? record.paymentSelection : [];
-        const paymentRowsValid = payments.length > 0 && payments.every((payment) =>
+        const paymentAmounts = payments.map(appliedPaymentMinor);
+        const paymentRowsValid = payments.length > 0 && payments.every((payment, index) =>
             payment?.confirmed === true &&
             Boolean(String(payment?.ledgerMovementId || "").trim()) &&
-            Number.isSafeInteger(Number(payment?.amountMinor)) &&
-            Number(payment.amountMinor) > 0
+            paymentAmounts[index] !== null
         );
         const paidMinor = paymentRowsValid
-            ? payments.reduce((sum, payment) => sum + Number(payment.amountMinor), 0)
+            ? paymentAmounts.reduce((sum, amount) => sum + amount, 0)
             : null;
         const settled = record?.status === "CONFIRMADA" &&
             record?.orderPaymentStatus === "PAID" &&
