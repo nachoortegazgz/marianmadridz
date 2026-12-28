@@ -88,6 +88,24 @@ const _readLinkedBookingIds = (m) => _safeTrim(readMovementField(m, "linkedBooki
 const _readInvoiceNumber = (m) => _safeTrim(readMovementField(m, "numSerieFactura"));
 const _readOperationDate = (m) => _safeTrim(readMovementField(m, "fechaOperacion"));
 const _readOperationDescription = (m) => _safeTrim(readMovementField(m, "operationDescription"));
+
+const _readIssuerTaxId = (m) => _safeTrim(readMovementField(m, "nifEmisor")) || null;
+const _readRecipientTaxId = (m) => _safeTrim(readMovementField(m, "nifDestinatario")) || null;
+function _readOptionalFiscalNumber(m, canonicalKey) {
+  const raw = readMovementField(m, canonicalKey);
+  if (raw === null || raw === undefined || raw === "") return null;
+  const parsed = parseFiniteNumber(raw);
+  if (parsed === null) {
+    const error = new Error(`FISCAL_LEDGER_NUMERIC_FIELD_INVALID:${canonicalKey}`);
+    error.code = "FISCAL_LEDGER_NUMERIC_FIELD_INVALID";
+    error.meta = { field: canonicalKey };
+    throw error;
+  }
+  return parsed;
+}
+const _readIrpfWithholdingRate = (m) => _readOptionalFiscalNumber(m, "irpfWithholdingRate");
+const _readIrpfWithholdingAmount = (m) => _readOptionalFiscalNumber(m, "irpfWithholdingAmount");
+
 const _readRecordSource = (m) => _safeTrim(readMovementField(m, "recordSource"));
 const _readPreviousInvoiceId = (m) => _safeTrim(readMovementField(m, "previousInvoiceId")) || null;
 
@@ -404,6 +422,10 @@ export async function getLibroRegistroFacturasExpedidasInternal(year, quarter, o
     libroFilas.push({
       orden: orderIndex++,
       invoiceNumber: _readInvoiceNumber(m),
+      issuerTaxId: _readIssuerTaxId(m),
+      recipientTaxId: _readRecipientTaxId(m),
+      irpfWithholdingRate: _readIrpfWithholdingRate(m),
+      irpfWithholdingAmount: _readIrpfWithholdingAmount(m),
       fechaExpedicion: _readOperationDate(m),
       tipoFactura: "BORRADOR_INTERNO",
       movementType: _readMovementType(m),
@@ -497,6 +519,10 @@ export const __test__ = {
   readTaxAmount: _readTaxAmount,
   readTaxRate: _readTaxRate,
   readRecordHash: _readRecordHash,
+  readIssuerTaxId: _readIssuerTaxId,
+  readRecipientTaxId: _readRecipientTaxId,
+  readIrpfWithholdingRate: _readIrpfWithholdingRate,
+  readIrpfWithholdingAmount: _readIrpfWithholdingAmount,
   getBusinessTaxId: _getBusinessTaxId,
   initTaxAccumulator: _initTaxAccumulator,
   accumulatePage: _accumulatePage,
