@@ -74,6 +74,7 @@ import {
     cancelBookingElevated,
     confirmOrDeclineBookingElevated,
     createBookingCartCheckout,
+    deleteCartV2,
     _lockSlotKeyOrFail,
     _unlockSlotKey,
     _renewLock,
@@ -1478,6 +1479,37 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             traceId
         );
         const amountSnapshot = calculateBookingAmount(serviceConfig, detectedAddonIds);
+        const amountNumber = Number(amountSnapshot.totalAmount);
+        const amountMinor = Number.isFinite(amountNumber) ? Math.round(amountNumber * 100) : null;
+        if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "The booking amount cannot be verified.",
+                { traceId: traceId }
+            );
+        }
+        const requiresDeposit = amountMinor > 10000;
+        if (requiresDeposit && requestedChannel !== CHANNEL_ONLINE) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "Services above 100 EUR require online payment of a 30% deposit.",
+                { traceId: traceId, amountMinor: amountMinor }
+            );
+        }
+        if (!requiresDeposit && requestedChannel !== CHANNEL_PRESENCIAL) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "Services up to 100 EUR must be paid in person.",
+                { traceId: traceId, amountMinor: amountMinor }
+            );
+        }
+        if (requiresDeposit && amountSnapshot.amountReconciliationRequired === true) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "A verified booking amount is required to calculate the 30% deposit.",
+                { traceId: traceId }
+            );
+        }
 
         // Resolve idempotency before querying current availability. A completed
         // booking has already consumed its slots; replay must return the stored
@@ -2197,6 +2229,35 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             contactId: sessionContactId,
                         }
                     );
+
+                    if (requiresDeposit) {
+                        const expectedDepositMinor = Math.round(amountMinor * 30 / 100);
+                        const checkoutAmount = Number(checkout.totalAmount);
+                        const checkoutAmountMinor = Number.isFinite(checkoutAmount)
+                            ? Math.round(checkoutAmount * 100)
+                            : null;
+                        if (checkout.currencyCode !== "EUR" || checkoutAmountMinor !== expectedDepositMinor) {
+                            try {
+                                await deleteCartV2(checkout.cartId);
+                            } catch (cleanupError) {
+                                logger.error("BOOKING_DEPOSIT_CART_CLEANUP_FAILED", {
+                                    traceId: traceId,
+                                    cartId: checkout.cartId,
+                                    code: String(cleanupError?.code || "CART_DELETE_FAILED").slice(0, 80),
+                                });
+                            }
+                            throw createBookingError(
+                                ERROR_CODES.CHECKOUT_FAILED,
+                                "Wix checkout amount does not match the required 30% deposit.",
+                                {
+                                    traceId: traceId,
+                                    expectedDepositMinor: expectedDepositMinor,
+                                    checkoutAmountMinor: checkoutAmountMinor,
+                                    currencyCode: checkout.currencyCode || null,
+                                }
+                            );
+                        }
+                    }
 
                     // Timestamp the moment the checkout URL is ready to be returned.
                     // This is the start of the customer's 10-minute hold window.
