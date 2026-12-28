@@ -2199,10 +2199,23 @@ export async function reconcileUnmarkedOrderCreatedEvents() {
             }
 
             const lineItems = Array.isArray(order?.lineItems) ? order.lineItems : [];
+            // Wix eCommerce custom items without a catalog reference are valid
+            // order lines (customLineItem === true). They have no catalog stock
+            // identity by design; catalog-backed lines must still be complete.
+            const isCustomItemWithoutCatalogReference = (line) =>
+                line?.customLineItem === true && !line?.catalogReference;
             const catalogReferencesComplete = lineItems.length > 0 && lineItems.every((line) =>
-                _safeTrim(line?.catalogReference?.appId) &&
-                _safeTrim(line?.catalogReference?.catalogItemId)
+                isCustomItemWithoutCatalogReference(line) ||
+                (
+                    _safeTrim(line?.catalogReference?.appId) &&
+                    _safeTrim(line?.catalogReference?.catalogItemId)
+                )
             );
+            const catalogAppIds = Array.from(new Set(lineItems
+                .filter((line) => !isCustomItemWithoutCatalogReference(line))
+                .map((line) => _safeTrim(line?.catalogReference?.appId))
+                .filter(Boolean)
+            ));
 
             if (catalogReferencesComplete) {
                 const eventId = `ORDER_CREATED_RECONCILED_${orderId}`;
@@ -2231,7 +2244,7 @@ export async function reconcileUnmarkedOrderCreatedEvents() {
                             lineItemCount: lineItems.length,
                             inventoryAuthority: "WIX_CATALOG_OWNER",
                             inventoryAction: "NO_CUSTOM_STOCK_WRITE",
-                            catalogAppIds: Array.from(new Set(lineItems.map(line => _safeTrim(line?.catalogReference?.appId)))),
+                            catalogAppIds,
                             reconciliationSource: "WIX_ORDERS_NATIVE",
                             originalEventMarkerMissing: true,
                         },
