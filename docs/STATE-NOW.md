@@ -22,9 +22,11 @@
 
 ---
 
-**HEAD funcional de `main` antes de esta actualización documental:** `0cc33b42497867b02d380ea7ea276fd86ad2da81`.  
+## Snapshot anterior — 28-12-2026 08:24 Europe/Madrid
+
+**HEAD funcional de `main` en ese snapshot histórico:** `0cc33b42497867b02d380ea7ea276fd86ad2da81`.  
 **PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo), #1887 (separación del dominio de cierres Z y ruta Graph `03_Cierres_Z_Diarios`), #1888 (provisión de particiones mensuales Z), #1884 (liquidación de saldo de reservas, hilo paralelo), #1885 (bloqueo de cierre Z con pagos de reserva pendientes, hilo paralelo).  
-**PR abierta al corte:** #1890 (esta actualización documental). #1880 está cerrada sin merge. **Issues abiertas:** 29; 9 con prioridad P0 (8 etiquetas `P0` y #1640 etiquetada `priority:P0`; #415 tiene título histórico P0 pero etiqueta actual P2).  
+**PR abierta en ese snapshot:** #1890 (actualización documental de las 08:24). #1880 está cerrada sin merge. **Issues abiertas:** 29; 9 con prioridad P0 (8 etiquetas `P0` y #1640 etiquetada `priority:P0`; #415 tiene título histórico P0 pero etiqueta actual P2).  
 **RELEASE: NO-GO.** CI verde no acredita aceptación Runtime, tenant ni E2E publicado.
 
 ## Capa externa — estado y límites verificados
