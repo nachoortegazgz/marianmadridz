@@ -441,4 +441,3 @@ export function assertSyntheticExecutionTraceRemovalAllowed(collection, id, exis
     }
     return true;
 }
-\n
