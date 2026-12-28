@@ -25,8 +25,6 @@
 
 ## Reservas y TPV
 
-- [Auditoría reservas online y complementos nativos (2026-12-28)](audits/2026-12-28-reservations-addons-cleanup.md) — hallazgos del catálogo Wix, selección por grupos, payload Bookings V2 y retirada del probe QA runtime.
-
 - [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md).
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — flujo TPV, datos, autorización, errores y cierre Z.
 - [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) · [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md).
@@ -74,6 +72,7 @@
 - [Corrección entorno Test Site / CMS LIVE / Payments TEST (2026-12-24)](audits/2026-12-24-wix-test-site-live-safe-mode.md) — directiva del propietario y límites de verificación.
 - [Errores de validación Wix deployment (2026-12-24)](audits/2026-12-24-wix-deployment-undefined-globals.md) — globals ES2021 y referencias no definidas en reservas/TPV.
 - [Globals locales para Wix deployment lint (2026-12-24)](audits/2026-12-24-wix-deployment-file-scoped-globals.md) — corrección file-scoped para BigInt/globalThis tras reproducirse no-undef.
+- [Auditoría de correcciones P0 Booking/SharePoint (2026-12-28)](audits/2026-12-28-auditoria-correcciones-p0-bookings-sharepoint.md) — fencing de transacciones, redacción de preflight y matriz de estado de los 14 hallazgos.
 - [BigInt en snapshot fiscal AEAT (2026-12-28)](audits/2026-12-28-wix-aeat-snapshot-bigint.md) — corrección file-scoped y evidencia de PR #1839; validación Wix pendiente.
 - [Recuperación de compensación en reservas duales (2026-12-28)](audits/2026-12-28-dual-booking-compensation-recovery.md) — evidencia read-only del tenant, causa del fallo de lectura nativa y corrección en PR #1840.
 - [Reconciliación de fase F2 tras compensación (2026-12-28)](audits/2026-12-28-dual-booking-compensation-phase-reconciliation.md) — cinco cancelaciones nativas verificadas, F2 ausentes por Reader V2 y reconciliación integrada en PR #1847.
@@ -90,3 +89,4 @@
 - [Auditoría global y dossier de continuidad (2026-12-01)](audits/2026-12-01-global-audit-and-handoff.md) — fotografía histórica; para continuidad actual usar [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) y [STATE-NOW](STATE-NOW.md).
 - [Dossier de continuidad histórico (2026-12-01)](archive/2026-12/DOSSIER-CONTINUACION-HISTORY-2026-12-01.md) — archivo histórico, no operativo.
 - [Dossier técnico y checklist de despliegue (2026-12-22)](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — snapshot histórico, no estado vigente.
+- [Auditoría de reservas online y complementos nativos (2026-12-28)](audits/2026-12-28-reservations-addons-cleanup.md) — selección de Add-On Groups, validación y retirada de probe QA.
