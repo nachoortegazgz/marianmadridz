@@ -20,8 +20,8 @@ Lectura directa de GitHub REST mediante la conexión autorizada: repositorio, ra
 
 ## CI sobre HEAD y PR actual
 
-- HEAD `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`: Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura.
-- PR #2088 head vigente `10f18ee9e7c094d6aae8931e18f558f449688b8b`: Markdown local links SUCCESS, platform-guards SUCCESS y Backend quality gates IN_PROGRESS al corte. No fusionar hasta SUCCESS de todos los checks y base actualizada.
+- HEAD `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`: Backend offline quality gates SUCCESS (run 52377451028) y Documentation quality SUCCESS (run 52377451032).
+- PR #2088: no integrar hasta que todos los checks requeridos sean SUCCESS sobre el SHA final y la base coincida con `main`; después verificar CI post-merge sobre el nuevo HEAD.
 - Los checks PR de #2084 sobre head `3b334c906438d58dc11840eefffe44b3632ed805`: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS.
 - El check del head PR no sustituye la verificación post-merge del SHA final. Debe conservarse el estado de run post-merge.
 
