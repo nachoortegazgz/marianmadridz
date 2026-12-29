@@ -593,6 +593,7 @@ test("booking payments use optional fixed CMS deposits and default to in-person"
   assert.match(bookingDisplayBackend, /depositType/);
   assert.match(bookingDisplayBackend, /depositAmount/);
   assert.match(bookingDisplayBackend, /nativeDepositMatches/);
+  assert.match(bookingDisplayBackend, /fullUpfrontPaymentAllowed !== true/);
   assert.match(bookingDisplayBackend, /onlineDepositAmountMinor/);
   assert.match(bookingSaga, /expectedOnlineDepositAmountMinor/);
   assert.match(bookingSaga, /const expectedOnlinePayNowAmountMinor = expectedOnlineDepositAmountMinor > 0/);
