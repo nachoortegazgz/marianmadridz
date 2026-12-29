@@ -24,7 +24,7 @@
 | TPV Bizum y cierres Z | #2154/#2185: corrección de proyección Bizum; cierre Z se lee de `MovimientosCaja`; `HistoricoCierresZ` es histórico de solo lectura; `payloadFiscal` sirve de selector y se excluye de la proyección; laboral fuera del sync predeterminado. |
 | Lecturas y trazas | #2155: paginación de trazas; #2173: lector físico de campos de `MovimientosCaja` y fixture alineada con `TPV_LEDGER_SOURCE`. |
 | Administración | #2180: CSV real del libro de facturas y allowlist del bridge administrativo. |
-| SharePoint | #2182: writer deshabilitado por defecto y fail-closed antes de lock/query/upload/cursor. #2195 añade pruebas contractuales sobre fuente de cierres Z y exclusión del histórico. |
+| SharePoint | #2182 documentó el gate default-off en un corte anterior; esa decisión quedó supersedida por PR #2223, que eliminó el gate global. El cron horario usa dominios por defecto y puede escribir si se publica; Runtime/Graph/ACL/read-back siguen sin verificar. |
 | Marcadores QA | #2204: generación de marcadores aislada en `scripts/qaRecordMarker.js`; runtime solo acepta marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`. |
 | Superficie de test Runtime | #2205: retirados objetos agregados `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; pruebas importan helpers por namespace; comentario huérfano retirado de `security.js`. Lectura directa de los módulos fuente/tests afectados confirma que no quedan objetos `__test__`. |
 | Runtime fiscal | #2206: retirado `LOCAL_FIXTURE/PRUEBA_ONLY` del builder backend `aeatRecordBuilder.js`; solo admite `TEST_EXTERNAL`. El XML golden PRUEBA se conserva como fixture estático de CI, no como generador runtime. No habilita producción fiscal, firma, relay, jobs ni remisiones AEAT. |
