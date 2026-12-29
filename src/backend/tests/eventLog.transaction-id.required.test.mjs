@@ -120,3 +120,11 @@ test("fiscal event writer never creates a sequence-derived transactionId fallbac
   assert.ok(!source.includes('TX_${seq.sequenceNumber}'));
   assert.ok(!source.includes('traceId when none exists'));
 });
+
+test("fiscal event writer requires a tax rate supplied by the Wix order or original movement, never the CMS catalog", async () => {
+  const source = await readFile(new URL("../eventLog.js", import.meta.url), "utf8");
+
+  assert.match(source, /input\.tipoImpositivo,\s*"tipoImpositivo"/);
+  assert.doesNotMatch(source, /input\.tipoImpositivo\s*\?\?\s*catalog\?\.tipoImpositivo/);
+});
+
