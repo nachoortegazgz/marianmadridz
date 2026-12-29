@@ -33,7 +33,7 @@ const EXCLUDED_PATHS = new Set([
 ]);
 
 const MAX_ADDONS_PER_BOOKING =
-    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21;
+    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 3;
 
 let bridge = null;
 let resolvedService = null;
