@@ -8,7 +8,7 @@
 - PR #2180 integrada: botón CSV del libro de facturas en `#htmlAdmin.txt`, allowlist del bridge y descarga CSV real; Backend quality gates y Wix platform guards SUCCESS en el SHA final.
 - PR #2173 integrada: lector físico de `MovimientosCaja` y pruebas contractuales.
 - PR #2176 abierta: recuperación programada de ventas TPV; no fusionar/activar hasta autorización explícita del propietario para job/cron y escritor de recuperación.
-- PR #2181 abierta: proyección de cierres Z sin copiar `payloadFiscal` y exclusión laboral por defecto; no integrar antes del gate global de SharePoint.
+- PR #2181 cerrada sin merge, supersedida por #2185. PR #2185 abierta: proyección de cierres Z sin copiar `payloadFiscal` y exclusión laboral por defecto, conservando el gate global de SharePoint; CI pendiente.
 - PR #2182 integrada en `6a09dd011b885b74fd5fa24c4acaae7799429be1`: restaura `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el fail-closed del writer externo; CI SUCCESS.
 - PR #2174 y #2179 abiertas: consolidación/limpieza documental con solapamiento en README, AI-CONTEXT y STATE-NOW; revisar como una sola consolidación para evitar perder evidencia o reintroducir duplicados.
 - PR #2174 y #2179 no sustituyen la lectura de checks del SHA actual. RELEASE sigue NO-GO.
