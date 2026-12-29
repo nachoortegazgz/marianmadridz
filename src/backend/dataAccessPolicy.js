@@ -358,6 +358,22 @@ export function assertControlOperativoPurgeAllowed(collection, id, existingItem,
         !["COMPLETED", "CLOSED", "RESOLVED"].includes(String(existingItem.status || "").toUpperCase())) {
         throw _policyError("CONTROL_OPERATIVO_PURGE_ALERT_NOT_TERMINAL");
     }
+    const hasExpiry = existingItem.expiresAt !== undefined &&
+        existingItem.expiresAt !== null && existingItem.expiresAt !== "";
+    if (!hasExpiry) {
+        if (expectedType !== CONTROL_TYPE.ALERT) {
+            throw _policyError("CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID");
+        }
+        const referenceValue = existingItem._updatedDate ?? existingItem._createdDate;
+        const referenceAt = referenceValue instanceof Date ? referenceValue : new Date(referenceValue);
+        if (!Number.isFinite(referenceAt.getTime())) {
+            throw _policyError("CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID");
+        }
+        if (referenceAt.getTime() >= cutoff.getTime()) {
+            throw _policyError("CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH");
+        }
+        return true;
+    }
     const expiresAt = existingItem.expiresAt instanceof Date
         ? existingItem.expiresAt
         : new Date(existingItem.expiresAt);
@@ -366,9 +382,8 @@ export function assertControlOperativoPurgeAllowed(collection, id, existingItem,
     }
     const retiredAtEpoch = expiresAt.getTime() === 0;
     if (retiredAtEpoch) {
-        const updatedAt = existingItem._updatedDate instanceof Date
-            ? existingItem._updatedDate
-            : new Date(existingItem._updatedDate);
+        const updatedValue = existingItem._updatedDate ?? existingItem._createdDate;
+        const updatedAt = updatedValue instanceof Date ? updatedValue : new Date(updatedValue);
         if (!Number.isFinite(updatedAt.getTime()) || updatedAt.getTime() >= cutoff.getTime()) {
             throw _policyError("CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH");
         }

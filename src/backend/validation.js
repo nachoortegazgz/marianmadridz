@@ -111,6 +111,45 @@ export function assertCitasF2(item) {
     return true;
 }
 
+export function assertCitasF2Update(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+        throw new Error("SCHEMA_VIOLATION: CitasF2 update must be an object");
+    }
+    const normalized = { ...item };
+    for (const field of ["slotStart", "slotEnd", "dateYmd"]) {
+        if (!Object.prototype.hasOwnProperty.call(normalized, field)) continue;
+        const value = normalized[field];
+        let date;
+        if (field === "dateYmd" && typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+            date = new Date(value + "T00:00:00.000Z");
+            if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) !== value) {
+                date = new Date(Number.NaN);
+            }
+        } else {
+            date = value instanceof Date ? value : new Date(value);
+        }
+        if (value === undefined || value === null || value === "" || !Number.isFinite(date.getTime())) {
+            throw new Error(`SCHEMA_VIOLATION: CitasF2 requires valid DATETIME ${field}`);
+        }
+        normalized[field] = date;
+    }
+    const enumFields = [
+        ["status", CITAS_BOOKING_STATUS],
+        ["bookingStatus", CITAS_BOOKING_STATUS],
+        ["paymentStatus", CITAS_PAYMENT_STATUS],
+        ["bookingType", BOOKING_TYPE],
+    ];
+    for (const [field, enumObject] of enumFields) {
+        if (!Object.prototype.hasOwnProperty.call(normalized, field)) continue;
+        const value = normalized[field];
+        if (typeof value !== "string" || !value.trim()) {
+            throw new Error(`SCHEMA_VIOLATION: CitasF2.${field} must be non-empty TEXT`);
+        }
+        assertValidEnum(field === "bookingType" ? normalizeBookingType(value) : value, enumObject, field);
+    }
+    return normalized;
+}
+
 export function assertCitasF2Insert(item) {
     assertCitasF2(item);
     if (item?.bookingType === undefined || item?.bookingType === null ||

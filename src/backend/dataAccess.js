@@ -17,6 +17,7 @@ import {
     assertCanonicalControlFields,
     assertCitasF2Insert,
     assertCitasF2,
+    assertCitasF2Update,
     assertRegistrosHorariosStaff,
     assertMapaStaffRecord,
     assertCajaActualRecord,
@@ -362,9 +363,10 @@ export async function updateItem(collection, item) {
         if (typeof item?._id !== "string" || !item._id.trim()) {
             throw dataAccessError("CITAS_F2_UPDATE_ID_REQUIRED");
         }
+        const normalizedUpdate = assertCitasF2Update(item);
         const previous = await getItem(collection, item._id, CONSISTENCY.STRONG);
         if (!previous) throw dataAccessError("CITAS_F2_UPDATE_TARGET_NOT_FOUND");
-        const next = { ...previous, ...item, _id: previous._id };
+        const next = { ...previous, ...normalizedUpdate, _id: previous._id };
         assertCitasF2(next);
         return elevatedUpdate(collection, next);
     }
