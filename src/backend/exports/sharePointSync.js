@@ -599,10 +599,6 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
-    if (dryRun !== true &&
-        (deps.sharePointSyncEnabled ?? SHAREPOINT_SYNC_CONFIG.ENABLED) !== true) {
-        return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
-    }
     const includesExecutionTraces = Array.isArray(domains) && domains.includes("executionTraces");
     if (includesExecutionTraces &&
         (deps.executionTracesSyncEnabled ?? EXECUTION_TRACES_SYNC_ENABLED) !== true &&
