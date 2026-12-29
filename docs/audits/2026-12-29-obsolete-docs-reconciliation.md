@@ -25,6 +25,7 @@ Se consolidó el conjunto de entrada y gobierno para que cada tipo de informaci�
 | `docs/AGENT-EXECUTION-ALGORITHM.md` | La regla general de efectos destructivos podía interpretarse como prohibición de borrar/modificar fixtures en QA aislado. | Diferencia explícita entre mutaciones sintéticas aisladas y datos compartidos/efectos reales. |
 | `docs/INDEX.md` | No exponía el archivo histórico nuevo ni esta auditoría; la descripción del dossier vigente seguía en HEAD d2245b9. | Actualizado con archivo histórico, esta auditoría, auditoría frontend #2213 y HEAD actual. |
 | `docs/RELEASE-READINESS.md` | Conservaba títulos “vigentes” y afirmaciones Draft/HTTP 404 de cortes 18–24 dic, contradichas por lectura posterior Published. | Snapshots etiquetados como históricos/no operativos; la aceptación sigue separada del estado vivo. |
+| Runbooks y diseños M365/SharePoint | Algunos dossiers/runbooks fechados 12–22 dic conservaban comandos de provisión y estados de runner/cron incompatibles con el alcance MVP actual y el gate writer default-off. | Añadido `docs/integraciones/README.md`; M365/SharePoint Capa Externa marcada fuera del MVP Fase 1; runbooks, dossier de ejecución, arquitectura y backlog marcados PAUSADOS/NO EJECUTAR. |
 | `docs/audits/2026-12-29-current-repo-consolidation.md` | Su baseline y estado PR #2176 no recogían PR #2213 ni el último main. | Reconciliado a main f8fd057, checks vigentes y fallo Backend #2176; PR #2216 cerrada sin merge. |
 
 ## 3. Baseline revalidado
@@ -68,4 +69,4 @@ Estos archivos no se borraron porque ya funcionan como tombstones/compatibilidad
 - Se preservó el STATE-NOW anterior íntegro en archivo antes de sustituirlo; la copia termina exactamente con el contenido original.
 - Se conservaron en STATE-NOW los literales contractuales que requiere `wix.published-site.workflow.contract.test.mjs`: baseline funcional histórica `b4c6b495c49b4bcf462686b06608d0c91e8d7220`, topología física `MovimientosCaja` y veredicto `Release comercial permanece **NO-GO**. La baseline está etiquetada como histórica, no como HEAD actual.
 - Primer CI de PR #2218 falló en el validador de gobierno por falta de los encabezados exactos `Último SHA`, `Trabajo realizado`, `Evidencias`, `Tareas pendientes`, `Restricciones` en CHAT-HANDOFF y por no registrar un SHA main de 40 caracteres en STATE-NOW. Esta revisión corrige ambas causas; ejecutar CI otra vez sobre el head final.
-- No se ejecutó Wix Runtime, E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación.
+- Se marcó M365/SharePoint Capa Externa fuera del MVP Fase 1; no se ejecutó Wix Runtime, E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación.
