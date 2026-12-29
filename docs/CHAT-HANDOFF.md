@@ -28,7 +28,6 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 
 ## Tareas pendientes
 - Diagnosticar Backend quality gates FAILURE de PR #2176; actualizar su rama con main y repetir CI sobre el SHA final.
-- Esperar resultado terminal de Backend quality gates de main HEAD `783d076`.
 - Continuar con el siguiente criterio P0/P1 independiente y pruebas offline focalizadas.
 - Preparar Runtime autenticado cuando el entorno y los efectos externos estén contenidos.
 
