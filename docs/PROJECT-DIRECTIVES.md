@@ -17,7 +17,7 @@
 
 ## 2. Decisiones de negocio vigentes
 - **Reservas duales:** F1 es visible, comercializable y pagada. F2 es auxiliar, no reservable por clientes, creada por backend tras F1, con el mismo recurso e inicio `F1.end + exposiciónDuracion`. No sustituir por Bookings multi-service.
-- **Precio y depósito:** hasta 100 EUR inclusive, pago presencial por defecto; por encima de 100 EUR, depósito online del 30% y saldo restante en TPV. Es política comercial; la configuración efectiva de cada servicio debe leerse en Wix antes de afirmar que está aplicada.
+- **Precio y fianza:** cada servicio define una fianza fija opcional en `ServiciosCatalogo.depositType/depositAmount`; el valor actual es 0 EUR en todos los registros verificados. El pago presencial es la opción predeterminada y el online es alternativo. Si se configura una fianza positiva, solo se permite online cuando importe, moneda y opciones nativas Bookings coinciden exactamente con CMS; si no, se bloquea online y se conserva presencial cuando esté habilitado. Máximo tres complementos distintos por reserva/servicio. Véase [auditoría de reservas vigente](audits/2026-12-29-bookings-zero-deposit-and-addon-limit.md).
 - **TPV MVP:** efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones en efectivo, movimientos, arqueo X y cierre Z. No convertir pagos mixtos en batch atómico.
 - **Caja:** 300 EUR es referencia de apertura, no autorización para inicializar. Requiere recuento físico y confirmación del efectivo real.
 - **Cierre Z:** `tpvCierres.web.js` es responsable único; `MovimientosCaja` es fuente canónica de movimientos; `HistoricoCierresZ` es read-only. Ante discrepancia prevalece el segundo recuento.
