@@ -1,6 +1,6 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional `main`: `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. Los commits posteriores `7943a05` (#2187), `92dfa58` (#2193) y `bbbf5ea` (#2192) son únicamente documentales; no cambian código funcional.
+> HEAD main: `ebf7b2aead098c819e2ccd3568abf7b89ffedacc`. Baseline funcional: `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. Los commits `7943a05` (#2187), `92dfa58` (#2193), `bbbf5ea` (#2192) y `ff8a9f1` (#2194) son documentales; `ebf7b2a` (#2195) añade solo una prueba de regresión, sin cambios de producción.
 
 ## 1. GitHub y CI
 
@@ -13,21 +13,23 @@ PRs integradas relevantes:
 - #2182: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; writer externo fail-closed antes de lock/query/upload/cursor.
 - #2185: cierres Z desde `MovimientosCaja`; `payloadFiscal` se usa solo como selector y se elimina antes de proyectar; `labor` fuera de dominios por defecto.
 - #2174: gobierno IA, algoritmo F0–F11, índice y contrato documental.
-- #2187, #2193 y #2192: cierre documental, auditorías y continuidad.
+- #2187, #2193, #2192 y #2194: cierre documental, auditorías y continuidad.
+- #2195: prueba de regresión que bloquea la consulta de `HistoricoCierresZ` y exige `MovimientosCaja` como fuente de cierres Z.
 
 PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2183 y #2184: supersedidas por consolidación documental.
 - #2186, #2189 y #2190: intentaban retirar el gate global y habilitar el writer horario sin autorización vigente.
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
-- #2191: duplicada y supersedida por #2192.
+- #2191 y #2197: duplicadas/supersedidas por el cierre documental canónico.
+- #2198: snapshot obsoleto, cerrado por reintroducir baseline anterior.
 
 Única PR funcional abierta: #2176 (Draft), recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero. No hay otras PR funcionales abiertas.
 
 Checks:
-- Backend quality gates: SUCCESS en el baseline funcional y en el merge documental #7943.
-- Documentation quality: SUCCESS en #7943, #92dfa y #bbbf5.
-- Wix platform guards: SUCCESS en el último SHA funcional de PR #2174; no hubo cambios funcionales posteriores.
-- Branch Protection no verificada: GET `/branches/main/protection` devolvió HTTP 403 `Resource not accessible by integration`. Issue #210 abierto para configuración por propietario/admin.
+- Backend quality gates: SUCCESS en `main@ebf7b2a`.
+- Documentation quality: SUCCESS en #7943, #92dfa, #bbbf5 y #ff8a9.
+- Wix platform guards: SUCCESS en `main@ebf7b2a` y en el último SHA funcional de PR #2174.
+- Branch Protection: GET `/branches/main` devuelve `protected=false`; GET `/branches/main/protection` devuelve HTTP 403 `Resource not accessible by integration`. Issue #210 abierto: un propietario/admin debe activar las reglas requeridas.
 
 ## 2. Wix — cambios y lecturas reales
 
