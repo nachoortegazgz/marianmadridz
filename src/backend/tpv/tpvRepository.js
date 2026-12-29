@@ -2384,6 +2384,7 @@ export async function getPendingTpvBookingBalanceIntents(sessionId) {
             return {
                 _id: item._id,
                 dedupeKey: String(item.dedupeKey || ""),
+                createdAt: item._createdDate || item.createdAt || null,
                 saleId: String(payload.bookingId || ""),
                 bookingId: String(payload.bookingId || ""),
                 orderId: String(payload.orderId || ""),
