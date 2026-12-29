@@ -9,7 +9,7 @@
 - CI exacto del head `bb38a15b15614b19f0099758d72aed55bb842ce9`: Backend quality gates SUCCESS (Layer 1: 62 suites/844 PASS; Layer 2: 42 suites/429 PASS; suite offline, P0 tests y ESLint SUCCESS), Markdown local links SUCCESS y Wix platform guards SUCCESS. Wix Runtime, identidad app-only, `Sites.Selected`, ACL efectiva, despliegue y read-back SHA-256 siguen pendientes; la PR permanece abierta y no se ha fusionado.
 
 
-> HEAD `main` al inicio de esta intervención: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`. La evidencia CI post-merge citada abajo corresponde al baseline anterior `b86aa43`, no a este HEAD. La rama `refactor/remove-sharepoint-global-sync-gate` propone retirar el latch global de SharePoint; pendiente de PR/CI. No se ha sincronizado ni publicado en Wix.
+> HEAD `main` al inicio de esta intervención: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`. La evidencia CI post-merge citada abajo corresponde al baseline anterior `b86aa43`, no a este HEAD. La rama `refactor/remove-sharepoint-global-sync-gate` propone retirar el latch global de SharePoint; PR #2223 abierta y CI SUCCESS en head `3f8162256c1714eb49840d21f5ead47227257b80`. No se ha sincronizado ni publicado en Wix.
 
 ## ADDENDUM VIGENTE — consolidación posterior a PR #2213 (2026-12-29)
 
