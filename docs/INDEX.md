@@ -25,6 +25,7 @@
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
 ## Auditorías vigentes — 2026-12-29
+- [Fianza fija opcional, máximo de tres complementos y disponibilidad](audits/2026-12-29-bookings-zero-deposit-and-addon-limit.md) — fianza configurable por servicio (0 EUR actual, read-back 94/94), pago presencial por defecto, calendario móvil y presentación F1-only.
 - [Impuestos nativos Wix y conciliación TPV](audits/2026-12-29-wix-native-tax-settings.md) — región ES, mappings, cálculo en vivo, Orders read-back, PRs/CI y límites Runtime.
 
 - [Retirada de depuración local frontend](audits/2026-12-29-frontend-local-debug-removal.md) — retirada del bypass standalone y logs debug; handshake obligatorio y CI contractual.
@@ -54,9 +55,9 @@
 
 - [Auditoría visual de componentes HTML (2026-12-29)](audits/2026-12-29-html-widgets-avenir-layout.md) — Avenir Light en los cinco widgets, proporciones responsive de #html1, CI y sincronización manual pendiente.
 
-- [Revalidación read-only de reservas Wix (2026-12-29)](audits/2026-12-29-live-wix-reservations-readback.md) — 24 pares duales, disponibilidad Bookings V2 en 15 días, estado de fianzas y límites Runtime.
-- [Auditoría de disponibilidad y fianzas de reservas (2026-12-29)](audits/2026-12-29-bookings-deposit-availability.md) — ventana 15 días, Bookings V2, siete servicios >100 EUR, acción Dashboard pendiente y cambios de interfaz integrados.
-- [Cierre de seguimiento de reservas y limpieza segura (2026-12-29)](audits/2026-12-29-reservations-followup-closeout.md) — actualización read-only de Wix, contrato nativo de depósitos parciales, PRs/CI integradas, limpieza no destructiva y bloqueos Runtime.
+- [Read-back histórico de reservas Wix (2026-12-29)](audits/2026-12-29-live-wix-reservations-readback.md) — evidencia histórica de 24 pares duales y disponibilidad; su sección de fianzas está supersedida.
+- [Auditoría histórica de disponibilidad y fianzas (2026-12-29)](audits/2026-12-29-bookings-deposit-availability.md) — regla porcentual supersedida; conservar solo como antecedente. La política vigente está en la auditoría de fianza fija opcional.
+- [Cierre histórico de seguimiento de reservas (2026-12-29)](audits/2026-12-29-reservations-followup-closeout.md) — conserva el estado anterior del depósito parcial del 30 %; supersedido por la política actual de fianza fija opcional.
 - [Auditoría de cierre GitHub y bloqueos de proyecto (2026-12-28)](audits/2026-12-28-github-project-closeout.md) — corte HEAD, PR abiertas, issues, CI, branch protection y decisión RELEASE NO-GO.
 
 - [Auditoría de cierre SharePoint, TPV y GitHub (2026-12-28)](audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md) — evidencia histórica y límites de tenant; el addendum superior de STATE-NOW prevalece para el estado actual.

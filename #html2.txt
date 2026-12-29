@@ -62,33 +62,6 @@
             font-weight: 600; color: var(--text); text-align: right;
             word-break: break-word; flex: 1; min-width: 0;
         }
-        .dual-badge-container { margin-bottom: 1.25rem; text-align: center; }
-        .dual-badge {
-            background: var(--accent); color: #fff; padding: 0.4rem 1rem;
-            font-size: clamp(0.55rem, 1.2vw, 0.7rem); font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.08em;
-            display: inline-block; border-radius: 2px;
-        }
-        .dual-info-box {
-            font-size: clamp(0.7rem, 1.4vw, 0.85rem); color: var(--muted);
-            line-height: 1.6; background: #fff; border: 1px solid var(--line);
-            padding: 0.9rem 1rem; margin-top: 0.75rem; text-align: left;
-            border-radius: var(--radius);
-        }
-        .comments-box {
-            background: #fff; border: 1px solid var(--line);
-            padding: 0.9rem 1rem; margin-bottom: 1.5rem; text-align: left;
-            border-radius: var(--radius); font-size: clamp(0.7rem, 1.4vw, 0.85rem); line-height: 1.6;
-        }
-        .comments-label {
-            font-weight: 600; text-transform: uppercase;
-            font-size: clamp(0.6rem, 1.2vw, 0.7rem); letter-spacing: 0.04em;
-            margin-bottom: 0.3rem; color: var(--muted);
-        }
-        .comments-text {
-            color: var(--text); font-weight: 500;
-            white-space: pre-wrap; word-break: break-word;
-        }
         .button-group { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.75rem; }
         .button-group .btn {
             width: 100%; height: clamp(2.6rem, 6vw, 3.2rem); border: none;
@@ -120,8 +93,6 @@
             .detail-value { text-align: left; flex: 1 1 100%; padding-left: 0.2rem; }
             .downloader-group { grid-template-columns: 1fr; gap: 0.6rem; }
             .button-group .btn { height: 2.8rem; font-size: 0.7rem; }
-            .dual-info-box { font-size: 0.75rem; padding: 0.7rem; }
-            .comments-box { font-size: 0.75rem; padding: 0.7rem; }
         }
         @media (min-width: 481px) and (max-width: 768px) {
             .container { max-width: 90%; padding: 2rem 1.75rem; }
@@ -161,11 +132,10 @@
     display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
     column-gap:clamp(16px,2.4vw,28px); align-content:center; text-align:left;
   }
-  .success-icon, #confirm-title, .subtitle, .dual-badge-container,
+  .success-icon, #confirm-title, .subtitle,
   .divider, .button-group { grid-column:1 / -1; }
   .success-icon { margin-left:auto; margin-right:auto; }
   .detail-card { margin:0; }
-  .comments-box { margin:0; }
   .downloader-group { align-self:start; margin:0; }
   .button-group { display:grid; grid-template-columns:1fr 1fr; margin-top:12px; }
   .detail-row { gap:10px; }
@@ -177,7 +147,6 @@
       display:block; text-align:center;
     }
     .detail-card { margin-bottom:14px; }
-    .comments-box { margin-bottom:14px; }
     .downloader-group { margin-top:12px; }
     .button-group { display:flex; margin-top:16px; }
   }
@@ -212,41 +181,15 @@ body, body * {
             Hemos enviado un correo electrónico con los detalles.
         </p>
 
-        <div id="badgeDual" style="display:none;" class="dual-badge-container">
-            <span class="dual-badge">🎯 Servicio Dual Sincronizado</span>
-            <div id="txtDualInfo" class="dual-info-box"></div>
-        </div>
-
         <div class="detail-card">
             <div class="detail-row">
-                <span class="detail-label">Servicio Reservado:</span>
+                <span class="detail-label">Servicio F1:</span>
                 <span id="txtServiceTitle" class="detail-value">---</span>
             </div>
             <div class="detail-row">
-                <span class="detail-label">Fecha:</span>
-                <span id="modalFecha" class="detail-value">---</span>
-            </div>
-            <div class="detail-row">
-                <span class="detail-label">Hora de Inicio:</span>
+                <span class="detail-label">Inicio F1:</span>
                 <span id="modalHora" class="detail-value">---</span>
             </div>
-            <div class="detail-row">
-                <span class="detail-label">Duración aprox:</span>
-                <span id="modalDuracion" class="detail-value">---</span>
-            </div>
-            <div class="detail-row">
-                <span class="detail-label">Precio estimado:</span>
-                <span id="txtPrecio" class="detail-value">---</span>
-            </div>
-            <div class="detail-row">
-                <span class="detail-label">Complementos:</span>
-                <span id="modalExtras" class="detail-value">Ninguno</span>
-            </div>
-        </div>
-
-        <div id="commentsBox" class="comments-box" style="display:none;">
-            <div class="comments-label">Comentarios y notas:</div>
-            <div id="commentsText" class="comments-text">---</div>
         </div>
 
         <div class="downloader-group">
@@ -418,129 +361,47 @@ body, body * {
      * ---------------------------------------------------------------- */
     function renderConfirmation(payload) {
         var p = payload && typeof payload === "object" ? payload : {};
-
-        /* P3-2: el Velo puede enviar { error: "..." } si falla antes de
-           construir el payload. Mostramos mensaje y salimos. */
         if (p.error) {
             showConfirmationError(p.error);
-            try { console.warn("[ConfirmacionReserva-HTML] Error del Velo:", p.error); } catch (_) {}
             return;
         }
 
         var nested = p.booking && typeof p.booking === "object" ? p.booking : {};
+        var bookingIdF1 = safeText(p.bookingIdF1 || nested.bookingIdF1 || nested.bookingId || p.bookingId);
+        var tituloServicio = safeText(p.tituloServicio || p.serviceName || nested.tituloServicio || "Servicio reservado");
+        var fecha = safeText(p.fecha || nested.fecha || "");
+        var hora = safeText(p.hora || nested.hora || "");
+        var slotStart = safeText(p.slotStart || nested.slotStart || "");
+        var slotEnd = safeText(p.slotEnd || nested.slotEnd || "");
 
-        var bookingIdF1 = safeText(p.bookingIdF1 || nested.bookingIdF1 || nested.bookingId || p.bookingId) || "---";
-        var bookingIdF2 = safeText(p.bookingIdF2 || nested.bookingIdF2 || "");
-        var serviceId = safeText(p.serviceId || nested.serviceId || "---");
-        var tituloServicio = safeText(p.tituloServicio || p.serviceName || nested.tituloServicio || "---");
-
-        var fecha = safeText(p.fecha || nested.fecha || "---");
-        var hora = safeText(p.hora || nested.hora || "---");
-        var horaF2 = safeText(p.horaF2 || nested.horaF2 || "");
-        var duracion = safeText(p.duracion || nested.duracion || "");
-        var extras = safeText(p.extras || nested.extras || p.extrasText || "Ninguno");
-        var appointmentNote = safeText(p.appointmentNote || nested.appointmentNote || p.nota || "");
-
-        var rawPrecio = Number(
-            p.total != null ? p.total :
-            nested.total != null ? nested.total :
-            nested.totalAmount != null ? nested.totalAmount : 0
-        ) || 0;
-
-        var esDual = p.isCombined === true || nested.isCombined === true || Boolean(bookingIdF2);
-        var servicio = safeText(p.serviceName || tituloServicio);
-        var estilistaDisplay = safeText(
-            nested.staffName || nested.resourceName || p.staffName || ""
-        ) || "ASIGNACIÓN AUTOMÁTICA";
+        if ((!fecha || !hora) && slotStart) {
+            var startStamp = toIcalMadridStamp(slotStart);
+            if (startStamp) {
+                var startDate = startStamp.slice(0, 8);
+                fecha = startDate.slice(6, 8) + "/" + startDate.slice(4, 6) + "/" + startDate.slice(0, 4);
+                hora = startStamp.slice(9, 11) + ":" + startStamp.slice(11, 13);
+            }
+        }
 
         document.getElementById("txtServiceTitle").innerText = tituloServicio;
-        document.getElementById("modalFecha").innerText = fecha;
         document.getElementById("modalHora").innerText =
-            hora + (horaF2 ? " (Fase 2: " + horaF2 + ")" : "");
-        document.getElementById("modalDuracion").innerText = duracion ? duracion + " min" : "---";
-        document.getElementById("modalExtras").innerText = extras || "Ninguno";
+            [fecha, hora].filter(Boolean).join(" · ") || "Inicio pendiente de confirmar";
 
-        var txtPrecio = document.getElementById("txtPrecio");
-        txtPrecio.innerText = rawPrecio > 0 ? rawPrecio.toFixed(2) + " €" : "Precio en salón";
-
-        var commentsBox = document.getElementById("commentsBox");
-        var commentsText = document.getElementById("commentsText");
-        if (appointmentNote) {
-            commentsText.innerText = appointmentNote;
-            commentsBox.style.display = "block";
-        } else {
-            commentsBox.style.display = "none";
-        }
-
-        var badgeDual = document.getElementById("badgeDual");
-        var txtDualInfo = document.getElementById("txtDualInfo");
-        if (esDual) {
-            badgeDual.style.display = "block";
-            txtDualInfo.replaceChildren();
-            txtDualInfo.appendChild(document.createTextNode(
-                "Este servicio técnico requiere dos bloques de agenda sincronizados:"
-            ));
-            txtDualInfo.appendChild(document.createElement("br"));
-            txtDualInfo.appendChild(document.createElement("br"));
-
-            var phase1Label = document.createElement("strong");
-            phase1Label.textContent = "Fase 1 (Aplicación):";
-            txtDualInfo.appendChild(document.createTextNode("• "));
-            txtDualInfo.appendChild(phase1Label);
-            txtDualInfo.appendChild(document.createTextNode(" " + hora));
-            txtDualInfo.appendChild(document.createElement("br"));
-
-            var phase2Label = document.createElement("strong");
-            phase2Label.textContent = "Fase 2 (Lavado/Peinado):";
-            txtDualInfo.appendChild(document.createTextNode("• "));
-            txtDualInfo.appendChild(phase2Label);
-            txtDualInfo.appendChild(document.createTextNode(" " + (horaF2 || "Siguiente bloque")));
-            txtDualInfo.appendChild(document.createElement("br"));
-            txtDualInfo.appendChild(document.createElement("br"));
-
-            var dualNote = document.createElement("span");
-            dualNote.style.fontSize = "10.5px";
-            dualNote.style.display = "block";
-            dualNote.textContent =
-                "Durante la exposición intermedia de los productos podrá descansar cómodamente en las instalaciones del salón.";
-            txtDualInfo.appendChild(dualNote);
-        } else {
-            badgeDual.style.display = "none";
-        }
-
-        /* Guardar para los botones de descarga */
         window.bookingData = {
             id: bookingIdF1,
-            idF2: bookingIdF2 || null,
-            serviceId: serviceId,
             tituloServicio: tituloServicio,
-            esDual: esDual,
-            servicio: servicio,
-            precio: rawPrecio,
             fecha: fecha,
             hora: hora,
-            horaF2: horaF2,
-            slotStart: safeText(p.slotStart || nested.slotStart || ""),
-            slotEnd: safeText(p.slotEnd || nested.slotEnd || ""),
-            slotF2Start: safeText(p.slotF2Start || nested.slotF2Start || ""),
-            slotF2End: safeText(p.slotF2End || nested.slotF2End || ""),
-            estilistaDisplay: estilistaDisplay,
-            extras: extras,
-            duracion: duracion,
-            appointmentNote: appointmentNote
+            slotStart: slotStart,
+            slotEnd: slotEnd
         };
 
-        /* Habilitar botones de descarga ahora que los datos están listos */
         var btnTicket = document.getElementById("btnTicket");
         var btnICS = document.getElementById("btnICS");
         if (btnTicket) btnTicket.disabled = false;
         if (btnICS) btnICS.disabled = false;
-
     }
 
-    /* ----------------------------------------------------------------
-     * Navegación — targets lógicos (Velo traduce a URLS reales)
-     * ---------------------------------------------------------------- */
     function navegarA(target) {
         sendToParent(MM_NAV, { target: target });
     }
@@ -615,70 +476,19 @@ body, body * {
 
     function descargarTicket() {
         var d = window.bookingData;
-        if (!d) {
-            try { console.warn("[ConfirmacionReserva-HTML] bookingData no disponible aún"); } catch (_) {}
-            return;
-        }
+        if (!d) return;
 
-        var sep = "==================================================\n";
-        var txt = "";
-        txt += sep;
-        txt += "              MARIAN MADRID SALÓN                 \n";
-        txt += "         Peluquería, Estética y Belleza           \n";
-        txt += "             C/ Maurice Ravel, 35, 50012 Zaragoza             \n";
-        txt += sep;
-        txt += "            TICKET DE CONFIRMACIÓN DE CITA        \n";
-        txt += sep + "\n";
-        txt += "SERVICIO:        " + d.tituloServicio + "\n";
-        txt += "ID Servicio CMS: " + d.serviceId + "\n";
-        txt += "ID Reserva F1:   " + d.id + "\n";
-        if (d.idF2) txt += "ID Reserva F2:   " + d.idF2 + "\n";
-        txt += "Emisión Ticket:  " + new Date().toLocaleDateString("es-ES") + " " + new Date().toLocaleTimeString("es-ES") + "\n\n";
-        txt += sep;
-        txt += "               DETALLES DEL SERVICIO              \n";
-        txt += sep;
-        txt += "Servicio:        " + d.servicio + "\n";
-        if (d.esDual) {
-            txt += "Modalidad:       Servicio Dual (Sincronizado)\n";
-            txt += "Fase 1:          " + d.fecha + " a las " + d.hora + "\n";
-            txt += "Fase 2:          " + d.fecha + " a las " + (d.horaF2 || "Siguiente bloque") + "\n";
-        } else {
-            txt += "Cita:            " + d.fecha + " a las " + d.hora + "\n";
-        }
-        /* P3-1: no mostrar "ASIGNACIÓN AUTOMÁTICA" como si fuera nombre.
-           Si hay profesional concreto, mostrarlo; si no, indicar asignación. */
-        if (d.estilistaDisplay && d.estilistaDisplay !== "ASIGNACIÓN AUTOMÁTICA") {
-            txt += "Profesional:     " + d.estilistaDisplay + "\n";
-        } else {
-            txt += "Asignación:      Profesional asignado por el salón\n";
-        }
-        txt += "Complementos:    " + d.extras + "\n";
-        if (d.duracion) txt += "Duración:        " + d.duracion + " min\n";
-        if (d.appointmentNote) txt += "Comentarios:     " + d.appointmentNote + "\n";
-        txt += sep;
-        txt += "               INFORMACIÓN DE COBRO               \n";
-        txt += sep;
-        if (Number.isFinite(Number(d.precio)) && Number(d.precio) > 0) {
-            txt += "Importe total estimado: " + Number(d.precio).toFixed(2) + " €\n";
-        } else {
-            txt += "Importe total estimado: Pendiente de valoración en salón\n";
-        }
-        txt += "Importe aproximado. El precio definitivo dependerá del servicio y tratamiento finalmente realizado en el salón.\n";
-        txt += sep + "\n";
-        txt += "               NOTAS IMPORTANTES                  \n";
-        txt += "• Cancelaciones y modificaciones hasta 24h antes.\n";
-        txt += "• Agradecemos que acuda 5 minutos antes de su cita.\n";
-        txt += "• En servicios técnicos duales, el tiempo intermedio\n";
-        txt += "  es estrictamente necesario para el correcto proceso.\n\n";
-        txt += "         ¡Gracias por confiar en Marian Madrid!   \n";
-        txt += sep;
+        var txt = [
+            "MARIAN MADRID",
+            "SERVICIO F1: " + d.tituloServicio,
+            "INICIO F1: " + [d.fecha, d.hora].filter(Boolean).join(" · ")
+        ].join("\n") + "\n";
 
         var blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
-        var cleanDate = String(d.fecha).replace(/\//g, "-");
         a.href = url;
-        a.download = "MarianMadrid_Ticket_" + safeFileName(d.tituloServicio, "Servicio") + "_" + safeFileName(cleanDate, "fecha") + ".txt";
+        a.download = "MarianMadrid_Reserva_F1_" + safeFileName(d.tituloServicio, "Servicio") + ".txt";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -692,74 +502,18 @@ body, body * {
             return;
         }
 
-        var rawDate = String(d.fecha || "");
-        var year, month, day;
-        if (rawDate.indexOf("/") >= 0) {
-            var partsDate = rawDate.split("/");
-            if (partsDate.length < 3) return;
-            day = String(partsDate[0]).padStart(2, "0");
-            month = String(partsDate[1]).padStart(2, "0");
-            year = String(partsDate[2]);
-        } else if (rawDate.indexOf("-") >= 0) {
-            var isoDate = rawDate.split("-");
-            if (isoDate.length < 3) return;
-            year = String(isoDate[0]);
-            month = String(isoDate[1]).padStart(2, "0");
-            day = String(isoDate[2]).padStart(2, "0");
-        } else {
-            showConfirmationError("La fecha de la reserva no permite generar el calendario.");
-            return;
-        }
-
-        var start = parseHourMinute(d.hora);
-        var durationMin = parseInt(String(d.duracion), 10);
-        if (!Number.isFinite(durationMin) || durationMin <= 0) durationMin = 60;
-        var endTotal = start.h * 60 + start.m + durationMin;
-        var rollover = Math.floor(endTotal / (24 * 60));
-        var endMinutes = endTotal % (24 * 60);
-        var endH = Math.floor(endMinutes / 60);
-        var endM = endMinutes % 60;
-        var endDate = new Date(Date.UTC(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10) + rollover));
-        var endYear = String(endDate.getUTCFullYear());
-        var endMonth = String(endDate.getUTCMonth() + 1).padStart(2, "0");
-        var endDay = String(endDate.getUTCDate()).padStart(2, "0");
-
-        var startStamp = toIcalMadridStamp(d.slotStart) ||
-            (year + month + day + "T" + fmtIcalTime(start.h, start.m));
-        var endStamp = toIcalMadridStamp(d.slotEnd) ||
-            (endYear + endMonth + endDay + "T" + fmtIcalTime(endH, endM));
-        var isDual = d.esDual === true || Boolean(d.idF2);
-        var f2StartStamp = toIcalMadridStamp(d.slotF2Start);
-        var f2EndStamp = toIcalMadridStamp(d.slotF2End);
-
-        if (isDual && (!f2StartStamp || !f2EndStamp)) {
-            showConfirmationError("La reserva es dual, pero faltan los intervalos confirmados de la fase 2. No se generará un calendario incompleto.");
+        var startStamp = toIcalMadridStamp(d.slotStart);
+        var endStamp = toIcalMadridStamp(d.slotEnd);
+        if (!startStamp || !endStamp) {
+            showConfirmationError("No se pudo verificar el intervalo de inicio de F1.");
             return;
         }
 
         var dtstamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-        var summaryF1 = escapeICalText("Marian Madrid — " + d.tituloServicio);
-        var descriptionF1 = escapeICalText([
-            "Cita: " + d.servicio + " (" + d.estilistaDisplay + "). Servicio: " + d.tituloServicio + " (F1: " + d.id + ")",
-            "Complementos: " + d.extras,
-            d.duracion ? "Duración: " + d.duracion + " min" : "",
-            d.appointmentNote ? "Comentarios: " + d.appointmentNote : ""
-        ].filter(Boolean).join("\n"));
+        var summary = escapeICalText(d.tituloServicio);
+        var description = escapeICalText("Inicio F1: " + [d.fecha, d.hora].filter(Boolean).join(" "));
         var location = escapeICalText("C/ Maurice Ravel, 35, 50012 Zaragoza");
-
-        function eventLines(uid, startValue, endValue, summary, description) {
-            return [
-                "BEGIN:VEVENT",
-                "UID:" + uid + "@marianmadrid.es",
-                "DTSTAMP:" + dtstamp,
-                "DTSTART;TZID=Europe/Madrid:" + startValue,
-                "DTEND;TZID=Europe/Madrid:" + endValue,
-                "SUMMARY:" + summary,
-                "DESCRIPTION:" + description,
-                "LOCATION:" + location,
-                "END:VEVENT"
-            ];
-        }
+        var uid = safeText(d.id).replace(/[^A-Za-z0-9-]/g, "") || "marianmadrid-f1-" + dtstamp;
 
         var lines = [
             "BEGIN:VCALENDAR",
@@ -783,26 +537,23 @@ body, body * {
             "DTSTART:19701025T030000",
             "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
             "END:STANDARD",
-            "END:VTIMEZONE"
-        ].concat(eventLines(d.id, startStamp, endStamp, summaryF1, descriptionF1));
-
-        if (isDual) {
-            var summaryF2 = escapeICalText("Marian Madrid — " + d.tituloServicio + " (Fase 2)");
-            var descriptionF2 = escapeICalText([
-                "Segunda fase de la reserva dual: " + d.tituloServicio + " (F2: " + d.idF2 + ")",
-                "Complementos: " + d.extras,
-                d.appointmentNote ? "Comentarios: " + d.appointmentNote : ""
-            ].filter(Boolean).join("\n"));
-            lines = lines.concat(eventLines(d.idF2, f2StartStamp, f2EndStamp, summaryF2, descriptionF2));
-        }
-
-        lines.push("END:VCALENDAR");
-        var icsMsg = lines.join("\r\n") + "\r\n";
-        var blob = new Blob([icsMsg], { type: "text/calendar;charset=utf-8" });
+            "END:VTIMEZONE",
+            "BEGIN:VEVENT",
+            "UID:" + uid + "@marianmadrid.es",
+            "DTSTAMP:" + dtstamp,
+            "DTSTART;TZID=Europe/Madrid:" + startStamp,
+            "DTEND;TZID=Europe/Madrid:" + endStamp,
+            "SUMMARY:" + summary,
+            "DESCRIPTION:" + description,
+            "LOCATION:" + location,
+            "END:VEVENT",
+            "END:VCALENDAR"
+        ];
+        var blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
         a.href = url;
-        a.download = "MarianMadrid_" + safeFileName(d.tituloServicio, "Servicio") + "_" + year + month + day + ".ics";
+        a.download = "MarianMadrid_Reserva_F1_" + safeFileName(d.tituloServicio, "Servicio") + ".ics";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

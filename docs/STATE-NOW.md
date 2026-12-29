@@ -5,13 +5,13 @@
 ## 1. Baseline GitHub y CI
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama: `main`.
-- **Baseline funcional verificado en main:** `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c` (PR #2223). Las actualizaciones documentales posteriores no modifican este baseline de código.
+- **HEAD actual de main verificado el 2026-12-29:** `5db085fa662738d236b1aa91a3626bd422ede7bf`. La PR #2235 contiene cambios de reservas pendientes de CI final y merge; no atribuirlos a main ni al Runtime.
 - **PR #2211:** integrada en `d2245b9b9e305c946e9818a233304cff414f4db1`; incorpora ejecución development-first y gates para efectos reales/compartidos.
 - **PR #2213:** integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; elimina el bypass local standalone de confirmación, helper query-param huérfano y logs de depuración de widgets; conserva handshake nonce/bridge y warnings operativos.
 - **PR #2217:** integrada en `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`; consolida continuidad documental tras #2213. **PR #2221:** integración documental en `6b437d`; **PR #2224:** seguimiento documental en `d14dbdf`; **PR #2226:** reconciliación SharePoint/documentación en `d767dd9`; **PR #2227:** corrección de auditoría en `340a28e`. **PR #2223:** integrada en `7073ab7`; elimina el gate global de SharePoint por instrucción expresa del propietario. PR #2225 se cerró sin merge por quedar obsoleta tras #2223.
-- **CI de main HEAD:** Backend quality gates SUCCESS en main docs-only HEAD `340a28e` (run [52493054214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52493054214)); Markdown local links SUCCESS (run [52493054218](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52493054218)); platform-guards SUCCESS en baseline funcional `7073ab7` (run [52490134091](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52490134091)).
+- **CI:** los últimos PASS documentados pertenecen a SHA anteriores: Backend quality gates en `340a28e` (run [52493054214](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52493054214)), Markdown local links (run [52493054218](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52493054218)) y platform-guards en `7073ab7` (run [52490134091](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52490134091)). **No acreditan CI del HEAD actual `5db085f`**; no se ha revalidado CI de main en esta intervención.
 - **PR #2176:** OPEN, no Draft; head `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`, base `d14dbdfdf6fecd722e106292db689f89e790c8ce`; 8 commits ahead y 3 behind main, `mergeable=true`, `mergeable_state=unstable`. Backend quality gates FAILURE (run [52490116973](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52490116973)); platform-guards SUCCESS (run [52490116997](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52490116997)). Layer 1: 62 suites, 826 tests PASS y 2 suites fallan al cargar módulos. Causa: `crons.js:96` importa `reconcilePendingTpvSaleInternal` desde `backend/tpv/tpvVentas.web`, pero el módulo no exporta ese símbolo; fallan `crons.booking-projection-reconciliation.test.mjs` y `crons.abandoned-checkout-reconciliation.test.mjs`. Actualizar la rama con main y corregir el contrato/import en PR de código; no restaurar el bypass `systemActorId` del core STAFF. No integrar mientras falle CI.
-- **PR #2216, #2218, #2219 y #2220:** cerradas sin merge por snapshots/ramas documentales supersedidos. **PR #2221:** integrada por squash en `main@6b437d`; cambios solo documentales, sin cambios funcionales.
+- **PR #2216, #2218, #2219 y #2220:** cerradas sin merge por snapshots/ramas documentales supersedidos. **PR #2221:** integrada por squash en `main@6b437d`; cambios solo documentales. **PR #2222:** abierta, documental y con base anterior. **PR #2235:** abierta contra `main@5db085f`, cambios de reservas descritos en el apartado Reservas; no integrada ni desplegada.
 - **Branch protection:** `main.protected=false`; issue #210 abierta.
 - Consultar GitHub para el inventario vivo de issues y PRs; no reutilizar recuentos históricos.
 
@@ -20,8 +20,9 @@
 ### Reservas
 - Wix Bookings V2 es autoridad de reservas nativas.
 - Reserva dual: F1 visible, comercializable y pagada; F2 auxiliar, no reservable por clientes, creada por backend tras F1, mismo recurso e inicio `F1.end + exposiciónDuracion`.
-- Política comercial: hasta 100 EUR inclusive, pago presencial por defecto; por encima de 100 EUR, depósito online del 30% y saldo restante en TPV.
-- La política no demuestra la configuración efectiva de Bookings. Los depósitos de los servicios no están revalidados en el tenant en este corte; no afirmar que están aplicados ni editar servicios por inferencia.
+- Política comercial vigente: fianza fija opcional por servicio desde `ServiciosCatalogo.depositType/depositAmount`; importe actual 0 EUR, pago presencial por defecto y online como alternativa. Máximo tres complementos distintos por reserva/servicio.
+- Read-back live 2026-12-29: Wix Bookings V2 94 servicios (70 visibles con online=true, inPerson=true, deposit=false; 24 F2 ocultos NO_FEE, online=false, inPerson=true). CMS ServiciosCatalogo 95 registros, todos depositAmount=0; 69 FIXED, 24 FREE y 2 con tipo vacío. El registro adicional sin serviceId es un PRICING_PLAN; los 94 servicios nativos tienen correspondencia CMS.
+- El código para esa política está en PR #2235 y no forma parte de main hasta su merge. La vista nativa `/my-bookings` no está comprobada para F2; issue #2236 abierta. La confirmación/ticket/ICS F1-only sí está corregida en la PR, pendiente de CI/merge.
 
 ### TPV y caja
 - Medios MVP: efectivo, tarjeta externa y Bizum; pagos mixtos secuenciales; devoluciones en efectivo; movimientos, arqueo X y cierre Z.
@@ -39,7 +40,7 @@
 
 ## 3. Estado Wix y aceptación
 
-- GetSiteContext consultado el 2026-12-28 registró el sitio como **Published**, Editor clásico, Velo activo, EUR y `Europe/Madrid`. Esta lectura no demuestra que el HEAD GitHub esté sincronizado con Wix.
+- GetSiteContext consultado el 2026-12-29 devuelve el sitio **Draft**, Editor clásico, Velo activo, EUR y `Europe/Madrid`, en contradicción con la lectura Published del 2026-12-28. Prevalece la lectura más reciente; no se ha publicado ni desplegado. Ninguna lectura acredita que el HEAD GitHub esté sincronizado con Wix.
 - Cinco embeds versionados: `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt` y `#htmlWidgetCustomService.txt`. Git confirma su contenido; sincronización en Wix Editor y comprobación visual Runtime siguen NOT RUN.
 - PR #2213 retiró el modo local standalone de confirmación y logs de depuración; CI contractual pasó, pero no se ejecutó Wix Runtime ni publicación.
 - No se ha acreditado aceptación Runtime/E2E de reservas, roles, checkout, persistencia/read-back, conciliación TPV, hardware ni SharePoint Graph.
@@ -52,7 +53,7 @@
 3. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas; después ejecutar Runtime autenticado cuando el entorno y los efectos estén contenidos.
 4. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
 5. Resolver branch protection mediante issue #210.
-6. Revalidar read-only la configuración Bookings de depósitos antes de afirmar su aplicación.
+6. Completar CI/merge de PR #2235 y después validar Runtime de reservas.\n7. Resolver issue #2236: verificar la página nativa /my-bookings y, si muestra F2, sustituirla por lista propia F1-only sin alterar el writer F2.
 
 ## 5. Invariantes contractuales de referencia
 

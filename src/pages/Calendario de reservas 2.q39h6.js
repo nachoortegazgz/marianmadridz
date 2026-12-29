@@ -102,7 +102,7 @@ let activeBookingMessageId = "";
 let bookingInFlight = false;
 
 const MAX_ADDONS_PER_BOOKING =
-    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21;
+    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 3;
 
 async function ensureBookingMemberSession() {
     return ensureBookingMemberSessionShared({
@@ -849,7 +849,7 @@ function validateAllowedAddonSelections(rawSelections, service) {
         groupCounts.set(groupId, (groupCounts.get(groupId) || 0) + 1);
     }
     if (normalized.length > MAX_ADDONS_PER_BOOKING) {
-        const error = new Error("Se ha superado el máximo de complementos permitido por Wix.");
+        const error = new Error("Puedes elegir como máximo 3 complementos por servicio.");
         error.code = "TOO_MANY_ADDONS";
         throw error;
     }

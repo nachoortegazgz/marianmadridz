@@ -381,8 +381,8 @@ export async function createBookingCartCheckout(
     bookingId,
     traceId,
     memberIdentity,
-    expectedDepositAmountMinor,
     expectedBookingAmountMinor,
+    expectedOnlinePayNowAmountMinor = null,
     lifecycleCallbacks = {}
 ) {
     const lifecycle = lifecycleCallbacks && typeof lifecycleCallbacks === "object"
@@ -412,18 +412,14 @@ export async function createBookingCartCheckout(
         );
     }
 
-    if (!Number.isSafeInteger(expectedDepositAmountMinor) || expectedDepositAmountMinor <= 0) {
+    if (!Number.isSafeInteger(expectedBookingAmountMinor) || expectedBookingAmountMinor <= 0 ||
+        (expectedOnlinePayNowAmountMinor !== null &&
+            (!Number.isSafeInteger(expectedOnlinePayNowAmountMinor) ||
+                expectedOnlinePayNowAmountMinor <= 0 ||
+                expectedOnlinePayNowAmountMinor > expectedBookingAmountMinor))) {
         throw createBookingError(
             ERROR_CODES.CHECKOUT_FAILED,
-            "A validated positive deposit amount in EUR minor units is required for Cart V2 checkout.",
-            { traceId: _safeTrim(traceId) }
-        );
-    }
-
-    if (!Number.isSafeInteger(expectedBookingAmountMinor) || expectedBookingAmountMinor <= 0) {
-        throw createBookingError(
-            ERROR_CODES.CHECKOUT_FAILED,
-            "A validated full booking amount in EUR minor units is required for Cart V2 checkout.",
+            "Validated full booking and online pay-now amounts in EUR minor units are required for Cart V2 checkout.",
             { traceId: _safeTrim(traceId) }
         );
     }
@@ -620,9 +616,16 @@ export async function createBookingCartCheckout(
             payLaterNumber >= 0 &&
             Math.abs(payNowNumber * 100 - payNowMinor) < 1e-7 &&
             Math.abs(payLaterNumber * 100 - payLaterMinor) < 1e-7;
+        const resolvedExpectedOnlinePayNowAmountMinor =
+            Number.isSafeInteger(expectedOnlinePayNowAmountMinor) && expectedOnlinePayNowAmountMinor > 0
+                ? expectedOnlinePayNowAmountMinor
+                : calculatedAmountMinor;
+        const expectedOnlinePayLaterAmountMinor = calculatedAmountMinor === null
+            ? null
+            : calculatedAmountMinor - resolvedExpectedOnlinePayNowAmountMinor;
         const paymentSummaryMatches = currencyCode === SDK_CONFIG.CURRENCY_CODE &&
-            payNowMinor === expectedDepositAmountMinor &&
-            payLaterMinor > 0 &&
+            payNowMinor === resolvedExpectedOnlinePayNowAmountMinor &&
+            payLaterMinor === expectedOnlinePayLaterAmountMinor &&
             paymentAmountsHaveCentPrecision &&
             calculatedAmountMinor === payNowMinor + payLaterMinor;
         if (
@@ -652,7 +655,7 @@ export async function createBookingCartCheckout(
                     traceId: _safeTrim(traceId),
                     cartId: cartId,
                     violationCount: Array.isArray(violations) ? violations.length : null,
-                    expectedDepositAmountMinor,
+                    expectedBookingAmountMinor,
                     calculatedAmountMinor,
                     payNowMinor,
                     payLaterMinor,

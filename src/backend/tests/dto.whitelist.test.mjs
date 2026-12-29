@@ -86,6 +86,7 @@ test('DTO-01 getConfirmedBookingForDisplay returns whitelisted DTO only', async 
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
     _id: 'r1',
     bookingId: DTO_GUID_1,
+    bookingType: 'SIMPLE',
     bookingStatus: 'CONFIRMED',
     paymentStatus: 'PAID',
     totalAmount: 45,
@@ -94,6 +95,7 @@ test('DTO-01 getConfirmedBookingForDisplay returns whitelisted DTO only', async 
     dateYmd: '2026-10-05',
     slotStart: '2026-10-05T10:00:00Z',
     slotEnd: '2026-10-05T11:00:00Z',
+    meta: { serviceName: 'Corte F1' },
     resourceId: 'RES-2',
     totalPrice: 4500,
     // fields that MUST NOT leak:
@@ -116,10 +118,12 @@ test('DTO-01 getConfirmedBookingForDisplay returns whitelisted DTO only', async 
   assert.strictEqual(res.data.bookingId, undefined);
   assert.strictEqual(res.data.bookingStatus, 'CONFIRMED');
   assert.strictEqual(new Date(res.data.slotStart).toISOString(), '2026-10-05T10:00:00.000Z');
-  assert.strictEqual(res.data.totalAmount, 45);
+  assert.strictEqual(res.data.serviceName, 'Corte F1');
+  assert.ok(res.data.slotEnd);
+  assert.strictEqual(res.data.totalAmount, undefined);
   assert.deepStrictEqual(
     Object.keys(res.data).sort(),
-    ['bookingReference', 'bookingStatus', 'slotStart', 'totalAmount'].sort()
+    ['bookingReference', 'bookingStatus', 'serviceName', 'slotStart', 'slotEnd'].sort()
   );
 });
 
@@ -131,7 +135,7 @@ test('DTO-01 getConfirmedBookingForDisplay returns whitelisted DTO only', async 
 test('DTO-02 canonical bookingStatus row readable via whitelist projection', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
-    _id: 'r2', bookingId: DTO_GUID_2, bookingStatus: 'CONFIRMED', paymentStatus: 'PAID',
+    _id: 'r2', bookingId: DTO_GUID_2, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED', paymentStatus: 'PAID',
     totalAmount: 30, internalNotes: 'x',
   }]);
   const tk2 = await issueToken(DTO_GUID_2);
@@ -164,7 +168,7 @@ test('DTO-02 canonical bookingStatus row readable via whitelist projection', asy
 test('DTO-06 rejects token issuance without ownership (anonymous, no credential)', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
-    _id: 'r6', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED',
+    _id: 'r6', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED',
   }]);
   mockVisitor(null);
   const gen = await RW.generateDisplayToken({ bookingId: DTO_GUID_1 });
@@ -175,7 +179,7 @@ test('DTO-06 rejects token issuance without ownership (anonymous, no credential)
 test('DTO-07 rejects member when booking has no owner (fail-closed)', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
-    _id: 'r7', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED',
+    _id: 'r7', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED',
     // contactDetails SIN memberId: huerfana historica => inaccesible hasta backfill
   }]);
   mockVisitor(OWNER_MEMBER_ID);
@@ -191,7 +195,7 @@ test('DTO-07 rejects member when booking has no owner (fail-closed)', async () =
 test('DTO-08 rejects member who is not the booking owner', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
-    _id: 'r8', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED',
+    _id: 'r8', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED',
     contactDetails: { memberId: OWNER_MEMBER_ID },
   }]);
   mockVisitor('member-intruder-9999');
@@ -207,7 +211,7 @@ test('DTO-08 rejects member who is not the booking owner', async () => {
 test('DTO-09 anonymous credential issuance is idempotent and reuses the one-time display token', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
-    _id: 'r9', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED',
+    _id: 'r9', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED',
   }]);
   mockVisitor(null);
   // Credencial previa del flujo de confirmacion por email: su hash coincide
@@ -250,7 +254,7 @@ test('DTO-09 anonymous credential issuance is idempotent and reuses the one-time
 test('DTO-10 anonymous visitor with wrong credential rejected uniformly', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
-    _id: 'r10', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED',
+    _id: 'r10', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED',
   }]);
   mockVisitor(null);
   const gen = await RW.generateDisplayToken({ bookingId: DTO_GUID_1, confirmationToken: 'GUESS-WRONG' });
@@ -261,8 +265,8 @@ test('DTO-10 anonymous visitor with wrong credential rejected uniformly', async 
 test('DTO-11 token bound to its booking cannot be replayed cross-booking', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
-    { _id: 'r11a', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED' },
-    { _id: 'r11b', bookingId: DTO_GUID_2, bookingStatus: 'CONFIRMED' },
+    { _id: 'r11a', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED' },
+    { _id: 'r11b', bookingId: DTO_GUID_2, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED' },
   ]);
   const tk = await issueToken(DTO_GUID_1);
   // El id canonico es el binding del registro DT_, no el payload: presentar
@@ -276,7 +280,7 @@ test('DTO-11 token bound to its booking cannot be replayed cross-booking', async
 test('DTO-12 concurrent double consumption yields exactly one success', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
-    _id: 'r12', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED',
+    _id: 'r12', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED',
   }]);
   const tk = await issueToken(DTO_GUID_1);
   const responses = await Promise.all(Array.from({ length: 20 }, () =>
@@ -289,7 +293,7 @@ test('DTO-12 concurrent double consumption yields exactly one success', async ()
 test('DTO-03 non-displayable booking states are hidden', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
-    _id: 'r3', bookingId: DTO_GUID_3, bookingStatus: 'CANCELED',
+    _id: 'r3', bookingId: DTO_GUID_3, bookingType: 'SIMPLE', bookingStatus: 'CANCELED',
   }]);
   // A non-confirmed record has the same public response as a missing or
   // non-owned record; the issuer does not reveal booking existence/state.
@@ -310,8 +314,8 @@ test('DTO-13 token issuance does not distinguish missing, non-owned or non-confi
   wixDataMock._reset();
   const ownerId = OWNER_MEMBER_ID;
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
-    { _id: 'r13a', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED', contactDetails: { memberId: 'someone-else' } },
-    { _id: 'r13b', bookingId: DTO_GUID_2, bookingStatus: 'CANCELED', contactDetails: { memberId: ownerId } },
+    { _id: 'r13a', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED', contactDetails: { memberId: 'someone-else' } },
+    { _id: 'r13b', bookingId: DTO_GUID_2, bookingType: 'SIMPLE', bookingStatus: 'CANCELED', contactDetails: { memberId: ownerId } },
   ]);
   mockVisitor(ownerId);
   try {
@@ -331,7 +335,7 @@ test('DTO-13 token issuance does not distinguish missing, non-owned or non-confi
 test('DTO-14 anonymous invalid credential cannot enumerate booking existence', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
-    { _id: 'r14', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED' },
+    { _id: 'r14', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED' },
   ]);
   mockVisitor(null);
   const existing = await RW.generateDisplayToken({
@@ -349,10 +353,33 @@ test('DTO-14 anonymous invalid credential cannot enumerate booking existence', a
   resetRateLimitRows();
 });
 
+test('DTO-16 auxiliary DUAL_F2 records never receive a customer display token', async () => {
+  wixDataMock._reset();
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
+    _id: 'r16',
+    bookingId: DTO_GUID_1,
+    bookingType: 'DUAL_F2',
+    bookingStatus: 'CONFIRMED',
+    paymentStatus: 'NOT_PAID',
+    contactDetails: { memberId: OWNER_MEMBER_ID },
+    slotStart: '2026-10-05T11:30:00Z',
+    slotEnd: '2026-10-05T12:30:00Z',
+    meta: { serviceName: 'Corte F1' },
+  }]);
+  mockVisitor(OWNER_MEMBER_ID);
+  try {
+    const result = await RW.generateDisplayToken({ bookingId: DTO_GUID_1 });
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.error, 'TOKEN_UNAVAILABLE');
+  } finally {
+    mockVisitor(null);
+  }
+});
+
 test('DTO-15 display lookup hides missing and non-owned booking IDs uniformly', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
-    { _id: 'r15', bookingId: DTO_GUID_1, bookingStatus: 'CONFIRMED', contactDetails: { memberId: OWNER_MEMBER_ID } },
+    { _id: 'r15', bookingId: DTO_GUID_1, bookingType: 'SIMPLE', bookingStatus: 'CONFIRMED', contactDetails: { memberId: OWNER_MEMBER_ID } },
   ]);
   mockVisitor('member-not-owner-15');
   try {

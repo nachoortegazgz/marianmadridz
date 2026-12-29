@@ -28,6 +28,9 @@ const adminPage = read("src/pages/ZONA MARIAN.gn7mx.js");
 const calendarPage = read("src/pages/Calendario de reservas 2.q39h6.js");
 const confirmationPage = read("src/pages/ConfirmacionReserva.q5vps.js");
 const bookingDisplayBackend = read("src/backend/reservas.web.js");
+const bookingSaga = read("src/backend/booking/bookingSaga.js");
+const bookingCore = read("src/backend/booking/bookingCore.js");
+const bookingUtils = read("src/backend/booking/bookingUtils.js");
 const servicePage = read("src/pages/Pagina de servicio 2.xnfr4.js");
 const cashierBackend = read("src/backend/tpv/tpvCaja.web.js");
 
@@ -152,15 +155,7 @@ test("calendar addon and slot hints render through DOM text, not innerHTML", () 
   assert.match(calendarHtml, /replaceChildren\(hint\)/);
 });
 
-test("dual booking confirmation renders dynamic text through DOM nodes, not innerHTML", () => {
-  assert.match(confirmationHtml, /txtDualInfo\.replaceChildren\(\)/);
-  assert.match(confirmationHtml, /phase1Label\.textContent/);
-  assert.match(confirmationHtml, /phase2Label\.textContent/);
-  assert.match(confirmationHtml, /dualNote\.textContent/);
-  assert.doesNotMatch(confirmationHtml, /txtDualInfo\.innerHTML\s*=/);
-});
-
-test("confirmation ticket shows one estimated total without tax breakdown", () => {
+test("confirmation widget renders only the F1 service and its start", () => {
   const scripts = extractInlineScripts(confirmationHtml, "confirmation widget");
   for (const [index, source] of scripts.entries()) {
     assert.doesNotThrow(
@@ -168,10 +163,11 @@ test("confirmation ticket shows one estimated total without tax breakdown", () =
       "confirmation inline script " + (index + 1) + " must parse",
     );
   }
-  assert.match(confirmationHtml, /Importe total estimado:/);
-  assert.match(confirmationHtml, /Importe aproximado/);
-  assert.match(confirmationHtml, /precio definitivo dependerá del servicio y tratamiento finalmente realizado/i);
-  assert.doesNotMatch(confirmationHtml, /Base Imponible|I\.V\.A\.|21%/);
+  assert.match(confirmationHtml, /Servicio F1:/);
+  assert.match(confirmationHtml, /Inicio F1:/);
+  assert.doesNotMatch(confirmationHtml, /Fase 2|Servicio F2|Inicio F2|slotF2Start|slotF2End|horaF2|bookingIdF2/);
+  assert.doesNotMatch(confirmationHtml, /Importe total estimado|Importe aproximado|Complementos|Duración aprox/);
+  assert.doesNotMatch(confirmationPage, /phase2Label|dualNote|slotF2Start|slotF2End|horaF2|bookingIdF2/);
 });
 
 
@@ -182,6 +178,18 @@ test("confirmation page supports direct query return with server-side booking au
   assert.match(confirmationPage, /getConfirmedBookingForDisplay\(\{ bookingId, displayToken \}\)/);
   assert.match(confirmationPage, /buildConfirmationWidgetPayload\(\s*displayContext/);
   assert.match(confirmationPage, /displayData\?\.bookingId/);
+  assert.match(confirmationPage, /slotStart: data && data\.slotStart/);
+  assert.match(confirmationPage, /slotEnd: data && data\.slotEnd/);
+  assert.match(confirmationPage, /displayData\?\.slotStart/);
+  assert.match(confirmationPage, /displayData\?\.slotEnd/);
+  assert.match(confirmationPage, /booking\.slotF1\?\.localStartDate \|\| booking\.slotStart/);
+  assert.match(confirmationPage, /booking\.slotF1\?\.localEndDate \|\| booking\.slotEnd/);
+  const contextMapper = confirmationPage.match(/function mapContextToUI\([\s\S]*?\n\}/)?.[0] || "";
+  const backendMapper = confirmationPage.match(/function mapBackendResultToUI\([\s\S]*?\n\}/)?.[0] || "";
+  assert.doesNotMatch(contextMapper, /totalAmount|status/);
+  assert.doesNotMatch(backendMapper, /totalAmount|status/);
+  assert.doesNotMatch(confirmationPage, /bookingIdsArr\[0\]/);
+  assert.match(bookingDisplayBackend, /\["slotStart", "slotEnd"\]/);
   assert.match(bookingDisplayBackend, /getConfirmedBookingForDisplay = webMethod\(\s*Permissions\.Anyone/);
   assert.match(bookingDisplayBackend, /_validateAndConsumeDisplayToken\(displayToken/);
   assert.match(bookingDisplayBackend, /citaMemberId !== guardMemberId/);
@@ -414,16 +422,18 @@ test("service catalog entry can route by a valid serviceId without a public slug
   assert.ok(!serviceHtml.includes("!validReference || !slug"));
 });
 
-test("confirmation calendar exports both confirmed intervals for dual bookings with UTC DTSTAMP", () => {
-  assert.match(confirmationHtml, /slotF2Start/);
-  assert.match(confirmationHtml, /slotF2End/);
-  assert.match(confirmationHtml, /DTSTAMP:" \+ dtstamp/);
+test("confirmation displays and exports only F1 service name and start time", () => {
+  assert.match(confirmationHtml, /Servicio F1:/);
+  assert.match(confirmationHtml, /Inicio F1:/);
+  assert.doesNotMatch(confirmationHtml, /Servicio F2|Inicio F2|Fase 2|slotF2Start|slotF2End|horaF2|bookingIdF2/);
+  assert.match(confirmationHtml, /"SERVICIO F1: " \+ d\.tituloServicio/);
+  assert.match(confirmationHtml, /"INICIO F1: " \+ \[d\.fecha, d\.hora\]/);
   assert.match(confirmationHtml, /DTSTART;TZID=Europe\/Madrid:/);
-  assert.match(confirmationHtml, /if \(isDual && \(!f2StartStamp \|\| !f2EndStamp\)\)/);
-  assert.match(confirmationHtml, /lines = lines\.concat\(eventLines\(d\.idF2/);
-  assert.match(confirmationHtml, /lines\.join\("\\r\\n"\)/);
-  assert.match(read("src/pages/ConfirmacionReserva.q5vps.js"), /slotF2Start: slotValue/);
+  assert.match(confirmationHtml, /DTEND;TZID=Europe\/Madrid:/);
+  assert.match(read("src/pages/ConfirmacionReserva.q5vps.js"), /slotF1\?\.localStartDate/);
+  assert.doesNotMatch(read("src/pages/ConfirmacionReserva.q5vps.js"), /slotF2Start|slotF2End|horaF2|bookingIdF2/);
 });
+
 
 test("confirmation download filenames are sanitized and handshake timeout is visible", () => {
   assert.match(confirmationHtml, /function safeFileName/);
@@ -586,25 +596,40 @@ test("TPV modal content uses an allowlisted DOM builder and no HTML parsing sink
 });
 
 
-test("booking calendar discloses the native online deposit and remaining in-person balance", () => {
-  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: validThirtyPercentDeposit \? depositMinor : null/);
-  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: service\.onlineDepositAmountMinor/);
-  assert.match(calendarPage, /return \{\s*\.\.\.service/);
-
-  assert.match(calendarHtml, /id="onlineDepositBreakdown"/);
-  assert.match(calendarHtml, /onlineDepositAmountMinor/);
-  assert.match(calendarHtml, /id="sumDeposit"/);
-  assert.match(calendarHtml, /id="sumBalance"/);
-
-  const summaryStart = calendarHtml.indexOf("function updateSummary()");
-  const summaryEnd = calendarHtml.indexOf("\nfunction clearSlots", summaryStart);
-  assert.ok(summaryStart >= 0 && summaryEnd > summaryStart);
-  const summary = calendarHtml.slice(summaryStart, summaryEnd);
-  assert.match(summary, /onlineDepositAmountMinor/);
-  assert.match(summary, /sumDeposit/);
-  assert.match(summary, /sumBalance/);
+test("booking payments use optional fixed CMS deposits and default to in-person", () => {
+  assert.match(bookingDisplayBackend, /depositType/);
+  assert.match(bookingDisplayBackend, /depositAmount/);
+  assert.match(bookingDisplayBackend, /nativeDepositMatches/);
+  assert.match(bookingDisplayBackend, /fullUpfrontPaymentAllowed !== true/);
+  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor/);
+  assert.match(bookingSaga, /expectedOnlineDepositAmountMinor/);
+  assert.match(bookingSaga, /const expectedOnlinePayNowAmountMinor = expectedOnlineDepositAmountMinor > 0/);
+  assert.match(bookingSaga, /expectedOnlinePayNowAmountMinor/);
+  assert.match(bookingCore, /expectedOnlinePayNowAmountMinor = null/);
+  assert.match(bookingCore, /payNowMinor === resolvedExpectedOnlinePayNowAmountMinor/);
+  assert.match(bookingCore, /payLaterMinor === expectedOnlinePayLaterAmountMinor/);
+  assert.match(calendarHtml, /Pagar en el salón \(presencial\)/);
+  assert.match(calendarHtml, /Pagar ahora online/);
+  assert.match(calendarHtml, /value="PRESENCIAL" checked/);
+  assert.match(calendarHtml, /onlineDepositBreakdown/);
+  assert.match(calendarHtml, /maxAddOns:3/);
+  assert.match(calendarHtml, /selectedAddons\(\)\.length>=CONFIG\.maxAddOns/);
+  assert.match(servicePage, /MAX_ADDONS_PER_BOOKING/);
+  assert.match(bookingSaga, /MAX_ADDONS_PER_BOOKING = Number\(BOOKINGS_ADDON_CONFIG\?\.MAX_POR_RESERVA\) \|\| 3/);
+  assert.match(bookingUtils, /maxPerBooking = 3/);
+  assert.match(bookingUtils, /: 3;/);
 });
 
+test("customer confirmation and reservation display expose F1 only", () => {
+  assert.match(confirmationHtml, /Servicio F1:/);
+  assert.match(confirmationHtml, /Inicio F1:/);
+  assert.doesNotMatch(confirmationHtml, /Fase 2|F2|horaF2|bookingIdF2|slotF2Start|slotF2End/);
+  assert.match(confirmationPage, /slotF1\?\.localStartDate/);
+  assert.doesNotMatch(confirmationPage, /horaF2|bookingIdF2|slotF2Start|slotF2End|isCombined/);
+  assert.match(bookingSaga, /serviceName: _safeTrim\(serviceConfig\.title/);
+  assert.match(bookingDisplayBackend, /DUAL_F1/);
+  assert.match(bookingDisplayBackend, /customerBookingType/);
+});
 
 test("all HTML components use the Avenir Light uppercase presentation layer", () => {
   for (const [label, html] of [
