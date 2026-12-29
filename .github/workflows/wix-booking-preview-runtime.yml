@@ -59,8 +59,6 @@ jobs:
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
       WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
       WIX_BOOKING_TEST_NAME: Nacho Ortega
-      WIX_BOOKING_TEST_EMAIL: ${{ secrets.WIX_BOOKING_TEST_EMAIL }}
-      WIX_BOOKING_TEST_PHONE: ${{ secrets.WIX_BOOKING_TEST_PHONE }}
       WIX_BOOKING_E2E_REPORT: wix-booking-preview-runtime-report.json
       PLAYWRIGHT_CHANNEL: msedge
 
@@ -92,9 +90,6 @@ jobs:
           set -euo pipefail
           test -n "${WIX_BOOKING_STORAGE_STATE_JSON:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_MEMBER_STORAGE_STATE_JSON is missing."; exit 1; }
           test "${WIX_BOOKING_TEST_NAME:-}" = "Nacho Ortega" || { echo "BOOKING_RUNTIME_BLOCKED: QA identity must be Nacho Ortega."; exit 1; }
-          test -n "${WIX_BOOKING_TEST_EMAIL:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_EMAIL is missing."; exit 1; }
-          test -n "${WIX_BOOKING_TEST_PHONE:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_PHONE is missing."; exit 1; }
-          node --input-type=module -e 'import assert from "node:assert/strict"; assert.match(process.env.WIX_BOOKING_TEST_EMAIL, /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/); assert.match(process.env.WIX_BOOKING_TEST_PHONE, /^\\+?[0-9][0-9 ()-]{6,20}$/);'
           mkdir -p "$(dirname "$WIX_BOOKING_STORAGE_STATE_PATH")"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
