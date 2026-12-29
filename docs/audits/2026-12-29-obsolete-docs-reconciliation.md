@@ -1,7 +1,7 @@
 # Auditoría y reconciliación de documentación obsoleta — 2026-12-29
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Base inspeccionada:** `main@f8fd057f5f592b2a27b38fe50ebd452c338f97ea` (consolidación documental #2217; baseline funcional #2213 `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`)  
+**Base inspeccionada:** `main@f8fd057f5f592b2a27b38fe50ebd452c338f97ea`; baseline funcional #2213 `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`  
 **Alcance:** documentación operativa, gobierno IA, estado, continuidad, canon y navegación.  
 **Fuera de alcance:** código funcional, Wix Runtime/tenant, CMS, reservas, TPV, AEAT, SharePoint, permisos y publicación.
 
