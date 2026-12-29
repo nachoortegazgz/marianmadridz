@@ -41,4 +41,7 @@ test("Test Site remains rejected by the published-site validator and cannot be t
     assert.equal(isWixEditorPreviewUrl(
         "https://editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e"
     ), true);
+    const redirectedPreview = "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e";
+    assert.equal(isWixEditorPreviewUrl(redirectedPreview), true);
+    assert.equal(validateWixPreviewUrl(redirectedPreview).hostname, "nachoortegazgz-marianmadrid.editor.wix.com");
 });
