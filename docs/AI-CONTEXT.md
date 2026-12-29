@@ -13,7 +13,7 @@
 - [STATE-NOW](STATE-NOW.md) es la única fuente de estado vivo. [CHAT-HANDOFF](CHAT-HANDOFF.md) solo facilita reentrada. [AI-HISTORY](AI-HISTORY.md), auditorías y archive son históricos, no instrucciones vigentes.
 
 ## Baseline GitHub — 2026-12-29
-- HEAD actual de `main` verificado el 2026-12-29: `c7f1cb26dafb00cc358bd82136be76320c7dcd1f` (squash de PR #2235).
+- Baseline funcional de reservas integrado en `main`: `c7f1cb26dafb00cc358bd82136be76320c7dcd1f` (squash de PR #2235). Los PRs documentales posteriores pueden mover el HEAD sin cambiar este baseline; consultar GitHub para el SHA exacto actual.
 - PR #2211 integrada: ejecución development-first; mutaciones de código/documentación/datos sintéticos solo en entornos realmente aislados.
 - PR #2213 integrada: retirado el bypass local standalone y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada en main: consolidación documental post-#2213.
