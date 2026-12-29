@@ -29,7 +29,7 @@ Se consolidó el conjunto de entrada y gobierno para que cada tipo de informaci�
 
 ## 3. Baseline revalidado
 
-- `main`: `783d076337edede9201803ebc714362f46f33cc4`.
+- `main`: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
 - PR #2211 integrada en `d2245b9b9e305c946e9818a233304cff414f4db1`.
 - PR #2213 integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; retiró el bypass local standalone y logs debug de widgets, conservando el handshake nonce/bridge.
 - CI main HEAD: Backend quality gates IN_PROGRESS (run `52484281149`); Markdown local links SUCCESS (run `52484281172`). Wix platform guards SUCCESS en el SHA funcional `b86aa43` (run `52483828438`). No declarar completo un check en curso.
