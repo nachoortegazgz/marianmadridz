@@ -1,3 +1,15 @@
+# Actualización de capa externa — 2026-12-29
+
+- Se incorpora `HistoricoCierresZ` como fuente Wix SSOT del dominio `closureSummaries`, con cursor propio y ruta `03_Cierres_Z_Diarios/YYYY/MM`. El dominio `closures` sigue representando movimientos Z de `MovimientosCaja`; usa el discriminador `payloadFiscal.logicalCollection` solo en la consulta y elimina el sobre fiscal antes de proyectar.
+- Los dominios por defecto cubren las cuatro colecciones CMS exportables: `TransaccionesTPV`, `MovimientosCaja`, `HistoricoCierresZ` y `LibroAsientosContablesDetalle`. `RegistrosHorariosStaff` sigue fuera del conjunto por defecto y falla cerrado por allowlist vacía; no se exporta PII laboral.
+- Los fallos de privacidad de un dominio no detienen los dominios independientes aprobados; el dominio bloqueado no sube artefactos ni avanza cursor.
+- Por instrucción expresa de la propietaria se elimina el latch global `SHAREPOINT_SYNC_CONFIG.ENABLED`; el cron general queda habilitado en código. Se conserva `EXECUTION_TRACES_SYNC_ENABLED=false`, escrituras fiscales/laborales false y AEAT aislado. No se ejecutó el cron, Graph upload, CMS write ni WebMethod escritor.
+- Verificación live GET-only: los cinco esquemas CMS Wix cotejados con sus mapas; biblioteca canónica `MarianMadrid_RegistroFiscal`; ocho raíces presentes y ACL Gestoría read confirmada 8/8. No se leyeron registros de negocio ni se probó sesión interactiva de Gestoría.
+- Pendiente de enlace efectivo: confirmar GitHub Integration del Wix Editor clásico para este repositorio y desplegar a Preview con Wix CLI; después ejecutar preflight app-only `Sites.Selected: write`, canario sintético en ruta existente, read-back SHA-256 y conciliación. Este entorno no dispone de Wix CLI/autenticación ni invocación de WebMethods Velo.
+- RELEASE sigue NO-GO. La implementación offline de la capa externa no se presenta como aceptación Runtime ni como publicación del sitio.
+
+---
+
 # CORTE OPERATIVO VIGENTE — 2026-12-29 (main revalidado tras PR #2185 y #2174)
 
 > Este bloque prevalece sobre snapshots inferiores. El estado de producción solo se afirma con evidencia de lectura; Runtime y E2E se declaran por separado.
