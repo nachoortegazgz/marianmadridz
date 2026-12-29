@@ -38,11 +38,12 @@ const DOMAIN_SOURCES = Object.freeze({
     tpv: [BUSINESS_COLLECTIONS.TRANSACCIONES_TPV],
     cash: [BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA],
     closures: [BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA],
+    closureSummaries: [BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z],
     invoices: [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE],
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
     executionTraces: [EXECUTION_TRACE_COLLECTION],
 });
-const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "closures", "invoices", "inventory"]);
+const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "closures", "closureSummaries", "invoices", "inventory"]);
 const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "labor", "executionTraces"]);
 const WIX_SOURCE_APIS = Object.freeze({
     WIX_BOOKINGS_V2: "@wix/bookings.extendedBookings.queryExtendedBookings",
@@ -82,6 +83,7 @@ function documentReferenceTime(domain, record, fallback) {
         tpv: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
         cash: [record?.workDate, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
         closures: [readMovementField(record, "fechaOperacion"), readMovementField(record, "recordTimestamp"), record?.closeDate, record?.workDate, record?.closedAt, record?.operationDate, record?._createdDate, record?._updatedDate],
+        closureSummaries: [record?.closedAt, record?.workDate, record?.closeDate, record?.operationDate, record?._createdDate, record?._updatedDate],
         invoices: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.generationTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
         inventory: [record?.updatedDate, record?._updatedDate, record?.createdDate, record?._createdDate],
         labor: [record?.workDate, record?.recordedAt, record?.recordedTime, record?._createdDate, record?._updatedDate],
