@@ -548,7 +548,7 @@ async function finalizeOfflineBookingBalanceIntent(cita, orderId, options = {}) 
                     sessionId,
                     saleId: bookingId,
                     orderId,
-                    paymentId: payment.paymentId,
+                    paymentId,
                     paymentIntentId,
                     paymentMethod: method,
                     externalReference: method === TPV_PAYMENT_METHOD.EFECTIVO ? null : safeText(pending.externalReference, 100),
