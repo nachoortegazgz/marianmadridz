@@ -95,6 +95,28 @@ jobs:
           node --check scripts/wix-booking-editor-preview-discovery.mjs
           node scripts/wix-booking-editor-preview-discovery.mjs
 
+      - name: Probe existing Editor Preview navigation with TPV runner (read-only)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"
+          export WIX_STORAGE_STATE_PATH="$WIX_BOOKING_EDITOR_STORAGE_STATE_PATH"
+          export WIX_TPV_TARGET=preview
+          export WIX_PREVIEW_URL="$WIX_BOOKING_EDITOR_PREVIEW_URL"
+          export WIX_TPV_PAGE_PATH=/tpv
+          export WIX_TPV_E2E_MODE=read-only
+          export WIX_TPV_E2E_REPORT=wix-editor-preview-tpv-probe.json
+          node scripts/wix-published-site-tpv-e2e.mjs
+
+      - name: Upload Editor Preview navigation probe
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: wix-editor-preview-tpv-probe-${{ github.run_id }}
+          path: wix-editor-preview-tpv-probe.json
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Remove private Editor Preview state
         if: always()
         run: rm -f "${WIX_BOOKING_EDITOR_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-editor-preview/storage-state.json}"
