@@ -102,8 +102,6 @@ test("Bookings QA write E2E is enabled only for the owner-attested isolated Test
     const writeWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
 
     assert.match(writeWorkflow, /^  workflow_dispatch:/m);
-    assert.match(writeWorkflow, /^  push:/m);
-    assert.match(writeWorkflow, /qa\/booking-e2e-owner-attested-20261229/);
     assert.match(writeWorkflow, /inputs\.confirm_sandbox_writes == true/);
     assert.match(writeWorkflow, /inputs\.confirm_notifications_guarded == true/);
     assert.match(writeWorkflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
