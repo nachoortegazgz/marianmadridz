@@ -473,8 +473,9 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.match(sales, /persistSaleOfflinePayment\(current, traceId, \{\s*deferReconciliationClear: true/);
     assert.match(sales, /async function persistSaleAuditEntries[\s\S]*?appendSaleAudit, appendSaleOrderAudit[\s\S]*?appendSalePaymentAudit/);
     assert.match(sales, /saleStatus: record\.status/);
-    const collectStart = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
-    const collectBlock = sales.slice(collectStart);
+    const collectStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
+    const collectEnd = sales.indexOf("\nexport async function reconcilePendingTpvSaleInternal", collectStart);
+    const collectBlock = sales.slice(collectStart, collectEnd);
     const regularPaymentPath = collectBlock.slice(
         collectBlock.indexOf("if (prepared.isNew || current.requiresReconciliation !== true)")
     );
@@ -1448,10 +1449,10 @@ test("TPV partial collection acquires the session lock and shared sale lock befo
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
     ]);
-    const start = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
-    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
-    assert.ok(start >= 0 && end > start, "partial collection writer boundaries exist");
-    const writer = sales.slice(start, end);
+    const coreStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
+    const end = sales.indexOf("\nexport async function reconcilePendingTpvSaleInternal", coreStart);
+    assert.ok(coreStart >= 0 && end > coreStart, "partial collection writer core boundaries exist");
+    const writer = sales.slice(coreStart, end);
     assert.match(writer, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
     assert.doesNotMatch(writer, /withTpvSessionLock\(sessionId, traceId/);
     const lockStart = repository.indexOf("export async function withTpvSaleLock(");
@@ -1504,8 +1505,8 @@ test("sale lock nests under the session lock and uses the same sale lock ID for 
 
 test("partial payment writer persists reconciliation intent before Wix payment and clears it only after ledger and audit succeed", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
-    const start = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
-    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
+    const start = sales.indexOf("async function registrarCobroVentaPendienteCore(");
+    const end = sales.indexOf("\nexport async function reconcilePendingTpvSaleInternal", start);
     const writer = sales.slice(start, end);
     const intentPersist = writer.indexOf("requiresReconciliation: true");
     const wixPayment = writer.indexOf("persistSaleOfflinePayment(current, traceId");
@@ -1673,4 +1674,27 @@ test("Cierre Z blocks the session while a booking balance payment intent has no 
     assert.match(repository, /payload\.sessionId/);
     assert.match(repository, /requiresReconciliation: true/);
     assert.match(repository, /return pendingSales\.concat\(pendingBookingBalances\)/);
+});
+
+
+test("TPV-RECOVERY-01 internal recovery is confirmation-gated and reuses the idempotent offline payment writer", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    const start = sales.indexOf("export async function reconcilePendingTpvSaleInternal");
+    const end = sales.length;
+    assert.ok(start >= 0 && end > start, "internal TPV pending-sale recovery must be exported");
+    const recovery = sales.slice(start, end);
+    assert.match(recovery, /record\.requiresReconciliation !== true/);
+    assert.match(recovery, /paymentSelection/);
+    assert.match(recovery, /cashReceivedConfirmed !== true/);
+    assert.match(recovery, /externalPaymentConfirmed !== true/);
+    assert.match(recovery, /systemActorId: "TPV_RECONCILER"/);
+    assert.match(recovery, /registrarCobroVentaPendienteCore/);
+    assert.doesNotMatch(recovery, /createTpvNativeOrder|capture|authorizePayment|charge/);
+
+    const paymentWriter = sales.slice(
+        sales.indexOf("async function persistSaleOfflinePayment"),
+        sales.indexOf("async function resumeExistingSale")
+    );
+    assert.match(paymentWriter, /allowCreate: writeStatus === "NOT_STARTED"/);
+    assert.match(paymentWriter, /addTpvNativeOfflinePayment/);
 });

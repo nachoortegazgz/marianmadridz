@@ -324,7 +324,12 @@ test("every TPV WebMethod uses USER MEMBER transport and connected staff authori
                 assert.match(core, /operatorResourceId = staffAccess\?\.operatorResourceId/, methodName + " core must preserve the collaborator resource attribution");
                 assert.match(core, /operatorId:\s*operator(?:\?\.|\.)operatorId/, methodName + " core must preserve the operator ID field");
                 assert.doesNotMatch(core, /getTpvIdentityContext\(/, methodName + " core must not resolve identity a second time");
-            } else if ((fileName === "tpvVentas.web.js" && ["validarVentaBorrador", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "obtenerEstadoVentaTPV"].includes(methodName)) ||
+            } else if (fileName === "tpvVentas.web.js" && methodName === "registrarCobroVentaPendiente") {
+                assert.match(block, /systemActorId\s*\?/);
+                assert.match(block, /await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " must authenticate the interactive staff path");
+                assert.match(block, /staffAccess\.identityType/);
+                assert.match(block, /staffAccess\.subjectId/);
+            } else if ((fileName === "tpvVentas.web.js" && ["validarVentaBorrador", "cancelarVentaPendienteTPV", "obtenerEstadoVentaTPV"].includes(methodName)) ||
                 (fileName === "tpvCierres.web.js" && methodName === "obtenerResumenCaja")) {
                 assert.match(block, /const staffAccess = await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " must reuse the authenticated staff context");
                 assert.match(block, /staffAccess\.identityType/, methodName + " must use the authenticated identity type");
@@ -402,7 +407,9 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
                 ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "validarVentaBorrador", "obtenerEstadoVentaTPV"].includes(methodName)) ||
                 (fileName === "tpvCierres.web.js" && methodName === "obtenerResumenCaja");
             const attribution = usesStaffAccess
-                ? block.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
+                ? block.indexOf(methodName === "registrarCobroVentaPendiente"
+                    ? "await requireTpvStaffCollaboratorAccess(traceId)"
+                    : "const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
                 : block.search(/await getTpvIdentityContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
             assert.notEqual(attribution, -1, methodName + " must authenticate identity before writes");
             if (usesStaffAccess) {
@@ -468,6 +475,13 @@ function getWebMethodSource(source, methodName) {
         assert.notEqual(coreStart, -1, "registrarVentaCore must exist");
         assert.ok(coreEnd > coreStart, "registrarVentaCore must close before its WebMethod wrapper");
         return source.slice(coreStart, coreEnd) + "\n" + wrapper;
+    }
+    if (methodName === "registrarCobroVentaPendiente") {
+        const coreStart = source.indexOf("async function registrarCobroVentaPendienteCore(");
+        const coreEnd = source.indexOf("\nexport async function reconcilePendingTpvSaleInternal", coreStart);
+        assert.notEqual(coreStart, -1, "registrarCobroVentaPendienteCore must exist");
+        assert.ok(coreEnd > coreStart, "pending-payment core must close before the internal recovery entry point");
+        return wrapper + "\n" + source.slice(coreStart, coreEnd);
     }
     return wrapper;
 }
