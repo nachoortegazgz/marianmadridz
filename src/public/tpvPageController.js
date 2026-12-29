@@ -23,6 +23,7 @@ import {
     exportarCierresZCsv,
     getMonthlyZClosuresCsv,
 } from "backend/tpv/tpvExport.web";
+import { getLibroRegistroFacturasExpedidasCsv } from "backend/fiscalAggregator.web";
 import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/tpvCierres.web";
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarClientesTPV } from "backend/tpv/tpvCatalogo.web";
@@ -55,6 +56,7 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_EXPORT",
     "Z_CLOSURES_EXPORT",
     "Z_MONTHLY_EXPORT",
+    "FISCAL_BOOK_EXPORT",
     "EXECUTION_TRACE_CREATE",
     "BOOKING_BALANCES_LIST",
     "BOOKING_BALANCE_SETTLE",
@@ -1208,6 +1210,11 @@ async function dispatch(message) {
                 year: boundedInteger(payload.year, "Z_EXPORT_YEAR", 2000, 2100),
                 month: boundedInteger(payload.month, "Z_EXPORT_MONTH", 1, 12),
             });
+        case "FISCAL_BOOK_EXPORT":
+            return getLibroRegistroFacturasExpedidasCsv(
+                boundedInteger(payload.year, "FISCAL_EXPORT_YEAR", 2000, 2100),
+                boundedInteger(payload.quarter, "FISCAL_EXPORT_QUARTER", 1, 4)
+            );
         default:
             throw new Error("UNKNOWN_MESSAGE");
     }

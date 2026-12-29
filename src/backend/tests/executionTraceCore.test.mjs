@@ -90,3 +90,13 @@ test("idempotency identity rejects different payloads for the same trace key", (
     assert.equal(sameExecutionTraceIdentity(expected, expected), true);
     assert.equal(sameExecutionTraceIdentity(expected, { ...expected, status: "FAIL" }), false);
 });
+
+
+test("execution trace readers keep pagination bounded above the first 100 rows", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const source = await readFile(new URL("../executionTraces.web.js", import.meta.url), "utf8");
+    assert.match(source, /const pageLimit = 100;/);
+    assert.match(source, /const maxPages = 100;/);
+    assert.match(source, /EXECUTION_TRACE_READ_PAGE_LIMIT_EXCEEDED/);
+    assert.match(source, /EXECUTION_TRACE_CLEANUP_PAGE_LIMIT_EXCEEDED/);
+});

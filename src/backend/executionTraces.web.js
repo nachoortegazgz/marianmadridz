@@ -91,7 +91,7 @@ export const readExecutionTraces = webMethod(
         await requireTpvMarianManager();
         const executionId = validateExecutionId(input.executionId);
         const pageLimit = 100;
-        const maxPages = 20;
+        const maxPages = 100;
         const items = [];
         let page = await queryItems({
             dataCollectionId: COLLECTION,
