@@ -203,3 +203,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Baseline F0 revalidado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`; PR #2182 integrada y CI main SUCCESS.
 - El gate SharePoint default-off queda restaurado. PR #2176 y #2181 permanecen abiertas y no se activan jobs ni writers por esta consolidación.
 - PR #2179 propone 30 eliminaciones históricas; se dejó comentario para conservar evidencia. Esta PR no elimina documentación histórica.
+
+
+## 2026-12-29 — actualización de continuidad y PRs documentales
+- Main F0 revalidado: `6a09dd011b885b74fd5fa24c4acaae7799429be1`; PR #2182 integrada con SharePoint default-off.
+- PR #2174 es la consolidación de gobierno IA. PR #2179 cerrada sin merge. PR #2184 activa repite 30 eliminaciones históricas y recibió comentario de retención; PR #2183 actualiza auditorías sin purga.
+- PR #2176 sigue Draft y #2185 está abierta; no se activan jobs ni writers por esta consolidación.
