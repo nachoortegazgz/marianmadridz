@@ -644,108 +644,39 @@ test('RES-MAP-11 payment eligibility is sourced from native Wix Bookings, not st
 });
 
 
-test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% deposit", async () => {
+test("MVP payment channels offer full payment without deposits at every fixed EUR price", async () => {
   resetState();
   await invalidateStaffCache();
 
   const cases = [
     {
-      price: 100,
-      options: { online: true, inPerson: true },
-      fixed: {},
-      expected: { online: false, inPerson: true },
+      price: 60,
+      options: { online: true, inPerson: true, deposit: false },
+      expected: { online: true, inPerson: true },
     },
     {
-      price: 100,
-      options: { online: true, inPerson: true, pricingPlan: true },
-      fixed: {},
-      expected: { online: false, inPerson: false },
+      price: 115,
+      options: { online: true, inPerson: true, deposit: false },
+      expected: { online: true, inPerson: true },
     },
     {
-      price: 100,
+      price: 115,
       options: { online: true, inPerson: true, deposit: true },
-      fixed: {
-        deposit: { value: "30.00", currency: "EUR" },
-        depositDetails: { percentage: "30" },
-      },
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: true },
-      fixed: {},
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
       fixed: {
         deposit: { value: "34.50", currency: "EUR" },
         fullUpfrontPaymentAllowed: false,
       },
-      expected: { online: true, inPerson: false, depositMinor: 3450 },
+      expected: { online: true, inPerson: true },
     },
     {
       price: 20,
-      options: { online: true, inPerson: true, deposit: false, pricingPlan: true },
-      fixed: {},
-      expected: { online: false, inPerson: false, depositMinor: null },
-    },
-
-    {
-      price: 115,
-      options: { online: true, inPerson: true, deposit: true, pricingPlan: false },
-      fixed: {
-        deposit: { value: "34.50", currency: "EUR" },
-        fullUpfrontPaymentAllowed: false,
-      },
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
-      fixed: {
-        deposit: { value: "23.00", currency: "EUR" },
-        depositDetails: { percentage: "20" },
-        fullUpfrontPaymentAllowed: false,
-      },
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
-      fixed: {
-        deposit: { value: "34.50", currency: "EUR" },
-        depositDetails: { percentage: "30" },
-        fullUpfrontPaymentAllowed: false,
-      },
-      expected: { online: true, inPerson: false, depositMinor: 3450 },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
-      fixed: {
-        deposit: { value: "34.50", currency: "EUR" },
-        depositDetails: { percentage: "30" },
-        fullUpfrontPaymentAllowed: true,
-      },
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 290,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: true },
-      fixed: {
-        deposit: { value: "87.00", currency: "EUR" },
-        depositDetails: { percentage: "30" },
-        fullUpfrontPaymentAllowed: false,
-      },
+      options: { online: true, inPerson: true, pricingPlan: true },
       expected: { online: false, inPerson: false },
     },
     {
       price: 0,
       rateType: "NO_FEE",
       options: { online: false, inPerson: true },
-      fixed: {},
       expected: { online: false, inPerson: true },
     },
   ];
@@ -754,8 +685,8 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
     const row = baseServiceRow({
       price: scenario.price,
       currency: "EUR",
-      onlinePayment: true,
-      inPersonPayment: true,
+      onlinePayment: false,
+      inPersonPayment: false,
     });
     seedService(row, {
       payment: {
@@ -773,9 +704,7 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
     const mapped = await RW._mapServiceImport2ToUX(row);
     assert.strictEqual(mapped.onlinePayment, scenario.expected.online, "case " + index + " online");
     assert.strictEqual(mapped.inPersonPayment, scenario.expected.inPerson, "case " + index + " in-person");
-    if (Object.prototype.hasOwnProperty.call(scenario.expected, "depositMinor")) {
-      assert.strictEqual(mapped.onlineDepositAmountMinor ?? null, scenario.expected.depositMinor, "case " + index + " deposit minor units");
-    }
+    assert.strictEqual(mapped.onlineDepositAmountMinor ?? null, null, "case " + index + " no booking deposit");
   }
 });
 
