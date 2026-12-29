@@ -846,12 +846,16 @@ async function run() {
     report.tpvPageHttpStatus = containerResponse.status();
 
     if (runtimeTarget === "preview" && editorPreviewTarget) {
-        assert.equal(page.url(), startUrl.href, "WIX_PREVIEW_CONTAINER_URL_CHANGED");
+        const finalPreviewUrl = validateWixPreviewUrl(page.url());
+        assert.equal(finalPreviewUrl.pathname, startUrl.pathname, "WIX_PREVIEW_CONTAINER_PATH_CHANGED");
+        assert.equal(finalPreviewUrl.searchParams.get("metaSiteId"), startUrl.searchParams.get("metaSiteId"),
+            "WIX_PREVIEW_CONTAINER_SITE_CHANGED");
         frame = await navigateExternalPreviewToTpv(page);
         report.previewNavigation = {
-            topLevelUrl: new URL(page.url()).origin + new URL(page.url()).pathname,
-            topLevelUrlUnchanged: new URL(page.url()).origin === startUrl.origin &&
-                new URL(page.url()).pathname === startUrl.pathname,
+            topLevelUrl: finalPreviewUrl.origin + finalPreviewUrl.pathname,
+            redirectedHost: finalPreviewUrl.hostname,
+            topLevelUrlUnchanged: finalPreviewUrl.pathname === startUrl.pathname &&
+                finalPreviewUrl.searchParams.get("metaSiteId") === startUrl.searchParams.get("metaSiteId"),
             frames: await Promise.all(page.frames().map(async (candidate) => {
                 let url = null;
                 try {
