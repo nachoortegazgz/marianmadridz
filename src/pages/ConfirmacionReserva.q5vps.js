@@ -373,7 +373,6 @@ function mapBackendResultToUI(data) {
         dateTime: formatDateTime(data && data.slotStart),
         slotStart: data && data.slotStart,
         slotEnd: data && data.slotEnd,
-        totalAmount: 0,
         status: (data && data.bookingStatus) || "CONFIRMED",
     };
 }
