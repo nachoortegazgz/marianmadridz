@@ -24,7 +24,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 ## Evidencias
 - Main HEAD y checks del corte registrados en STATE-NOW.
 - PR #2213 superó Backend, Wix platform guards y Documentation quality sobre su SHA final.
-- PR #2176: head `acbc70593b5b685b86483206b084a1a966d35689`; Backend quality gates FAILURE (`52483452690`), platform-guards SUCCESS (`52483452860`).
+- PR #2176: head `acbc70593b5b685b86483206b084a1a966d35689`; Backend quality gates FAILURE (`52483452690`), platform-guards SUCCESS (`52483452860`). El import `reconcilePendingTpvSaleInternal` no existe; #2168 retiró expresamente ese helper y el bypass `systemActorId` del core STAFF. No restaurar el bypass en el core interactivo; recuperación requiere capacidad backend separada y limitada a intenciones persistidas confirmadas.
 - No se ejecutó Wix Runtime/E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación en esta intervención.
 
 ## Tareas pendientes
