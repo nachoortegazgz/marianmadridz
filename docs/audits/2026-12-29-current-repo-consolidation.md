@@ -11,9 +11,9 @@
 
 - `main` apunta a `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
 - En `main@f8fd057`: Backend quality gates SUCCESS (`52485062535`) y Markdown local links SUCCESS (`52485062555`). En el SHA funcional `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`).
-- PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first) y PR #2213 (retirada de depuración local frontend) están integradas en main.
+- PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first), PR #2213 (retirada de depuración local frontend) y PR #2217 (continuidad documental post-#2213) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
-- PR #2176 permanece abierta. PR #2216 se cerró sin merge; su snapshot documental quedó supersedido por esta consolidación. PR documentales #2207, #2210 y #2212 también se cerraron sin merge; #2214 integró la consolidación anterior.
+- PR #2176 permanece abierta. PR #2216 se cerró sin merge; su snapshot documental quedó supersedido por esta consolidación. PR documentales #2207, #2210, #2212, #2216, #2218, #2219 y #2220 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación anterior.
 - La búsqueda devuelve 30 issues abiertas; no se cierran por CI offline ni por código parcial cuando el criterio exige Runtime, tenant, seguridad, conciliación o autorización. #2211 y #2213 se integraron con sus checks exactos SUCCESS.
 
 ## 2. Avances de código ya presentes en main
@@ -57,7 +57,7 @@ Los cinco ficheros están presentes en GitHub main y la lectura directa confirma
 5. **Cierre Z:** `tpvCierres.web.js` es el único responsable. Fuente de lectura: `MovimientosCaja`; `HistoricoCierresZ` es histórico de solo lectura. Ante discrepancia prevalece el segundo recuento.
 6. **Autorización TPV:** roles Wix `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; autorización en servidor, sin duplicar guards ni confiar en el navegador. Runtime autenticado aún pendiente.
 7. **QA y CMS:** Test Site `?rc=test-site` comparte CMS LIVE; no es sandbox de escrituras. Marcador nuevo explícito `PRUEBA-AAAAMMDD-XXXXXXX`; compatibilidad de lectura histórica `QA-`. No autogenerar marcadores ni crear colecciones/bibliotecas paralelas.
-8. **SharePoint/M365:** SharePoint es custodia documental, no autoridad transaccional. Writer Graph desactivado por defecto; Power Automate se limita a alertas/conciliación aprobadas. No activar writers, ACL, secrets o uploads por inferencia.
+8. **SharePoint/M365:** Capa Externa fuera del MVP Fase 1. SharePoint es custodia documental, no autoridad transaccional. Writer Graph desactivado por defecto y job horario no-op; Power Automate no se ejecuta en esta fase. No activar writers, ACL, secrets o uploads por inferencia.
 9. **Fiscal:** Veri*Factu fuera del MVP; `TEST_EXTERNAL` solamente. Producción fiscal bloqueada. #2206 retira LOCAL_FIXTURE del runtime; no se modifica código oficial AEAT ni se habilitan remisiones.
 10. **Ejecución de desarrollo:** #2211 establece AVANZAR POR DEFECTO y permite mutaciones de datos sintéticos solo en entornos realmente aislados. Test Site `?rc=test-site` comparte CMS LIVE, por lo que no se considera aislado para escrituras/borrados de datos compartidos.
 11. **Efectos externos:** no activar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers externos, publicación o despliegue sin autorización/gates específicos.
@@ -108,7 +108,7 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 ## 8. Resultado de esta consolidación
 
 - Revalidado HEAD, PRs, issues, CI y archivos canónicos.
-- PR #2218 reduce STATE-NOW a un corte único y preserva la versión previa en archive; esta reconciliación sigue en revisión y requiere CI SUCCESS sobre SHA final.
+- PR #2221 consolida STATE-NOW en un corte único, preserva la versión previa en archive y marca los runbooks M365 fuera del MVP Fase 1; requiere CI SUCCESS sobre SHA final.
 - No se cierra ninguna issue cuyo criterio no está probado.
 - No se fusiona #2176 por la restricción específica vigente.
 - No se declara proyecto terminado ni RELEASE GO.
