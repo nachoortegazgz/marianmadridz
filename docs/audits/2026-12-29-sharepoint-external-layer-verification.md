@@ -1,17 +1,18 @@
 # Verificación de capa externa Wix → SharePoint — 2026-12-29
 
-## Resultado de esta iteración
+## Estado ejecutivo
 
-- PR #2146 está fusionada: pruebas integradas con mocks para cuatro colecciones CMS SSOT y cierre de privacidad del dominio laboral.
-- En esta rama se corrige un defecto de exportación de cierres Z: `payloadFiscal.logicalCollection` se usa únicamente como selector Wix para identificar el movimiento Z; el sobre fiscal se elimina antes de la proyección y nunca se copia al artefacto externo.
-- El dominio `labor` se conserva como dominio soportado y explícitamente invocable, pero se retira de la lista por defecto del cron mientras `CMS_ALLOWED_FIELDS.RegistrosHorariosStaff` permanezca vacío. Una ejecución explícita sigue fallando cerrada, sin upload ni avance de cursor.
-- No se cambia AEAT, ni se habilitan escrituras fiscales, laborales o de datos CMS.
+- `main` verificado en `7943a058b0427041620b0690d825c666e03d8e1e`.
+- El writer SharePoint permanece deshabilitado por `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el job horario declarado es no-op bajo ese gate. No se ejecutó el cron ni se hicieron uploads.
+- La propietaria cerró la PR #2190 y rechazó expresamente retirar el gate global o añadir `HistoricoCierresZ` al sync por defecto. Esa decisión prevalece: la fuente de cierres Z aprobada sigue siendo `MovimientosCaja`.
+- PR #2146 y PR #2185 están integradas. La sanitización de cierres Z y el aislamiento de privacidad laboral permanecen en `main`.
+- Checks post-merge del SHA actual: Documentation quality SUCCESS (`52471901542`) y Backend offline quality gates SUCCESS (`52471901543`). Wix platform guards SUCCESS en el SHA de código padre `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7` (`52471013947`); el commit `7943a058` fue documental. Los workflows son CI offline/estáticos; no acreditan Runtime Wix ni Graph app-only.
 
-## Wix — comprobación en vivo de solo lectura
+## Wix — comprobación de solo lectura
 
-Sitio: `Marian Madrid Peluquería y Estética`, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, publicado, Editor clásico y Velo habilitado.
+Sitio publicado y Velo habilitado; la API Wix Data respondió HTTP 200 al consultar metadatos de colecciones. Se inspeccionaron esquemas, no elementos ni registros de negocio.
 
-La API Wix Data respondió HTTP 200 al consultar los metadatos de colecciones. Se inspeccionó exclusivamente el esquema, no los elementos/registros. Las cinco colecciones SSOT cotejadas coinciden exactamente con `CMS_SOURCE_FIELDS`, una vez excluidos los cuatro campos de sistema de Wix:
+Las cinco colecciones SSOT cotejadas coinciden con `CMS_SOURCE_FIELDS`, excluidos los cuatro campos de sistema de Wix:
 
 | Colección | Campos de negocio Wix | Campos mapeados | Campos autorizados |
 | --- | ---: | ---: | ---: |
@@ -21,39 +22,42 @@ La API Wix Data respondió HTTP 200 al consultar los metadatos de colecciones. S
 | `RegistrosHorariosStaff` | 44 | 44 | 0 |
 | `TransaccionesTPV` | 23 | 23 | 14 |
 
-No hay campos de negocio live sin mapear ni campos del mapa que falten en Wix. Las listas autorizadas mantienen exclusión de identificadores personales, fiscalidad sensible, datos de contacto y campos AEAT. Los campos restringidos con valor siguen bloqueando el artefacto, salvo el discriminador `payloadFiscal.logicalCollection` usado exclusivamente en la consulta del dominio de cierres y eliminado antes de proyectar.
+No hay campos de negocio live sin mapear ni campos del mapa que falten en Wix. Las allowlists no autorizan exportar automáticamente todos los campos de una colección: los campos restringidos con valor provocan cierre por privacidad.
 
-## SharePoint — destino y permisos
+### Fuentes y decisiones de exportación
 
-- Destino de código: sitio `MarianMadridCumplimiento`, biblioteca única `MarianMadrid_RegistroFiscal`.
-- El escritor de aplicación del código usa Graph app-only, destino canónico, creación sin sobrescritura y lectura posterior con SHA-256.
-- La ACL de Gestoría se concedió y leyó de vuelta como `read` en las ocho raíces canónicas en una intervención previa. Esto verifica el permiso Graph configurado, no una sesión interactiva de la persona invitada.
-- No se ha realizado un upload de prueba en esta iteración ni se ha probado un read-back desde el proceso Wix.
+- `TransaccionesTPV`, `MovimientosCaja` y `LibroAsientosContablesDetalle` mantienen sus dominios de sincronización y sus proyecciones allowlisted.
+- Los cierres Z aprobados se identifican en `MovimientosCaja` con `movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`. `payloadFiscal.logicalCollection` se usa solo como selector de consulta; el sobre `payloadFiscal` se elimina antes de la proyección. No se copia payload fiscal al artefacto externo.
+- `HistoricoCierresZ` está cotejada a nivel de esquema, pero permanece fuera de los dominios por defecto. No añadir un dominio de exportación de resúmenes Z: duplicaría la fuente aprobada de `MovimientosCaja` y la allowlist actual incluye agregados tributarios que no están autorizados para esta ruta.
+- `RegistrosHorariosStaff` tiene cero campos autorizados y permanece fuera del sync por defecto. Una solicitud explícita falla cerrada sin upload ni avance de cursor.
+- Un fallo de privacidad en un dominio no debe permitir exportar el registro bloqueado ni avanzar su cursor. Se mantiene la separación de errores por dominio para no convertir una proyección no autorizada en un artefacto externo.
 
-## SharePoint — verificación de biblioteca y ACL (lectura actual)
+## SharePoint — destino y ACL
 
-- La enumeración de bibliotecas devuelve `MarianMadrid_RegistroFiscal` y la biblioteca heredada `Documentos`. El destino de la integración sigue siendo exclusivamente el drive canónico `MarianMadrid_RegistroFiscal`; no se usa el drive heredado.
-- La raíz del drive canónico contiene las ocho carpetas previstas. También aparece una carpeta preexistente `2026/T4` fuera de esas ocho raíces; no se ha creado, movido ni eliminado, para preservar evidencia histórica hasta determinar su procedencia.
-- La lectura independiente de permisos en las ocho raíces confirma el rol `read` para el invitado de Gestoría en 8/8. Esta lectura confirma ACL Graph configurada, no autenticación interactiva ni descarga real con la sesión invitada.
+- Destino único de integración: sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`. La biblioteca heredada `Documentos` no es destino del writer.
+- La raíz de la biblioteca canónica contiene las ocho raíces aprobadas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `05_Paquetes_Gestoria_Trimestral`, `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_Auditoria_y_Trazabilidad`.
+- También existe una carpeta preexistente `2026/T4` fuera de esas ocho raíces; no se creó, movió ni eliminó.
+- La lectura independiente de permisos en las ocho raíces confirma rol `read` para el invitado de Gestoría en 8/8. Esto verifica la ACL Graph configurada, no autenticación interactiva ni descarga real con la sesión invitada.
+- El código del writer usa destino canónico, creación sin sobrescritura y read-back SHA-256. No se ha ejecutado un upload de prueba; tampoco se ha acreditado `Sites.Selected: write` desde el proceso Wix.
 
-## Ejecución y despliegue
+## Ejecución, gates y despliegue
 
-- `syncSharePointRegistryJob` está declarado en `jobs.config` con ejecución horaria y llama a `runSharePointSync()`.
-- La retirada de `labor` de los dominios por defecto evita que la falta de aprobación de privacidad detenga los demás dominios de negocio.
-- CI de PR #2146: Wix platform guards SUCCESS y Backend offline quality gates SUCCESS. Las nuevas pruebas usan adaptadores/mocks; no equivalen a ejecución en el tenant.
-- El conector permite leer contexto y datos de Wix, pero no ofrece invocación de WebMethods Velo ni publicación/sincronización de fuentes del Editor clásico. Por tanto, este commit no acredita que el código del repositorio esté desplegado en Wix.
-- Pendiente de aceptación Runtime: ejecutar `runSharePointAppOnlyPreflight` y `runSharePointSyncDryRun` desde el Editor/Runtime Wix; demostrar el permiso app-only `Sites.Selected: write`; ejecutar un artefacto sintético controlado en una ruta canónica ya existente; leerlo de vuelta desde Graph y comparar SHA-256; comprobar cursor/CAS y conciliación. No usar datos de clientes/empleados reales para el canario.
+- `syncSharePointRegistryJob` está declarado en `jobs.config` con ejecución horaria. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` hace que el runner devuelva no-op antes de lock, query, upload o cursor.
+- `EXECUTION_TRACES_SYNC_ENABLED=false` permanece como gate independiente para trazas.
+- AEAT permanece en `TEST_EXTERNAL`; producción fiscal no aprobada; escrituras fiscales y fichaje deshabilitados.
+- No se leyeron registros de negocio, no se escribieron elementos CMS, no se ejecutó el job, no se subieron archivos Graph y no se invocaron WebMethods escritores.
+- No se ha probado desde Wix Runtime `runSharePointAppOnlyPreflight`, `runSharePointSyncDryRun`, permiso app-only, read-back SHA-256, CAS/cursor ni conciliación.
 
-## Enlace de código con Wix Editor
+## Enlace de código con Wix
 
-- Wix documenta Git Integration & Wix CLI también para Wix Editor clásico: se inicia desde el icono **GitHub Integration** del panel Code del Editor, se autoriza la app Velo y el flujo crea un repositorio GitHub nuevo; al conectarlo, el editor pasa a modo de solo lectura.
-- El repositorio de trabajo contiene el script `wix dev` y dependencias npm Wix, pero no se ha podido demostrar desde las APIs disponibles que la integración GitHub del sitio esté enlazada precisamente a este repositorio.
-- El enlace inicial no tiene endpoint de gestión en el conector Wix disponible: requiere completar/confirmar la autorización desde el Editor. La publicación posterior se hace con Wix CLI (`wix preview` / `wix publish`), no con Wix Data API.
-- En este entorno no hay ejecutable `wix` instalado y Node es 22.16; la guía actual de Wix CLI exige Node 24.22.1 o superior. No se ha autenticado una CLI ni se ha publicado código. No se ha sustituido ni duplicado el repositorio ni se ha conectado un repo nuevo a ciegas.
+- El sitio está publicado y Velo está habilitado. El repositorio contiene el script `wix dev` y dependencias npm Wix, pero no se ha podido demostrar que GitHub Integration del sitio esté enlazada precisamente a `nachoortegazgz/marianmadridz`.
+- El enlace inicial de Git Integration requiere autorización interactiva desde el panel Code del Wix Editor. La guía oficial documenta el flujo en [Set up Git Integration with Wix CLI](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/developer-environments/ides/git-integration/set-up-git-integration-with-wix-cli). El flujo documentado crea un repositorio GitHub nuevo; no se ha iniciado para evitar duplicar el repositorio canónico.
+- La publicación/preview posterior requiere Wix CLI. En este entorno no hay ejecutable `wix` instalado y Node es 22.16; la guía actual de Wix CLI requiere Node 24.22.1 o superior. No se ha autenticado una CLI ni se ha publicado/sincronizado código al sitio.
+- Para completar el enlace sin duplicar repositorios, primero hay que confirmar desde Wix Editor si GitHub Integration ya muestra exactamente este repositorio. Después se podrá ejecutar Preview y la batería de aceptación Runtime; no publicar producción ni habilitar el writer sin la autorización correspondiente.
 
 ## Límites preservados
 
-- AEAT sigue aislado en `TEST_EXTERNAL`; producción no aprobada y todas las escrituras fiscales deshabilitadas.
-- `RegistrosHorariosStaff` no se exporta hasta aprobar una proyección mínima y su finalidad/retención.
-- Sin `RawSourceOutbox`, sin nuevas colecciones/esquemas/carpetas QA, sin biblioteca alternativa y sin `09_Eventos_Operativos_Raw`.
+- Sin `RawSourceOutbox), sin nuevas colecciones, esquemas, carpetas QA o bibliotecas alternativas.
+- Sin `09_Eventos_Operativos_Raw` ni `_QA_SINTETICO`.
 - Power Automate no sustituye al writer Wix → Graph.
+- No se ha exportado PII de clientes o empleados ni se han usado datos reales para QA.
