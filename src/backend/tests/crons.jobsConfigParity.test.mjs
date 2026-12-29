@@ -553,6 +553,46 @@ test('CRON-Z-01 verifyNightlyZClosing reads canonical TPV_LOGICAL_TICKET_Z from 
   assert.deepStrictEqual(alerts, []);
 });
 
+test('CRON-Z-04 accepts a matching canonical Z inside the bounded result even when older Z records remain', async () => {
+  wixDataMock._reset();
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' })
+    .format(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  const records = Array.from({ length: 1001 }, (_, index) => {
+    const id = 'TPV-Z-QA-SCALE-' + String(index + 1).padStart(4, '0');
+    return {
+      _id: id,
+      transactionId: id,
+      movementType: 'TPV_TICKET_Z',
+      recordSource: 'TPV_LEDGER',
+      traceId: 'trace-' + id,
+      sequenceNumber: index + 1,
+      previousRecordHash: '0'.repeat(64),
+      hash: (index + 1).toString(16).padStart(64, '0'),
+      recordTimestamp: new Date(Date.now() - index * 1000),
+      payloadFiscal: {
+        logicalCollection: IC.TPV_COLLECTIONS.TICKET_Z,
+        sourceType: 'TPV',
+        siteId: IC.TPV_RUNTIME_POLICY.SITE_ID,
+        ledgerVersion: IC.TPV_RUNTIME_POLICY.LEDGER_VERSION,
+        schemaVersion: IC.TPV_RUNTIME_POLICY.SCHEMA_VERSION,
+        requestFingerprint: 'b'.repeat(64),
+        sessionId: 'session-' + id,
+        ledgerRecord: {
+          operationDate: index === 0 ? ymd : '2026-01-01',
+          status: 'CERRADO',
+          reportId: 'Z-' + id,
+        },
+      },
+    };
+  });
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, records);
+
+  const result = await CR.verifyNightlyZClosing();
+  assert.equal(result.closed, true);
+  assert.equal(result.alerted, false);
+  assert.deepStrictEqual(result.errors, []);
+});
+
 test('CRON-Z-02 legacy HistoricoCierresZ row does not satisfy the canonical TPV close check', async () => {
   wixDataMock._reset();
   const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' })
