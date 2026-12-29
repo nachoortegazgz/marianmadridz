@@ -30,7 +30,7 @@ test("TPV-BOOKING-02 settlement requires staff, an open session and explicit ext
     assert.match(source, /TPV_PAYMENT_METHOD\.BIZUM/);
 });
 
-test("TPV-BOOKING-03 retries recover the same Wix payment and never create a second order", () => {
+test("TPV-BOOKING-03 retries recover the same Wix payment and create an order only for verified offline bookings without one", () => {
     const start = source.indexOf("export const registrarCobroSaldoReservaTPV");
     assert.ok(start >= 0);
     const settlement = source.slice(start);
@@ -48,7 +48,7 @@ test("TPV-BOOKING-03 retries recover the same Wix payment and never create a sec
     assert.match(settlement, /expectedPriorAmountMinor: priorSummary\.totalMinor/);
     assert.match(settlement, /TPV_COLLECTIONS\.PAGOS/);
     assert.match(settlement, /saleId: bookingId/);
-    assert.doesNotMatch(source, /createTpvNativeOrder|appendAeatFiscalRecord|AEAT|SharePoint/i);
+    assert.match(source, /if \(balance\.offlineBooking\) \{[\s\S]*?ensureOfflineBookingOrder\(/);\n    assert.doesNotMatch(source, /appendAeatFiscalRecord|AEAT|SharePoint/i);
 });
 
 test("TPV-BOOKING-04 the balance payment cannot exceed the native Wix order remainder", () => {
@@ -64,13 +64,13 @@ test("TPV-BOOKING-05 unresolved balance intents are returned from the current se
         readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8"),
     ]);
     assert.match(backend, /getPendingTpvBookingBalanceIntents\(openSession\.sessionId\)/);
-    assert.match(backend, /pendingByOrder\.get\(orderId\)/);
+    assert.match(backend, /pendingByBooking\.get\(bookingId\)/);
     assert.match(backend, /pendingPaymentIntent/);
     assert.match(backend, /TPV_BOOKING_BALANCE_MULTIPLE_OR_INVALID_PENDING_INTENTS/);
     assert.match(repository, /export async function getPendingTpvBookingBalanceIntents\(sessionId\)/);
     assert.match(repository, /paymentIntentId: String\(payload\.paymentIntentId \|\| ""\)/);
     assert.match(repository, /actorId: String\(payload\.actorId \|\| ""\)/);
-    assert.match(backend, /safeText\(intent\.actorId, 180\) !== safeText\(operatorId, 180\)/);
+    assert.match(backend, /safeText\(pendingIntent\.actorId, 180\) !== operatorId/);
     assert.match(repository, /externalReference: String\(payload\.externalReference \|\| ""\)/);
     assert.match(repository, /!completed\.has\(key\)/);
 });
@@ -180,3 +180,12 @@ test("TPV-BOOKING-11 unresolved intents remain keyed by booking and payment inte
     assert.match(repository, /bookingId\s*\+\s*":"\s*\+\s*String\(payload\.paymentIntentId/);
     assert.match(repository, /dedupeKey: String\(item\.dedupeKey/);
 });
+
+test("TPV-BOOKING-12 online deposits reuse the existing booking order and no-order fallback is capped at 100 EUR", () => {
+    assert.match(source, /if \(balance\.offlineBooking\) \{[\s\S]*?ensureOfflineBookingOrder/);
+    assert.match(source, /MAX_OFFLINE_BOOKING_TOTAL_MINOR = 10000/);
+    assert.match(source, /selectedPaymentOption, 40\)\.toUpperCase\(\) !== "OFFLINE"/);
+    assert.match(source, /paymentStatusOf\(cita\) !== PAYMENT_STATUS\.NOT_PAID/);
+    assert.match(source, /if \(!orderId\) \{[\s\S]*?nativeBookingOrderIdOf/);
+});
+
