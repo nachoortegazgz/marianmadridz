@@ -5,14 +5,14 @@
 ## 1. Baseline GitHub y CI
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama: `main`.
-- **HEAD verificado en main:** `783d076337edede9201803ebc714362f46f33cc4` (2026-12-29).
+- **HEAD verificado en main:** `f8fd057f5f592b2a27b38fe50ebd452c338f97ea` (2026-12-29).
 - **PR #2211:** integrada en `d2245b9b9e305c946e9818a233304cff414f4db1`; incorpora ejecución development-first y gates para efectos reales/compartidos.
 - **PR #2213:** integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; elimina el bypass local standalone de confirmación, helper query-param huérfano y logs de depuración de widgets; conserva handshake nonce/bridge y warnings operativos.
-- **CI de main HEAD:** Backend quality gates IN_PROGRESS (run [52484281149](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52484281149)); Markdown local links SUCCESS (run [52484281172](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52484281172)). Wix platform guards SUCCESS en el SHA funcional inmediatamente anterior `b86aa43` (run `52483828438`). No atribuir el check en curso a PASS.
+- **CI de main HEAD:** Backend offline quality gates SUCCESS (run [52485062535](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52485062535)) y Documentation quality SUCCESS (run [52485062555](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52485062555)). Wix platform guards SUCCESS en el SHA de código `b86aa43` (run `52483828438`); `f8fd057` es un commit documental.
 - **PR #2176:** OPEN, no Draft; head `acbc70593b5b685b86483206b084a1a966d35689`, base `d2245b9b9e305c946e9818a233304cff414f4db1`; GitHub informa `mergeable=true`, `mergeable_state=unstable`. En el head: Backend quality gates FAILURE (run [52483452690](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52483452690)); platform-guards SUCCESS (run [52483452860](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52483452860)). No integrar: actualizar con main, diagnosticar el fallo y repetir CI; la activación del job/cron y sus escrituras financieras requiere autorización específica.
-- **PR #2216:** OPEN, documental, basada en `b86aa43`; su alcance incluye STATE-NOW, AI-CONTEXT y CHAT-HANDOFF. Está desactualizada respecto a `main@783d076` y solapa con esta consolidación documental. Reconciliar/retirar la PR antigua tras integrar la versión actualizada; no fusionar su snapshot sin actualizar.
+- **PR #2218:** OPEN, documental, head `f440a635a43f879b3472209ae7c37653e3edeb14`, base `783d076337edede9201803ebc714362f46f33cc4`; Documentation quality SUCCESS (`52485240107`), pero está un commit detrás de main `f8fd057` y GitHub reporta `mergeable_state=dirty`. Esta rama r4 reconstruye el alcance desde el HEAD actual para resolver el conflicto sin sobrescribir avances.
 - **Branch protection:** `main.protected=false`; issue #210 abierta.
-- GitHub devolvió 32 elementos abiertos en el endpoint de issues, incluidos PR #2176 y #2216: 30 issues y dos PRs abiertas en el corte. Consultar GitHub para el inventario vivo.
+- GitHub devolvió 32 elementos abiertos en el endpoint de issues, incluidos PR #2176 y #2218: 30 issues y dos PRs abiertas en el corte. Consultar GitHub para el inventario vivo.
 
 ## 2. Decisiones funcionales vigentes
 
@@ -46,9 +46,9 @@
 
 ## 4. Prioridades abiertas
 
-1. Diagnosticar Backend quality gates FAILURE de PR #2176 sobre `acbc70593b5b685b86483206b084a1a966d35689`; actualizar con main y repetir checks. No fusionar ni activar el cron/escrituras financieras sin autorización específica.
-2. Esperar resultado terminal de Backend quality gates del main HEAD `783d076`; no declarar el SHA validado en todas las capas hasta entonces.
-3. Reconciliar PR #2216 documental con esta consolidación basada en el main actual.
+1. PR #2176: Backend quality gates FAILURE en `acbc70593b5b685b86483206b084a1a966d35689`; el import de `reconcilePendingTpvSaleInternal` no existe en `tpvVentas.web.js`. Dos suites abortan al cargar módulos (Layer 1: 826 PASS y 2 suites fallidas). No fusionar ni activar el cron/escrituras financieras sin autorización específica.
+2. CI de main `f8fd057` está SUCCESS para Backend offline y Documentation quality; Wix platform guards SUCCESS en el SHA de código `b86aa43`.
+3. Reemplazar PR #2218 desactualizada por esta rama basada en `f8fd057` tras validar todos los contratos documentales.
 4. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas y después Runtime autenticado cuando el entorno y los efectos estén contenidos.
 5. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
 6. Resolver branch protection mediante issue #210.
