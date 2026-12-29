@@ -21,6 +21,7 @@ function makeDeps(overrides = {}) {
     const rows = new Map();
     const uploads = [];
     const queries = [];
+    const alerts = [];
     let clock = 0;
     const deps = {
         sharePointSyncEnabled: true, // Explicit test-only override; production config remains disabled.
@@ -59,26 +60,35 @@ function makeDeps(overrides = {}) {
             if (overrides.uploadError) throw overrides.uploadError;
             return { contentChecksum: createHash("sha256").update(JSON.stringify(artifact.content)).digest("hex"), alreadyExisted: Boolean(overrides.alreadyExisted) };
         },
-        notifyOperationalAlert: async () => ({ created: true }),
+        notifyOperationalAlert: async (alert) => { alerts.push(alert); return { created: true }; },
         getBooking: async (id) => ({ bookingId: id }),
         searchOrders: async () => ({ orders: [], metadata: { cursors: {} } }),
         listTransactionsForSingleOrder: async () => ({ orderTransactions: { payments: [], refunds: [] } }),
         searchInventoryItems: async () => ({ inventoryItems: [], pagingMetadata: { cursors: {} } }),
-        _rows: rows, _uploads: uploads, _queries: queries,
+        _rows: rows, _uploads: uploads, _queries: queries, _alerts: alerts,
         _advance: (ms) => { clock += ms; },
         ...overrides.deps,
     };
     return deps;
 }
-test("SharePoint writer has no global enable flag or runtime bypass", async () => {
-    const source = await import("node:fs").then(({ readFileSync }) =>
-        readFileSync(new URL("../exports/sharePointSync.js", import.meta.url), "utf8"));
-    const configSource = await import("node:fs").then(({ readFileSync }) =>
-        readFileSync(new URL("../internalConfig.js", import.meta.url), "utf8"));
-    const configBlock = configSource.match(/export const SHAREPOINT_SYNC_CONFIG = Object\.freeze\(\{([\s\S]*?)\}\);/);
-    assert.ok(configBlock, "SharePoint operational limits must remain defined");
-    assert.doesNotMatch(configBlock[1], /\bENABLED\b/);
-    assert.doesNotMatch(source, /sharePointSyncEnabled|SHAREPOINT_SYNC_DISABLED|SHAREPOINT_SYNC_CONFIG\.ENABLED/);
+test("SharePoint writer is fail-closed when global enable flag is false", async () => {
+    const { readFileSync } = await import("node:fs");
+    const config = await import("backend/internalConfig");
+    const cronSource = readFileSync(new URL("../crons.js", import.meta.url), "utf8");
+    assert.equal(config.SHAREPOINT_SYNC_CONFIG.ENABLED, false);
+    assert.ok(cronSource.includes("if (SHAREPOINT_SYNC_CONFIG.ENABLED !== true)"));
+    assert.ok(cronSource.includes('return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 }'));
+
+    const deps = makeDeps({
+        pages: { 0: [{ _id: "must-not-be-read", _updatedDate: "2026-12-22T11:00:00.000Z" }] },
+        deps: { sharePointSyncEnabled: false },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
+    assert.equal(deps._queries.length, 0, "disabled writer must not query operational records");
+    assert.equal(deps._uploads.length, 0, "disabled writer must not upload to SharePoint");
+    assert.equal(deps._rows.size, 0, "disabled writer must not create locks or cursors");
+    assert.equal(deps._alerts.length, 0, "disabled writer must not mutate operational alerts");
 });
 
 test("SharePoint dry-run remains read-only", async () => {
