@@ -159,7 +159,7 @@ test("TPV-BOOKING-08 confirmed offline F1 bookings without an eCommerce order ar
 
 test("TPV-BOOKING-09 offline booking order creation is idempotent and its CitasF2 link is read back", () => {
     assert.match(source, /createTpvNativeOrder\(prepared, \{\}, paymentIntentId/);
-    assert.match(source, /findTpvNativeOrderByExternalId\(\{[\\s\\S]*?externalOrderId: paymentIntentId/);
+    assert.ok(source.includes("findTpvNativeOrderByExternalId({\n        externalOrderId: paymentIntentId"));
     assert.match(source, /tpvOrderExternalId/);
     assert.match(source, /tpvBookingBalanceIntentKey/);
     assert.match(source, /tpvBookingBalanceSessionId/);
