@@ -2,9 +2,6 @@ name: Wix Bookings authenticated Editor Preview QA E2E — PRUEBA only
 run-name: "Wix Bookings Editor Preview QA E2E — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
-  push:
-    branches:
-      - qa/booking-editor-preview-e2e-20261229
   pull_request:
     branches:
       - main
@@ -20,8 +17,8 @@ defaults:
     shell: bash
 
 concurrency:
-  group: wix-booking-editor-preview-qa-e2e-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: false
+  group: wix-booking-editor-preview-qa-e2e-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   booking-editor-preview-qa-e2e:
@@ -59,7 +56,7 @@ jobs:
 
       - name: Validate and materialize private QA member state
         env:
-          WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON || secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
+          WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON || secrets.WIX_TPV_STORAGE_STATE_JSON }}
         run: |
           set -euo pipefail
           if [ -z "${WIX_BOOKING_STORAGE_STATE_JSON:-}" ]; then
