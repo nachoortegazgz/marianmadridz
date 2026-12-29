@@ -120,7 +120,7 @@ mocks.sdk['@wix/bookings::services'] = {
     const nativePrice = Number.isFinite(Number(catalogRow?.price)) ? Number(catalogRow.price) : 50;
     const online = catalogRow?.onlinePayment === true;
     const inPerson = catalogRow?.inPersonPayment === true;
-    const requiresDeposit = nativePrice > 100 && online && inPerson;
+    const requiresDeposit = nativePrice > 100 && online && !inPerson;
     return {
       _id: serviceId,
       name: "QA Corte Simple",
