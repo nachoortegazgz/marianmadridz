@@ -478,10 +478,10 @@ function getWebMethodSource(source, methodName) {
     }
     if (methodName === "registrarCobroVentaPendiente") {
         const coreStart = source.indexOf("async function registrarCobroVentaPendienteCore(");
-        const coreEnd = source.indexOf("\nexport const registrarCobroVentaPendiente =", coreStart);
+        const coreEnd = source.indexOf("\nexport async function reconcilePendingTpvSaleInternal", coreStart);
         assert.notEqual(coreStart, -1, "registrarCobroVentaPendienteCore must exist");
-        assert.ok(coreEnd > coreStart, "pending-payment core must close before its WebMethod wrapper");
-        return source.slice(coreStart, coreEnd) + "\n" + wrapper;
+        assert.ok(coreEnd > coreStart, "pending-payment core must close before the internal recovery entry point");
+        return wrapper + "\n" + source.slice(coreStart, coreEnd);
     }
     return wrapper;
 }
