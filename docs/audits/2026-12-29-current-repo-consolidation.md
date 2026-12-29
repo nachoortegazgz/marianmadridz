@@ -10,7 +10,7 @@
 ## 1. Baseline Git y CI comprobado
 
 - `main` apunta a `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
-- En el SHA funcional anterior `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`). En el HEAD documental `783d076`, Backend quality gates IN_PROGRESS (`52484281149`) y Markdown local links SUCCESS (`52484281172`).
+- En el SHA funcional anterior `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`). En el HEAD documental actual `f8fd057`, Backend offline SUCCESS (`52485062535`) y Documentation quality SUCCESS (`52485062555`).
 - PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first) y PR #2213 (retirada de depuración local frontend) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
 - Hay dos PR abiertas: #2176 y #2218. #2218 es documental, basada en `783d076`, Documentation quality SUCCESS, pero está un commit detrás de `main@f8fd057` y `mergeable_state=dirty`; esta rama r4 reconstruye su contenido desde el HEAD actual. PR documentales #2207, #2210 y #2212 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación anterior.
