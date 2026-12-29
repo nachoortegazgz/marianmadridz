@@ -849,3 +849,153 @@ test("C3 native readers fail closed on missing readers and malformed response en
         assert.equal(deps._rows.has(scenario.cursor), false, "invalid reader response must not advance the domain cursor");
     }
 });
+
+
+test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint writer", async () => {
+    const timestamp = "2026-12-22T11:00:00.000Z";
+    const fixtures = new Map([
+        [BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, {
+            _id: "QA-SSOT-TPV-001",
+            _updatedDate: timestamp,
+            recordNature: "SYNTHETIC_TEST",
+            recordTimestamp: timestamp,
+            subtotalNeto: 100,
+            subtotalNetoMinor: 10000,
+            impuestosTotal: 21,
+            impuestosTotalMinor: 2100,
+            totalVenta: 121,
+            totalVentaMinor: 12100,
+            medioPago: "CASH",
+            status: "COMPLETED",
+            sourceType: "TPV",
+            requiresReconciliation: false,
+            currency: "EUR",
+        }],
+        [BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, {
+            _id: "QA-SSOT-CASH-001",
+            _updatedDate: timestamp,
+            recordNature: "SYNTHETIC_TEST",
+            workDate: "2026-12-22",
+            cashOperationType: "QA_ADJUSTMENT",
+            cashMovementType: "QA_CASH_MOVEMENT",
+            amount: 10,
+            totalAmount: 10,
+            paymentMethod: "CASH",
+            environment: "CI",
+        }],
+        [BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, {
+            _id: "QA-SSOT-CLOSE-001",
+            _updatedDate: timestamp,
+            recordNature: "SYNTHETIC_TEST",
+            workDate: "2026-12-22",
+            closedAt: timestamp,
+            timeZone: "Europe/Madrid",
+            totalOperations: 1,
+            totalCash: 10,
+            isIntegrityVerified: true,
+            closingStatus: "QA_VERIFIED",
+        }],
+        [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, {
+            _id: "QA-SSOT-LEDGER-001",
+            _updatedDate: timestamp,
+            recordNature: "SYNTHETIC_TEST",
+            recordTimestamp: timestamp,
+            fechaOperacion: timestamp,
+            eventType: "QA_LEDGER_EVENT",
+            movementType: "QA_MOVEMENT",
+            paymentMethod: "CASH",
+            amount: 10,
+            totalAmount: 10,
+            accountingAmount: 10,
+            taxBase: 8.26,
+            taxAmount: 1.74,
+            projectionStatus: "QA_ONLY",
+        }],
+    ]);
+    const queries = [];
+    const deps = makeDeps({
+        deps: {
+            queryItems: async (args) => {
+                queries.push(args);
+                const fixture = fixtures.get(args.dataCollectionId);
+                return { items: fixture ? [fixture] : [], hasNext: false };
+            },
+        },
+    });
+
+    const result = await runSharePointSync({
+        domains: ["tpv", "cash", "closures", "invoices"],
+        deps,
+    });
+
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(result.synced, 4);
+    assert.equal(queries.length, 4);
+    assert.equal(deps._uploads.length, 4);
+    assert.deepEqual(
+        deps._uploads.map((artifact) => artifact.content.sourceCollection).sort(),
+        [
+            BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
+            BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
+            BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+            BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
+        ].sort(),
+    );
+    for (const artifact of deps._uploads) {
+        assert.equal(artifact.content.sourceReference.platform, "WIX");
+        assert.equal(artifact.content.sourceReference.sourceKind, "WIX_CMS_COLLECTION");
+        assert.equal(artifact.content.projectionStatus, "SOURCE_FIELDS_PROJECTED");
+        assert.equal(artifact.content.privacyReview.status, "MAPPED_NONPERSONAL_FIELDS_ONLY");
+        assert.match(artifact.content.sourceRecordRef, /^[a-f0-9]{64}$/);
+        assert.equal(JSON.stringify(artifact.content).includes("QA-SSOT-"), false);
+        assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
+        assert.equal(Object.hasOwn(artifact.content, "sourceRecordId"), false);
+    }
+    const tpv = deps._uploads.find((artifact) =>
+        artifact.content.sourceCollection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV);
+    assert.deepEqual(tpv.content.payload, {
+        recordNature: "SYNTHETIC_TEST",
+        recordTimestamp: timestamp,
+        subtotalNeto: 100,
+        subtotalNetoMinor: 10000,
+        impuestosTotal: 21,
+        impuestosTotalMinor: 2100,
+        totalVenta: 121,
+        totalVentaMinor: 12100,
+        medioPago: "CASH",
+        status: "COMPLETED",
+        sourceType: "TPV",
+        requiresReconciliation: false,
+        currency: "EUR",
+    });
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "QA-SSOT-TPV-001");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "QA-SSOT-CASH-001");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_cierres").payload.id, "QA-SSOT-CLOSE-001");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_invoices").payload.id, "QA-SSOT-LEDGER-001");
+});
+
+test("Wix staff time records remain blocked until a non-personal allowlist is approved", async () => {
+    const deps = makeDeps({
+        deps: {
+            queryItems: async () => ({
+                items: [{
+                    _id: "QA-SSOT-LABOR-001",
+                    _updatedDate: "2026-12-22T11:00:00.000Z",
+                    recordNature: "SYNTHETIC_TEST",
+                    workDate: "2026-12-22",
+                    staffName: "QA Synthetic Staff",
+                    employeeNumber: "QA-EMPLOYEE-001",
+                    clockEventType: "CLOCK_IN",
+                    recordedAt: "2026-12-22T09:00:00.000Z",
+                }],
+                hasNext: false,
+            }),
+        },
+    });
+    const result = await runSharePointSync({ domains: ["labor"], deps });
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.labor.status, "FAILED_CLOSED");
+    assert.equal(result.domains.labor.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_labor"), false);
+});
