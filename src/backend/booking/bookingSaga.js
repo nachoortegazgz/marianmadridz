@@ -2013,9 +2013,6 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 bookingBodyF1.selectedPaymentOption = isOnline
                     ? BOOKING_PAYMENT_OPTION.ONLINE
                     : BOOKING_PAYMENT_OPTION.OFFLINE;
-                if (isOnline && expectedOnlineDepositAmountMinor > 0) {
-                    bookingBodyF1.depositSelected = true;
-                }
                 const f1IntentStarted = await updateBookingWriterIntent(
                     pairToken, "F1", "INTENT",
                     { writerCallStartedAt: new Date().toISOString() },
