@@ -116,6 +116,14 @@ async function listAvailability(payload) {
   // location-based availability) OR when at least one of its staff resources
   // is in the requested set. Groups of OTHER resource types never qualify.
   let slots = (slotsState.responses.get(svc) || []).slice();
+  const fromDate = String(payload.fromLocalDate || "").slice(0, 10);
+  const toDate = String(payload.toLocalDate || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fromDate) && /^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+    slots = slots.filter((slot) => {
+      const slotDate = String(slot.localStartDate || "").slice(0, 10);
+      return slotDate >= fromDate && slotDate <= toDate;
+    });
+  }
   const reqRes = payload.resourceTypes?.[0]?.resourceIds;
   if (Array.isArray(reqRes) && reqRes.length) {
     const filterKey = `${svc}:${reqRes.slice().sort().join(",")}`;
@@ -2059,7 +2067,69 @@ test('RES-DAYS-02 December-to-January calendar query returns only January slots 
   }
 });
 
-test('RES-DAYS-03 invalid month -> INVALID_PARAMS', async () => {
+test('RES-DAYS-03 dual calendar marks only dates with a certified F1/F2 pair', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const RealDate = globalThis.Date;
+  const fixedNow = RealDate.parse('2026-12-29T11:00:00.000Z');
+  class FixedDate extends RealDate {
+    constructor(...args) {
+      super(...(args.length ? args : [fixedNow]));
+    }
+    static now() {
+      return fixedNow;
+    }
+  }
+  globalThis.Date = FixedDate;
+  try {
+    const resourceId = guid();
+    const f2ServiceId = guid();
+    const f1 = baseServiceRow({
+      allowCombine: true,
+      linkedPhases: f2ServiceId,
+      phase1Duration: 60,
+      exposureDuration: 30,
+      phase2Duration: 60,
+      totalDuration: 150,
+    });
+    seedService(f1);
+    seedService(baseServiceRow({
+      serviceId: f2ServiceId,
+      clientHidden: true,
+      phase1Duration: 60,
+      totalDuration: 60,
+    }));
+    slotsState.responses.set(f1.serviceId, [
+      availSlot('2026-12-30T09:00:00', '2026-12-30T10:00:00', [resourceId]),
+      availSlot('2026-12-31T09:00:00', '2026-12-31T10:00:00', [resourceId]),
+    ]);
+    slotsState.responses.set(f2ServiceId, [
+      availSlot('2026-12-31T10:30:00', '2026-12-31T11:30:00', [resourceId], {
+        bookable: false,
+        bookingPolicyViolations: {
+          bookOnlineDisabled: true,
+          tooEarlyToBook: false,
+          tooLateToBook: false,
+        },
+      }),
+    ]);
+
+    const result = await RW._getAvailableDaysInternal({
+      serviceId: f1.serviceId,
+      year: 2026,
+      month: 12,
+    });
+
+    assert.equal(result.status, 'SUCCESS');
+    assert.deepEqual(result.data, ['2026-12-31']);
+    assert.ok(slotsState.calls.some((call) => call.serviceId === f1.serviceId));
+    assert.ok(slotsState.calls.some((call) => call.serviceId === f2ServiceId));
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});
+
+test('RES-DAYS-04 invalid month -> INVALID_PARAMS', async () => {
   resetState();
   await invalidateStaffCache();
   const row = baseServiceRow();
