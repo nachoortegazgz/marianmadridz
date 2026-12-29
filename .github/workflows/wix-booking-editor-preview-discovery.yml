@@ -46,17 +46,34 @@ jobs:
       - name: Validate and materialize authenticated Editor Preview state
         env:
           WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
+          WIX_BOOKING_MEMBER_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
         run: |
           set -euo pipefail
           test -n "${WIX_TPV_STORAGE_STATE_JSON:-}" || { echo "EDITOR_PREVIEW_DISCOVERY_BLOCKED: WIX_TPV_STORAGE_STATE_JSON is not configured."; exit 1; }
+          test -n "${WIX_BOOKING_MEMBER_STORAGE_STATE_JSON:-}" || { echo "EDITOR_PREVIEW_DISCOVERY_BLOCKED: QA member storage state is not configured."; exit 1; }
           mkdir -p "$(dirname "$WIX_BOOKING_EDITOR_STORAGE_STATE_PATH")"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           import { writeFile } from "node:fs/promises";
-          const state = JSON.parse(process.env.WIX_TPV_STORAGE_STATE_JSON);
-          assert.ok(Array.isArray(state.cookies) && state.cookies.length > 0, "EDITOR_PREVIEW_COOKIES_REQUIRED");
-          assert.ok(Array.isArray(state.origins), "EDITOR_PREVIEW_ORIGINS_REQUIRED");
+          const editor = JSON.parse(process.env.WIX_TPV_STORAGE_STATE_JSON);
+          const member = JSON.parse(process.env.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON);
+          for (const [label, state] of [["EDITOR", editor], ["MEMBER", member]]) {
+            assert.ok(Array.isArray(state.cookies) && state.cookies.length > 0, label + "_PREVIEW_COOKIES_REQUIRED");
+            assert.ok(Array.isArray(state.origins), label + "_PREVIEW_ORIGINS_REQUIRED");
+          }
+          const cookieKey = (cookie) => [cookie.domain, cookie.path, cookie.name].join("|");
+          const cookies = new Map();
+          for (const cookie of [...editor.cookies, ...member.cookies]) cookies.set(cookieKey(cookie), cookie);
+          const origins = new Map();
+          for (const entry of [...editor.origins, ...member.origins]) {
+            const prior = origins.get(entry.origin);
+            const local = new Map();
+            for (const item of [...(prior?.localStorage || []), ...(entry.localStorage || [])]) local.set(item.name, item.value);
+            origins.set(entry.origin, { origin: entry.origin, localStorage: [...local].map(([name, value]) => ({ name, value })) });
+          }
+          const state = { cookies: [...cookies.values()], origins: [...origins.values()] };
           await writeFile(process.env.WIX_BOOKING_EDITOR_STORAGE_STATE_PATH, JSON.stringify(state), { mode: 0o600 });
+          console.log("EDITOR_PREVIEW_STORAGE_STATE=VALIDATED; cookieCount=" + state.cookies.length + "; originCount=" + state.origins.length);
           console.log("EDITOR_PREVIEW_STORAGE_STATE=VALIDATED");
           NODE
 
