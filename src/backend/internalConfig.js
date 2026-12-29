@@ -1011,10 +1011,9 @@ export function resolveAeatEnvironment(requestedEnvironment) {
 export const QA_RECORD_MARKERS_ENABLED = false;
 
 
-// External SharePoint writes remain disabled until the owner explicitly approves
-// tenant identity, ACL/app-only grant, projection privacy and Runtime read-back gates.
+// SharePoint incremental writer configuration. AEAT and execution-trace gates
+// remain independent; business-domain sync has no global feature latch.
 export const SHAREPOINT_SYNC_CONFIG = Object.freeze({
-  ENABLED: false,
   TIME_BUDGET_MS: 120000,
   BATCH_LIMIT: 25,
   LOCK_TTL_MS: 240000,
