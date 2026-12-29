@@ -25,7 +25,7 @@
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
 ## Auditorías vigentes — 2026-12-29
-- [Fianza fija opcional, máximo de tres complementos y disponibilidad](audits/2026-12-29-bookings-zero-deposit-and-addon-limit.md) — fianza configurable por servicio (0 EUR ahora), pago presencial por defecto, calendario móvil y presentación F1-only; read-back nativo pendiente de revalidación.
+- [Fianza fija opcional, máximo de tres complementos y disponibilidad](audits/2026-12-29-bookings-zero-deposit-and-addon-limit.md) — fianza configurable por servicio (0 EUR actual, read-back 94/94), pago presencial por defecto, calendario móvil y presentación F1-only.
 - [Impuestos nativos Wix y conciliación TPV](audits/2026-12-29-wix-native-tax-settings.md) — región ES, mappings, cálculo en vivo, Orders read-back, PRs/CI y límites Runtime.
 
 - [Retirada de depuración local frontend](audits/2026-12-29-frontend-local-debug-removal.md) — retirada del bypass standalone y logs debug; handshake obligatorio y CI contractual.
