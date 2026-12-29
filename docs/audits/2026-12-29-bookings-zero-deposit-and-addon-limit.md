@@ -42,7 +42,9 @@ Resultado de la API:
 
 ## Calendario y disponibilidad
 
-El código inspeccionado intersecta el mes solicitado con la ventana de mañana a hoy +15 días. La página solicita los días del mes activo y el widget cambia de mes y vuelve a solicitar disponibilidad. La corrección del cruce diciembre–enero aún no se declara resuelta: no se ha reproducido una respuesta real que demuestre por qué enero no presenta los slots. No se amplía el horizonte ni se elimina el filtro mensual o el límite de 15 días.
+El código intersecta el mes solicitado con la ventana de mañana a hoy +15 días. Se detectó que la clave de DAYS_CACHE incluía el mes, pero no los límites exactos de la ventana móvil; podía reutilizar una caché calculada para otro intervalo del mismo mes. La clave ahora incluye `fromLocal` y `toLocal`, y la prueba `RES-DAYS-02` fija el reloj en 29-12-2026: devuelve 2 y 13 de enero y excluye el 14, consultando exactamente del 1 al 13 de enero.
+
+Una consulta real read-only a Wix Bookings V2 para el servicio Corte Clásico, del 30-12-2026 al 13-01-2027, devolvió 11 días con slots, incluidos días de enero. Esto confirma que Wix puede ofrecer disponibilidad en enero; no equivale a Runtime E2E del widget ni demuestra qué servicio concreto originó el incidente. Se conserva el calendario mensual y el límite de 15 días.
 
 ## Estado de validación
 
