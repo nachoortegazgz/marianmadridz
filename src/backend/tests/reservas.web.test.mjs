@@ -719,7 +719,7 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
         depositDetails: { percentage: "30" },
         fullUpfrontPaymentAllowed: false,
       },
-      expected: { online: false, inPerson: false },
+      expected: { online: true, inPerson: false, depositMinor: 3450 },
     },
     {
       price: 115,
