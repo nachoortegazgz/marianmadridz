@@ -25,9 +25,10 @@ import assert from 'node:assert';
 
 const { wixDataMock, mocks } = await import('./loader.mjs');
 const IC = await import('backend/internalConfig.js');
+const MMU = await import('public/mmUtils.js');
 
 test('BOOKINGS-ADDON-01 service add-on selection limit is three', () => {
-  assert.strictEqual(IC.BOOKINGS_ADDON_CONFIG.MAX_POR_RESERVA, 3);
+  assert.strictEqual(MMU.BOOKINGS_ADDON_CONFIG.MAX_POR_RESERVA, 3);
 });
 
 // ---------------------------------------------------------------------------
