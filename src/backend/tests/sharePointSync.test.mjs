@@ -25,7 +25,6 @@ function makeDeps(overrides = {}) {
     const queries = [];
     let clock = 0;
     const deps = {
-        sharePointSyncEnabled: true, // Explicit test-only override; production config remains disabled.
         executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
@@ -72,14 +71,16 @@ function makeDeps(overrides = {}) {
     };
     return deps;
 }
-test("SharePoint registry writer is disabled by default before any side effect", async () => {
-    assert.equal(SHAREPOINT_SYNC_CONFIG.ENABLED, false);
-    const result = await runSharePointSync({ domains: ["tpv"] });
-    assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
+test("SharePoint registry sync runs without a global ENABLED feature flag", async () => {
+    const deps = makeDeps();
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._queries.length, 1);
+    assert.equal(deps._uploads.length, 0);
 });
 
-test("SharePoint dry-run remains read-only while the external writer is disabled", async () => {
-    const deps = makeDeps({ deps: { sharePointSyncEnabled: false } });
+test("SharePoint dry-run remains read-only", async () => {
+    const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], dryRun: true, deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(result.domains.tpv.status, "READ_ONLY");
@@ -87,13 +88,6 @@ test("SharePoint dry-run remains read-only while the external writer is disabled
     assert.equal(deps._rows.size, 0);
 });
 
-test("SharePoint registry sync runs only with an explicit test adapter override", async () => {
-    const deps = makeDeps();
-    const result = await runSharePointSync({ domains: ["tpv"], deps });
-    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._queries.length, 1);
-    assert.equal(deps._uploads.length, 0);
-});
 test("F1-T5 CMS pagination is bounded to 25 and uses strong reads", async () => {
     const deps = makeDeps({
         multiPage: true,
@@ -905,6 +899,37 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
             paymentMethod: "CASH",
             environment: "CI",
         }],
+        [BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, {
+            _id: "QA-SSOT-ZCLOSE-001",
+            _updatedDate: timestamp,
+            recordNature: "SYNTHETIC_TEST",
+            workDate: "2026-12-22",
+            closedAt: timestamp,
+            timeZone: "Europe/Madrid",
+            auditedRecordsCount: 1,
+            totalOperations: 1,
+            totalAdjustments: 0,
+            totalRefunds: 0,
+            totalTaxAmount: 1.74,
+            totalTaxBase: 8.26,
+            totalOnline: 0,
+            totalBizum: 0,
+            totalCard: 0,
+            totalCash: 10,
+            consolidatedTotalAmount: 10,
+            grossSalesTotal: 10,
+            netTaxableAmount: 8.26,
+            netTaxAmount: 1.74,
+            startSequence: 1,
+            endSequence: 1,
+            isIntegrityVerified: true,
+            fiscalYear: 2026,
+            closingType: "DAILY",
+            stockQuantity: 0,
+            stockValue: 0,
+            closingStatus: "CLOSED",
+            recordDomain: "QA",
+        }],
         [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, {
             _id: "QA-SSOT-LEDGER-001",
             _updatedDate: timestamp,
@@ -934,17 +959,18 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
     });
 
     const result = await runSharePointSync({
-        domains: ["tpv", "cash", "invoices"],
+        domains: ["tpv", "cash", "closureSummaries", "invoices"],
         deps,
     });
 
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(result.synced, 3);
-    assert.equal(queries.length, 3);
-    assert.equal(deps._uploads.length, 3);
+    assert.equal(result.synced, 4);
+    assert.equal(queries.length, 4);
+    assert.equal(deps._uploads.length, 4);
     assert.deepEqual(
         deps._uploads.map((artifact) => artifact.content.sourceCollection).sort(),
         [
+            BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
             BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
@@ -960,6 +986,9 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
         assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
         assert.equal(Object.hasOwn(artifact.content, "sourceRecordId"), false);
     }
+    const zClose = deps._uploads.find((artifact) =>
+        artifact.content.sourceCollection === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z);
+    assert.equal(zClose.content.occurredAt, timestamp);
     const tpv = deps._uploads.find((artifact) =>
         artifact.content.sourceCollection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV);
     assert.deepEqual(tpv.content.payload, {
@@ -979,6 +1008,7 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
     });
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "QA-SSOT-TPV-001");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "QA-SSOT-CASH-001");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_closureSummaries").payload.id, "QA-SSOT-ZCLOSE-001");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_invoices").payload.id, "QA-SSOT-LEDGER-001");
 });
 
@@ -1078,6 +1108,8 @@ test("default SharePoint sync excludes the labor domain until its field allowlis
     assert.equal(Object.hasOwn(result.domains, "labor"), false);
     assert.equal(queries.some((query) =>
         query.dataCollectionId === BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF), false);
+    assert.equal(queries.some((query) =>
+        query.dataCollectionId === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z), true);
     assert.equal(deps._uploads.length, 0);
 });
 
