@@ -130,5 +130,5 @@ La PR #2184 propone 30 eliminaciones, incluidas `docs/AI-HISTORY.md`, `docs/ARCH
 
 - Main HEAD observado: `7943a058b0427041620b0690d825c666e03d8e1e`.
 - PR #2187 integrada; Documentation quality SUCCESS (`52471901542`) y Backend offline quality gates SUCCESS (`52471901543`). Wix platform guards SUCCESS en el SHA de código `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7` (`52471013947`).
-- PR #2174 y #2187 integradas. PR #2176 Draft y PR #2189 abierta permanecen fuera del alcance funcional y requieren autorización específica antes de activar jobs/writers.
+- PR #2174 y #2187 integradas. PR #2188/#2189/#2190 cerradas sin merge por alcance no autorizado de exportación/activación SharePoint. PR #2176 Draft permanece bloqueada hasta autorización específica para jobs/escrituras TPV.
 - Esta actualización es un snapshot de cierre; revalidar el HEAD vivo antes de cualquier acción posterior.
