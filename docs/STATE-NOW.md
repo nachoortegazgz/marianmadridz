@@ -1,6 +1,6 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional `main`: `416ee33582729568f4aa01e8e8ed55d612a59b8a` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo; PR #2205 retira los objetos `__test__` de módulos desplegables. Ambas integradas con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
+> Baseline funcional `main`: `714e19046977fadd0ba890093c333f9500c48b03` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo; PR #2205 retira objetos `__test__`; PR #2206 retira `LOCAL_FIXTURE` del builder AEAT runtime. Las tres integradas con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
 
 ## 1. GitHub y CI
 
@@ -16,6 +16,7 @@ PRs integradas relevantes:
 - #2187, #2193 y #2192: cierre documental, auditorías y continuidad.
 - #2204: generación de marcadores QA aislada en `scripts/`; el runtime TPV valida únicamente marcadores explícitos. CI exacto del head `d7ec794bf487fd1462e867bc08fe8a073899b26d`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
 - #2205: eliminados los objetos `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; helpers internos disponibles por exportación de módulo. CI exacto del head `d97c4c27a4c5c35f2d67c56061c948e3f97b1cc8`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
+- #2206: backend AEAT limitado a `TEST_EXTERNAL`; retirado `LOCAL_FIXTURE`, `fixtureClass` como input y `buildAeatLocalRemittanceXml`. El fixture XML se conserva estático para XSD. CI exacto del head `188685648ecfc3368bb559b1ce947ce80954f082`: Backend quality gates, Wix platform guards, Markdown local links y validator/gateway tests SUCCESS.
 
 PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2183 y #2184: supersedidas por consolidación documental.
@@ -23,15 +24,15 @@ PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 - #2191: duplicada y supersedida por #2192.
 
-PRs de código abiertas:
+PRs abiertas:
 - #2176 (no Draft): recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero.
-- #2206: retirar `LOCAL_FIXTURE` del builder AEAT runtime; no habilita producción fiscal ni remisiones.
-No hay otras PR de código abiertas.
+- #2207 (documentación): consolidación de código y decisiones; su base declarada es `416ee335`, anterior al `main` actual `714e190`. No integrar sin rebase/reconciliación y CI sobre el SHA final.
+No hay otras PR abiertas.
 
 Checks:
-- Backend quality gates: SUCCESS en el baseline funcional y en el merge documental #7943.
-- Documentation quality: SUCCESS en #7943, #92dfa y #bbbf5.
-- Wix platform guards: SUCCESS en el último SHA funcional de PR #2174; no hubo cambios funcionales posteriores.
+- Backend quality gates: SUCCESS en los heads exactos de #2204 (`d7ec794`), #2205 (`d97c4c`) y #2206 (`1886856`). En #2206: Layer 1 844 PASS, Layer 2 429 PASS, suite offline 1.717 PASS, cero fallos.
+- Wix platform guards y Markdown local links: SUCCESS en el head exacto de #2206.
+- AEAT XML validator/gateway: SUCCESS en el head exacto de #2206; 6 XSD oficiales compilados, sin resolución de red y con DTD/entidades desactivadas.
 - Branch Protection no verificada: GET `/branches/main/protection` devolvió HTTP 403 `Resource not accessible by integration`. Issue #210 abierto para configuración por propietario/admin.
 
 ## 2. Wix — cambios y lecturas reales
