@@ -359,7 +359,16 @@ try {
         await route.continue();
     });
 
-    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "service-catalog");
+    const previewResponse = await page.goto(safeEditorPreviewUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
+    assert.ok(previewResponse && previewResponse.status() < 400, "EDITOR_PREVIEW_HOME_HTTP_ERROR");
+    await page.waitForTimeout(3000);
+    try {
+        await clickPreviewText(page, /PIDE TU CITA YA!/i, "PIDE TU CITA YA!", 15000);
+    } catch (error) {
+        if (error?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND") throw error;
+        await clickPreviewText(page, /^CATALOGO$/i, "CATALOGO", 15000);
+    }
+    await page.waitForTimeout(3000);
     await clickPreviewText(page, /Balayage Signature/i, "Balayage Signature", 25000);
     await page.waitForTimeout(3000);
     await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
