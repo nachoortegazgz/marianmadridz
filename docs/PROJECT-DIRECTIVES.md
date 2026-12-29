@@ -2,6 +2,26 @@
 
 # Directrices maestras del proyecto — Marian Madrid
 
+## Addendum de decisiones de negocio consolidadas — 2026-12-29
+
+Este addendum recoge decisiones funcionales vigentes del propietario. No acredita por sí mismo la configuración efectiva de Wix ni autoriza efectos externos.
+
+- **Reservas duales:** F1 es visible, comercializable y pagada. F2 es auxiliar, no reservable por clientes, creada por backend tras F1, con el mismo recurso e inicio `F1.end + exposiciónDuracion`. No sustituir por Bookings multi-service.
+- **Precio y depósito:** hasta 100 EUR inclusive, pago presencial por defecto; por encima de 100 EUR, depósito online del 30% y saldo restante en TPV. La política está decidida; la configuración de cada servicio Bookings debe leerse en Wix antes de afirmar que está aplicada.
+- **TPV MVP:** efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones en efectivo, movimientos, arqueo X, cierre Z e histórico. No convertir pagos mixtos en un batch atómico.
+- **Caja:** 300 EUR es el importe de referencia de apertura, no autorización para inicializar. Requiere recuento físico y confirmación del efectivo real.
+- **Cierre Z:** `tpvCierres.web.js` es el único responsable; la fuente de movimientos es `MovimientosCaja`; `HistoricoCierresZ` es read-only; ante discrepancia prevalece el segundo recuento.
+- **Roles TPV:** `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; la autorización se decide en servidor, sin duplicar guards ni confiar en roles enviados por cliente.
+- **QA:** Test Site `?rc=test-site` comparte CMS LIVE y no es sandbox. Nuevos registros sintéticos requieren marcador explícito `PRUEBA-AAAAMMDD-XXXXXXX`; no autogenerar marcadores ni crear colecciones/bibliotecas QA paralelas.
+- **SharePoint/M365:** SharePoint custodia documentos/evidencias, no transacciones. Writer Graph deshabilitado por defecto; Power Automate se limita a alertas/conciliación aprobadas.
+- **Fiscal:** Veri*Factu fuera del MVP; `TEST_EXTERNAL` únicamente; producción fiscal bloqueada. El builder AEAT runtime no admite `LOCAL_FIXTURE`; conservar XML golden como fixture estático de CI y mantener íntegros los artefactos oficiales AEAT/SIF/QR.
+- **Ejecución de desarrollo:** #2211 establece AVANZAR POR DEFECTO y permite mutaciones de código/documentación/datos sintéticos cuando el destino es realmente aislado. El Test Site comparte CMS LIVE, por lo que no se considera aislado para escrituras/borrados de datos compartidos; siguen vigentes los gates para datos comerciales y efectos reales.
+- **Efectos externos:** no activar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers externos, remisiones AEAT, ACL/secrets ni publicación sin autorización y gates explícitos.
+
+**Restricción específica vigente:** la integración Git autorizada no equivale a autorización para activar jobs o writers financieros. PR #2176 (recuperación programada TPV) permanece sin merge hasta autorización específica, actualización con main y CI sobre SHA final.
+
+
+
 > **Directriz de entorno vigente 2026-12-24 (sustituye instrucciones históricas de Preview/Sandbox):** el destino de pruebas solicitado por el propietario es Wix Test Site `https://www.marianmadrid.es/?rc=test-site`, no Editor Preview ni Wix CLI Preview. Sandbox CMS fue eliminado: las colecciones CMS son LIVE y compartidas entre revisiones; `rc=test-site` no aísla datos. El propietario declara Payments en modo TEST/simulado, pero esto no acredita por sí solo el modo efectivo de cada proveedor ni autoriza capturas reales. Antes de cualquier escritura deben verificarse y contenerse efectos externos, automatizaciones, notificaciones y jobs; identificar registros QA explícitamente; aplicar autorización, idempotencia, read-back y conciliación. No exigir atestación Sandbox ni inventar aislamiento. Mantener operaciones read-only hasta satisfacer los gates y autorizaciones de la política QA vigente y el estado en [STATE-NOW](STATE-NOW.md).
 
 **Baseline de arquitectura e invariantes:** 2026-12-06. **Addenda operativas:** 2026-12-12 y posteriores, según la instrucción explícita más reciente del propietario. **Autoridad:** propietario.  
