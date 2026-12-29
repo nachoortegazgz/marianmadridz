@@ -3189,6 +3189,6 @@ export async function reconcileAbandonedBookingCheckouts() {
 
 
 export async function syncSharePointRegistryJob() {
-    // runSharePointSync owns the single authoritative enable/disable gate.
+    // The runner enforces per-domain privacy, canonical-target, Graph read-back and CAS cursor safeguards.
     return runSharePointSync();
 }
