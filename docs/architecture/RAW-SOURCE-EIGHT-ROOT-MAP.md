@@ -1,4 +1,4 @@
-> **MAPA DE REFERENCIA / PAUSADO — FUERA DEL MVP FASE 1 (2026-12-29):** las rutas y raíces se conservan para trazabilidad, no como orden de aprovisionamiento. No crear carpetas/particiones ni activar Graph. Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md), [STATE-NOW](../STATE-NOW.md) y [auditoría writer default-off](../audits/2026-12-29-sharepoint-writer-default-off.md).
+> **MAPA DE REFERENCIA / NO OPERATIVO:** PR #2223 retiró el gate global; el cron puede intentar Graph writes si se publica. Las rutas no autorizan crear carpetas/particiones, modificar ACL ni ejecutar sincronización. Runtime/ACL/read-back no verificados. Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md) y [STATE-NOW](../STATE-NOW.md).
 
 # Mapa físico de ocho raíces para custodia raw
 
