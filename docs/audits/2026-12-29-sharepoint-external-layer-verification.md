@@ -6,7 +6,7 @@
 - El writer SharePoint permanece deshabilitado por `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el job horario declarado es no-op bajo ese gate. No se ejecutó el cron ni se hicieron uploads.
 - La propietaria cerró la PR #2190 y rechazó expresamente retirar el gate global o añadir `HistoricoCierresZ` al sync por defecto. Esa decisión prevalece: la fuente de cierres Z aprobada sigue siendo `MovimientosCaja`.
 - PR #2146 y PR #2185 están integradas. La sanitización de cierres Z y el aislamiento de privacidad laboral permanecen en `main`.
-- Checks post-merge del SHA actual: Wix platform guards SUCCESS (`52471901542`), Documentation quality SUCCESS (`52471901542` en la ejecución de documentación) y Backend offline quality gates SUCCESS (`52471901543`). Los workflows son CI offline/estáticos; no acreditan Runtime Wix ni Graph app-only.
+- Checks post-merge del SHA actual: Documentation quality SUCCESS (`52471901542`) y Backend offline quality gates SUCCESS (`52471901543`). Wix platform guards SUCCESS en el SHA de código padre `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7` (`52471013947`); el commit `7943a058` fue documental. Los workflows son CI offline/estáticos; no acreditan Runtime Wix ni Graph app-only.
 
 ## Wix — comprobación de solo lectura
 
