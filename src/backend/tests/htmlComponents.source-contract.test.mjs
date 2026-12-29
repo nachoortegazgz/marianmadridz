@@ -417,16 +417,18 @@ test("service catalog entry can route by a valid serviceId without a public slug
   assert.ok(!serviceHtml.includes("!validReference || !slug"));
 });
 
-test("confirmation calendar exports both confirmed intervals for dual bookings with UTC DTSTAMP", () => {
-  assert.match(confirmationHtml, /slotF2Start/);
-  assert.match(confirmationHtml, /slotF2End/);
-  assert.match(confirmationHtml, /DTSTAMP:" \+ dtstamp/);
+test("confirmation displays and exports only F1 service name and start time", () => {
+  assert.match(confirmationHtml, /Servicio F1:/);
+  assert.match(confirmationHtml, /Inicio F1:/);
+  assert.doesNotMatch(confirmationHtml, /Servicio F2|Inicio F2|Fase 2|slotF2Start|slotF2End|horaF2|bookingIdF2/);
+  assert.match(confirmationHtml, /"SERVICIO F1: " \+ d\.tituloServicio/);
+  assert.match(confirmationHtml, /"INICIO F1: " \+ \[d\.fecha, d\.hora\]/);
   assert.match(confirmationHtml, /DTSTART;TZID=Europe\/Madrid:/);
-  assert.match(confirmationHtml, /if \(isDual && \(!f2StartStamp \|\| !f2EndStamp\)\)/);
-  assert.match(confirmationHtml, /lines = lines\.concat\(eventLines\(d\.idF2/);
-  assert.match(confirmationHtml, /lines\.join\("\\r\\n"\)/);
-  assert.match(read("src/pages/ConfirmacionReserva.q5vps.js"), /slotF2Start: slotValue/);
+  assert.match(confirmationHtml, /DTEND;TZID=Europe\/Madrid:/);
+  assert.match(read("src/pages/ConfirmacionReserva.q5vps.js"), /slotF1\?\.localStartDate/);
+  assert.doesNotMatch(read("src/pages/ConfirmacionReserva.q5vps.js"), /slotF2Start|slotF2End|horaF2|bookingIdF2/);
 });
+
 
 test("confirmation download filenames are sanitized and handshake timeout is visible", () => {
   assert.match(confirmationHtml, /function safeFileName/);
