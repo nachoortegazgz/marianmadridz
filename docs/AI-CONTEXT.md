@@ -13,14 +13,17 @@
 - [STATE-NOW](STATE-NOW.md) es la única fuente de estado vivo. [CHAT-HANDOFF](CHAT-HANDOFF.md) solo facilita reentrada. [AI-HISTORY](AI-HISTORY.md), auditorías y archive son históricos, no instrucciones vigentes.
 
 ## Baseline GitHub — 2026-12-29
-- Baseline funcional de reservas integrado en `main`: `c7f1cb26dafb00cc358bd82136be76320c7dcd1f` (squash de PR #2235). Los PRs documentales posteriores pueden mover el HEAD sin cambiar este baseline; consultar GitHub para el SHA exacto actual.
-- PR #2211 integrada: ejecución development-first; mutaciones de código/documentación/datos sintéticos solo en entornos realmente aislados.
-- PR #2213 integrada: retirado el bypass local standalone y logs debug de widgets; handshake nonce/bridge obligatorio.
-- PR #2217 integrada en main: consolidación documental post-#2213.
-- Últimos PASS CI documentados en SHA anteriores: Backend quality gates `340a28e` (run `52493054214`), Markdown local links (run `52493054218`) y platform-guards `7073ab7` (run `52490134091`). No equivalen a CI del main HEAD actual `5db085f`; no revalidado en esta intervención.
-- PR #2176 sigue abierta (head `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`, base antigua `d14dbdfdf6fecd722e106292db689f89e790c8ce`); último CI consultado registró Backend quality gates FAILURE por import `reconcilePendingTpvSaleInternal` no exportado en `tpvVentas.web`. Revalidar antes de continuar; no restaurar el bypass `systemActorId` del core STAFF.\n- PR #2222 sigue abierta como PR documental con base anterior; no confundir con cambios integrados.\n- PR #2235 integrada por squash en `main@c7f1cb26`: fianza fija opcional, máximo tres complementos, disponibilidad mensual de 15 días y confirmación F1-only. En el SHA de la PR (`e47622b`) pasaron 1.738 tests offline (853 Layer 1, 430 Layer 2, 202 suites), ESLint, Wix platform guards y Documentation quality. La CI de push sobre el merge SHA `c7f1cb26` pasó: Backend offline quality gates run `52511670159`, Wix platform guards `52511670148`, Documentation quality `52511670155`. No hay Runtime ni publicación Wix. Issue #2236 registra la validación/sustitución de la página nativa /my-bookings.
-- PR #2216, #2218, #2219 y #2220 cerradas sin merge; sus snapshots documentales quedaron supersedidos. PR #2221 integrada por squash en `main@6b437d`.
-- Branch protection desactivada; issue #210 abierta. RELEASE NO-GO: Runtime/E2E, conciliación comercial y sincronización Git→Wix no aceptadas.
+
+- HEAD de main verificado: 3794e18d27fe2f0cbbb5e1c7ecfb3aa1b90c5238. PRs abiertas en la consulta: ninguna.
+- PR #2235 integrada por squash en c7f1cb26: fianza fija opcional por servicio, pago presencial predeterminado, máximo tres complementos, ventana móvil de 15 días y confirmación F1-only.
+- PR #2237 integrada por squash en c9866079: consolidación documental post-#2235. PR temporal #2241 cerrada sin merge; su runner de escritura se detuvo antes de enviar el formulario.
+- CI de PR #2235 y de su merge: 1.738 tests offline PASS, ESLint PASS, Wix platform guards PASS y Documentation quality PASS. Runs de merge: Backend 52511670159, platform guards 52511670148 y Documentation 52511670155.
+- CI de push del merge documental #2237: Backend 52512387337 y Documentation 52512387316 PASS.
+- Read-back Wix de complementos 2026-12-29: se actualizaron 34 prompts que decían «hasta 2» pese a tener tres opciones y maxNumberOfAddOns=3. Read-back posterior de 94 servicios/68 grupos: cero límites superiores a tres y cero textos «hasta 2».
+- Intento E2E autenticado [run 52542193545](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193545): storage state QA y marcador válidos; ruta /booking-calendar/balayage-signature-degradado-natural?rc=test-site no fue accesible con Wix en Draft; el artefacto registró BOOKING_QA_PAGE_HTTP_ERROR pero no guardó el código HTTP exacto. El runner no envió el formulario: bookingSubmissionAttempted=false y businessWritesInvoked=false. No se creó ni alteró ninguna reserva/CMS.
+- Backend offline CI del runner temporal [run 52542193430](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193430): 1.738/1.738 tests y ESLint PASS; no demuestra Runtime.
+- Issue #2236 permanece abierta: verificar /my-bookings F1-only. Se necesita URL de Editor Preview accesible con sesión autenticada o un Test Site accesible. No publicar para sortear el HTTP 404.
+- AEAT/Veri*Factu permanece aislado y no fue consultado ni modificado en este lote. No hay sincronización/publicación Wix acreditada.
 
 ## Invariantes de entorno
 - Wix Editor clásico + Velo + JavaScript SDK V2; no migrar a Wix Studio ni introducir APIs legacy.
