@@ -6,11 +6,10 @@ Punto de entrada compacto. No contiene estado histórico ni duplica contratos.
 
 1. [AGENTE](../AGENTE.md): misión, autoridad, límites y forma de trabajo.
 2. [STATE-NOW](STATE-NOW.md): estado operativo único; revalidar SHA, PR, checks y sistemas externos.
-3. [CHAT-HANDOFF](CHAT-HANDOFF.md): punto de reentrada; no es evidencia.
-4. [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md): contexto estable y mapa de sistemas.
-5. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): autoridad, SSOT, autonomía y autorizaciones.
-6. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): procedimiento de ejecución.
-7. Contrato, runbook y tests del dominio afectado.
+3. [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md): contexto estable y mapa de sistemas.
+4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): autoridad, SSOT, autonomía y autorizaciones.
+5. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): procedimiento de ejecución.
+6. Contrato, runbook y tests del dominio afectado.
 
 ## Precedencia
 
