@@ -1,9 +1,11 @@
+> **MAPA DE REFERENCIA / PAUSADO — FUERA DEL MVP FASE 1 (2026-12-29):** las rutas y raíces se conservan para trazabilidad, no como orden de aprovisionamiento. No crear carpetas/particiones ni activar Graph. Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md), [STATE-NOW](../STATE-NOW.md) y [auditoría writer default-off](../audits/2026-12-29-sharepoint-writer-default-off.md).
+
 # Mapa físico de ocho raíces para custodia raw
 
-> **Mapa vigente de rutas mensuales — 2026-12-27:** las ocho raíces siguen siendo las únicas raíces de primer nivel. El writer Graph canónico puede crear bajo demanda los segmentos de año/mes que falten, únicamente en el drive `MarianMadrid_RegistroFiscal` fijado en configuración, para una ruta producida por el resolver allowlisted. Esto no activa el sync, no habilita escrituras de negocio ni modifica el aislamiento AEAT.
+> **Snapshot histórico de rutas — 2026-12-27 (no operativo):** las ocho raíces siguen siendo las únicas raíces de primer nivel. En el corte del 2026-12-27 se describía capacidad de crear segmentos año/mes bajo demanda. Esa descripción no autoriza aprovisionamiento ni ejecución: Capa Externa fuera del MVP Fase 1 y writer default-off desde 2026-12-29.
 
 
-> **Estado vigente — actualización 2026-12-28.** `sharePointGraph.js::isAllowedRawFolderPath` valida las rutas de dominio del resolver `rawSharePointRouting.js`. Hay doce dominios lógicos: ocho RAW operativos, cierres Z, trazas de ejecución, inventario y laboral. El script de aprovisionamiento mantiene once prefijos estáticos y añade el prefijo laboral por cada año solicitado. El router no antepone una carpeta QA ni utiliza un árbol sintético. La lectura física más reciente confirma las rutas `2026/12` y `2027/01` detalladas en «Estado físico»; `03_Cierres_Z_Diarios/2027/01` sigue siendo la excepción pendiente.
+> **Snapshot histórico — actualización 2026-12-28 (no operativo).** `sharePointGraph.js::isAllowedRawFolderPath` valida las rutas de dominio del resolver `rawSharePointRouting.js`. Hay doce dominios lógicos: ocho RAW operativos, cierres Z, trazas de ejecución, inventario y laboral. El script de aprovisionamiento mantiene once prefijos estáticos y añade el prefijo laboral por cada año solicitado. El router no antepone una carpeta QA ni utiliza un árbol sintético. La lectura física más reciente confirma las rutas `2026/12` y `2027/01` detalladas en «Estado físico»; `03_Cierres_Z_Diarios/2027/01` sigue siendo la excepción pendiente.
 
 | Grupo | Dominios | Ruta canónica |
 |---|---|---|
