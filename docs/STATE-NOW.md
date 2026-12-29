@@ -1999,3 +1999,13 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - La fuente Avenir Light no se ha embebido: su uso exacto depende de que esté instalada en el dispositivo. Para uniformidad entre plataformas se necesita webfont con licencia.
 - No se ha comprobado el renderizado Runtime ni el montaje de `#html1`; la última evidencia documentada registraba `iframeElementCount=0`. La aceptación de reservas sigue **NO-GO**.
 - No se alteraron scripts, backend, datos, pagos, permisos, TPV ni AEAT/Veri*Factu.
+
+
+## 2026-12-29 — Limpieza de CSS obsoleto en widgets HTML
+
+- PR #2152 consolida el layout responsive de `#html1` dentro de `mm-viewport-layout` y elimina el override separado de proporciones.
+- Se retiran reglas antiguas de posicionamiento de la cuadrícula interior que fijaban el calendario en la segunda columna tras cambiar la rejilla a una sola columna; podían crear una columna implícita.
+- Se eliminan solicitudes de Google Fonts no usadas en `#html1`, `#html2` y `#htmlWidgetCustomService`.
+- Auditoría estática de selectores: cero candidatos sin referencias en HTML/JS; no se borraron reglas con uso no demostrado.
+- Comparación de contenido: cuerpos y scripts inline de los cinco widgets sin cambios. Tests nuevos cubren el layout consolidado y las fuentes remotas retiradas.
+- La sincronización manual de los cinco componentes al Wix Editor clásico y su validación visual Runtime siguen pendientes. No se ha publicado ni alterado la configuración productiva.
