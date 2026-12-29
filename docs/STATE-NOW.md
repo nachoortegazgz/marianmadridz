@@ -1,4 +1,4 @@
-# CORTE DE CONSOLIDACIÓN — 2026-12-29 08:xx Europe/Madrid (revalidado en GitHub)
+# CORTE DE CONSOLIDACIÓN — 2026-12-29 08:30 Europe/Madrid (revalidado en GitHub)
 
 > Este bloque es la cabecera de estado más reciente. Sustituye los SHA/PR snapshots inferiores; la historia se conserva para trazabilidad. No equivale a aceptación comercial ni a cierre de RELEASE.
 
@@ -7,7 +7,7 @@
 - La comparación `c58b86824b6efbe3657cdbab6ef453ce7237da60...bbbf5ea0d7b1efb96b62668183b941228b20907a` devuelve 7 commits, 0 behind. El commit HEAD es documental; el intervalo incluye además cambios de #2182/#2185 y otros documentos/código UI. No confundir el último commit con todo el intervalo.
 - PR abiertas: solo #2176, Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base SHA `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`; GitHub informa `mergeable=false`. Sus workflows Backend quality gates (`52467537661`) y Wix platform guards (`52467537654`) terminaron SUCCESS en ese head, pero la rama no está actualizada con main.
 - #2176 añade cron horario `14 * * * *` y writer interno que puede actualizar `OrderTransactions`, `MovimientosCaja` y `TransaccionesTPV` con pagos ya confirmados. Aunque no captura dinero, ejecuta escrituras financieras automáticas. Mantener Draft y NO fusionar/activar hasta autorización específica del propietario para entorno, registros `PRUEBA` y gate de activación. La solicitud general de consolidación no sustituye esa autorización.
-- CI en main HEAD: Documentation quality SUCCESS (run `52472982359`); Backend offline quality gates IN_PROGRESS (run `52472982326`); no se observó un run push de Wix platform guards para este HEAD. Combined commit status no devuelve estados. No declarar CI completo hasta finalizar y consultar los workflows requeridos sobre el SHA exacto.
+- CI en main HEAD: Documentation quality SUCCESS (run `52472982359`); Backend offline quality gates SUCCESS (run `52472982326`); no se observó un run push de Wix platform guards para este HEAD. Combined commit status no devuelve estados. No declarar CI completo hasta finalizar y consultar los workflows requeridos sobre el SHA exacto.
 - La API de branch devuelve `protected=false` y `protection.enabled=false`; el hardening de rama no está aplicado. Issue #210 abierta. No se modificaron reglas/permisos.
 
 ## Integraciones y limpieza de código
