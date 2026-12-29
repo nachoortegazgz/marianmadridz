@@ -25,6 +25,7 @@
 - [Paridad producción/QA: retirada de generación de marcadores del runtime](audits/2026-12-29-production-parity-qa-marker-runtime.md) — generación aislada en scripts; backend operativo sin flag ni modo de generación.
 - [Retirada de test hooks del runtime](audits/2026-12-29-runtime-test-hook-removal.md) — exportaciones de helpers sin objetos `__test__` en módulos desplegables.
 - [Retirada de LOCAL_FIXTURE del runtime AEAT](audits/2026-12-29-aeat-local-fixture-runtime-removal.md) — builder backend limitado a `TEST_EXTERNAL`; fixture XML estático validado por XSD.
+- [Retirada de depuración local del frontend](audits/2026-12-29-frontend-local-debug-removal.md) — sin bypass standalone de handshake ni logs de desarrollo en widgets publicados.
 - [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — restauración del bloqueo por defecto del writer externo.
 
 ## Cierre e inventario — 2026-12-29
