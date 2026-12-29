@@ -1,10 +1,10 @@
-> **HISTÓRICO / PAUSADO — FUERA DEL MVP FASE 1 (2026-12-29):** este dossier conserva decisiones de diseño del 28-12, pero no es plan operativo ni autorización de provisión, ACL, biblioteca, Graph, uploads, cron o sincronización. Sus estados de runner/cron habilitados en código están supersedidos por [auditoría writer default-off](../audits/2026-12-29-sharepoint-writer-default-off.md). Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md), [STATE-NOW](../STATE-NOW.md) y [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md).
+> **DISEÑO HISTÓRICO / NO OPERATIVO:** PR #2223 retiró posteriormente el gate global. El cron horario está activo en código con dominios por defecto y puede intentar Graph writes si se publica. No ejecutar manualmente ni publicar por este dossier; Runtime/ACL/read-back siguen sin verificar. Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md), [STATE-NOW](../STATE-NOW.md) y [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md).
 
 # Dossier histórico de Capa Externa — decisiones de negocio y plan de ejecución
 
 **Fecha de consolidación:** 2026-12-28  
 **Baseline GitHub:** `main@8908a08ae02ce070b55d425f8226ee9d0f0f1393`  
-**Estado:** diseño histórico; Capa Externa fuera del MVP Fase 1; writer default-off y job no-op desde la revisión 2026-12-29.  
+**Estado:** diseño histórico; PR #2223 retiró el gate global. El cron horario usa dominios por defecto y puede intentar Graph writes si se publica; Runtime/tenant no verificados.  
 **Release:** `NO-GO`. La afirmación histórica de runner/cron habilitados tras PR #2074 quedó supersedida por el gate default-off del 2026-12-29; no hay autorización para activar sincronización.
 
 > Este documento incorpora el dossier de Dirección como decisión de diseño. No declara ejecutadas acciones en el tenant. Cuando el dossier nuevo discrepa con la topología física, el código o las ACL ya documentadas, se registra la discrepancia como gate de reconciliación; no se inventan IDs, permisos, campos ni evidencias.
@@ -14,7 +14,7 @@
 1. **Wix CMS / Wix Apps son el origen de verdad.** Cada dominio conserva su entidad original en la colección o aplicación que la gobierna. La capa externa consume copias; nunca devuelve cambios a Wix ni altera ventas, cobros, reservas, cierres, facturas, devoluciones, inventario o registros laborales.
 2. **No reconstruir el origen.** Los documentos/CSV externos se derivan de las fuentes autorizadas con correspondencia explícita. No se infieren campos ausentes ni se corrigen datos fuente al exportar.
 3. **RawSourceOutbox permanece eliminado.** No recrear colección, dispatcher, sidecar, recovery ni flujos equivalentes. `RegistroIntegracion` conserva únicamente su contrato técnico C3 vigente; no se convierte en un Outbox de negocio.
-4. **Estado histórico (2026-12-28):** el flujo Wix → Graph y cron se describían habilitados en código. Esta afirmación quedó supersedida por la revisión de 2026-12-29: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, job horario no-op y Capa Externa fuera del MVP Fase 1. No activar ni ejecutar.
+4. **Estado histórico (2026-12-28):** el flujo Wix → Graph y cron se describían habilitados en código. Esta afirmación histórica de runner/cron habilitados se confirmó en PR #2223: gate global retirado y cron horario activo en código. No hay evidencia Runtime/Graph; no publicar ni ejecutar manualmente sin aceptación.
 5. **Un solo writer operativo cuando exista autorización:** backend Wix → Microsoft Graph app-only → SharePoint. Power Automate no extrae colecciones Wix, no escribe archivos/libros ni sustituye al writer; queda limitado a observación de metadatos, alertas y conciliación auxiliar.
 6. **Separación lógica de custodias:** (A) evidencia técnica/origen atómico JSON, append-only y verificable; (B) documentación humana y entregables de gestoría (PDF/XLSX/CSV) con ACL independiente. La separación no autoriza a crear una biblioteca ni a modificar ACL sin verificar primero el destino, el modelo de permisos y la disponibilidad de la biblioteca B.
 7. **Excel/CSV son artefactos derivados y reproducibles**, nunca ledger, SSOT ni fuente para reconstruir operaciones. La clasificación contable/fiscal, deducibilidad, cuentas PGC, régimen e interpretación tributaria corresponden a la gestoría/profesional competente.
