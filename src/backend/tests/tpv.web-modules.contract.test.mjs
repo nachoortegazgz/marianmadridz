@@ -1450,7 +1450,7 @@ test("TPV partial collection acquires the session lock and shared sale lock befo
         source("tpv/tpvRepository.js"),
     ]);
     const coreStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
-    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", coreStart);
+    const end = sales.indexOf("\nexport async function reconcilePendingTpvSaleInternal", coreStart);
     assert.ok(coreStart >= 0 && end > coreStart, "partial collection writer core boundaries exist");
     const writer = sales.slice(coreStart, end);
     assert.match(writer, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
@@ -1680,7 +1680,7 @@ test("Cierre Z blocks the session while a booking balance payment intent has no 
 test("TPV-RECOVERY-01 internal recovery is confirmation-gated and reuses the idempotent offline payment writer", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
     const start = sales.indexOf("export async function reconcilePendingTpvSaleInternal");
-    const end = sales.indexOf("export const cancelarVentaPendienteTPV", start);
+    const end = sales.length;
     assert.ok(start >= 0 && end > start, "internal TPV pending-sale recovery must be exported");
     const recovery = sales.slice(start, end);
     assert.match(recovery, /record\.requiresReconciliation !== true/);
