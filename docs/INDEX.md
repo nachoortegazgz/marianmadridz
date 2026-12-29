@@ -10,22 +10,28 @@
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
 - [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
 - [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
-- [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**, SHA, CI, implementación, bloqueos y plan.
+- [Integraciones — alcance y vigencia](integraciones/README.md) — M365/SharePoint Capa Externa fuera del MVP Fase 1; runbooks y diseños pausados.
+- [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**; snapshots anteriores preservados en [archivo histórico](archive/STATE-NOW-HISTORY-2026-12-29.md).
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — conservación y precedencia histórica.
 
 ## Auditoría de gobierno IA — 2026-12-29
 
+- [Reconciliación de documentación obsoleta — 2026-12-29](audits/2026-12-29-obsolete-docs-reconciliation.md) — estado único, histórico archivado y directrices alineadas.
+
+- [Reconciliación de documentación obsoleta — 2026-12-29](audits/2026-12-29-obsolete-docs-reconciliation.md) — STATE-NOW reducido a un único corte, histórico archivado, canon/directrices alineados y clasificación de documentos retirados.
+
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
 ## Auditorías vigentes — 2026-12-29
+
+- [Retirada de depuración local frontend](audits/2026-12-29-frontend-local-debug-removal.md) — retirada del bypass standalone y logs debug; handshake obligatorio y CI contractual.
 
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad, merge, F0–F12, antibucle, evidencia y continuidad.
 - [Paridad producción/QA: retirada de generación de marcadores del runtime](audits/2026-12-29-production-parity-qa-marker-runtime.md) — generación aislada en scripts; backend operativo sin flag ni modo de generación.
 - [Retirada de test hooks del runtime](audits/2026-12-29-runtime-test-hook-removal.md) — exportaciones de helpers sin objetos `__test__` en módulos desplegables.
 - [Retirada de LOCAL_FIXTURE del runtime AEAT](audits/2026-12-29-aeat-local-fixture-runtime-removal.md) — builder backend limitado a `TEST_EXTERNAL`; fixture XML estático validado por XSD.
-- [Retirada de depuración local del frontend](audits/2026-12-29-frontend-local-debug-removal.md) — sin bypass standalone de handshake ni logs de desarrollo en widgets publicados.
 - [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — restauración del bloqueo por defecto del writer externo.
 
 ## Cierre e inventario — 2026-12-29
@@ -34,7 +40,7 @@
 
 ## Consolidación vigente — 2026-12-29
 
-- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `d2245b9b`, #2211 integrada, limpiezas de runtime, cinco embeds HTML, decisiones de negocio, PR #2176 y 30 issues.
+- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `6b437d2`, #2211/#2213/#2217 integradas, limpiezas de runtime/frontend, cinco embeds HTML, decisiones de negocio y bloqueos Runtime.
 
 ## Estado consolidado actual
 
