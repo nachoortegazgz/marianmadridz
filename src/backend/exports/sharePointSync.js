@@ -597,6 +597,10 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
+    // Global fail-closed gate: dry-run remains read-only and available while writers are disabled.
+    if ((deps.sharePointSyncEnabled ?? SHAREPOINT_SYNC_CONFIG.ENABLED) !== true && dryRun !== true) {
+        return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
+    }
     const includesExecutionTraces = Array.isArray(domains) && domains.includes("executionTraces");
     if (includesExecutionTraces &&
         (deps.executionTracesSyncEnabled ?? EXECUTION_TRACES_SYNC_ENABLED) !== true &&
