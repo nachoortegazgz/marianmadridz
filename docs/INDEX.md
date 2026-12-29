@@ -19,6 +19,11 @@
 
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
+## Auditorías vigentes — 2026-12-29
+
+- [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad, merge, F0–F12, antibucle, evidencia y continuidad.
+- [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — restauración del bloqueo por defecto del writer externo.
+
 ## Estado consolidado actual
 
 - [Auditoría histórica de commits y deuda de código (2026-12-29)](audits/2026-12-29-code-debt-history-review.md) — diffs #2154–#2173, residuos de #2168, fixture TPV y decisiones de conservación.
