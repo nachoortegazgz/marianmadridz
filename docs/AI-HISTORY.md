@@ -165,3 +165,10 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PR #2159 añadió un punto de entrada interno de recuperación de cobro pendiente; PR #2168 retiró ese entrypoint al comprobar que no tenía consumidor, manteniendo el core interactivo autenticado.
 - PR #2171 propone un job horario en `jobs.config`/ `crons.js`. No se integra ni activa sin autorización expresa para jobs y escrituras de recuperación TPV.
 - No se ejecutaron cobros reales ni capturas externas. La recuperación automática queda pendiente de autorización y aceptación Runtime.
+
+
+## 2026-12-29 — revisión histórica de commits y limpieza de residuos TPV
+- Revisados diffs recientes #2154, #2157, #2161, #2162, #2164, #2168 y #2169; se distinguieron ramas muertas de inserción de hooks CMS todavía activos y límites independientes de lectura/cleanup.
+- PR #2177 elimina el comentario JSDoc huérfano tras retirar `reconcilePendingTpvSaleInternal` y corrige el lenguaje obsoleto de los tests. PR #2173 extrae el lector físico; se corrigió una fixture que usaba `TPV_LEDGER_V3` en vez del `TPV_LEDGER_SOURCE` canónico.
+- PR #2171 está cerrada/no integrada; no se habilitan jobs de recuperación de cobros sin autorización específica.
+- Se preservan ledgers append-only, hooks, validadores y evidencia histórica. Ver [auditoría de commits y deuda](audits/2026-12-29-code-debt-history-review.md). CI de los dos PRs de limpieza pendiente de conclusión terminal al corte; no declarar merge ni RELEASE.
