@@ -1,3 +1,15 @@
+# ACTUALIZACIÓN VIGENTE — auditoría de impacto y deuda (2026-12-29)
+
+- HEAD actual verificado: `7fc9954ebeab7f4a6232333e2cceed4aad466f01` en `main`; PR #2158 integró la consolidación documental PR2/PR3.
+- PR #2154–#2157 están integradas. Checks de sus SHA exactos de PR SUCCESS; los workflows post-merge de `main@7d069db` fueron cancelados al producirse la integración documental posterior. En `main@7fc9954ebeab7f4a6232333e2cceed4aad466f01`, Documentation quality SUCCESS y Backend offline quality gates IN_PROGRESS al corte.
+- La auditoría consolidada de cambios recientes y referencias legacy está en [2026-12-29-post-edit-debt-audit](audits/2026-12-29-post-edit-debt-audit.md).
+- PR #2161 corrige el orden de búsqueda del cierre Z frente al límite de 1.000 resultados y añade una regresión con 1.001 cierres. Estado: PR abierta; Backend offline y Wix platform guards IN_PROGRESS. No está integrada.
+- `assertHistoricoCierresZ` y `HistoricoCierresZ_beforeInsert` siguen conectados al hook CMS; no eliminarlos. La colección histórica es de solo lectura. `dalGet` conserva otros consumidores.
+- Los HTML embeds continúan pendientes de sincronización manual en Wix Editor clásico y validación visual Runtime. TPV autenticado, reservas/checkout F1-F2, conciliación de caja, Graph/SharePoint y aceptación Runtime siguen pendientes.
+- AEAT/Veri*Factu continúa fuera del MVP y bloqueada para producción. **RELEASE: NO-GO.**
+
+---
+
 # Corte de consolidación GitHub — 2026-12-28 (post-merge)
 
 # Estado de código actualizado — 2026-12-28
