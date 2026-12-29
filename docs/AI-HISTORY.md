@@ -178,3 +178,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; Backend offline quality gates y Wix platform guards SUCCESS en su head probado `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`.
 - PR #2177: limpieza de JSDoc huérfano y lenguaje de tests; Backend offline quality gates y Wix platform guards SUCCESS sobre el SHA de código `881b622e5df83ca89ab4c09989e5ad4a095498af`. Documentación adicional actualizada después; verificar SHA final.
 - PR #2171 cerrada; #2176 en Draft por introducir job horario y bypass de identidad SYSTEM no autorizados. No se integran jobs ni writers automáticos TPV.
+
+
+## 2026-12-29 — actualización del baseline tras limpieza de deuda TPV
+- Baseline F0 revalidado: `main@2b93f4938971f636f3d755bd0370ba6b7d182a8b`; PR #2174 sigue abierta y la rama se reconcilia con el HEAD vigente.
+- Main integró la retirada de artefactos obsoletos de recuperación TPV y la actualización de la auditoría histórica de deuda. La recuperación automática sigue sin estar autorizada/activada; PR #2176 permanece abierta.
+- No se modifican jobs ni writers en esta consolidación documental.
