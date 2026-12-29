@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTpvNativeOrderPayload } from "backend/tpv/tpvNativeOrderPayload";
+import { buildTpvNativeOrderPayload, assertTpvNativeOrderTaxReadback } from "backend/tpv/tpvNativeOrderPayload";
 
 const STORES_APP_ID = "215238eb-22a5-4c36-9e7b-e7c08025e04e";
 const BOOKINGS_APP_ID = "13d21c63-b5ec-5912-8397-c3a5ddb27a97";
@@ -157,3 +157,92 @@ test("reconciles gross catalog price when Wix catalog prices include tax", () =>
     assert.equal(result.order.lineItems[0].totalPriceBeforeTax.amount, "20.00");
     assert.equal(result.order.lineItems[0].totalPriceAfterTax.amount, "24.20");
 });
+
+function orderReadback(value) {
+    return {
+        currency: "EUR",
+        taxIncludedInPrices: value.taxIncludedInPrice,
+        taxInfo: {
+            totalTax: { amount: String(value.impuestosTotal) },
+            totalExempt: { amount: "0" },
+        },
+        priceSummary: {
+            tax: { amount: String(value.impuestosTotal) },
+            total: { amount: String(value.totalVenta) },
+        },
+        lineItems: value.lineas.map((line) => ({
+            catalogReference: {
+                catalogItemId: line.itemId,
+                appId: line.appId,
+            },
+            quantity: line.cantidad,
+            taxInfo: {
+                taxableAmount: { amount: String(line.subtotalNeto) },
+                taxAmount: { amount: String(line.impuestosImporte) },
+                taxIncludedInPrice: line.taxIncludedInPrice,
+                taxBreakdown: line.desgloseImpuestos.map((item) => ({
+                    rate: item.rate,
+                    taxableAmount: item.taxableAmount,
+                    taxAmount: item.taxAmount,
+                    exemptAmount: "0.00",
+                })),
+                exemptAmount: { amount: "0" },
+            },
+            totalPriceAfterTax: { amount: String(line.totalLinea) },
+        })),
+    };
+}
+
+test("reconciles native Wix Order taxInfo, priceSummary.tax and every catalog line", () => {
+    const value = prepared();
+    assert.equal(assertTpvNativeOrderTaxReadback(orderReadback(value), value), true);
+});
+
+test("reconciles tax-included Wix Order read-back without calculating IVA twice", () => {
+    const value = prepared();
+    value.taxIncludedInPrice = true;
+    value.lineas = value.lineas.map((line) => ({ ...line, taxIncludedInPrice: true }));
+    assert.equal(assertTpvNativeOrderTaxReadback(orderReadback(value), value), true);
+});
+
+test("fails closed when native Order tax summary, tax mode or line rate differs", () => {
+    const value = prepared();
+    const wrongSummary = orderReadback(value);
+    wrongSummary.priceSummary.tax.amount = "6.29";
+    assert.throws(
+        () => assertTpvNativeOrderTaxReadback(wrongSummary, value),
+        { code: "TPV_ORDER_TAX_READBACK_SUMMARY_MISMATCH" },
+    );
+
+    const wrongMode = orderReadback(value);
+    wrongMode.taxIncludedInPrices = true;
+    assert.throws(
+        () => assertTpvNativeOrderTaxReadback(wrongMode, value),
+        { code: "TPV_ORDER_TAX_READBACK_MISMATCH" },
+    );
+
+    const wrongRate = orderReadback(value);
+    wrongRate.lineItems[0].taxInfo.taxBreakdown[0].rate = "0.10";
+    assert.throws(
+        () => assertTpvNativeOrderTaxReadback(wrongRate, value),
+        { code: "TPV_ORDER_TAX_READBACK_LINE_MISMATCH" },
+    );
+});
+
+test("fails closed when native Wix Order omits line tax details or contains exemptions", () => {
+    const value = prepared();
+    const missingLineTax = orderReadback(value);
+    delete missingLineTax.lineItems[0].taxInfo;
+    assert.throws(
+        () => assertTpvNativeOrderTaxReadback(missingLineTax, value),
+        { code: "TPV_ORDER_TAX_READBACK_LINE_INVALID" },
+    );
+
+    const exemptLine = orderReadback(value);
+    exemptLine.lineItems[0].taxInfo.exemptAmount.amount = "1.00";
+    assert.throws(
+        () => assertTpvNativeOrderTaxReadback(exemptLine, value),
+        { code: "TPV_ORDER_TAX_READBACK_LINE_MISMATCH" },
+    );
+});
+
