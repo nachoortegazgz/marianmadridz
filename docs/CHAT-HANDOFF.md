@@ -9,6 +9,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 - Rama: `main`; HEAD: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
 - PR #2211 integrada: ejecución development-first; efectos reales/compartidos mantienen sus gates.
 - PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
+- PR #2217 integrada: actualización documental post-#2213.
 - CI main HEAD: Backend quality gates SUCCESS (run `52485062535`); Markdown local links SUCCESS (run `52485062555`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 
