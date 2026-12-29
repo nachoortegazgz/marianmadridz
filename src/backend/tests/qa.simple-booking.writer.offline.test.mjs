@@ -325,8 +325,8 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
             total: { amount: '115.00' },
           },
           paymentSummary: {
-            payNow: { amount: '34.50' },
-            payLater: { amount: '80.50' },
+            payNow: { amount: '115.00' },
+            payLater: { amount: '0.00' },
           },
           violations: [],
         },
