@@ -54,3 +54,14 @@ La CI acredita contratos offline y validaciones estáticas. No acredita renderiz
 ## Seguridad y efectos
 
 No se modificaron backend, datos CMS, catálogo Bookings, TPV, roles, permisos, secretos, automatizaciones, notificaciones, AEAT/Veri*Factu ni configuración productiva. No se publicó ni desplegó nada.
+
+
+## Seguimiento de limpieza CSS — 2026-12-29 (PR #2152)
+
+- Se consolidaron las proporciones visuales de `#html1` dentro de la hoja `mm-viewport-layout`; se retiró la hoja independiente `mm-booking-layout-proportions`.
+- Se eliminaron del calendario las reglas heredadas `grid-column:2` y `grid-row:1 / span 2` que sobrevivían al cambio de la rejilla interior a una sola columna. Esas reglas podían generar una columna implícita y alterar la simetría esperada. Se mantuvo la adaptación responsive y se fijaron los espaciados compactos en móvil.
+- Se retiraron los imports/preconnects a Google Fonts de `#html1`, `#html2` y `#htmlWidgetCustomService`: sus fuentes remotas dejaron de ser necesarias al imponer la capa Avenir Light.
+- Análisis estático de los cinco widgets: no se encontraron selectores CSS sin referencias en el HTML/JS; por ello no se borraron selectores de componentes que pudieran ser funcionales.
+- Comparación contra main: `body` y scripts inline idénticos en los cinco widgets. Los cambios se limitan a CSS/head y tests.
+- Se añadieron tests para evitar el retorno de las reglas de cuadrícula obsoletas y de descargas de fuentes remotas.
+- Runtime visual, sincronización de HTML Components y publicación siguen pendientes; la PR no cambia Wix Editor ni producción.
