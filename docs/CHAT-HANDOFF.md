@@ -1,43 +1,31 @@
-# CHAT-HANDOFF — continuidad entre sesiones
+# CHAT-HANDOFF — continuidad Marian Madrid
 
-**Propósito:** conservar el punto de reentrada de la última sesión sin duplicar el estado global.  
-**Autoridad:** [STATE-NOW](STATE-NOW.md) gobierna el estado del proyecto; [AGENTE](../AGENTE.md), el contrato operativo y el algoritmo gobiernan instrucciones y permisos. Este handoff debe revalidarse.
+**Corte revalidado:** 2026-12-29 08:xx Europe/Madrid. La única fuente de estado global es [STATE-NOW](STATE-NOW.md); este handoff indica el punto de reentrada.
 
-## Objetivo activo
-Cerrar la última actualización documental post-merge y dejar el estado de gobierno IA coherente.
+## Baseline
+- Repo: `nachoortegazgz/marianmadridz`, rama `main`.
+- HEAD observado: `bbbf5ea0d7b1efb96b62668183b941228b20907a`.
+- Último commit: documental; el HEAD no implica despliegue Wix.
+- PR abiertas: #2176 Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base obsoleta `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`. Backend y Wix guards SUCCESS en ese SHA; no fusionar porque añade job horario y escrituras automáticas TPV que requieren autorización específica.
+- Main CI: Documentation quality SUCCESS run `52472982359`; Backend offline quality gates IN_PROGRESS run `52472982326`; Wix platform guards push no observado para este HEAD. Reconsultar antes de declarar verde.
+- Branch API: `protected=false`; issue #210 abierta.
 
-## Último SHA
-Baseline F0 revalidado: `main@7943a058b0427041620b0690d825c666e03d8e1e`. PR #2174 y PR #2187 integradas mediante squash.
+## Integrado / limpiado
+- PR2/PR3 y lectores/cierres/Bizum/exportaciones integrados en main; ver auditorías vinculadas desde [INDEX](INDEX.md).
+- #2177 retiró JSDoc huérfano y lenguaje de tests residual tras #2168; #2173 corrigió el reader físico y su fixture.
+- #2182 restableció SharePoint default-off/fail-closed. No activar writers.
+- No se identificó otra eliminación segura de código muerto; no purgar hooks, validadores, helpers con consumidores ni evidencia histórica.
 
-## Trabajo realizado
-PR #2174 integró gobierno del agente, contrato operativo, algoritmo F0–F12, antibucle, contexto, prompting, política documental, handoff, índice, validador y test node:test. PR #2187 actualizó STATE-NOW y auditorías post-merge. Se conservaron documentos históricos; PR #2184/#2186 cerradas sin merge por eliminaciones históricas o intento de habilitar writer/cron.
+## Issues
+30 issues abiertas; inventario y clasificación completos en la cabecera de [STATE-NOW](STATE-NOW.md). No cerrar las que esperan Runtime/tenant/seguridad/conciliación ni el backlog maestro #1640 por CI offline.
 
-## Evidencias
-- Main post-merge de PR #2187: Documentation quality SUCCESS run `52471901542`; Backend offline quality gates SUCCESS run `52471901543`.
-- Wix platform guards SUCCESS run `52471013947` en el SHA de código `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
-- GET `/branches/main/protection` devuelve 403 desde la integración; no se pudo confirmar la configuración de branch protection. Los checks observados sí terminaron SUCCESS.
-- PR #2192 contiene solo actualización documental post-merge; su CI debe verificarse sobre el head SHA final.
-- No se ejecutó Wix Runtime, E2E, tenant, CMS, pagos, SharePoint, jobs ni publicación como parte de esta consolidación.
-
-## Tareas pendientes
-Completar checks de PR #2192 sobre su SHA final y fusionar solo si está actualizada con main, mergeable_state=clean y checks requeridos SUCCESS. PR #2176 permanece Draft y requiere autorización específica para job/cron y escrituras financieras.
-
-## Bloqueos
-La aceptación Runtime/E2E de Wix sigue pendiente fuera del alcance documental. El gate de branch protection no es legible desde esta conexión (HTTP 403); solo un propietario/admin puede confirmarlo.
-
-## Restricciones
-No modificar código funcional, lógica de negocio, Wix, CMS, pagos, reservas, AEAT, SharePoint, secretos, permisos ni configuración externa. No publicar ni desplegar.
+## Límites / no autorizaciones
+- RELEASE NO-GO. No hay prueba Runtime/E2E ni sincronización Git→Wix demostrada en este corte.
+- No modificar Wix, publicar, activar jobs/cron, writers Graph, cobros/capturas, notificaciones, datos productivos, permisos/ACL, secretos ni AEAT.
+- #2176 exige autorización expresa para entorno, datos PRUEBA y gate de ejecución antes de actualizar/mergear.
 
 ## Siguiente acción
-Revalidar PR #2192 y el main HEAD en vivo; completar la transferencia con SHA, CI y estado post-merge.
+1. Esperar y consultar el resultado de Backend offline quality gates run `52472982326` sobre main HEAD.
+2. Completar una PR documental acotada para sincronizar esta cabecera de estado con el HEAD vivo; comprobar los checks de su SHA y mergear solo con rama actualizada y mergeable clean.
+3. Mantener #2176 en Draft y los 30 issues abiertos hasta demostrar su criterio real o resolver sus gates autorizados.
 
-## Plantilla de actualización
-- Fecha/hora y agente/sesión:
-- Objetivo y criterio observable:
-- Último SHA comprobado y rama:
-- PR/issues y estado vivo:
-- Trabajo realizado:
-- Evidencias (comando/run, SHA, entorno, resultado):
-- Pendientes (EJECUTADO/VERIFICADO/CORRECTO/PARCIAL/PENDIENTE/BLOQUEADO):
-- Bloqueos demostrados:
-- Siguiente acción:
