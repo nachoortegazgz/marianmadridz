@@ -17,8 +17,6 @@ import {
 
 export const AEAT_RECORD_XML_NAMESPACE =
     "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroInformacion.xsd";
-export const AEAT_REMITTANCE_XML_NAMESPACE =
-    "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroLR.xsd";
 export const AEAT_RECORD_XML_VERSION = "1.0";
 
 const HASH_PATTERN = /^[A-F0-9]{64}$/;
@@ -296,7 +294,6 @@ function _rootRecord(element, inner) {
 }
 
 function _environment(input) {
-    if (input.environment === "LOCAL_FIXTURE" && input.fixtureClass === "PRUEBA_ONLY") return;
     if (resolveAeatEnvironment(input.environment) !== "TEST_EXTERNAL" || input.fixtureClass !== undefined) {
         throw new TypeError("AEAT_RECORD_ENVIRONMENT_INVALID");
     }
@@ -316,7 +313,6 @@ function _sameCanonicalValue(left, right) {
     return JSON.stringify(_stableValue(left)) === JSON.stringify(_stableValue(right));
 }
 function _assertTestExternalSnapshot(input, issuerTaxId, invoice, systemInfo, recipient, expectedRecordType) {
-    if (input.environment !== "TEST_EXTERNAL") return false;
     const snapshot = _object(input.canonicalSnapshot, "canonicalSnapshot");
     const reconciliation = snapshot.source?.paymentReconciliation;
     const recordTypeValid = expectedRecordType === "RegistroAlta"
@@ -380,13 +376,12 @@ function _assertTestExternalSnapshot(input, issuerTaxId, invoice, systemInfo, re
 }
 
 /**
- * Builds a local-only RegistroAlta XML fragment for F1/F2.
- * This intentionally cannot create a TEST_EXTERNAL-submittable artifact.
+ * Builds a TEST_EXTERNAL RegistroAlta XML fragment from a reconciled canonical snapshot.
  */
 export function buildAeatAltaRecordXml(input = {}) {
     _environment(input);
     _keys(input, [
-        "environment", "fixtureClass", "canonicalSnapshot", "issuer", "invoice", "systemInfo",
+        "environment", "canonicalSnapshot", "issuer", "invoice", "systemInfo",
         "chain", "breakdown", "generatedAt", "recipient", "rectification",
     ], "input");
     const issuer = _object(input.issuer, "issuer");
@@ -455,7 +450,6 @@ export function buildAeatAltaRecordXml(input = {}) {
     return Object.freeze({
         recordType: "RegistroAlta",
         environment: input.environment,
-        fixtureClass: input.environment === "LOCAL_FIXTURE" ? "PRUEBA_ONLY" : null,
         submissionAllowed,
         issuerTaxId,
         recordHash,
@@ -463,11 +457,11 @@ export function buildAeatAltaRecordXml(input = {}) {
     });
 }
 
-/** Builds a local-only RegistroAnulacion XML fragment. */
+/** Builds a TEST_EXTERNAL RegistroAnulacion XML fragment from a reconciled canonical snapshot. */
 export function buildAeatAnulacionRecordXml(input = {}) {
     _environment(input);
     _keys(input, [
-        "environment", "fixtureClass", "canonicalSnapshot", "issuer", "canceledInvoice",
+        "environment", "canonicalSnapshot", "issuer", "canceledInvoice",
         "systemInfo", "chain", "generatedAt",
     ], "input");
     const issuer = _object(input.issuer, "issuer");
@@ -504,49 +498,9 @@ export function buildAeatAnulacionRecordXml(input = {}) {
     return Object.freeze({
         recordType: "RegistroAnulacion",
         environment: input.environment,
-        fixtureClass: input.environment === "LOCAL_FIXTURE" ? "PRUEBA_ONLY" : null,
         submissionAllowed,
         issuerTaxId,
         recordHash,
         xml: _rootRecord("RegistroAnulacion", inner),
-    });
-}
-
-/**
- * Wraps local-only record fragments in the official remittance root.
- * The caller must pass one issuer and 1..1000 fragments of the same class.
- */
-export function buildAeatLocalRemittanceXml({ issuer, records } = {}) {
-    _object(issuer, "issuer");
-    _keys(issuer, ["taxId", "legalName"], "issuer");
-    const taxId = _nif(issuer.taxId, "issuer.taxId");
-    const legalName = _text(issuer.legalName, "issuer.legalName", 120);
-    if (!Array.isArray(records) || records.length < 1 || records.length > 1000) {
-        throw new TypeError("AEAT_RECORD_REMITTANCE_CARDINALITY_INVALID");
-    }
-    for (const record of records) {
-        if (!record || record.environment !== "LOCAL_FIXTURE" ||
-            record.fixtureClass !== "PRUEBA_ONLY" || record.submissionAllowed !== false ||
-            record.issuerTaxId !== taxId ||
-            !["RegistroAlta", "RegistroAnulacion"].includes(record.recordType) ||
-            typeof record.xml !== "string" ||
-            !record.xml.startsWith("<sf:" + record.recordType + " ")) {
-            throw new TypeError("AEAT_RECORD_REMITTANCE_FIXTURE_REQUIRED");
-        }
-    }
-    const body = "<sfLR:Cabecera><sf:ObligadoEmision>" +
-        _tag("NombreRazon", legalName) + _tag("NIF", taxId) +
-        "</sf:ObligadoEmision></sfLR:Cabecera>" +
-        records.map(record => "<sfLR:RegistroFactura>" + record.xml +
-            "</sfLR:RegistroFactura>").join("");
-    return Object.freeze({
-        environment: "LOCAL_FIXTURE",
-        fixtureClass: "PRUEBA_ONLY",
-        submissionAllowed: false,
-        recordCount: records.length,
-        xml: '<?xml version="1.0" encoding="UTF-8"?>' +
-            '<sfLR:RegFactuSistemaFacturacion xmlns:sfLR="' + AEAT_REMITTANCE_XML_NAMESPACE +
-            '" xmlns:sf="' + AEAT_RECORD_XML_NAMESPACE + '">' +
-            body + "</sfLR:RegFactuSistemaFacturacion>",
     });
 }

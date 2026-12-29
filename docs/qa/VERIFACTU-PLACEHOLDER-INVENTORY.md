@@ -128,7 +128,7 @@ Por tanto, el sistema queda preparado para validar localmente los fixtures y con
 ## 5. Restricciones vigentes
 
 - Todos los fixtures están marcados como PRUEBA y fuera de la configuración fiscal activa.
-- El generador XML de esta fase solo devuelve artefactos `LOCAL_FIXTURE` con `submissionAllowed=false`.
+- El backend operativo ya no incluye el modo `LOCAL_FIXTURE` ni un wrapper de remisión local. El builder de runtime admite exclusivamente `TEST_EXTERNAL` y exige snapshot canónico reconciliado; el XML de PRUEBA se conserva como fixture estático para validación XSD.
 - El transporte SOAP actual es un constructor de petición, no un cliente HTTP/mTLS desplegado.
 - No se permite pasar un fixture local al relay ni usarlo como factura emitida.
 - La integración con writers queda pendiente hasta cerrar el DTO fiscal canónico y el encadenamiento AEAT independiente.
