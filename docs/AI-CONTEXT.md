@@ -40,6 +40,7 @@ Punto de entrada compacto. No contiene estado histórico ni duplica contratos.
 
 ## Mapa por dominio
 
+- **Continuidad:** [contexto de proyecto](AI-PROJECT-CONTEXT.md) y [contrato operativo](AI-OPERATING-CONTRACT.md).
 - **Reservas:** [contratos y matriz E2E](E2E-RESERVAS-MATRIZ.md).
 - **TPV:** [flujo](TPV-UNIFIED-FLOW.md) · [guía](TPV-DEVELOPMENT-GUIDE.md) · [backend](../src/backend/tpv/README.md).
 - **Wix/Velo:** [contrato](WIX-DEVELOPMENT-CONTRACT.md) · [backend](../src/backend/README.md).
