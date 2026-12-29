@@ -156,6 +156,7 @@ async function persistBookingOrderReference(cita, orderId, options = {}) {
     const currentMeta = readObject(current.meta);
     const paymentIntentId = safeText(options.paymentIntentId, 80);
     const intentKey = safeText(options.intentKey, 180);
+    const sessionId = safeText(options.sessionId, 100);
     if (paymentIntentId &&
         currentMeta.tpvBookingBalancePaymentIntentId &&
         safeText(currentMeta.tpvBookingBalancePaymentIntentId, 80) !== paymentIntentId) {
@@ -167,6 +168,7 @@ async function persistBookingOrderReference(cita, orderId, options = {}) {
             tpvOrderExternalId: safeText(options.externalOrderId, 80),
             tpvBookingBalancePaymentIntentId: paymentIntentId,
             tpvBookingBalanceIntentKey: intentKey,
+            tpvBookingBalanceSessionId: sessionId,
         }
         : currentMeta;
     await updateItem(BUSINESS_COLLECTIONS.CITAS_F2, {
@@ -182,7 +184,8 @@ async function persistBookingOrderReference(cita, orderId, options = {}) {
         const savedMeta = readObject(readback.meta);
         if (safeText(savedMeta.tpvOrderExternalId, 80) !== safeText(options.externalOrderId, 80) ||
             safeText(savedMeta.tpvBookingBalancePaymentIntentId, 80) !== paymentIntentId ||
-            safeText(savedMeta.tpvBookingBalanceIntentKey, 180) !== intentKey) {
+            safeText(savedMeta.tpvBookingBalanceIntentKey, 180) !== intentKey ||
+            safeText(savedMeta.tpvBookingBalanceSessionId, 100) !== sessionId) {
             fail("TPV_BOOKING_BALANCE_ORDER_REFERENCE_READBACK_FAILED");
         }
     }
@@ -356,7 +359,7 @@ async function loadVerifiedBalance(cita) {
     };
 }
 
-async function ensureOfflineBookingOrder(cita, paymentIntentId, intentCreatedAt, intentKey) {
+async function ensureOfflineBookingOrder(cita, paymentIntentId, intentCreatedAt, intentKey, sessionId) {
     const bookingId = bookingIdOf(cita);
     const serviceId = safeText(cita?.[BOOKING_FIELDS.SERVICE_ID] || cita?.serviceId, 80);
     const expectedTotalMinor = toMinorUnits(cita?.totalAmount, "TPV_BOOKING_BALANCE_BOOKING_TOTAL");
@@ -403,6 +406,7 @@ async function ensureOfflineBookingOrder(cita, paymentIntentId, intentCreatedAt,
         externalOrderId: paymentIntentId,
         paymentIntentId,
         intentKey,
+        sessionId,
     });
     return { cita: linkedCita, order, created: !existingExternalOrder };
 }
@@ -749,7 +753,8 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                         cita,
                         paymentIntentId,
                         intentCreatedAt,
-                        intentKey
+                        intentKey,
+                        sessionId
                     );
                     cita = orderResult.cita;
                     balance = await loadVerifiedBalance(cita);
