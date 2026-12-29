@@ -1,4 +1,6 @@
-# REALITY — corte verificado 2026-12-25
+# REALITY — snapshot histórico verificado 2026-12-25
+
+> Este archivo conserva una observación fechada, no la realidad viva. No reutilizar sus estados, SHAs, Runtime o conteos como actuales. Consultar [docs/STATE-NOW.md](docs/STATE-NOW.md) y revalidar GitHub/Wix antes de actuar.
 
 - **GitHub main:** `7d4ae228673f39851751e24cbdb775de96be02fb`. PR #1800 (F-001) y PR #1802 (diagnóstico Bookings) integradas. Backend offline quality gates y Wix platform guards SUCCESS en ambas PR.
 - **Wix publicación:** GetSiteContext confirma Published, Editor clásico y Velo activo. List Published Site URLs HTTP 200: URL primaria `https://www.marianmadrid.es/`. List Static Pages: 9, `published=true`; List Dynamic Pages: 2, `published=true`.
