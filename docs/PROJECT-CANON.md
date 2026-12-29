@@ -1,7 +1,7 @@
 # Canon de arquitectura
 
 > **Vigencia:** arquitectura e invariantes estables. Las instrucciones operativas, el estado del tenant, la disponibilidad de workflows y la aceptación se consultan en [STATE-NOW](STATE-NOW.md), [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No usar este documento para inferir estados actuales de Wix.
- 2026-12-06 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
+
 **Estado:** ACTIVE.  
 
 ## Directriz de oro — sitio y entornos
