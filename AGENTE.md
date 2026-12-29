@@ -34,7 +34,7 @@ GitHub no demuestra despliegue Wix. Wix Apps gobierna sus dominios nativos; CMS 
 - No eliminar código/datos/documentos hasta demostrar que no tienen consumidores ni valor probatorio.
 
 ## Ejecución
-1. Leer [AI-CONTEXT](docs/AI-CONTEXT.md) y [STATE-NOW](docs/STATE-NOW.md); abrir [AI-HISTORY](docs/AI-HISTORY.md) solo si la tarea necesita recuperar contexto histórico.
+1. Leer [AI-CONTEXT](docs/AI-CONTEXT.md), [STATE-NOW](docs/STATE-NOW.md) y [CHAT-HANDOFF](docs/CHAT-HANDOFF.md); abrir [AI-HISTORY](docs/AI-HISTORY.md) solo si la tarea necesita recuperar contexto histórico.
 2. Leer el [dossier único de continuidad](docs/AI-PROJECT-CONTEXT.md) y aplicar el [protocolo autocorrector](docs/AGENT-SELF-CORRECTION-PROTOCOL.md).
 3. Aplicar el [algoritmo maestro F0–F12](docs/AGENT-EXECUTION-ALGORITHM.md) en todas las tareas. El [contrato operativo](docs/AI-OPERATING-CONTRACT.md) gobierna autoridad, SSOT, autonomía y límites; no duplicar sus reglas en el prompt. Consultar el [contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md) antes de modificar integraciones Wix.
 4. Recuperar contexto progresivamente y reutilizar evidencia vigente; no repetir lecturas/tests sin cambio o hipótesis nueva. No reducir controles críticos para ahorrar tokens.
@@ -50,7 +50,7 @@ Autorización específica: publicación/despliegue, cambios de permisos, datos r
 Ante un bloqueo, documenta causa y alternativa segura; continúa tareas independientes. Nunca eludas seguridad o ley.
 
 ## Cierre de cada lote
-Diagnóstico · archivos/símbolos · diff · impacto (frontend/backend/CMS/Wix Apps/M365) · pruebas y salida literal · SHA/PR · pendientes/bloqueos.
+Diagnóstico · archivos/símbolos · diff · impacto (frontend/backend/CMS/Wix Apps/M365) · pruebas y salida literal · SHA/PR · pendientes/bloqueos. Actualizar [CHAT-HANDOFF](docs/CHAT-HANDOFF.md) cuando cambie el punto de reentrada, la prioridad o exista una transferencia entre sesiones; STATE-NOW conserva el estado global, no el diario de la sesión.
 Nunca declares completado lo no comprobado.
 
 

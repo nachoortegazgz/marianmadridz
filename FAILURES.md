@@ -1,4 +1,6 @@
-# FAILURES — corte verificado 2026-12-25
+# FAILURES — registro de fallos con último corte 2026-12-25
+
+> Registro histórico de reproducción y diagnóstico, no fuente de estado vivo. Los elementos listados no se deben asumir abiertos ni resueltos sin revalidación; consultar [docs/STATE-NOW.md](docs/STATE-NOW.md) y la evidencia actual.
 
 ## Abiertos
 
