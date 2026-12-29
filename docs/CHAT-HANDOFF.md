@@ -11,6 +11,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 - PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada: actualización documental post-#2213.
 - PR #2221 integrada por squash en `main@6b437d`; PR #2224 seguimiento documental integrado en `d14db`; PR #2223 cambio funcional SharePoint integrado en `main@7073ab7`.
+- PR #2223 retiró el gate global SharePoint: cron `9 * * * *`, runner `dryRun=false`, dominios por defecto; no Runtime/Graph/ACL/upload/read-back verificado. No describir como no-op ni default-off.
 - CI main HEAD: Backend quality gates SUCCESS (run `52488991358`); Markdown local links SUCCESS (run `52488991541`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 
