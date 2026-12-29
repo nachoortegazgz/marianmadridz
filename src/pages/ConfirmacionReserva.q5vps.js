@@ -318,17 +318,18 @@ function buildConfirmationWidgetPayload(context, displayData) {
         return parsed ? getMadridLocalStringNoZ(parsed) : "";
     };
     const slotStart = slotValue(
+        booking.slotF1?.localStartDate ||
+        context.slotF1?.localStartDate ||
         booking.slotStart ||
         booking.startDate ||
-        booking.slotF1?.localStartDate ||
         context.slotStart ||
         displayData?.slotStart
     );
     const slotEnd = slotValue(
+        booking.slotF1?.localEndDate ||
+        context.slotF1?.localEndDate ||
         booking.slotEnd ||
         booking.endDate ||
-        booking.slotF1?.localEndDate ||
-        context.slotEnd ||
         displayData?.slotEnd
     );
     let fecha = safeText(booking.fecha || context.fecha || "", 80);
@@ -354,9 +355,9 @@ function buildConfirmationWidgetPayload(context, displayData) {
 
 function mapContextToUI(booking, service) {
     const slotStart =
-        booking.slotStart || booking.startDate || booking.slotF1?.localStartDate;
+        booking.slotF1?.localStartDate || booking.slotStart || booking.startDate;
     const slotEnd =
-        booking.slotEnd || booking.endDate || booking.slotF1?.localEndDate;
+        booking.slotF1?.localEndDate || booking.slotEnd || booking.endDate;
     return {
         bookingId: _toPublicBookingReference(booking.bookingIdF1 || booking.bookingId || booking.id),
         serviceName: service?.title || "Servicio reservado",
