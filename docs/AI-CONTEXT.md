@@ -31,7 +31,6 @@
 - Política comercial: depósito 30% para importes >100 EUR; configuración efectiva Bookings no revalidada.
 - TPV: efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones efectivo; `MovimientosCaja` fuente de movimientos; `tpvCierres.web.js` único cierre Z.
 - Caja 300 EUR es referencia, no inicialización; última lectura `CajaActual=0`, requiere recuento físico.
-- SharePoint writer default-off. AEAT/Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`, producción bloqueada.
 - PR #2223 integrada: eliminó el gate global SharePoint. El cron `syncSharePointRegistryJob` está programado cada hora y llama al runner con dominios por defecto y `dryRun=false`; no es default-off/no-op. No Runtime/Graph/ACL/upload/read-back verificado; no publicar ni despachar sin aceptación. AEAT/Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`, producción bloqueada.
 
 ## Disciplina
