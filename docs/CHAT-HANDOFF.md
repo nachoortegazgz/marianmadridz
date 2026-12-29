@@ -7,7 +7,7 @@
 Cerrar la última actualización documental post-merge y dejar el estado de gobierno IA coherente.
 
 ## Último SHA
-Baseline F0 revalidado: `main@7943a058b0427041620b0690d825c666e03d8e1e`. PR #2174 y PR #2187 integradas mediante squash.
+Baseline F0 revalidado: `main@bbbf5ea0d7b1efb96b62668183b941228b20907a`. PR #2174 y PR #2187 integradas mediante squash.
 
 ## Trabajo realizado
 PR #2174 integró gobierno del agente, contrato operativo, algoritmo F0–F12, antibucle, contexto, prompting, política documental, handoff, índice, validador y test node:test. PR #2187 actualizó STATE-NOW y auditorías post-merge. Se conservaron documentos históricos; PR #2184/#2186 cerradas sin merge por eliminaciones históricas o intento de habilitar writer/cron.
@@ -16,11 +16,11 @@ PR #2174 integró gobierno del agente, contrato operativo, algoritmo F0–F12, a
 - Main post-merge de PR #2187: Documentation quality SUCCESS run `52471901542`; Backend offline quality gates SUCCESS run `52471901543`.
 - Wix platform guards SUCCESS run `52471013947` en el SHA de código `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
 - GET `/branches/main/protection` devuelve 403 desde la integración; no se pudo confirmar la configuración de branch protection. Los checks observados sí terminaron SUCCESS.
-- PR #2192 contiene solo actualización documental post-merge; su CI debe verificarse sobre el head SHA final.
+- PR #2192 integrada; el cierre documental post-merge queda completado.
 - No se ejecutó Wix Runtime, E2E, tenant, CMS, pagos, SharePoint, jobs ni publicación como parte de esta consolidación.
 
 ## Tareas pendientes
-Completar checks de PR #2192 sobre su SHA final y fusionar solo si está actualizada con main, mergeable_state=clean y checks requeridos SUCCESS. PR #2176 permanece Draft y requiere autorización específica para job/cron y escrituras financieras.
+No hay PR documental pendiente dentro del alcance. PR #2176 permanece Draft y requiere autorización específica para job/cron y escrituras financieras.
 
 ## Bloqueos
 La aceptación Runtime/E2E de Wix sigue pendiente fuera del alcance documental. El gate de branch protection no es legible desde esta conexión (HTTP 403); solo un propietario/admin puede confirmarlo.
@@ -29,7 +29,7 @@ La aceptación Runtime/E2E de Wix sigue pendiente fuera del alcance documental. 
 No modificar código funcional, lógica de negocio, Wix, CMS, pagos, reservas, AEAT, SharePoint, secretos, permisos ni configuración externa. No publicar ni desplegar.
 
 ## Siguiente acción
-Revalidar PR #2192 y el main HEAD en vivo; completar la transferencia con SHA, CI y estado post-merge.
+Revalidar el main HEAD y continuar únicamente con tareas autorizadas; no reabrir auditorías ya completadas.
 
 ## Plantilla de actualización
 - Fecha/hora y agente/sesión:
