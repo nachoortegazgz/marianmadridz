@@ -8,7 +8,7 @@
 - **RELEASE: NO-GO.** La aceptación Runtime, E2E autenticado, persistencia/read-back y conciliación no está acreditada por CI.
 - **Wix:** la última lectura documentada indica sitio Published, Editor clásico y Velo activo. No acredita que `main` esté sincronizado con Wix.
 - **AEAT:** aislada. No habilitar writers, comunicaciones ni remisiones fiscales.
-- **SharePoint:** la preparación/entrega documental C3 figura implementada en código. No declarar operación aceptada sin evidencia actual de Runtime, permisos Graph de escritura, upload y read-back.
+- **SharePoint:** runner y cron existen en código; el writer está deshabilitado por defecto y la ejecución normal termina sin efectos. No hay aceptación Runtime de permisos app-only, upload, read-back ni conciliación.
 - **Fuentes:** Wix Apps gobierna dominios nativos; Wix CMS, entidades propias; SharePoint, custodia documental.
 
 ## GitHub
