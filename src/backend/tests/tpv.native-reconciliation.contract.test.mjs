@@ -383,3 +383,26 @@ test("TPV movement export preserves missing numeric fields instead of coercing n
     assert.match(exportModule, /safeIntegerOrNull\(record\.amountMinor\) \?\?\s*safeIntegerOrNull\(record\.totalMinor\)/);
     assert.match(exportModule, /sequenceNumber: safeIntegerOrNull\(record\.sequenceNumber\)/);
 });
+
+
+test("TPV-RECOVERY-01 scheduled recovery reuses only persisted, cashier-confirmed payment intents", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    const start = sales.indexOf("export async function reconcilePendingTpvSaleInternal");
+    const end = sales.indexOf("export const cancelarVentaPendienteTPV", start);
+    assert.ok(start >= 0 && end > start, "internal TPV pending-sale recovery must be exported");
+    const recovery = sales.slice(start, end);
+    assert.match(recovery, /record\.requiresReconciliation !== true/);
+    assert.match(recovery, /paymentSelection/);
+    assert.match(recovery, /cashReceivedConfirmed !== true/);
+    assert.match(recovery, /externalPaymentConfirmed !== true/);
+    assert.match(recovery, /systemActorId: "TPV_RECONCILER"/);
+    assert.match(recovery, /registrarCobroVentaPendienteCore/);
+    assert.doesNotMatch(recovery, /createTpvNativeOrder|capture|authorizePayment|charge/);
+
+    const paymentWriter = sales.slice(
+        sales.indexOf("async function persistSaleOfflinePayment"),
+        sales.indexOf("async function resumeExistingSale")
+    );
+    assert.match(paymentWriter, /allowCreate: writeStatus === "NOT_STARTED"/);
+    assert.match(paymentWriter, /addTpvNativeOfflinePayment/);
+});
