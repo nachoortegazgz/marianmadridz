@@ -1,6 +1,15 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> HEAD funcional/documental verificado `main`: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`. PR #2204 (QA marker tooling), #2205 (retirada de test hooks), #2206 (retirada de LOCAL_FIXTURE AEAT), #2211 (gobierno development-first) y #2213 (retirada de depuración local frontend) están integradas. CI post-merge del HEAD actual: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`). No se ha sincronizado ni publicado en Wix.
+## ADDENDUM — retirada solicitada del gate global SharePoint (en PR)
+
+- Instrucción explícita del propietario: eliminar el interruptor global `SHARE_SYNC_ENABLED`/`SHAREPOINT_SYNC_CONFIG.ENABLED` y el guard `SHAREPOINT_SYNC_DISABLED`.
+- Rama `refactor/remove-sharepoint-global-sync-gate`; cambios propuestos: eliminar `ENABLED:false` de `internalConfig.js`, retirar el guard previo a lock/query/upload/cursor en `runSharePointSync`, y reemplazar el test default-off por contrato estático de ausencia del latch.
+- Efecto deliberado al integrar y publicar: `syncSharePointRegistryJob` horario podrá ejecutar `DEFAULT_DOMAINS` (`bookings`, `orders`, `payments`, `refunds`, `tpv`, `cash`, `closures`, `invoices`, `inventory`) sin un interruptor global. Esta intervención no ejecutó el job, no realizó Graph upload ni cambió datos/cursores/SharePoint.
+- Se conservan `EXECUTION_TRACES_SYNC_ENABLED=false`, las restricciones por dominio, validaciones de privacidad, lock/cursor CAS y autorización del método manual de trazas. No se activa `executionTraces` por este cambio.
+- CI, Wix Runtime, identidad app-only, `Sites.Selected`, ACL efectiva, despliegue y read-back SHA-256 siguen pendientes; por ello la integración de código no acredita operación correcta ni publicación. La PR no debe fusionarse hasta revisar sus checks y el alcance de exportación por defecto.
+
+
+> HEAD `main` al inicio de esta intervención: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`. La evidencia CI post-merge citada abajo corresponde al baseline anterior `b86aa43`, no a este HEAD. La rama `refactor/remove-sharepoint-global-sync-gate` propone retirar el latch global de SharePoint; pendiente de PR/CI. No se ha sincronizado ni publicado en Wix.
 
 ## ADDENDUM VIGENTE — consolidación posterior a PR #2213 (2026-12-29)
 
@@ -28,7 +37,7 @@ PRs integradas relevantes:
 - #2155: paginación de `readExecutionTraces` más allá de 100 registros.
 - #2173: lector físico de campos de `MovimientosCaja`.
 - #2180: descarga CSV real del libro de facturas desde `#htmlAdmin.txt` y allowlist del bridge.
-- #2182: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; writer externo fail-closed antes de lock/query/upload/cursor.
+- #2182: restauró temporalmente `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; esta decisión queda supersedida por la instrucción explícita posterior y la PR de retirada del latch global.
 - #2185: cierres Z desde `MovimientosCaja`; `payloadFiscal` se usa solo como selector y se elimina antes de proyectar; `labor` fuera de dominios por defecto.
 - #2174: gobierno IA, algoritmo F0–F11, índice y contrato documental.
 - #2187, #2193 y #2192: cierre documental, auditorías y continuidad.
@@ -40,7 +49,7 @@ PRs integradas relevantes:
 
 PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2183 y #2184: supersedidas por consolidación documental.
-- #2186, #2189 y #2190: intentaban retirar el gate global y habilitar el writer horario sin autorización vigente.
+- #2186, #2189 y #2190: se cerraron cuando no existía autorización vigente; la instrucción explícita actual supersede aquella decisión y se tramita en una PR nueva.
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 - #2191: duplicada y supersedida por #2192.
 - #2207, #2210 y #2212: PRs documentales supersedidas/cerradas sin merge al avanzar main; consolidación actual integrada en #2214.
@@ -79,7 +88,7 @@ Roles:
 
 - `#htmlAdmin.txt` tiene en Git el botón CSV del libro de facturas y bridge permitido; aún falta sincronizar el embed en Wix Editor y comprobarlo en Runtime.
 - `#htmlTPV.txt` y `#htmlAdmin.txt` tienen exportes Z en código; no se ha ejecutado Playwright Runtime.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. El cron horario puede invocar el runner, pero el gate lo convierte en no-op. No se han ejecutado uploads Graph, ACL/secrets ni canarios. `HistoricoCierresZ` permanece histórico/read-only y no se exporta por defecto.
+- El gate global `SHAREPOINT_SYNC_CONFIG.ENABLED` se elimina en la PR actual; una vez integrada y publicada, el cron horario ejecutará los dominios por defecto. No se han ejecutado uploads Graph, ACL/secrets ni canarios en esta intervención. `HistoricoCierresZ` permanece histórico/read-only y no se exporta por defecto.
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; Veri*Factu fuera del MVP. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - No se retiraron `isCajero`/`LEGACY_CASHIER_ROLES`: el repositorio actual no muestra consumo en la página activa, pero el código publicado del Editor no es legible desde esta conexión; no se puede demostrar cero callers Runtime. `requireAdmin` sí tiene callers en `aeatGatewayBridge.web.js` y `horario.web.js`.
 - `MovimientosCaja_beforeUpdate` es un hook CMS; la protección de escritura de `HistoricoCierresZ` preserva su condición read-only. No se clasifican como código muerto.
@@ -92,7 +101,7 @@ Roles:
 3. Obtener GUID real de `ROL MIEMBROS PROPIETARIO` y probar Staff/Propietaria en Runtime.
 4. Inicializar CajaActual solo tras recuento físico del fondo de apertura.
 5. Ejecutar baterías Runtime y E2E controladas sin cobros reales; validar datáfono, impresora 80 mm y cajón.
-6. Mantener SharePoint writer y recuperación TPV programada desactivados hasta autorización y gates.
+6. SharePoint writer: retirada del gate global solicitada y propuesta en PR; no ejecutar Runtime ni publicar hasta verificar CI, destino canónico, identidad/ACL app-only, mapping de privacidad y read-back. Recuperación TPV programada sigue sujeta a autorización específica.
 
 **RELEASE: NO-GO.** CI offline está verde; no hay aceptación Runtime, E2E comercial ni verificación física.
 
