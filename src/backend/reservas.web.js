@@ -699,13 +699,9 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     }
     const currency = _safeTrim(nativeService?.payment?.fixed?.price?.currency) || null;
     const nativePaymentOptions = nativeService?.payment?.options || {};
-    const nativePricingPlanIds = Array.isArray(nativeService?.payment?.pricingPlanIds)
-        ? nativeService.payment.pricingPlanIds
-        : [];
-    const hasPricingPlan = nativePaymentOptions.pricingPlan === true || nativePricingPlanIds.length > 0;
     // MVP: no booking deposit. Both channels are full-price payment options;
-    // eligibility still follows the native Wix service capabilities.
-    const validFixedPrice = price !== null && price > 0 && currency === "EUR" && !hasPricingPlan;
+    // an existing pricing plan remains an additional Wix payment method.
+    const validFixedPrice = price !== null && price > 0 && currency === "EUR";
     const onlinePayment = validFixedPrice && nativePaymentOptions.online === true;
     const inPersonPayment = nativeService?.payment?.rateType === "NO_FEE"
         ? nativePaymentOptions.inPerson === true
