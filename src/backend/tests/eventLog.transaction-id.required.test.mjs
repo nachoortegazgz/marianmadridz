@@ -120,3 +120,32 @@ test("fiscal event writer never creates a sequence-derived transactionId fallbac
   assert.ok(!source.includes('TX_${seq.sequenceNumber}'));
   assert.ok(!source.includes('traceId when none exists'));
 });
+
+test("fiscal event writer requires a tax rate supplied by the Wix order or original movement, never the CMS catalog", async () => {
+  const source = await readFile(new URL("../eventLog.js", import.meta.url), "utf8");
+
+  assert.match(source, /input\.tipoImpositivo,\s*"tipoImpositivo"/);
+  assert.doesNotMatch(source, /input\.tipoImpositivo\s*\?\?\s*catalog\?\.tipoImpositivo/);
+});
+
+test("fiscal event writer rejects missing authoritative VAT rate when fiscal amounts are present", async () => {
+  wixDataMock._reset();
+
+  const result = await registrarEventoEconomico({
+    eventType: "VENTA",
+    movementType: "VENTA",
+    paymentMethod: "EFECTIVO",
+    channelType: "PRESENCIAL",
+    transactionId: "fiscal-authoritative-tax-rate-required-001",
+    totalAmount: 10,
+    taxBase: 8.26,
+    taxAmount: 1.74,
+  });
+
+  assert.equal(result.status, "ERROR");
+  assert.equal(result.error.code, "FISCAL_NUMERIC_FIELD_INVALID");
+  assert.equal(result.error.field, "tipoImpositivo");
+  assert.equal((wixDataMock._store.get("MovimientosCaja") || []).length, 0);
+  assert.equal((wixDataMock._store.get("MapaStaff") || []).length, 0);
+});
+
