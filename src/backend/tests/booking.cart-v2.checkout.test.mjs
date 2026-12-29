@@ -51,18 +51,14 @@ function setCartV2Mock(namespace) {
 
 const core = await import('../booking/bookingCore.js');
 
-function createCheckout(bookingId, traceId, memberIdentity, expectedDepositAmountMinor, expectedAmountOrLifecycle = 4850, lifecycleCallbacks = {}) {
-  const expectedBookingAmountMinor = typeof expectedAmountOrLifecycle === 'number'
-    ? expectedAmountOrLifecycle
-    : 4850;
-  const lifecycle = expectedAmountOrLifecycle && typeof expectedAmountOrLifecycle === 'object'
-    ? expectedAmountOrLifecycle
-    : lifecycleCallbacks;
+function createCheckout(bookingId, traceId, memberIdentity, expectedBookingAmountMinor, lifecycleCallbacks = {}) {
+  const lifecycle = lifecycleCallbacks && typeof lifecycleCallbacks === 'object'
+    ? lifecycleCallbacks
+    : {};
   return core.createBookingCartCheckout(
     bookingId,
     traceId,
     memberIdentity,
-    expectedDepositAmountMinor,
     expectedBookingAmountMinor,
     lifecycle
   );
@@ -105,7 +101,7 @@ test('CARTV2-01 creates a member-owned WEB cart from the Bookings booking ID and
             tax: { amount: '0.00' },
             total: { amount: '48.50' },
           },
-          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
+          paymentSummary: { payNow: { amount: '48.50' }, payLater: { amount: '0.00' } },
         },
       };
     },
@@ -115,7 +111,7 @@ test('CARTV2-01 creates a member-owned WEB cart from the Bookings booking ID and
     },
   });
 
-  const result = await createCheckout(BOOKING_ID, 'trace-cart-1', MEMBER_IDENTITY, 1455);
+  const result = await createCheckout(BOOKING_ID, 'trace-cart-1', MEMBER_IDENTITY, 4850);
 
   assert.deepEqual(result, {
     cartId: CART_ID,
@@ -179,7 +175,38 @@ test('CARTV2-02 refuses to return a checkout URL when cart calculation has viola
   assert.equal(checkoutUrlCalls, 0);
 });
 
-test('CARTV2-02B refuses full-price payNow when only the 30 percent deposit is expected', async () => {
+test('CARTV2-02B accepts full-price payNow with zero payLater balance', async () => {
+  let checkoutUrlCalls = 0;
+  setCartV2Mock({
+    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+    calculateCart: async () => ({
+      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+      summary: {
+        violations: [],
+        priceSummary: {
+          subtotal: { amount: '115.00' },
+          discount: { amount: '0.00' },
+          delivery: { amount: '0.00' },
+          additionalFees: { amount: '0.00' },
+          tax: { amount: '0.00' },
+          total: { amount: '115.00' },
+        },
+        paymentSummary: { payNow: { amount: '115.00' }, payLater: { amount: '0.00' } },
+      },
+    }),
+    getCheckoutUrl: async () => {
+      checkoutUrlCalls += 1;
+      return { checkoutUrl: 'https://checkout.wix.com/cart/full-payment' };
+    },
+  });
+
+  const result = await createCheckout(BOOKING_ID, 'trace-cart-full-payment', MEMBER_IDENTITY, 11500);
+  assert.equal(result.totalAmount, '115.00');
+  assert.equal(result.checkoutUrl, 'https://checkout.wix.com/cart/full-payment');
+  assert.equal(checkoutUrlCalls, 1);
+});
+
+test('CARTV2-02C rejects a partial deposit payment when the service policy requires full payment', async () => {
   let checkoutUrlCalls = 0;
   let deleteCalls = 0;
   setCartV2Mock({
@@ -189,14 +216,14 @@ test('CARTV2-02B refuses full-price payNow when only the 30 percent deposit is e
       summary: {
         violations: [],
         priceSummary: {
-            subtotal: { amount: '115.00' },
-            discount: { amount: '0.00' },
-            delivery: { amount: '0.00' },
-            additionalFees: { amount: '0.00' },
-            tax: { amount: '0.00' },
-            total: { amount: '115.00' },
-          },
-        paymentSummary: { payNow: { amount: '115.00' }, payLater: { amount: '0.00' } },
+          subtotal: { amount: '115.00' },
+          discount: { amount: '0.00' },
+          delivery: { amount: '0.00' },
+          additionalFees: { amount: '0.00' },
+          tax: { amount: '0.00' },
+          total: { amount: '115.00' },
+        },
+        paymentSummary: { payNow: { amount: '34.50' }, payLater: { amount: '80.50' } },
       },
     }),
     getCheckoutUrl: async () => {
@@ -207,43 +234,17 @@ test('CARTV2-02B refuses full-price payNow when only the 30 percent deposit is e
   });
 
   await assert.rejects(
-    createCheckout(BOOKING_ID, 'trace-cart-deposit-mismatch', MEMBER_IDENTITY, 3450, 11500),
+    createCheckout(BOOKING_ID, 'trace-cart-partial-payment', MEMBER_IDENTITY, 11500),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
   assert.equal(deleteCalls, 1);
 });
 
-test('CARTV2-02C accepts full booking total when Wix paymentSummary charges only the 30 percent deposit', async () => {
-  setCartV2Mock({
-    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
-    calculateCart: async () => ({
-      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
-      summary: {
-        violations: [],
-        priceSummary: {
-            subtotal: { amount: '115.00' },
-            discount: { amount: '0.00' },
-            delivery: { amount: '0.00' },
-            additionalFees: { amount: '0.00' },
-            tax: { amount: '0.00' },
-            total: { amount: '115.00' },
-          },
-        paymentSummary: { payNow: { amount: '34.50' }, payLater: { amount: '80.50' } },
-      },
-    }),
-    getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
-  });
-
-  const result = await createCheckout(BOOKING_ID, 'trace-cart-deposit-valid', MEMBER_IDENTITY, 3450, 11500);
-  assert.equal(result.totalAmount, '115.00');
-  assert.equal(result.checkoutUrl, 'https://checkout.wix.com/cart/abc123');
-});
-
 test('CARTV2-02D rejects inconsistent or missing paymentSummary amounts', async (t) => {
   const cases = [
     { label: 'missing payNow', paymentSummary: { payLater: { amount: '80.50' } } },
-    { label: 'wrong deposit', paymentSummary: { payNow: { amount: '115.00' }, payLater: { amount: '0.00' } } },
+    { label: 'partial payment', paymentSummary: { payNow: { amount: '34.50' }, payLater: { amount: '80.50' } } },
     { label: 'unreconciled remainder', paymentSummary: { payNow: { amount: '34.50' }, payLater: { amount: '79.50' } } },
   ];
 
@@ -309,7 +310,7 @@ test('CARTV2-02E rejects a Cart V2 subtotal that differs from the native service
   });
 
   await assert.rejects(
-    createCheckout(BOOKING_ID, 'trace-cart-amount-mismatch', MEMBER_IDENTITY, 1455, 4850),
+    createCheckout(BOOKING_ID, 'trace-cart-amount-mismatch', MEMBER_IDENTITY, 4850),
     (error) => error && error.code === 'CHECKOUT_AMOUNT_MISMATCH'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -331,7 +332,7 @@ test('CARTV2-02F allows tax when the native service/add-on subtotal matches exac
           tax: { amount: '10.19' },
           total: { amount: '58.69' },
         },
-        paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '44.14' } },
+        paymentSummary: { payNow: { amount: '58.69' }, payLater: { amount: '0.00' } },
       },
     }),
     getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
@@ -387,7 +388,7 @@ test('CARTV2-02G rejects cart-level discounts, coupons and extra fees', async (t
           summary: {
             violations: [],
             priceSummary: item.priceSummary,
-            paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '28.95' } },
+            paymentSummary: { payNow: { amount: '48.50' }, payLater: { amount: '0.00' } },
           },
         }),
         getCheckoutUrl: async () => {
@@ -742,13 +743,13 @@ test('CARTV2-14 requires member and contact identity before creating any cart', 
   });
 
   await assert.rejects(
-    createCheckout(BOOKING_ID, 'trace-cart-14', {}, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-14', {}, 4850),
     (error) => error && error.code === 'AUTH_REQUIRED'
   );
   assert.equal(createCalls, 0);
 });
 
-test('CARTV2-15 saga passes the authenticated member and contact IDs to the isolated booking cart', async () => {
+test('CARTV2-15 saga passes the authenticated member and contact IDs and full amount to the isolated booking cart', async () => {
   const sagaSource = await readFile(
     new URL('../booking/bookingSaga.js', import.meta.url),
     'utf8'
@@ -759,13 +760,13 @@ test('CARTV2-15 saga passes the authenticated member and contact IDs to the isol
   const checkoutCall = sagaSource.slice(callStart, callEnd);
   assert.match(checkoutCall, /memberId:\s*sessionMemberId/);
   assert.match(checkoutCall, /contactId:\s*sessionContactId/);
-  assert.match(checkoutCall, /expectedOnlineDepositAmountMinor/);
-  assert.match(checkoutCall, /onCartCreated/);
+  assert.match(checkoutCall, /expectedOnlineBookingAmountMinor/);
+  assert.doesNotMatch(checkoutCall, /expectedOnlineDepositAmountMinor/);\n  assert.match(checkoutCall, /onCartCreated/);
   assert.match(checkoutCall, /onCheckoutReady/);
   assert.match(checkoutCall, /onCleanupRequired/);
 });
 
-test('CARTV2-15B refuses missing or invalid expected deposit amounts before creating a cart', async (t) => {
+test('CARTV2-15B refuses missing or invalid expected full booking amounts before creating a cart', async (t) => {
   for (const [label, amount] of [['missing', undefined], ['zero', 0], ['decimal', 3450.5], ['negative', -1]]) {
     await t.test(label, async () => {
       let createCalls = 0;
@@ -773,7 +774,7 @@ test('CARTV2-15B refuses missing or invalid expected deposit amounts before crea
         createCart: async () => { createCalls += 1; return { _id: CART_ID, customerInfo: OWNED_CART }; },
       });
       await assert.rejects(
-        createCheckout(BOOKING_ID, 'trace-cart-invalid-deposit-' + label, MEMBER_IDENTITY, amount),
+        createCheckout(BOOKING_ID, 'trace-cart-invalid-full-amount-' + label, MEMBER_IDENTITY, amount),
         (error) => error && error.code === 'CHECKOUT_FAILED'
       );
       assert.equal(createCalls, 0);
