@@ -670,7 +670,14 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                     break;
                 }
             }
-            if (!complete) break;
+            if (!complete) {
+                const failedDomain = result.domains[domain];
+                if (failedDomain?.status === "FAILED_CLOSED" &&
+                    failedDomain.code === "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED") {
+                    continue;
+                }
+                break;
+            }
             result.synced += domainState.synced;
             result.domains[domain] = dryRun
                 ? { status: "READ_ONLY", read: domainState.read, payloadsPreflighted: domainState.preflighted, skipped: domainState.skipped, routesVerified: [...domainState.routes.keys()] }
