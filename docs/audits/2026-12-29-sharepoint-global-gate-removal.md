@@ -30,7 +30,7 @@ Esta consecuencia es intencional respecto a la retirada del latch, pero no equiv
 
 ## Validación y límites
 
-- Pendiente CI sobre el SHA final de la PR.
+- CI SUCCESS sobre el head `bb38a15b15614b19f0099758d72aed55bb842ce9`: Backend quality gates (Layer 1 62 suites/844 PASS; Layer 2 42 suites/429 PASS; suite offline, P0 tests y ESLint SUCCESS), Markdown local links y Wix platform guards.
 - No se ejecutó el cron ni `runSharePointSync` en Runtime.
 - No hubo upload Graph, cursor/lock CMS, modificación SharePoint ni read-back.
 - Identidad app-only, `Sites.Selected`, ACL efectiva, rutas canónicas y read-back SHA-256 desde Wix Runtime siguen sin acreditarse.
