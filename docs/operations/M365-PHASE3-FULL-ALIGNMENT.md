@@ -1,4 +1,4 @@
-> **FUERA DEL MVP FASE 1 — PAUSADO (2026-12-29):** el procedimiento Fase 3 se conserva como evidencia histórica. No ejecutar provisioning, ACL, scripts ni flujos; el writer está default-off y el job no-op. Consultar [Integraciones — alcance y vigencia](../integraciones/README.md).
+> **RUNBOOK HISTÓRICO / NO OPERATIVO:** PR #2223 retiró el gate global; el cron horario y el runner por defecto están activos en código y pueden intentar Graph writes si se publica. No ejecutar este procedimiento, provisioning, ACL, scripts ni flujos sin aceptación específica. Consultar [Integraciones — alcance y vigencia](../integraciones/README.md).
 
 > **RETIRADO / SUPERSEDIDO — 2026-12-22:** este alineamiento Fase 3 basado en RawSourceOutbox, rutas RAW y parity ya no es operativo. El propietario ordenó eliminar ese circuito. No recrear flujos ni activar escritores. El diseño vigente parte de las colecciones Wix originales y un futuro lector/exportador Wix/Graph; PA solo alertas y conciliación. Ver STATE-NOW.
 

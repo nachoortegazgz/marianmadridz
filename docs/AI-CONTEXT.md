@@ -13,11 +13,11 @@
 - [STATE-NOW](STATE-NOW.md) es la única fuente de estado vivo. [CHAT-HANDOFF](CHAT-HANDOFF.md) solo facilita reentrada. [AI-HISTORY](AI-HISTORY.md), auditorías y archive son históricos, no instrucciones vigentes.
 
 ## Baseline GitHub — 2026-12-29
-- `main`: `6b437d2d0c5936efe6e6ceecda9630f7833032a4`.
+- Baseline funcional verificado en `main`: `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c` (PR #2223).
 - PR #2211 integrada: ejecución development-first; mutaciones de código/documentación/datos sintéticos solo en entornos realmente aislados.
 - PR #2213 integrada: retirado el bypass local standalone y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada en main: consolidación documental post-#2213.
-- CI main HEAD: Backend quality gates SUCCESS (run `52488991358`); Markdown local links SUCCESS (run `52488991541`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
+- CI main HEAD: Backend quality gates SUCCESS (run `52490134134`); Markdown local links SUCCESS (run `52490134072`); platform-guards SUCCESS (run `52490134091`).
 - PR #2176 abierta: Backend quality gates FAILURE (run `52483452690`), platform-guards SUCCESS (run `52483452860`) en head `acbc70593b5b685b86483206b084a1a966d35689`. Causa conocida: `crons.js` importa `reconcilePendingTpvSaleInternal`, retirado del módulo por #2168; no restaurar el bypass `systemActorId` del core STAFF. Corregir el contrato/import en la rama, actualizar con main y repetir CI; la activación del job/efecto financiero requiere autorización específica.
 - PR #2216, #2218, #2219 y #2220 cerradas sin merge; sus snapshots documentales quedaron supersedidos. PR #2221 integrada por squash en `main@6b437d`.
 - Branch protection desactivada; issue #210 abierta. RELEASE NO-GO: Runtime/E2E, conciliación comercial y sincronización Git→Wix no aceptadas.
@@ -31,8 +31,7 @@
 - Política comercial: depósito 30% para importes >100 EUR; configuración efectiva Bookings no revalidada.
 - TPV: efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones efectivo; `MovimientosCaja` fuente de movimientos; `tpvCierres.web.js` único cierre Z.
 - Caja 300 EUR es referencia, no inicialización; última lectura `CajaActual=0`, requiere recuento físico.
-- SharePoint writer default-off. AEAT/Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`, producción bloqueada.
-- M365/SharePoint Capa Externa fuera del MVP Fase 1: no ejecutar provisión, ACL, Graph, Power Automate, uploads ni jobs; writer default-off/job no-op. AEAT/Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`, producción bloqueada.
+- PR #2223 integrada: eliminó el gate global SharePoint. El cron `syncSharePointRegistryJob` está programado cada hora y llama al runner con dominios por defecto y `dryRun=false`; no es default-off/no-op. No Runtime/Graph/ACL/upload/read-back verificado; no publicar ni despachar sin aceptación. AEAT/Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`, producción bloqueada.
 
 ## Disciplina
 Aplicar el único algoritmo F0–F12, recuperar contexto progresivamente, trazar productores/consumidores, definir PASS/FAIL, probar primero el caso focalizado y después regresiones. Máximo dos intentos por hipótesis sin evidencia nueva; cambiar estrategia. No repetir auditorías sin cambio de SHA, requisito, tenant o evidencia. Distinguir EJECUTADO/VERIFICADO/CORRECTO/PARCIAL/PENDIENTE/BLOQUEADO y PASS/FAIL/NOT RUN/SKIPPED/IN_PROGRESS/CANCELLED. No afirmar lo no comprobado.

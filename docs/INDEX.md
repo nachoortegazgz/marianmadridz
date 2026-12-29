@@ -10,7 +10,7 @@
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
 - [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
 - [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
-- [Integraciones — alcance y vigencia](integraciones/README.md) — M365/SharePoint Capa Externa fuera del MVP Fase 1; runbooks y diseños pausados.
+- [Integraciones — alcance y vigencia](integraciones/README.md) — Estado de integración M365/SharePoint, cron, dominios por defecto y runbooks históricos; PR #2223 eliminó el gate global.
 - [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**; snapshots anteriores preservados en [archivo histórico](archive/STATE-NOW-HISTORY-2026-12-29.md).
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
@@ -32,7 +32,7 @@
 - [Paridad producción/QA: retirada de generación de marcadores del runtime](audits/2026-12-29-production-parity-qa-marker-runtime.md) — generación aislada en scripts; backend operativo sin flag ni modo de generación.
 - [Retirada de test hooks del runtime](audits/2026-12-29-runtime-test-hook-removal.md) — exportaciones de helpers sin objetos `__test__` en módulos desplegables.
 - [Retirada de LOCAL_FIXTURE del runtime AEAT](audits/2026-12-29-aeat-local-fixture-runtime-removal.md) — builder backend limitado a `TEST_EXTERNAL`; fixture XML estático validado por XSD.
-- [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — restauración del bloqueo por defecto del writer externo.
+- [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — auditoría histórica supersedida por PR #2223; no describe el gate actual.
 
 ## Cierre e inventario — 2026-12-29
 
@@ -40,7 +40,7 @@
 
 ## Consolidación vigente — 2026-12-29
 
-- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `6b437d2`, #2211/#2213/#2217 integradas, limpiezas de runtime/frontend, cinco embeds HTML, decisiones de negocio y bloqueos Runtime.
+- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — baseline funcional `7073ab7`, PR #2223 retiró el gate global SharePoint; cron horario activo en código, Runtime/Graph aún no aceptado.
 
 ## Estado consolidado actual
 
@@ -95,7 +95,8 @@
 
 - [Dossier consolidado de Capa Externa (2026-12-28)](architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md) — decisiones de negocio, topología RAW/Gestoría, exportables CSV, datos faltantes y gates Fase 1–3.
 
-- [Arquitectura Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
+- [Arquitectura Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) — diseño histórico; estado de gate supersedido por PR #2223.
+- [Retirada del gate global SharePoint (PR #2223)](audits/2026-12-29-sharepoint-global-gate-removal.md) — código y cron actuales, sin evidencia de Runtime/Graph.
 - [Backlog Wix → Graph](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) — tareas técnicas; estado reconciliado con STATE-NOW.
 - [Registro de campos Wix → Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) — inventario, no mapping aprobado ni libro fiscal.
 - [Arquitectura SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).

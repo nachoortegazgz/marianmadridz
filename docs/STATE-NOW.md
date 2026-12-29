@@ -5,11 +5,11 @@
 ## 1. Baseline GitHub y CI
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama: `main`.
-- **HEAD verificado en main:** `6b437d2d0c5936efe6e6ceecda9630f7833032a4` (2026-12-29).
+- **Baseline funcional verificado en main:** `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c` (PR #2223). Las actualizaciones documentales posteriores no modifican este baseline de código.
 - **PR #2211:** integrada en `d2245b9b9e305c946e9818a233304cff414f4db1`; incorpora ejecución development-first y gates para efectos reales/compartidos.
 - **PR #2213:** integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; elimina el bypass local standalone de confirmación, helper query-param huérfano y logs de depuración de widgets; conserva handshake nonce/bridge y warnings operativos.
-- **PR #2217:** integrada en `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`; consolida continuidad documental tras #2213. El HEAD actual `98906b8` es un revert posterior que conserva el mismo árbol de archivos.
-- **CI de main HEAD:** Backend quality gates SUCCESS (run [52488991358](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52488991358)); Markdown local links SUCCESS (run [52488991541](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52488991541)). Wix platform guards SUCCESS en el SHA funcional inmediatamente anterior `b86aa43` (run `52483828438`).
+- **PR #2217:** integrada en `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`; consolida continuidad documental tras #2213. **PR #2221:** integración documental en `6b437d`; **PR #2224:** seguimiento documental en `d14dbdf`. **PR #2223:** integrada en `7073ab7`; elimina el gate global de SharePoint por instrucción expresa del propietario. PR #2225 se cerró sin merge por quedar obsoleta tras #2223.
+- **CI de main HEAD:** Backend quality gates SUCCESS (run [52490134134](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52490134134)); Markdown local links SUCCESS (run [52490134072](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52490134072)); platform-guards SUCCESS (run [52490134091](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52490134091)).
 - **PR #2176:** OPEN, no Draft; head `acbc70593b5b685b86483206b084a1a966d35689`, base `d2245b9b9e305c946e9818a233304cff414f4db1`; GitHub informa `mergeable=true`, `mergeable_state=unstable`. En el head: Backend quality gates FAILURE (run [52483452690](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52483452690)); platform-guards SUCCESS (run [52483452860](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52483452860)). Causa de código confirmada: `crons.js` importa `reconcilePendingTpvSaleInternal` desde `backend/tpv/tpvVentas.web`, pero el módulo no exporta ese símbolo. No integrar: corregir el contrato/import, actualizar con main y repetir CI; la activación del job/cron y sus escrituras financieras requiere autorización específica.
 - **PR #2216, #2218, #2219 y #2220:** cerradas sin merge por snapshots/ramas documentales supersedidos. **PR #2221:** integrada por squash en `main@6b437d`; cambios solo documentales, sin cambios funcionales.
 - **Branch protection:** `main.protected=false`; issue #210 abierta.
@@ -33,7 +33,7 @@
 - Wix Test Site `?rc=test-site` comparte CMS LIVE con Published; no es sandbox de datos. No ejecutar borrados/escrituras de registros compartidos como si fueran datos aislados.
 - PR #2211 permite crear, modificar, resetear y borrar código/documentación/datos sintéticos en entornos realmente aislados. No extiende esa autorización a CMS LIVE compartido ni a efectos reales.
 - Nuevos registros sintéticos requieren marcador explícito `PRUEBA-AAAAMMDD-XXXXXXX`; no inferir clasificación QA por fecha, importe, entorno o estado.
-- **M365/SharePoint Capa Externa está fuera del alcance del MVP Fase 1.** Los dossiers, runbooks y diseños M365/Graph/Power Automate se conservan como referencia histórica/futura, no como órdenes activas. No provisionar particiones, cambiar ACL/secrets, crear flujos, ejecutar jobs, subir archivos ni activar writers. El writer permanece default-off y el job horario es no-op.
+- **SharePoint/M365 — estado de código:** [PR #2223](https://github.com/nachoortegazgz/marianmadridz/pull/2223) eliminó `SHAREPOINT_SYNC_CONFIG.ENABLED` y `SHAREPOINT_SYNC_DISABLED` por instrucción expresa del propietario. `syncSharePointRegistryJob` está programado en el minuto 9 de cada hora (`jobs.config`) y llama a `runSharePointSync()` con `dryRun=false`; los dominios por defecto son `bookings`, `orders`, `payments`, `refunds`, `tpv`, `cash`, `closures`, `invoices` e `inventory`. No existe gate global default-off: si este código se publica, puede intentar escrituras Graph. `executionTraces` conserva su gate independiente `EXECUTION_TRACES_SYNC_ENABLED=false`. No se ha ejecutado Runtime ni se han acreditado identidad app-only, `Sites.Selected`, ACL efectiva, upload/read-back SHA-256 o conciliación E2E. No describir el cron como no-op ni el writer como deshabilitado. Mantener RELEASE NO-GO hasta decisión de despliegue y aceptación técnica/tenant.
 - AEAT/Veri*Factu fuera del MVP; runtime limitado a `TEST_EXTERNAL`; producción fiscal y remisiones permanecen bloqueadas.
 - No activar cobros/capturas reales, notificaciones a terceros, automatizaciones, jobs, writers externos, remisiones AEAT ni publicación/despliegue sin gates y autorización específicos.
 
@@ -47,11 +47,12 @@
 
 ## 4. Prioridades abiertas
 
-1. Diagnosticar Backend quality gates FAILURE de PR #2176 sobre `acbc70593b5b685b86483206b084a1a966d35689`; actualizar con main y repetir checks. No fusionar ni activar el cron/escrituras financieras sin autorización específica.
-2. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas; después ejecutar Runtime autenticado cuando el entorno y los efectos estén contenidos.
-3. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
-4. Resolver branch protection mediante issue #210.
-5. Revalidar read-only la configuración Bookings de depósitos antes de afirmar su aplicación.
+1. Resolver el riesgo SharePoint introducido por PR #2223: decidir despliegue/aceptación Runtime y verificar identidad Graph, ACL, upload/read-back y conciliación. El cron está programado y no tiene gate global; no publicar ni despachar manualmente sin aceptación específica.
+2. Diagnosticar Backend quality gates FAILURE de PR #2176 sobre `acbc70593b5b685b86483206b084a1a966d35689`; actualizar con main y repetir checks. No activar escrituras financieras sin autorización específica.
+3. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas; después ejecutar Runtime autenticado cuando el entorno y los efectos estén contenidos.
+4. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
+5. Resolver branch protection mediante issue #210.
+6. Revalidar read-only la configuración Bookings de depósitos antes de afirmar su aplicación.
 
 ## 5. Invariantes contractuales de referencia
 

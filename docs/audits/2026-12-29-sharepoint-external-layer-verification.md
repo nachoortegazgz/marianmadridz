@@ -1,4 +1,4 @@
-> **SNAPSHOT DE SOLO LECTURA — main@7943a05 (2026-12-29):** esta auditoría describe la lectura del tenant y el código en aquel SHA, no el HEAD actual. M365/SharePoint Capa Externa está fuera del MVP Fase 1; no ejecutar sus verificaciones, uploads, cambios de ACL ni jobs por esta referencia. El gate writer default-off y el alcance vigente se consultan en [STATE-NOW](../STATE-NOW.md), [Integraciones — alcance y vigencia](../integraciones/README.md) y [auditoría writer default-off](2026-12-29-sharepoint-writer-default-off.md).
+> **SNAPSHOT HISTÓRICO — main@7943a05 (2026-12-29):** esta auditoría describe el código y tenant en aquel SHA. Sus afirmaciones de writer default-off y rechazo a retirar el gate quedaron supersedidas por la instrucción posterior del propietario y PR #2223. El cron actual está programado y puede escribir si se publica; esta auditoría no acredita Runtime, Graph, ACL ni read-back. Prevalecen [STATE-NOW](../STATE-NOW.md), [Integraciones — alcance y vigencia](../integraciones/README.md) y [auditoría de retirada del gate](2026-12-29-sharepoint-global-gate-removal.md).
 
 # Verificación de capa externa Wix → SharePoint — 2026-12-29
 

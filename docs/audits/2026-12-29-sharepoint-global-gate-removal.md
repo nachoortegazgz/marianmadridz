@@ -2,7 +2,9 @@
 
 **Fecha:** 2026-12-29  
 **Rama:** `refactor/remove-sharepoint-global-sync-gate`  
-**Baseline main:** `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`
+**Baseline main antes del cambio:** `d14dbdfdf6fecd722e106292db689f89e790c8ce`.
+**Merge:** PR #2223 integrada en `main@7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c`.
+**CI post-merge:** Backend quality gates SUCCESS (`52490134134`), Markdown local links SUCCESS (`52490134072`), platform-guards SUCCESS (`52490134091`).
 
 ## Instrucción y alcance
 
@@ -35,5 +37,6 @@ Esta consecuencia es intencional respecto a la retirada del latch, pero no equiv
 - No hubo upload Graph, cursor/lock CMS, modificación SharePoint ni read-back.
 - Identidad app-only, `Sites.Selected`, ACL efectiva, rutas canónicas y read-back SHA-256 desde Wix Runtime siguen sin acreditarse.
 - No se ha sincronizado ni publicado en Wix.
+- La integración del código no acredita que el cron se haya ejecutado en Wix Runtime ni que exista un grant Graph válido.
 
 La fusión/publicación no debe confundirse con aceptación operativa de la capa externa.

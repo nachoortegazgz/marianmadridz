@@ -1,3 +1,5 @@
+> **PREFLIGHT HISTÓRICO — 2026-12-26:** la afirmación de gate global default-off quedó supersedida por PR #2223 (`main@7073ab7`). El cron horario puede intentar Graph writes si se publica. No reutilizar el resultado como estado actual ni como autorización de ejecución; Runtime/ACL/read-back siguen sin verificar.
+
 # Auditoría SharePoint — destino canónico y rutas físicas
 
 **Fecha:** 2026-12-26 · **Alcance:** lectura Graph delegada y corrección estática de rutas; no es aceptación de Wix Runtime.

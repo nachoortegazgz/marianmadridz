@@ -1,3 +1,5 @@
+> **DOSSIER HISTÓRICO — 2026-12-22:** las afirmaciones de SharePoint gate default-off quedaron supersedidas por PR #2223 (`main@7073ab7`). El cron actual puede intentar Graph writes si se publica; Runtime/Graph/ACL/read-back no verificados. No usar este dossier como autorización de despliegue ni como estado operativo actual.
+
 # Dossier técnico de estado y checklist de despliegue — Marian Madrid
 
 > **Estado y orden de ejecución supersedidos:** este documento conserva el detalle y las decisiones del corte original, pero sus estados de tareas, SHA, PR y prioridades no son actuales. No ejecutar su secuencia sin reconciliarla con [STATE-NOW](STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md). La documentación histórica se conserva para no perder el razonamiento ni la evidencia.
