@@ -13,12 +13,12 @@
 - [STATE-NOW](STATE-NOW.md) es la única fuente de estado vivo. [CHAT-HANDOFF](CHAT-HANDOFF.md) solo facilita reentrada. [AI-HISTORY](AI-HISTORY.md), auditorías y archive son históricos, no instrucciones vigentes.
 
 ## Baseline GitHub — 2026-12-29
-- `main`: `783d076337edede9201803ebc714362f46f33cc4`.
+- `main`: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
 - PR #2211 integrada: ejecución development-first; mutaciones de código/documentación/datos sintéticos solo en entornos realmente aislados.
 - PR #2213 integrada: retirado el bypass local standalone y logs debug de widgets; handshake nonce/bridge obligatorio.
-- CI main HEAD: Backend quality gates IN_PROGRESS (run `52484281149`); Markdown local links SUCCESS (run `52484281172`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
-- PR #2176 abierta: Backend quality gates FAILURE (run `52483452690`), platform-guards SUCCESS (run `52483452860`) en head `acbc70593b5b685b86483206b084a1a966d35689`. No integrar ni activar sin corrección, actualización con main, CI final y autorización específica para el job/efecto financiero.
-- PR #2216 abierta y desactualizada: basada en `b86aa43`, solapa con la actualización de STATE-NOW/AI-CONTEXT/CHAT-HANDOFF; reconciliar tras la consolidación actual.
+- CI main HEAD: Backend offline SUCCESS (`52485062535`) y Documentation quality SUCCESS (`52485062555`). Wix platform guards SUCCESS en el SHA de código `b86aa43` (`52483828438`).
+- PR #2176 abierta: Backend quality gates FAILURE (`52483452690`), platform-guards SUCCESS (`52483452860`) en head `acbc70593b5b685b86483206b084a1a966d35689`. La causa es el import inexistente `reconcilePendingTpvSaleInternal` en `tpvVentas.web.js`; dos suites abortan al cargar módulos. No integrar ni activar sin corregir, actualizar con main, CI final y autorización específica para el job/writer.
+- PR #2218 abierta, documental, head `f440a635a43f879b3472209ae7c37653e3edeb14`, base `783d076`; Documentation quality SUCCESS, pero está detrás de main `f8fd057` y dirty. La consolidación r4 sustituye su rama obsoleta.
 - Branch protection desactivada; issue #210 abierta. RELEASE NO-GO: Runtime/E2E, conciliación comercial y sincronización Git→Wix no aceptadas.
 
 ## Invariantes de entorno
