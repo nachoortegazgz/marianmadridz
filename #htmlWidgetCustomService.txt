@@ -72,6 +72,17 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
 </style>
 
+<style id="mm-avenir-light-presentation">
+/* Marian Madrid — tipografía común de los componentes HTML */
+html, body {
+  font-family: "Avenir Light", "Avenir Next", Avenir, sans-serif !important;
+  font-weight: 300;
+}
+body, body * {
+  font-family: "Avenir Light", "Avenir Next", Avenir, sans-serif !important;
+  text-transform: uppercase !important;
+}
+</style>
 </head>
 <body>
 <main class="widget">
