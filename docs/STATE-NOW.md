@@ -15,7 +15,7 @@
 - PR #2183 cerrada sin merge, supersedida por #2187, que incorpora la auditoría histórica y el estado actual rebasado sobre main.
 - PR #2187 abierta: actualización final de `STATE-NOW` y auditorías fechadas; CI pendiente.
 - PR #2176 Draft: recuperación programada de ventas TPV; no fusionar/activar sin autorización específica para job/cron y escrituras de estado financiero.
-- Checks del SHA actual `70fe0d7`: Wix platform guards SUCCESS; Markdown local links SUCCESS; Backend quality gates SUCCESS. No declarar CI completo hasta su conclusión.
+- Checks post-merge del SHA `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`: Wix platform guards SUCCESS (`52471013947`), Documentation quality SUCCESS (`52471014025`) y Backend offline quality gates SUCCESS (`52471013933`). CI GitHub verificado; Runtime/E2E siguen pendientes.
 
 ## Wix — lectura y cambios efectivos del tenant
 
