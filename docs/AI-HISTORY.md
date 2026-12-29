@@ -191,3 +191,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Baseline F0 revalidado: `main@c58b86824b6efbe3657cdbab6ef453ce7237da60`; PR #2174 continúa abierta para consolidación documental.
 - Main incorpora una actualización adicional de AI-HISTORY, STATE-NOW y auditoría de deuda; la rama documental se reconcilia conservando esas evidencias.
 - PR #2176 permanece abierta y separada; no se activan jobs ni writers.
+
+
+## 2026-12-29 — actualización del baseline tras descarga fiscal CSV
+- Baseline F0 revalidado: `main@f2c025df46e505586ad7a5d1669b305d279b84d1`; PR #2174 continúa abierta para consolidación documental.
+- La rama se reconcilia con el último main, que incluye un cambio funcional fiscal ya integrado. Esta PR no modifica ni duplica ese código; su diff continúa limitado a documentación, workflow de calidad y tests documentales.
+- No se realizan efectos sobre registros fiscales, cobros, jobs ni writers.
