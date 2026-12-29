@@ -245,7 +245,7 @@ test('CARTV2-02C rejects a partial deposit payment when the service policy requi
   assert.equal(deleteCalls, 1);
 });
 
-test('CARTV2-02C accepts an optional fixed deposit with the remaining balance payable later', async () => {
+test('CARTV2-02C-FIXED accepts an optional fixed deposit with the remaining balance payable later', async () => {
   let checkoutUrlCalls = 0;
   setCartV2Mock({
     createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
