@@ -675,7 +675,7 @@ test("MVP payment channels offer full payment without deposits at every fixed EU
     {
       price: 20,
       options: { online: true, inPerson: true, pricingPlan: true },
-      expected: { online: false, inPerson: false },
+      expected: { online: true, inPerson: true },
     },
     {
       price: 0,
