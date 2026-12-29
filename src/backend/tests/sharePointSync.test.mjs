@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { BUSINESS_COLLECTIONS, SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
 import { runSharePointSync } from "backend/exports/sharePointSync";
-import fs from "node:fs";
-import path from "node:path";
 
 // Bound each SharePoint contract test so an unresolved await is reported by name,
 // rather than consuming the suite runner's full subprocess timeout.
@@ -72,14 +70,19 @@ function makeDeps(overrides = {}) {
     };
     return deps;
 }
-test("SharePoint registry writer is disabled by default before any side effect", async () => {
-    assert.equal(SHAREPOINT_SYNC_CONFIG.ENABLED, false);
-    const result = await runSharePointSync({ domains: ["tpv"] });
-    assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
+test("SharePoint writer has no global enable flag or runtime bypass", async () => {
+    const source = await import("node:fs").then(({ readFileSync }) =>
+        readFileSync(new URL("../exports/sharePointSync.js", import.meta.url), "utf8"));
+    const configSource = await import("node:fs").then(({ readFileSync }) =>
+        readFileSync(new URL("../internalConfig.js", import.meta.url), "utf8"));
+    const configBlock = configSource.match(/export const SHAREPOINT_SYNC_CONFIG = Object\.freeze\(\{([\s\S]*?)\}\);/);
+    assert.ok(configBlock, "SharePoint operational limits must remain defined");
+    assert.doesNotMatch(configBlock[1], /\bENABLED\b/);
+    assert.doesNotMatch(source, /sharePointSyncEnabled|SHAREPOINT_SYNC_DISABLED|SHAREPOINT_SYNC_CONFIG\.ENABLED/);
 });
 
-test("SharePoint dry-run remains read-only while the external writer is disabled", async () => {
-    const deps = makeDeps({ deps: { sharePointSyncEnabled: false } });
+test("SharePoint dry-run remains read-only", async () => {
+    const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], dryRun: true, deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(result.domains.tpv.status, "READ_ONLY");
@@ -87,7 +90,7 @@ test("SharePoint dry-run remains read-only while the external writer is disabled
     assert.equal(deps._rows.size, 0);
 });
 
-test("SharePoint registry sync runs only with an explicit test adapter override", async () => {
+test("SharePoint registry sync executes through injected adapters", async () => {
     const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));

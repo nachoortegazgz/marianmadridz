@@ -10,7 +10,7 @@
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
 - [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
 - [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
-- [Integraciones — alcance y vigencia](integraciones/README.md) — M365/SharePoint Capa Externa fuera del MVP Fase 1; runbooks y diseños pausados.
+- [Integraciones — alcance y vigencia](integraciones/README.md) — Estado de integración M365/SharePoint, cron, dominios por defecto y runbooks históricos; PR #2223 eliminó el gate global.
 - [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**; snapshots anteriores preservados en [archivo histórico](archive/STATE-NOW-HISTORY-2026-12-29.md).
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
@@ -25,6 +25,8 @@
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
 ## Auditorías vigentes — 2026-12-29
+- [Fianza fija opcional, máximo de tres complementos y disponibilidad](audits/2026-12-29-bookings-zero-deposit-and-addon-limit.md) — fianza configurable por servicio (0 EUR actual, read-back 94/94), pago presencial por defecto, calendario móvil y presentación F1-only.
+- [Impuestos nativos Wix y conciliación TPV](audits/2026-12-29-wix-native-tax-settings.md) — región ES, mappings, cálculo en vivo, Orders read-back, PRs/CI y límites Runtime.
 
 - [Retirada de depuración local frontend](audits/2026-12-29-frontend-local-debug-removal.md) — retirada del bypass standalone y logs debug; handshake obligatorio y CI contractual.
 
@@ -32,7 +34,7 @@
 - [Paridad producción/QA: retirada de generación de marcadores del runtime](audits/2026-12-29-production-parity-qa-marker-runtime.md) — generación aislada en scripts; backend operativo sin flag ni modo de generación.
 - [Retirada de test hooks del runtime](audits/2026-12-29-runtime-test-hook-removal.md) — exportaciones de helpers sin objetos `__test__` en módulos desplegables.
 - [Retirada de LOCAL_FIXTURE del runtime AEAT](audits/2026-12-29-aeat-local-fixture-runtime-removal.md) — builder backend limitado a `TEST_EXTERNAL`; fixture XML estático validado por XSD.
-- [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — restauración del bloqueo por defecto del writer externo.
+- [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — auditoría histórica supersedida por PR #2223; no describe el gate actual.
 
 ## Cierre e inventario — 2026-12-29
 
@@ -40,7 +42,7 @@
 
 ## Consolidación vigente — 2026-12-29
 
-- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `6b437d2`, #2211/#2213/#2217 integradas, limpiezas de runtime/frontend, cinco embeds HTML, decisiones de negocio y bloqueos Runtime.
+- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — baseline funcional `7073ab7`, PR #2223 retiró el gate global SharePoint; cron horario activo en código, Runtime/Graph aún no aceptado.
 
 ## Estado consolidado actual
 
@@ -53,9 +55,9 @@
 
 - [Auditoría visual de componentes HTML (2026-12-29)](audits/2026-12-29-html-widgets-avenir-layout.md) — Avenir Light en los cinco widgets, proporciones responsive de #html1, CI y sincronización manual pendiente.
 
-- [Revalidación read-only de reservas Wix (2026-12-29)](audits/2026-12-29-live-wix-reservations-readback.md) — 24 pares duales, disponibilidad Bookings V2 en 15 días, estado de fianzas y límites Runtime.
-- [Auditoría de disponibilidad y fianzas de reservas (2026-12-29)](audits/2026-12-29-bookings-deposit-availability.md) — ventana 15 días, Bookings V2, siete servicios >100 EUR, acción Dashboard pendiente y cambios de interfaz integrados.
-- [Cierre de seguimiento de reservas y limpieza segura (2026-12-29)](audits/2026-12-29-reservations-followup-closeout.md) — actualización read-only de Wix, contrato nativo de depósitos parciales, PRs/CI integradas, limpieza no destructiva y bloqueos Runtime.
+- [Read-back histórico de reservas Wix (2026-12-29)](audits/2026-12-29-live-wix-reservations-readback.md) — evidencia histórica de 24 pares duales y disponibilidad; su sección de fianzas está supersedida.
+- [Auditoría histórica de disponibilidad y fianzas (2026-12-29)](audits/2026-12-29-bookings-deposit-availability.md) — regla porcentual supersedida; conservar solo como antecedente. La política vigente está en la auditoría de fianza fija opcional.
+- [Cierre histórico de seguimiento de reservas (2026-12-29)](audits/2026-12-29-reservations-followup-closeout.md) — conserva el estado anterior del depósito parcial del 30 %; supersedido por la política actual de fianza fija opcional.
 - [Auditoría de cierre GitHub y bloqueos de proyecto (2026-12-28)](audits/2026-12-28-github-project-closeout.md) — corte HEAD, PR abiertas, issues, CI, branch protection y decisión RELEASE NO-GO.
 
 - [Auditoría de cierre SharePoint, TPV y GitHub (2026-12-28)](audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md) — evidencia histórica y límites de tenant; el addendum superior de STATE-NOW prevalece para el estado actual.
@@ -95,7 +97,8 @@
 
 - [Dossier consolidado de Capa Externa (2026-12-28)](architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md) — decisiones de negocio, topología RAW/Gestoría, exportables CSV, datos faltantes y gates Fase 1–3.
 
-- [Arquitectura Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
+- [Arquitectura Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) — diseño histórico; estado de gate supersedido por PR #2223.
+- [Retirada del gate global SharePoint (PR #2223)](audits/2026-12-29-sharepoint-global-gate-removal.md) — código y cron actuales, sin evidencia de Runtime/Graph.
 - [Backlog Wix → Graph](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) — tareas técnicas; estado reconciliado con STATE-NOW.
 - [Registro de campos Wix → Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) — inventario, no mapping aprobado ni libro fiscal.
 - [Arquitectura SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).

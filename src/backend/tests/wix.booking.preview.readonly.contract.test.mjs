@@ -55,6 +55,9 @@ test("Booking component failure diagnostics distinguish missing host, missing if
     assert.match(runner, /async function findBookingFrame\(page, timeoutMs = 60000\)/);
     assert.match(runner, /await page\.waitForLoadState\("load", \{ timeout: 20000 \}\)\.catch\(\(\) => null\)/);
     assert.match(runner, /html1HostCount/);
+    assert.match(runner, /for \(const candidate of page\.frames\(\)\)/);
+    assert.doesNotMatch(runner, /const html1Host = page\.locator\("#html1"\)/);
+    assert.doesNotMatch(runner, /if \(html1HostCount > 0\)/);
     assert.match(runner, /candidate\.locator\("#btnConfirm"\)/);
     assert.match(runner, /stage: "BOOKING_IFRAME_WAIT_TIMEOUT"/);
     assert.match(runner, /diagnostics: error\?\.diagnostics/);

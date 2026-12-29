@@ -7,9 +7,13 @@ import { dirname, resolve } from "node:path";
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (name) => readFile(resolve(here, "../../../", name), "utf8");
 
-test("booking confirmation ticket and calendar use the verified Zaragoza business address", async () => {
+test("booking confirmation calendar uses the verified address while ticket exposes only F1 name and start", async () => {
   const html = await read("#html2.txt");
-  assert.equal((html.match(/C\/ Maurice Ravel, 35, 50012 Zaragoza/g) || []).length, 2);
+  assert.equal((html.match(/C\/ Maurice Ravel, 35, 50012 Zaragoza/g) || []).length, 1);
+  const ticket = html.match(/function descargarTicket\(\) \{[\s\S]*?\n    \}/)?.[0] || "";
+  assert.match(ticket, /SERVICIO F1:/);
+  assert.match(ticket, /INICIO F1:/);
+  assert.doesNotMatch(ticket, /C\/ Maurice Ravel|F2|Fase 2/);
 });
 
 test("TPV production widget does not ship development-only support diagnostics", async () => {

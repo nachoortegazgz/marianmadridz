@@ -325,8 +325,8 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
             total: { amount: '115.00' },
           },
           paymentSummary: {
-            payNow: { amount: '34.50' },
-            payLater: { amount: '80.50' },
+            payNow: { amount: '115.00' },
+            payLater: { amount: '0.00' },
           },
           violations: [],
         },
@@ -365,8 +365,8 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
   assert.match(result.data.checkoutUrl, /^https:\/\/checkout\.example\.test\//);
   assert.equal(writerCalls.length, 1);
   assert.equal(writerCalls[0].booking.selectedPaymentOption, 'ONLINE');
-  assert.equal(writerCalls[0].booking.depositSelected, true,
-    'a high-price online booking must explicitly select the configured 30% deposit');
+  assert.equal(writerCalls[0].booking.depositSelected, undefined,
+    'online booking must not request a deposit');
   assert.equal(confirmationCalls.length, 0, 'Wix eCommerce checkout owns the payment/status transition; no manual confirm call');
   assert.deepEqual(cartCalls.map((call) => call.method), ['createCart', 'calculateCart', 'getCheckoutUrl']);
   assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, false);

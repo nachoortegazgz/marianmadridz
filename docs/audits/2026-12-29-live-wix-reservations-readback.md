@@ -1,5 +1,8 @@
 # Revalidación read-only de reservas Wix — 2026-12-29
 
+> **Snapshot histórico supersedido.** Este documento conserva la lectura anterior de disponibilidad y de la política de fianzas porcentuales. La sección 3 y su conclusión de depósitos del 30 % ya no rigen. El read-back posterior de 29-12-2026 confirmó 94/94 servicios sin depósito y 0 EUR en todos los registros CMS. La política vigente está en [auditoría de fianza fija opcional](2026-12-29-bookings-zero-deposit-and-addon-limit.md). La sección 2 conserva evidencia histórica de disponibilidad, no un estado de agenda actual.
+
+
 ## Alcance y baseline
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
@@ -50,7 +53,7 @@ Wix documenta un máximo/default de 1.000 resultados por petición y cursor para
 
 No se ha demostrado un defecto de paginación en el flujo actual de calendario/slots. No se justifica añadir llamadas de paginación innecesarias.
 
-## 3. Fianzas superiores a 100 EUR — sigue bloqueado por configuración Wix
+## 3. Fianzas superiores a 100 EUR — estado histórico supersedido
 
 Lectura read-only renovada de 94 servicios: siguen existiendo 7 servicios con precio superior a 100 EUR y los siete tienen:
 - `rateType=FIXED`, moneda EUR.

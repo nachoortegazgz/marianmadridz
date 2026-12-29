@@ -2,16 +2,16 @@
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama base verificada:** `main`  
-**HEAD inspeccionado:** `6b437d2d0c5936efe6e6ceecda9630f7833032a4`  
-**Commit:** `docs: consolidate live state and retire conflicting operational guidance (#2221)`.  
+**Baseline funcional inspeccionado:** `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c`  
+**Commit:** `refactor(sharepoint): remove global sync enable gate (#2223)`.  
 **Alcance:** revalidación GitHub, código integrado, componentes HTML, decisiones de negocio, PR/issues y deuda demostrable.  
 **No ejecutado:** Wix Runtime/E2E, publicación, escrituras CMS, pagos, SharePoint/Graph, jobs ni cambios de permisos.
 
 ## 1. Baseline Git y CI comprobado
 
-- `main` apunta a `6b437d2d0c5936efe6e6ceecda9630f7833032a4`. Es un revert de un commit accidental; el árbol Git coincide con `f8fd057`.
-- En `main@98906b8`: Backend quality gates SUCCESS (`52488991358`) y Markdown local links SUCCESS (`52488991541`). En `main@f8fd057` ambos checks habían terminado SUCCESS. En el SHA funcional `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`).
-- PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first), PR #2213 (retirada de depuración local frontend) y PR #2217 (continuidad documental post-#2213) están integradas en main.
+- Baseline funcional `main@7073ab7` tras integrar PR #2223. Los merges #2226 y #2227 fueron documentales y no modificaron código.
+- En el último HEAD documental `main@340a28e`: Backend quality gates SUCCESS (`52493054214`) y Markdown local links SUCCESS (`52493054218`). Platform-guards SUCCESS en baseline funcional `7073ab7` (`52490134091`).
+- PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first), PR #2213 (retirada de depuración local frontend), PR #2217 (continuidad documental), PR #2221/#2224/#2226/#2227 (consolidación documental) y PR #2223 (retirada del gate global SharePoint) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
 - PR #2176 permanece abierta. PR #2216 se cerró sin merge; su snapshot documental quedó supersedido por esta consolidación. PR documentales #2207, #2210, #2212, #2216, #2218, #2219 y #2220 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación anterior.
 - La búsqueda devuelve 30 issues abiertas; no se cierran por CI offline ni por código parcial cuando el criterio exige Runtime, tenant, seguridad, conciliación o autorización. #2211 y #2213 se integraron con sus checks exactos SUCCESS.
@@ -24,7 +24,7 @@
 | TPV Bizum y cierres Z | #2154/#2185: corrección de proyección Bizum; cierre Z se lee de `MovimientosCaja`; `HistoricoCierresZ` es histórico de solo lectura; `payloadFiscal` sirve de selector y se excluye de la proyección; laboral fuera del sync predeterminado. |
 | Lecturas y trazas | #2155: paginación de trazas; #2173: lector físico de campos de `MovimientosCaja` y fixture alineada con `TPV_LEDGER_SOURCE`. |
 | Administración | #2180: CSV real del libro de facturas y allowlist del bridge administrativo. |
-| SharePoint | #2182: writer deshabilitado por defecto y fail-closed antes de lock/query/upload/cursor. #2195 añade pruebas contractuales sobre fuente de cierres Z y exclusión del histórico. |
+| SharePoint | #2182 documentó el gate default-off en un corte anterior; esa decisión quedó supersedida por PR #2223, que eliminó el gate global. El cron horario usa dominios por defecto y puede escribir si se publica; Runtime/Graph/ACL/read-back siguen sin verificar. |
 | Marcadores QA | #2204: generación de marcadores aislada en `scripts/qaRecordMarker.js`; runtime solo acepta marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`. |
 | Superficie de test Runtime | #2205: retirados objetos agregados `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; pruebas importan helpers por namespace; comentario huérfano retirado de `security.js`. Lectura directa de los módulos fuente/tests afectados confirma que no quedan objetos `__test__`. |
 | Runtime fiscal | #2206: retirado `LOCAL_FIXTURE/PRUEBA_ONLY` del builder backend `aeatRecordBuilder.js`; solo admite `TEST_EXTERNAL`. El XML golden PRUEBA se conserva como fixture estático de CI, no como generador runtime. No habilita producción fiscal, firma, relay, jobs ni remisiones AEAT. |
@@ -57,7 +57,7 @@ Los cinco ficheros están presentes en GitHub main y la lectura directa confirma
 5. **Cierre Z:** `tpvCierres.web.js` es el único responsable. Fuente de lectura: `MovimientosCaja`; `HistoricoCierresZ` es histórico de solo lectura. Ante discrepancia prevalece el segundo recuento.
 6. **Autorización TPV:** roles Wix `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; autorización en servidor, sin duplicar guards ni confiar en el navegador. Runtime autenticado aún pendiente.
 7. **QA y CMS:** Test Site `?rc=test-site` comparte CMS LIVE; no es sandbox de escrituras. Marcador nuevo explícito `PRUEBA-AAAAMMDD-XXXXXXX`; compatibilidad de lectura histórica `QA-`. No autogenerar marcadores ni crear colecciones/bibliotecas paralelas.
-8. **SharePoint/M365:** Capa Externa fuera del MVP Fase 1. SharePoint es custodia documental, no autoridad transaccional. Writer Graph desactivado por defecto y job horario no-op; Power Automate no se ejecuta en esta fase. No activar writers, ACL, secrets o uploads por inferencia.
+8. **SharePoint/M365:** PR #2223 retiró el gate global. `syncSharePointRegistryJob` está programado cada hora y ejecuta `runSharePointSync()` con dominios por defecto y `dryRun=false`; si se publica, puede intentar escrituras Graph. No hay Runtime/Graph identity/ACL/upload/read-back verificado. No describir writer como default-off/no-op; no publicar ni despachar hasta aceptación.
 9. **Fiscal:** Veri*Factu fuera del MVP; `TEST_EXTERNAL` solamente. Producción fiscal bloqueada. #2206 retira LOCAL_FIXTURE del runtime; no se modifica código oficial AEAT ni se habilitan remisiones.
 10. **Ejecución de desarrollo:** #2211 establece AVANZAR POR DEFECTO y permite mutaciones de datos sintéticos solo en entornos realmente aislados. Test Site `?rc=test-site` comparte CMS LIVE, por lo que no se considera aislado para escrituras/borrados de datos compartidos.
 11. **Efectos externos:** no activar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers externos, publicación o despliegue sin autorización/gates específicos.
@@ -71,13 +71,12 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 ### #2176 — recuperación programada de ventas TPV
 
 - Estado: OPEN, no Draft.
-- Head: `acbc70593b5b685b86483206b084a1a966d35689`.
-- Base declarada por la PR: `d2245b9b9e305c946e9818a233304cff414f4db1`, anterior a main actual.
+- Head actual: `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`; base `d14dbdfdf6fecd722e106292db689f89e790c8ce`; 8 ahead / 3 behind main.
 - GitHub: `mergeable=true`, `mergeable_state=unstable`.
-- Checks del head actual: Backend quality gates FAILURE (run `52483452690`) y platform-guards SUCCESS (`52483452860`).
-- Introduce `reconcilePendingTpvSales`, un cron horario en `jobs.config` (minuto 14), identidad `systemActorId` y escrituras de recuperación sobre ventas TPV pendientes, incluso con `closePending`.
-- No está integrado ni se ha ejecutado. El fallo Backend actual debe diagnosticarse; actualizar con main y repetir todos los checks sobre el SHA final antes de cualquier integración. La autorización específica para job/cron y escrituras financieras sigue siendo necesaria.
-- **Decisión:** mantener sin merge hasta corregir import/contrato, actualizar con main, CI SUCCESS sobre SHA final y autorización específica del propietario para job y escrituras financieras automáticas.
+- Checks: Backend quality gates FAILURE (`52490116973`) y platform-guards SUCCESS (`52490116997`).
+- Layer 1: 62 suites, 826 tests PASS y 2 suites fallan al cargar módulos. `crons.js:96` importa `reconcilePendingTpvSaleInternal`, que `backend/tpv/tpvVentas.web` no exporta; fallan `crons.booking-projection-reconciliation.test.mjs` y `crons.abandoned-checkout-reconciliation.test.mjs`.
+- No está integrado ni se ha ejecutado. Actualizar con main y corregir el contrato/import antes de repetir CI. No restaurar el bypass `systemActorId` del core STAFF; las escrituras financieras siguen requiriendo gates y autorización específica.
+- **Decisión:** mantener sin merge hasta corregir import/contrato, actualizar con main y obtener CI SUCCESS sobre SHA final.
 
 ## 6. Issues abiertas — inventario revalidado
 
@@ -101,14 +100,14 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 - Wix Runtime/tenant: autorización TPV, CajaActual, F1/F2, checkout, persistencia/read-back y conciliación comercial no aceptados.
 - Hardware TPV (datáfono externo, impresora 80 mm, cajón): no validado.
 - Branch protection: no configurada.
-- SharePoint/Graph upload/read-back: no validado y writer bloqueado.
+- SharePoint/Graph upload/read-back: no validado; el runner está habilitado en código tras PR #2223, sin evidencia de ejecución Runtime.
 - Jobs automáticos de recuperación TPV: no integrados ni ejecutados.
 - No se ejecutaron cobros, notificaciones, automatizaciones, jobs, escrituras CMS/SharePoint, cambios ACL/secrets, remisiones AEAT ni publicación.
 
 ## 8. Resultado de esta consolidación
 
 - Revalidado HEAD, PRs, issues, CI y archivos canónicos.
-- PR #2221 consolida STATE-NOW en un corte único, preserva la versión previa en archive y marca los runbooks M365 fuera del MVP Fase 1; está basada en `main@98906b8` y requiere CI SUCCESS sobre SHA final.
+- PR #2221 consolidó STATE-NOW; PR #2224 actualizó continuidad documental; PR #2223 retiró el gate global SharePoint. PR #2225 se cerró sin merge al quedar supersedida por #2223.
 - No se cierra ninguna issue cuyo criterio no está probado.
 - No se fusiona #2176 por la restricción específica vigente.
 - No se declara proyecto terminado ni RELEASE GO.

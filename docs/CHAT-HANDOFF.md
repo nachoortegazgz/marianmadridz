@@ -6,12 +6,13 @@
 Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reales no autorizados. RELEASE permanece NO-GO.
 
 ## Último SHA
-- Rama: `main`; HEAD: `6b437d2d0c5936efe6e6ceecda9630f7833032a4`.
+- Baseline funcional verificado en `main`: `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c` (PR #2223).
 - PR #2211 integrada: ejecución development-first; efectos reales/compartidos mantienen sus gates.
 - PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada: actualización documental post-#2213.
-- PR #2221 integrada por squash en `main@6b437d`; solo documentación, sin cambios funcionales.
-- CI main HEAD: Backend quality gates SUCCESS (run `52488991358`); Markdown local links SUCCESS (run `52488991541`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
+- PR #2221 integrada en `6b437d`; PR #2224 seguimiento documental en `d14db`; PR #2223 cambio funcional SharePoint en `7073ab7`; PR #2226 y #2227 documentación/auditoría integradas en main. PR #2225 cerrada sin merge al quedar supersedida por #2223.
+- PR #2223 retiró el gate global SharePoint: cron `9 * * * *`, runner `dryRun=false`, dominios por defecto; no Runtime/Graph/ACL/upload/read-back verificado. No describir como no-op ni default-off.
+- CI main HEAD: Backend quality gates SUCCESS en main docs-only HEAD `340a28e` (run `52493054214`); Markdown local links SUCCESS (run `52493054218`); platform-guards SUCCESS en baseline funcional `7073ab7` (run `52490134091`).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 
 ## Trabajo realizado
@@ -25,7 +26,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 ## Evidencias
 - Main HEAD y checks del corte registrados en STATE-NOW.
 - PR #2213 superó Backend, Wix platform guards y Documentation quality sobre su SHA final.
-- PR #2176: head `acbc70593b5b685b86483206b084a1a966d35689`; Backend quality gates FAILURE (`52483452690`), platform-guards SUCCESS (`52483452860`). El import `reconcilePendingTpvSaleInternal` no existe; #2168 retiró expresamente ese helper y el bypass `systemActorId` del core STAFF. No restaurar el bypass en el core interactivo; recuperación requiere capacidad backend separada y limitada a intenciones persistidas confirmadas.
+- PR #2176: head `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`, base `d14dbdfdf6fecd722e106292db689f89e790c8ce`, 8 ahead/3 behind. Backend quality gates FAILURE (`52490116973`), platform-guards SUCCESS (`52490116997`). `crons.js:96` importa `reconcilePendingTpvSaleInternal`, ausente en `tpvVentas.web`; fallan dos suites de cron al cargar módulo. Actualizar con main y corregir contrato; no restaurar bypass `systemActorId` del core STAFF.
 - PR #2221 fue documental; no modificó código funcional ni configuración Wix.
 - No se ejecutó Wix Runtime/E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación en esta intervención.
 

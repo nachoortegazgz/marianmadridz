@@ -25,6 +25,11 @@ import assert from 'node:assert';
 
 const { wixDataMock, mocks } = await import('./loader.mjs');
 const IC = await import('backend/internalConfig.js');
+const MMU = await import('public/mmUtils.js');
+
+test('BOOKINGS-ADDON-01 service add-on selection limit is three', () => {
+  assert.strictEqual(MMU.BOOKINGS_ADDON_CONFIG.MAX_POR_RESERVA, 3);
+});
 
 // ---------------------------------------------------------------------------
 // Fixtures / helpers
@@ -112,6 +117,14 @@ async function listAvailability(payload) {
   // location-based availability) OR when at least one of its staff resources
   // is in the requested set. Groups of OTHER resource types never qualify.
   let slots = (slotsState.responses.get(svc) || []).slice();
+  const fromDate = String(payload.fromLocalDate || "").slice(0, 10);
+  const toDate = String(payload.toLocalDate || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fromDate) && /^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+    slots = slots.filter((slot) => {
+      const slotDate = String(slot.localStartDate || "").slice(0, 10);
+      return slotDate >= fromDate && slotDate <= toDate;
+    });
+  }
   const reqRes = payload.resourceTypes?.[0]?.resourceIds;
   if (Array.isArray(reqRes) && reqRes.length) {
     const filterKey = `${svc}:${reqRes.slice().sort().join(",")}`;
@@ -287,6 +300,8 @@ function baseServiceRow(over = {}) {
     addOnOptions: [],
     onlinePayment: true,
     inPersonPayment: true,
+    depositType: "FIXED",
+    depositAmount: 0,
     ...over,
   };
   if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'phase2Duration')) {
@@ -644,108 +659,62 @@ test('RES-MAP-11 payment eligibility is sourced from native Wix Bookings, not st
 });
 
 
-test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% deposit", async () => {
+test("MVP payment channels allow optional CMS fixed deposits and no-deposit full payment", async () => {
   resetState();
   await invalidateStaffCache();
 
   const cases = [
     {
-      price: 100,
-      options: { online: true, inPerson: true },
-      fixed: {},
-      expected: { online: false, inPerson: true },
+      price: 60,
+      options: { online: true, inPerson: true, deposit: false },
+      expected: { online: true, inPerson: true },
     },
     {
-      price: 100,
-      options: { online: true, inPerson: true, pricingPlan: true },
-      fixed: {},
-      expected: { online: false, inPerson: false },
+      price: 115,
+      options: { online: true, inPerson: true, deposit: false },
+      expected: { online: true, inPerson: true },
     },
     {
-      price: 100,
+      price: 115,
+      depositType: "FIXED",
+      depositAmount: 34.50,
       options: { online: true, inPerson: true, deposit: true },
-      fixed: {
-        deposit: { value: "30.00", currency: "EUR" },
-        depositDetails: { percentage: "30" },
-      },
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: true },
-      fixed: {},
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
       fixed: {
         deposit: { value: "34.50", currency: "EUR" },
         fullUpfrontPaymentAllowed: false,
       },
-      expected: { online: true, inPerson: false, depositMinor: 3450 },
+      expected: { online: true, inPerson: true },
+      expectedDepositAmountMinor: 3450,
+    },
+    {
+      price: 115,
+      depositType: "FIXED",
+      depositAmount: 34.50,
+      options: { online: true, inPerson: true, deposit: true },
+      fixed: {
+        deposit: { value: "34.50", currency: "EUR" },
+        fullUpfrontPaymentAllowed: true,
+      },
+      expected: { online: false, inPerson: true },
+      expectedDepositAmountMinor: 0,
+    },
+    {
+      price: 115,
+      depositType: "FIXED",
+      depositAmount: 34.50,
+      options: { online: true, inPerson: true, deposit: false },
+      expected: { online: false, inPerson: true },
+      expectedDepositAmountMinor: 0,
     },
     {
       price: 20,
-      options: { online: true, inPerson: true, deposit: false, pricingPlan: true },
-      fixed: {},
-      expected: { online: false, inPerson: false, depositMinor: null },
-    },
-
-    {
-      price: 115,
-      options: { online: true, inPerson: true, deposit: true, pricingPlan: false },
-      fixed: {
-        deposit: { value: "34.50", currency: "EUR" },
-        fullUpfrontPaymentAllowed: false,
-      },
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
-      fixed: {
-        deposit: { value: "23.00", currency: "EUR" },
-        depositDetails: { percentage: "20" },
-        fullUpfrontPaymentAllowed: false,
-      },
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
-      fixed: {
-        deposit: { value: "34.50", currency: "EUR" },
-        depositDetails: { percentage: "30" },
-        fullUpfrontPaymentAllowed: false,
-      },
-      expected: { online: true, inPerson: false, depositMinor: 3450 },
-    },
-    {
-      price: 115,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: false },
-      fixed: {
-        deposit: { value: "34.50", currency: "EUR" },
-        depositDetails: { percentage: "30" },
-        fullUpfrontPaymentAllowed: true,
-      },
-      expected: { online: false, inPerson: false },
-    },
-    {
-      price: 290,
-      options: { online: true, inPerson: false, deposit: true, pricingPlan: true },
-      fixed: {
-        deposit: { value: "87.00", currency: "EUR" },
-        depositDetails: { percentage: "30" },
-        fullUpfrontPaymentAllowed: false,
-      },
-      expected: { online: false, inPerson: false },
+      options: { online: true, inPerson: true, pricingPlan: true },
+      expected: { online: true, inPerson: true },
     },
     {
       price: 0,
       rateType: "NO_FEE",
       options: { online: false, inPerson: true },
-      fixed: {},
       expected: { online: false, inPerson: true },
     },
   ];
@@ -754,8 +723,10 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
     const row = baseServiceRow({
       price: scenario.price,
       currency: "EUR",
-      onlinePayment: true,
-      inPersonPayment: true,
+      onlinePayment: false,
+      inPersonPayment: false,
+      depositType: scenario.depositType || "FREE",
+      depositAmount: scenario.depositAmount ?? 0,
     });
     seedService(row, {
       payment: {
@@ -773,9 +744,7 @@ test("MVP payment channels enforce the 100 EUR threshold and exact Wix 30% depos
     const mapped = await RW._mapServiceImport2ToUX(row);
     assert.strictEqual(mapped.onlinePayment, scenario.expected.online, "case " + index + " online");
     assert.strictEqual(mapped.inPersonPayment, scenario.expected.inPerson, "case " + index + " in-person");
-    if (Object.prototype.hasOwnProperty.call(scenario.expected, "depositMinor")) {
-      assert.strictEqual(mapped.onlineDepositAmountMinor ?? null, scenario.expected.depositMinor, "case " + index + " deposit minor units");
-    }
+    assert.strictEqual(mapped.onlineDepositAmountMinor ?? 0, scenario.expectedDepositAmountMinor || 0, "case " + index + " fixed CMS deposit");
   }
 });
 
@@ -2073,7 +2042,115 @@ test('RES-DAYS-01 payload contract + day extraction + DAYS_CACHE persisted', asy
   assert.ok(Array.isArray(payload.emptyDaysYmds));
 });
 
-test('RES-DAYS-02 invalid month -> INVALID_PARAMS', async () => {
+test('RES-DAYS-02 December-to-January calendar query returns only January slots inside the 15-day window', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const RealDate = globalThis.Date;
+  const fixedNow = RealDate.parse('2026-12-29T11:00:00.000Z');
+  class FixedDate extends RealDate {
+    constructor(...args) {
+      super(...(args.length ? args : [fixedNow]));
+    }
+    static now() {
+      return fixedNow;
+    }
+  }
+  globalThis.Date = FixedDate;
+  try {
+    const staffId = guid();
+    const row = baseServiceRow();
+    seedService(row);
+    slotsState.responses.set(row.serviceId, [
+      availSlot('2027-01-02T09:00:00', '2027-01-02T10:00:00', [staffId]),
+      availSlot('2027-01-13T09:00:00', '2027-01-13T10:00:00', [staffId]),
+      availSlot('2027-01-14T09:00:00', '2027-01-14T10:00:00', [staffId]),
+    ]);
+
+    const result = await RW._getAvailableDaysInternal({
+      serviceId: row.serviceId,
+      year: 2027,
+      month: 1,
+    });
+
+    assert.strictEqual(result.status, 'SUCCESS');
+    assert.deepStrictEqual(result.data, ['2027-01-02', '2027-01-13']);
+    const call = slotsState.calls.find((item) => item.serviceId === row.serviceId);
+    assert.ok(call, 'Wix Bookings V2 availability must be queried');
+    assert.strictEqual(call.fromLocalDate, '2027-01-01T00:00:00');
+    assert.strictEqual(call.toLocalDate, '2027-01-13T23:59:59');
+    const cache = (wixDataMock._store.get(CONTROL_COL) || []).find((item) =>
+      item.controlType === 'DAYS_CACHE' && item.serviceId === row.serviceId
+    );
+    assert.ok(cache, 'January availability cache must be persisted');
+    assert.match(cache.dedupeKey, /2027-01__2027-01-01__2027-01-13$/);
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});
+
+test('RES-DAYS-03 dual calendar marks only dates with a certified F1/F2 pair', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const RealDate = globalThis.Date;
+  const fixedNow = RealDate.parse('2026-12-29T11:00:00.000Z');
+  class FixedDate extends RealDate {
+    constructor(...args) {
+      super(...(args.length ? args : [fixedNow]));
+    }
+    static now() {
+      return fixedNow;
+    }
+  }
+  globalThis.Date = FixedDate;
+  try {
+    const resourceId = guid();
+    const f2ServiceId = guid();
+    const f1 = baseServiceRow({
+      allowCombine: true,
+      linkedPhases: f2ServiceId,
+      phase1Duration: 60,
+      exposureDuration: 30,
+      phase2Duration: 60,
+      totalDuration: 150,
+    });
+    seedService(f1);
+    seedService(baseServiceRow({
+      serviceId: f2ServiceId,
+      clientHidden: true,
+      phase1Duration: 60,
+      totalDuration: 60,
+    }));
+    slotsState.responses.set(f1.serviceId, [
+      availSlot('2026-12-30T09:00:00', '2026-12-30T10:00:00', [resourceId]),
+      availSlot('2026-12-31T09:00:00', '2026-12-31T10:00:00', [resourceId]),
+    ]);
+    slotsState.responses.set(f2ServiceId, [
+      availSlot('2026-12-31T10:30:00', '2026-12-31T11:30:00', [resourceId], {
+        bookable: false,
+        bookingPolicyViolations: {
+          bookOnlineDisabled: true,
+          tooEarlyToBook: false,
+          tooLateToBook: false,
+        },
+      }),
+    ]);
+
+    const result = await RW._getAvailableDaysInternal({
+      serviceId: f1.serviceId,
+      year: 2026,
+      month: 12,
+    });
+
+    assert.equal(result.status, 'SUCCESS');
+    assert.deepEqual(result.data, ['2026-12-31']);
+    assert.ok(slotsState.calls.some((call) => call.serviceId === f1.serviceId));
+    assert.ok(slotsState.calls.some((call) => call.serviceId === f2ServiceId));
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});
+
+test('RES-DAYS-04 invalid month -> INVALID_PARAMS', async () => {
   resetState();
   await invalidateStaffCache();
   const row = baseServiceRow();
@@ -2150,6 +2227,7 @@ async function seedConfirmedBooking(bookingId, extra = {}) {
   wixDataMock._seed(CITAS_COL, [{
     _id: 'r-' + bookingId.slice(-4),
     bookingId,
+    bookingType: 'SIMPLE',
     bookingStatus: 'CONFIRMED',
     paymentStatus: 'PAID',
     pairToken: 'pt',
@@ -2161,6 +2239,7 @@ async function seedConfirmedBooking(bookingId, extra = {}) {
     totalPrice: 60,
     margin: 0.4,
     internalNotes: 'secreto',
+    meta: { serviceName: 'Corte F1' },
     tipoImpositivo: 'IVARIA',
     codigoImpuesto: 'X',
     payloadFiscal: {},
@@ -2213,13 +2292,17 @@ test('RES-DISPLAY-02 whitelist projection: forbidden fiscal fields never leak', 
   const token = await issueDisplayToken(bid);
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: token });
   assert.strictEqual(res.ok, true, JSON.stringify(res));
-  const allowed = new Set(['bookingReference', 'bookingStatus', 'slotStart', 'totalAmount']);
+  const allowed = new Set(['bookingReference', 'bookingStatus', 'serviceName', 'slotStart', 'slotEnd']);
   for (const k of Object.keys(res.data)) {
     assert.ok(allowed.has(k), `field ${k} not whitelisted`);
   }
-  // RES-22: no se expone el GUID nativo ni los metadatos de F2/staff.
+  // Customer-facing projection is F1-only: identity, name and F1 interval.
   assert.strictEqual(res.data.bookingReference, 'MM-EEEEEEEEEEEE');
+  assert.strictEqual(res.data.serviceName, 'Corte F1');
+  assert.ok(res.data.slotStart);
+  assert.ok(res.data.slotEnd);
   assert.strictEqual(res.data.bookingId, undefined);
+  assert.strictEqual(res.data.totalAmount, undefined);
   assert.ok(!('totalPrice' in res.data) && !('resourceId' in res.data));
 });
 

@@ -1,5 +1,8 @@
 # Cierre de seguimiento de reservas y limpieza segura — 2026-12-29
 
+> **Addendum histórico supersedido para la política de pagos.** Este documento conserva el estado de código y tenant observado en el momento de sus commits/PRs. Sus referencias al depósito fijo del 30 %, al bloqueo de servicios >100 EUR y al canal presencial deshabilitado ya no son vigentes. El read-back posterior del 29-12-2026 confirma 94/94 servicios nativos sin depósito y 0 EUR en `ServiciosCatalogo`; la política actual permite fianza fija opcional por servicio, ahora 0 EUR, con pago presencial por defecto. Véase [auditoría vigente](2026-12-29-bookings-zero-deposit-and-addon-limit.md). No usar este documento para configurar pagos actuales.
+
+
 ## Baseline y alcance
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
@@ -25,7 +28,7 @@
 - La consulta read-only previa de Bookings V2 para `Corte de Autor + Styling` comprobó la ventana 2026-12-30 a 2027-01-13, Europe/Madrid: 10 días distintos con slots y 10 slots devueltos. Los otros días de la ventana no tenían slots para ese servicio; la ventana de 15 días no garantiza 15 días disponibles.
 - La evidencia dual nativa de 2026-12-28 está recogida en `docs/E2E-RESERVAS-MATRIZ.md`: F1 y F2 devueltos para el mismo recurso, con gap exacto de 40 minutos. Es una lectura de disponibilidad, no una prueba de creación ni de conciliación.
 
-## 2. Fianzas: causa real y regla nativa
+## 2. Fianzas: causa real y regla nativa (estado histórico supersedido)
 
 ### Código verificado
 
@@ -110,7 +113,7 @@ Wix no calcula automáticamente el 30 % a partir de un porcentaje para esta conf
 - La corrección no demuestra checkout real, cobro ni conciliación Runtime. No se creó ninguna reserva ni se ejecutó ningún pago. `#html1` no se considera sincronizado en Wix Editor clásico hasta verificación manual.
 - RELEASE reservas sigue **NO-GO** hasta verificar el flujo en Runtime/E2E autorizado, persistencia/read-back y conciliación F1/F2. AEAT/Veri*Factu permanece intacto y bloqueado en producción.
 
-## Cierre de integración — depósito parcial Bookings V2 (2026-12-29)
+## Cierre histórico de integración — depósito parcial Bookings V2 (2026-12-29)
 
 - PR #2147 fusionada por squash en `d768e93d3c58f22b45526ab6522a5a173e9a03a9`; `main` quedó en ese SHA.
 - CI del SHA final de `main`: Backend offline quality gates run `52421439198` SUCCESS (Layer 1, Layer 2, suite completa, tests P0, verificadores SDK y ESLint); Wix platform guards run `52421439274` SUCCESS; Documentation quality run `52421439191` SUCCESS.

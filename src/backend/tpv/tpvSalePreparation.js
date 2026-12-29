@@ -1,7 +1,8 @@
 import { auth } from "@wix/essentials";
 import { services } from "@wix/bookings";
 import { productsV3 } from "@wix/stores";
-import { taxCalculation, taxSettings } from "@wix/ecom";
+import { taxCalculation } from "@wix/ecom";
+import { getWixTaxConfiguration, assertWixTaxCalculation } from "backend/tpv/wixTaxSettings";
 import { SDK_CONFIG, TPV_CATALOG_APP_IDS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import {
     buildTpvTaxCalculationLines,
@@ -13,7 +14,6 @@ import {
 const queryServicesElevated = auth.elevate(services.queryServices);
 const getProductElevated = auth.elevate(productsV3.getProduct);
 const calculateTaxElevated = auth.elevate(taxCalculation.calculateTax);
-const getTaxSettingsElevated = auth.elevate(taxSettings.getTaxSettings);
 
 function fail(code) {
     const error = new Error(code);
@@ -156,16 +156,26 @@ export async function prepareTpvSaleCatalog(inputLines) {
         return resolved;
     });
 
-    const taxSettingsResult = await getTaxSettingsElevated();
-    const taxIncludedInPrice = taxSettingsResult?.taxSettings?.taxIncludedInItemPrices;
-    if (typeof taxIncludedInPrice !== "boolean") fail("TPV_TAX_SETTINGS_UNAVAILABLE");
-
+    const taxConfiguration = await getWixTaxConfiguration(
+        catalogLines,
+        TPV_RUNTIME_POLICY.TAX_COUNTRY,
+    );
+    const taxIncludedInPrice = taxConfiguration.taxIncludedInPrice;
     const taxLineItems = buildTpvTaxCalculationLines(catalogLines, taxIncludedInPrice);
-    const taxResult = await calculateTaxElevated({
-        currency: SDK_CONFIG.CURRENCY_CODE,
-        addresses: [{ country: TPV_RUNTIME_POLICY.TAX_COUNTRY }],
-        lineItems: taxLineItems,
-    });
+    let taxResult;
+    try {
+        taxResult = await calculateTaxElevated({
+            currency: SDK_CONFIG.CURRENCY_CODE,
+            addresses: [{ country: TPV_RUNTIME_POLICY.TAX_COUNTRY }],
+            lineItems: taxLineItems,
+        });
+    } catch (error) {
+        const taxError = new Error("WIX_TAX_CALCULATION_FAILED");
+        taxError.code = "WIX_TAX_CALCULATION_FAILED";
+        taxError.cause = error;
+        throw taxError;
+    }
+    assertWixTaxCalculation(taxConfiguration, taxResult);
 
     const prepared = mapTpvTaxCalculation({
         catalogLines,

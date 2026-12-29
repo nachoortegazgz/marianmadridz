@@ -212,7 +212,7 @@ function _extractFirstRelationId(value) {
 function _resolveAddonContext(service, requestedAddonSelections) {
     const catalog = Array.isArray(service?.addOnOptions) ? service.addOnOptions : [];
     const resolved = resolveAddOnSelections(catalog, Array.isArray(requestedAddonSelections) ? requestedAddonSelections : [],
-        Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21);
+        Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 3);
     if (resolved.rejectedAddOnIds.length > 0 || resolved.groupLimitViolations.length > 0 || resolved.tooMany) {
         const error = new Error("INVALID_ADDON_SELECTION");
         error.code = "INVALID_ADDON_SELECTION";
@@ -699,41 +699,47 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     }
     const currency = _safeTrim(nativeService?.payment?.fixed?.price?.currency) || null;
     const nativePaymentOptions = nativeService?.payment?.options || {};
-    const nativeFixedPayment = nativeService?.payment?.fixed || {};
-    const nativeDeposit = nativeFixedPayment.deposit || {};
-    const nativePricingPlanIds = Array.isArray(nativeService?.payment?.pricingPlanIds)
-        ? nativeService.payment.pricingPlanIds
-        : [];
-    const hasPricingPlan = nativePaymentOptions.pricingPlan === true || nativePricingPlanIds.length > 0;
-    const depositAmount = Number(nativeDeposit.value);
-    const depositMinor = Number.isFinite(depositAmount) ? Math.round(depositAmount * 100) : null;
-    const expectedDepositMinor = price !== null && price > 100 ? Math.round(price * 30) : null;
-    const validThirtyPercentDeposit = price !== null &&
-        price > 100 &&
-        currency === "EUR" &&
-        nativePaymentOptions.deposit === true &&
+    const validFixedPrice = price !== null && price > 0 && currency === "EUR";
+    const rawDepositType = _safeTrim(_readField(service, "depositType")).toUpperCase();
+    const rawDepositAmount = _readField(service, "depositAmount");
+    const depositAmount = rawDepositAmount === null || rawDepositAmount === undefined || rawDepositAmount === ""
+        ? 0
+        : Number(rawDepositAmount);
+    if (!["", "FREE", "FIXED"].includes(rawDepositType) ||
+        !Number.isFinite(depositAmount) || depositAmount < 0 ||
+        (depositAmount > 0 && rawDepositType !== "FIXED")) {
+        const error = new Error("ServiciosCatalogo has an invalid fixed deposit configuration");
+        error.code = "INVALID_DEPOSIT_CONFIG";
+        throw error;
+    }
+    const configuredDepositMinor = Math.round(depositAmount * 100);
+    if (!Number.isSafeInteger(configuredDepositMinor) ||
+        Math.abs(depositAmount * 100 - configuredDepositMinor) >= 1e-7) {
+        const error = new Error("ServiciosCatalogo.depositAmount must have EUR cent precision");
+        error.code = "INVALID_DEPOSIT_CONFIG";
+        throw error;
+    }
+    const nativeDepositValue = Number(nativeService?.payment?.fixed?.deposit?.value);
+    const nativeDepositCurrency = _safeTrim(nativeService?.payment?.fixed?.deposit?.currency).toUpperCase();
+    const nativeDepositMatches = nativePaymentOptions.deposit === true &&
+        nativeService?.payment?.fixed?.fullUpfrontPaymentAllowed !== true &&
+        nativeDepositCurrency === "EUR" &&
+        Number.isFinite(nativeDepositValue) &&
+        Math.abs(nativeDepositValue * 100 - configuredDepositMinor) < 1e-7 &&
+        configuredDepositMinor > 0;
+    const hasConfiguredDeposit = rawDepositType === "FIXED" && configuredDepositMinor > 0;
+    // A positive CMS fixed deposit is optional for customers, but when ONLINE is
+    // selected it must match Wix Bookings' native deposit before being collected.
+    // Zero/free deposits leave online checkout as full-price payment.
+    const onlinePayment = validFixedPrice &&
         nativePaymentOptions.online === true &&
-        // Wix Bookings V2 runtime validation requires inPerson=false when deposit=true.
-        // The docs article describes the opposite for partial deposits; the live API
-        // rejects inPerson=true with INVALID_PAYMENT_OPTIONS (request 1798505593...).
-        nativePaymentOptions.inPerson === false &&
-        !hasPricingPlan &&
-        depositMinor !== null &&
-        depositMinor > 0 &&
-        depositMinor === expectedDepositMinor &&
-        _safeTrim(nativeDeposit.currency).toUpperCase() === currency &&
-        nativeFixedPayment.fullUpfrontPaymentAllowed !== true;
-    const onlinePayment = price !== null && price > 100
-        ? validThirtyPercentDeposit
-        : false;
+        (!hasConfiguredDeposit || nativeDepositMatches);
     const inPersonPayment = nativeService?.payment?.rateType === "NO_FEE"
         ? nativePaymentOptions.inPerson === true
-        : price !== null &&
-            price <= 100 &&
-            currency === "EUR" &&
-            nativePaymentOptions.inPerson === true &&
-            nativePaymentOptions.deposit !== true &&
-            !hasPricingPlan;
+        : validFixedPrice && nativePaymentOptions.inPerson === true;
+    const onlineDepositAmountMinor = hasConfiguredDeposit && nativeDepositMatches
+        ? configuredDepositMinor
+        : 0;
     const title = _safeTrim(nativeService.name) || "Servicio";
     const slug = _safeTrim(nativeService.mainSlug?.name || _readField(service, "slug")) || null;
     const mainMedia = _extractMediaUrl(nativeService.media?.mainMedia || _readField(service, "mainMedia"));
@@ -770,7 +776,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         clientHidden: clientHidden || nativeService.hidden === true,
         onlinePayment,
         inPersonPayment,
-        onlineDepositAmountMinor: validThirtyPercentDeposit ? depositMinor : null,
+        onlineDepositAmountMinor,
         nativeOnlineBookingEnabled: nativeService.onlineBooking?.enabled === true,
         // Wix Bookings service.staffMemberIds are RESOURCE IDs, not staffMember IDs.
         // Keep this internal-only field for resource fallback and revalidation.
@@ -2577,6 +2583,57 @@ async function _queryAvailableDaysFromSlots(resolvedServiceId, resourceIds, from
     return Array.from(dateSet).sort();
 }
 
+async function _queryCustomerAvailableDays(
+    resolvedServiceId,
+    service,
+    resourceIds,
+    fromLocal,
+    toLocal,
+    nativeAddonIds,
+    requestedAddonIds
+) {
+    if (service?.allowCombine !== true) {
+        return _queryAvailableDaysFromSlots(
+            resolvedServiceId,
+            resourceIds,
+            fromLocal,
+            toLocal,
+            nativeAddonIds
+        );
+    }
+
+    const dates = [];
+    let cursor = fromLocal;
+    while (cursor <= toLocal) {
+        dates.push(cursor);
+        cursor = _addDaysYMD(cursor, 1);
+    }
+    const availableDays = [];
+    const selectedResourceId = resourceIds.length ? resourceIds[0] : null;
+    // A dual day is offered only when the exact F1 + gap + same-resource F2
+    // pair used by the slots endpoint exists. Bound concurrency to protect
+    // Wix Bookings and the webMethod execution budget.
+    for (let index = 0; index < dates.length; index += 3) {
+        const batch = dates.slice(index, index + 3);
+        const results = await Promise.all(batch.map(async (dateYmd) => ({
+            dateYmd,
+            result: await _getCertifiedDualSlotsInternal(
+                resolvedServiceId,
+                selectedResourceId,
+                dateYmd,
+                requestedAddonIds
+            ),
+        })));
+        for (const item of results) {
+            if (item.result?.status !== "SUCCESS" || !Array.isArray(item.result.data)) {
+                throw new Error(item.result?.error?.code || "DUAL_AVAILABILITY_DAY_FAILED");
+            }
+            if (item.result.data.length > 0) availableDays.push(item.dateYmd);
+        }
+    }
+    return availableDays.sort();
+}
+
 async function _readDaysCacheWindow(daysCacheKey) {
     try {
         const page = await withTimeout(
@@ -2677,7 +2734,7 @@ export async function _getAvailableDaysInternal({ serviceId, resourceId, year, m
         `DAYSCACHE_${DAYS_CACHE_VERSION}__${String(resolved)}__` +
         `${locationKey}__` +
         `${_hashKey(resourceIds.slice().sort().join(","))}__` +
-        `${_hashKey(addonKey)}__${yearMonth}`;
+        `${_hashKey(addonKey)}__${yearMonth}__${fromLocal}__${toLocal}`;
 
     const cachedWindow = await _readDaysCacheWindow(daysCacheKey);
     if (cachedWindow) {
@@ -2690,7 +2747,15 @@ export async function _getAvailableDaysInternal({ serviceId, resourceId, year, m
         }
         return { status: "SUCCESS", data: _filterDaysByLimit(rebuilt.sort()), error: null };
     }
-    const slotDays = await _queryAvailableDaysFromSlots(resolved, resourceIds, fromLocal, toLocal, addonContext.nativeAddonIds);
+    const slotDays = await _queryCustomerAvailableDays(
+        resolved,
+        service,
+        resourceIds,
+        fromLocal,
+        toLocal,
+        addonContext.nativeAddonIds,
+        addonIds
+    );
     const slotSet = new Set(slotDays);
     const emptyDaysYmds = [];
     let walk = fromLocal;
@@ -2965,9 +3030,12 @@ export const getConfirmedBookingForDisplay = webMethod(
                 "getConfirmedBookingForDisplay"
             );
             const rec = res?.items?.[0];
-            // Missing, non-owned and non-confirmed records share one public
-            // response. This prevents bookingId enumeration at the display API.
-            if (!rec) return { ok: false, data: null, error: "NOT_AVAILABLE" };
+            // Customer-facing confirmation and My Reservations records are F1 only.
+            // F2 remains an internal operational booking and is never displayed.
+            const customerBookingType = _safeTrim(rec?.bookingType).toUpperCase();
+            if (!rec || !["SIMPLE", "DUAL_F1", "DUALF1"].includes(customerBookingType)) {
+                return { ok: false, data: null, error: "NOT_AVAILABLE" };
+            }
 
             if (!guardViaToken && guardMemberId) {
                 const contactDetails = rec.contactDetails || {};
@@ -2986,8 +3054,9 @@ export const getConfirmedBookingForDisplay = webMethod(
             const data = {
                 bookingReference: _toPublicBookingReference(id),
                 bookingStatus: "CONFIRMED",
+                serviceName: _safeTrim(rec.meta?.serviceName || rec.serviceName || "Servicio reservado"),
             };
-            for (const key of ["slotStart", "totalAmount"]) {
+            for (const key of ["slotStart", "slotEnd"]) {
                 if (rec[key] !== undefined && rec[key] !== null) data[key] = rec[key];
             }
             return { ok: true, data, error: null };
@@ -3058,7 +3127,10 @@ export const generateDisplayToken = webMethod(
                 "verifyBookingForToken"
             );
             const rec = res?.items?.[0];
-            if (!rec) return { ok: false, token: null, error: "TOKEN_UNAVAILABLE" };
+            const customerBookingType = _safeTrim(rec?.bookingType).toUpperCase();
+            if (!rec || !["SIMPLE", "DUAL_F1", "DUALF1"].includes(customerBookingType)) {
+                return { ok: false, token: null, error: "TOKEN_UNAVAILABLE" };
+            }
 
             // Verify ownership before status to avoid disclosing a booking's
             // existence or state to an authenticated non-owner.

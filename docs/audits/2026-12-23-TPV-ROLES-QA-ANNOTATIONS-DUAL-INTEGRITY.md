@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO — 2026-12-23:** la referencia a SharePoint writer default-off quedó supersedida por PR #2223 (`main@7073ab7`). El cron está programado en código; no hay evidencia Runtime/Graph. Las conclusiones TPV de este informe deben leerse según su fecha y no como estado global actual.
+
 # Auditoría e implementación — roles TPV, anotaciones QA y pareja F1/F2
 
 **Fecha:** 2026-12-23 (Europe/Madrid)  

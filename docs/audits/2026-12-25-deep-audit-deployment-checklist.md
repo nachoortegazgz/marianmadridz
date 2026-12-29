@@ -1,3 +1,5 @@
+> **CHECKLIST HISTÓRICO — 2026-12-25:** los estados de writer default-off y cron no-op quedaron supersedidos por PR #2223 (`main@7073ab7`), que retiró el gate global. El runner puede intentar Graph writes si se publica. No usar este checklist para afirmar que el writer está apagado ni para autorizar despliegue.
+
 # Revalidación operativa — Lote C — 2026-12-25 15:45 Europe/Madrid
 
 Este bloque es la referencia vigente de este hito y prevalece sobre snapshots anteriores. Evidencia consultada en GitHub Actions, Wix GetSiteContext y Microsoft Graph en modo lectura.
