@@ -8,6 +8,7 @@
 |---|---|---|---|
 | Entrada | [README](../README.md), [AI-CONTEXT](AI-CONTEXT.md), [AGENTE](../AGENTE.md) | Orientar y establecer comportamiento | Breves; enlazan, no duplican |
 | Estado | [STATE-NOW](STATE-NOW.md) | Estado operativo vivo | Única fuente de estado, SHA, CI y bloqueos |
+| Continuidad | [CHAT-HANDOFF](CHAT-HANDOFF.md) | Punto de reentrada de sesión | Breve; no sustituye STATE-NOW ni conserva un estado paralelo |
 | Directrices | [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md), [PROJECT-CANON](PROJECT-CANON.md) | Reglas e invariantes | No replicar en cada runbook |
 | Procedimientos | Runbooks y README de módulos | Cómo ejecutar una tarea | Prerrequisitos, pasos, validación, rollback |
 | Arquitectura | ADR y contratos | Decisiones, interfaces y razones | Versionados; registrar cambios de decisión |
@@ -18,6 +19,7 @@
 
 - Código: GitHub, rama y SHA indicados.
 - Estado actual: `docs/STATE-NOW.md`.
+- Continuidad entre sesiones: `docs/CHAT-HANDOFF.md`; revalidar contra STATE-NOW y GitHub.
 - Reglas del agente: `AGENTE.md` y directrices rectoras.
 - Política documental: este archivo.
 - Arquitectura: canon y ADR vigente.
@@ -55,7 +57,7 @@ No crear secciones vacías ni repetir información mantenida en otro documento.
 
 ## 5. Evidencia y estados
 
-Usar etiquetas consistentes:
+Las etiquetas de evidencia y estados de resultado del agente se rigen por [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) §7. Esta sección fija únicamente las etiquetas editoriales/documentales:
 
 - **VERIFICADO EN CÓDIGO:** inspección del archivo en un SHA concreto.
 - **EJECUTADO OFFLINE/CI:** prueba automatizada completada; indicar workflow y SHA.
