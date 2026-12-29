@@ -1,4 +1,4 @@
-> **REFERENCIA HISTÓRICA / PAUSADA — 2026-12-29:** aunque el script descrito es de solo lectura, el inventario M365 queda fuera del MVP Fase 1. No ejecutarlo ni autenticar Power Platform para esta fase sin un cambio explícito de alcance. Consultar [Integraciones — alcance y vigencia](integraciones/README.md) y [STATE-NOW](STATE-NOW.md).
+> **REFERENCIA HISTÓRICA / PAUSADA — 2026-12-29:** este inventario no autoriza operaciones Power Platform. PR #2223 retiró el gate global SharePoint; el cron puede intentar Graph writes si se publica, aunque este inventario sea read-only. No autenticar ni ejecutar acciones sin alcance y autorización específicos. Consultar [Integraciones — alcance y vigencia](integraciones/README.md) y [STATE-NOW](STATE-NOW.md).
 
 # Power Automate — inventario administrativo de solo lectura
 
