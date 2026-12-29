@@ -4507,15 +4507,26 @@ input[type="checkbox"], input[type="radio"] {
     renderSelectedCustomer();
   }
 
+  function clearManagerOnlyUiState() {
+    modalReturnFocus = null;
+    closeModal();
+    $("modalBody").replaceChildren();
+    $("modalTitle").textContent = "";
+    $("modalConfirm").onclick = closeModal;
+    $("modalCancel").onclick = closeModal;
+  }
+
   function applyNativeWixContext(context) {
     const data = context?.payload || context?.data || context || {};
     const hadAccess = state.access?.authorized === true;
+    const hadManager = state.access?.isManager === true;
     const accessResult = data.bootstrap?.access;
     state.access = Object.freeze({
       authorized: accessResult?.status === "SUCCESS" && accessResult?.data?.authorized === true,
       isManager: accessResult?.status === "SUCCESS" && accessResult?.data?.isManager === true,
     });
     if (hadAccess && !state.access.authorized) clearUnauthorizedUiState();
+    else if (hadManager && !state.access.isManager) clearManagerOnlyUiState();
     renderPaymentSummary();
     updateControlAvailability();
   }
