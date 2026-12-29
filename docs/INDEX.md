@@ -14,6 +14,8 @@
 
 ## Estado consolidado actual
 
+- [Auditoría de impacto y deuda posterior a ediciones (2026-12-29)](audits/2026-12-29-post-edit-debt-audit.md) — PR #2146–#2157 revisadas, limpieza segura, referencias legacy conservadas por uso activo y pendientes Runtime/CI post-merge.
+
 - [Auditoría visual de componentes HTML (2026-12-29)](audits/2026-12-29-html-widgets-avenir-layout.md) — Avenir Light en los cinco widgets, proporciones responsive de #html1, CI y sincronización manual pendiente.
 
 - [Revalidación read-only de reservas Wix (2026-12-29)](audits/2026-12-29-live-wix-reservations-readback.md) — 24 pares duales, disponibilidad Bookings V2 en 15 días, estado de fianzas y límites Runtime.
