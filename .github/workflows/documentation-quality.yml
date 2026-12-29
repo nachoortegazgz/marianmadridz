@@ -7,6 +7,7 @@ on:
       - "**/*.md"
       - "**/*.mdx"
       - "scripts/check-markdown-links.mjs"
+      - "scripts/check-ai-governance.mjs"
       - ".github/workflows/documentation-quality.yml"
   push:
     branches: [main, "docs/**"]
@@ -14,6 +15,7 @@ on:
       - "**/*.md"
       - "**/*.mdx"
       - "scripts/check-markdown-links.mjs"
+      - "scripts/check-ai-governance.mjs"
       - ".github/workflows/documentation-quality.yml"
   workflow_dispatch:
 
@@ -42,7 +44,12 @@ jobs:
           node-version: "24.22.1"
 
       - name: Validate checker syntax
-        run: node --check scripts/check-markdown-links.mjs
+        run: |
+          node --check scripts/check-markdown-links.mjs
+          node --check scripts/check-ai-governance.mjs
+
+      - name: Check canonical AI governance contracts
+        run: node scripts/check-ai-governance.mjs
 
       - name: Check changed Markdown links
         if: github.event_name == 'pull_request'
