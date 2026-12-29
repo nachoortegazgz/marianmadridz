@@ -2,10 +2,10 @@
 
 ## Resultado de esta iteración
 
-- PR #2146 está fusionada: pruebas integradas con mocks para cuatro colecciones CMS SSOT y cierre de privacidad del dominio laboral.
-- En esta rama se corrige un defecto de exportación de cierres Z: `payloadFiscal.logicalCollection` se usa únicamente como selector Wix para identificar el movimiento Z; el sobre fiscal se elimina antes de la proyección y nunca se copia al artefacto externo.
+- PR #2146 está fusionada. Esta iteración conecta `HistoricoCierresZ` como dominio independiente `closureSummaries`; las pruebas integradas cubren ahora las cuatro colecciones CMS exportables y mantienen `RegistrosHorariosStaff` bloqueada por privacidad.
+- El dominio `closures` sigue leyendo movimientos Z desde `MovimientosCaja`: `payloadFiscal.logicalCollection` se usa solo como selector Wix y el sobre fiscal se elimina antes de proyectar. El nuevo dominio `closureSummaries` lee `HistoricoCierresZ` y comparte la ruta canónica `03_Cierres_Z_Diarios`, con cursor independiente.
 - El dominio `labor` se conserva como dominio soportado y explícitamente invocable, pero se retira de la lista por defecto del cron mientras `CMS_ALLOWED_FIELDS.RegistrosHorariosStaff` permanezca vacío. Una ejecución explícita sigue fallando cerrada, sin upload ni avance de cursor.
-- No se cambia AEAT, ni se habilitan escrituras fiscales, laborales o de datos CMS.
+- No se cambia AEAT ni se habilitan escrituras fiscales/laborales o modificaciones CMS. El runner lee Wix SSOT y está configurado para escribir artefactos proyectados en SharePoint cuando se active y ejecute en Runtime.
 
 ## Wix — comprobación en vivo de solo lectura
 
@@ -38,8 +38,8 @@ No hay campos de negocio live sin mapear ni campos del mapa que falten en Wix. L
 
 ## Ejecución y despliegue
 
-- `syncSharePointRegistryJob` está declarado en `jobs.config` con ejecución horaria y llama a `runSharePointSync()`.
-- La retirada de `labor` de los dominios por defecto evita que la falta de aprobación de privacidad detenga los demás dominios de negocio.
+- `syncSharePointRegistryJob` está declarado en `jobs.config` con ejecución horaria y llama a `runSharePointSync()`. El latch global `SHAREPOINT_SYNC_CONFIG.ENABLED=false` sigue activo en el corte actual; el cron queda en no-op hasta autorización/gates Runtime.
+- `labor` está fuera de los dominios por defecto; la invocación explícita falla cerrada sin upload ni cursor. Los fallos de privacidad por dominio no bloquean los dominios independientes aprobados.
 - CI de PR #2146: Wix platform guards SUCCESS y Backend offline quality gates SUCCESS. Las nuevas pruebas usan adaptadores/mocks; no equivalen a ejecución en el tenant.
 - El conector permite leer contexto y datos de Wix, pero no ofrece invocación de WebMethods Velo ni publicación/sincronización de fuentes del Editor clásico. Por tanto, este commit no acredita que el código del repositorio esté desplegado en Wix.
 - Pendiente de aceptación Runtime: ejecutar `runSharePointAppOnlyPreflight` y `runSharePointSyncDryRun` desde el Editor/Runtime Wix; demostrar el permiso app-only `Sites.Selected: write`; ejecutar un artefacto sintético controlado en una ruta canónica ya existente; leerlo de vuelta desde Graph y comparar SHA-256; comprobar cursor/CAS y conciliación. No usar datos de clientes/empleados reales para el canario.
