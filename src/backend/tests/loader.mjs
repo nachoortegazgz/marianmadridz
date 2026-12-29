@@ -812,6 +812,8 @@ const createEcomNamespaceMock = (namespaceName) => new Proxy({}, {
 });
 export const taxCalculation = createEcomNamespaceMock("taxCalculation");
 export const taxSettings = createEcomNamespaceMock("taxSettings");
+export const orderBilling = createEcomNamespaceMock("orderBilling");
+export const ordersSettings = createEcomNamespaceMock("ordersSettings");
 export const abandonedCheckouts = new Proxy({}, {
   get: (_target, property) => {
     if (property === "then") return undefined;
