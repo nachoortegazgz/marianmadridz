@@ -22,7 +22,7 @@
 ## Auditorías vigentes — 2026-12-29
 
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad, merge, F0–F12, antibucle, evidencia y continuidad.
-- [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — restauración del bloqueo por defecto del writer externo.
+- [Verificación de capa externa Wix → SharePoint](audits/2026-12-29-sharepoint-external-layer-verification.md) — esquemas SSOT, rutas canónicas, ACL y límites de aceptación Runtime.
 
 ## Estado consolidado actual
 
