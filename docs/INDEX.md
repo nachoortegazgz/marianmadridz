@@ -10,7 +10,7 @@
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
 - [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
 - [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
-- [Integraciones — alcance y vigencia](integraciones/README.md) — M365/SharePoint Capa Externa fuera del MVP Fase 1; runbooks y diseños pausados.
+- [Integraciones — alcance y vigencia](integraciones/README.md) — Estado de integración M365/SharePoint, cron, dominios por defecto y runbooks históricos; PR #2223 eliminó el gate global.
 - [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**; snapshots anteriores preservados en [archivo histórico](archive/STATE-NOW-HISTORY-2026-12-29.md).
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
