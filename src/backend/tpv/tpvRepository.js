@@ -9,7 +9,7 @@ import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { getPruebaMarker, hasPruebaMarker, isPruebaRecordMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
-import { readMovementField } from "backend/data";
+import { readMovementField } from "backend/movimientosCajaFields";
 import {
     CONSISTENCY,
     insertItem,
