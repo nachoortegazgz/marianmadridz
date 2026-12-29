@@ -274,11 +274,9 @@ $w.onReady(async function () {
 });
 
 /**
- * CONF-07: buildConfirmationWidgetPayload lee primero los campos
- * enriquecidos por calendario-2.js (slotStart, firstName, addOns, etc.)
- * y cae a bookingIds[], slotStart normalizado y addOns[] si los campos
- * directos no existen. Resultado: payload plano y completo que el
- * HTML #html2 puede renderizar sin transformaciones adicionales.
+ * Customer confirmation contract: expose only the commercial F1 booking
+ * reference, service name and F1 start/end timestamps. F2 remains internal
+ * to the booking saga and is never copied into the #html2 payload.
  */
 function _toPublicBookingReference(value) {
     const raw = _safeTrim(value, 120).toUpperCase();
