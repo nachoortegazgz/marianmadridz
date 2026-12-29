@@ -178,7 +178,7 @@ mocks.sdk['@wix/bookings::services'] = {
     const nativePrice = Number.isFinite(Number(catalogRow?.price)) ? Number(catalogRow.price) : (isF1 ? 80 : 0);
     const online = catalogRow?.onlinePayment === true;
     const inPerson = catalogRow?.inPersonPayment === true;
-    const requiresDeposit = isF1 && nativePrice > 100 && online && inPerson;
+    const requiresDeposit = isF1 && nativePrice > 100 && online && !inPerson;
     return {
       _id: serviceId,
       name: isF1 ? "QA Servicio Dual" : "QA Servicio Dual F2",
