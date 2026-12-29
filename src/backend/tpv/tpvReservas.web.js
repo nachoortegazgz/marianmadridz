@@ -549,26 +549,25 @@ export const obtenerReservasConSaldoTPV = webMethod(
             const pendingIntents = openSession
                 ? await getPendingTpvBookingBalanceIntents(openSession.sessionId)
                 : [];
-            const pendingByOrder = new Map();
+            const pendingByBooking = new Map();
             for (const pendingIntent of pendingIntents) {
-                const orderKey = safeText(pendingIntent.orderId, 80);
-                if (!orderKey) continue;
-                const current = pendingByOrder.get(orderKey) || [];
+                const bookingKey = safeText(pendingIntent.bookingId, 80);
+                if (!bookingKey) continue;
+                const current = pendingByBooking.get(bookingKey) || [];
                 current.push(pendingIntent);
-                pendingByOrder.set(orderKey, current);
+                pendingByBooking.set(bookingKey, current);
             }
-            const seenOrders = new Set();
+            const seenBookings = new Set();
             const items = [];
             for (const cita of rows) {
                 if (isF2(cita)) continue;
                 const bookingId = bookingIdOf(cita);
-                const orderId = orderIdOf(cita);
-                if (orderId && seenOrders.has(orderId)) continue;
-                if (orderId) seenOrders.add(orderId);
+                if (bookingId && seenBookings.has(bookingId)) continue;
+                if (bookingId) seenBookings.add(bookingId);
                 try {
                     const balance = await loadVerifiedBalance(cita);
                     if (balance.status === "READY" && balance.pendingBalanceMinor > 0) {
-                        const unresolvedIntents = pendingByOrder.get(orderId) || [];
+                        const unresolvedIntents = pendingByBooking.get(bookingId) || [];
                         if (unresolvedIntents.length > 1 ||
                             (unresolvedIntents.length === 1 &&
                                 !isRecoverablePendingBalanceIntent(unresolvedIntents[0], balance.order.totalMinor, operatorId))) {
