@@ -35,7 +35,7 @@ La lectura actual de contexto del sitio devuelve el estado **Draft**, Wix Editor
 - `src/backend/reservas.web.js`: valida el tipo e importe de fianza de CMS, permite cero, expone el importe fijo en céntimos solo cuando la configuración nativa Wix coincide y habilita los canales según la configuración nativa del servicio.
 - `src/backend/booking/bookingSaga.js` y `bookingCore.js`: concilian el checkout Cart V2. Sin fianza, `payNow` debe coincidir con el total calculado (incluido IVA) y `payLater=0`. Con fianza fija, `payNow` debe coincidir con la fianza y `payLater` con el saldo. No se envía un campo `depositSelected` no documentado por Wix; Bookings toma la política de pago de la configuración nativa del servicio.
 - `#html1.txt`: pago presencial por defecto, opción online y máximo tres complementos.
-- `src/pages/Calendario de reservas 2.q39h6.js`, `src/backend/internalConfig.js` y `src/public/mmUtils.js`: límite de tres aplicado en frontend y backend con un único valor de configuración.
+- `src/public/mmUtils.js` es la única fuente compartida de `BOOKINGS_ADDON_CONFIG.MAX_POR_RESERVA=3`; página y backend importan ese valor. `bookingUtils.js` conserva 3 como fallback defensivo y `#html1.txt` aplica el mismo tope en la interfaz; el backend sigue siendo la validación autoritativa.
 - `src/backend/tests/reservas.web.test.mjs` y `booking.cart-v2.checkout.test.mjs`: cubren configuración de fianza y conciliación de importes.
 
 ## Calendario y disponibilidad
