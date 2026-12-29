@@ -79,13 +79,13 @@ async function makeEventLogFiscalHashMovement(overrides = {}) {
 
 
 
-test('CRON-PARITY-01 all 18 scheduled jobs are exported and the internal inspector stays unscheduled', () => {
+test('CRON-PARITY-01 all 19 scheduled jobs are exported and the internal inspector stays unscheduled', () => {
   const cfg = JSON.parse(fs.readFileSync(JOBS_CONFIG_PATH, 'utf8'));
   const configured = cfg.jobs.filter((j) => j.functionLocation === '/crons.js');
   const missing = configured
     .map((j) => j.functionName)
     .filter((name) => typeof CR[name] !== 'function');
-  assert.equal(configured.length, 18, 'the current jobs.config declares 18 scheduled jobs');
+  assert.equal(configured.length, 19, 'the current jobs.config declares 19 scheduled jobs');
   assert.deepStrictEqual(missing, [], `jobs.config declares functions not exported by crons.js: ${missing.join(', ')}`);
   assert.equal(typeof CR.inspectDualRescheduleJournalsReadOnly, 'function');
   assert.equal(configured.some((job) => job.functionName === 'inspectDualRescheduleJournalsReadOnly'), false,
@@ -96,9 +96,9 @@ test('CRON-PARITY-03 hourly jobs use distinct hourly-compatible minutes', () => 
   const cfg = JSON.parse(fs.readFileSync(JOBS_CONFIG_PATH, 'utf8'));
   const hourly = cfg.jobs.filter((job) => job.executionConfig?.cronExpression?.split(' ')[1] === '*');
   const minutes = hourly.map((job) => Number(job.executionConfig.cronExpression.split(' ')[0]));
-  assert.equal(hourly.length, 14, 'all currently hourly jobs remain hourly');
+  assert.equal(hourly.length, 15, 'all currently hourly jobs remain hourly');
   assert.equal(new Set(minutes).size, hourly.length, 'hourly jobs must not collide');
-  assert.deepStrictEqual(minutes, [2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57, 4, 9]);
+  assert.deepStrictEqual(minutes, [2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57, 4, 9, 14]);
 });
 
 test('CRON-CONFIG-01 compensation retries and physical TPV ledger lock have explicit contracts', async () => {
@@ -114,6 +114,7 @@ test('CRON-PARITY-02 crons.js exports cover the two previously-missing jobs', ()
   assert.strictEqual(typeof CR.verifyNightlyZClosing, 'function');
   assert.strictEqual(typeof CR.cleanAuditLogs, 'function');
   assert.strictEqual(typeof CR.cleanExpiredBookingControl, 'function');
+  assert.strictEqual(typeof CR.reconcilePendingTpvSales, 'function');
 });
 
 test('CRON-DUAL-CACHE-01 cleanupExpiredDualCache retires expired rows and preserves evidence', async () => {
@@ -1127,4 +1128,31 @@ test('CRON-DUAL-RECONCILE-03 keeps a partially canceled dual pair in REPAIR_REQU
   assert.equal(flag.payload.status, 'REPAIR_REQUIRED');
   assert.equal(flag.payload.verified, undefined);
   delete mocks.sdk['bookings::getBooking'];
+});
+
+
+test("TPV-RECOVERY-02 scheduled recovery includes close-pending open sessions without weakening cashier WebMethod access", async () => {
+    const [crons, sales, jobs] = await Promise.all([
+        fs.promises.readFile(backendPath("crons.js"), "utf8"),
+        fs.promises.readFile(backendPath("tpv/tpvVentas.web.js"), "utf8"),
+        fs.promises.readFile(backendPath("jobs.config"), "utf8"),
+    ]);
+    const start = crons.indexOf("export async function reconcilePendingTpvSales()");
+    const end = crons.indexOf("export async function verifyNightlyZClosing()", start);
+    assert.ok(start >= 0 && end > start);
+    const job = crons.slice(start, end);
+    assert.match(job, /latestTpvSession\(\)/);
+    assert.match(job, /session\?\.status !== "ABIERTA"/);
+    assert.match(job, /getPendingTpvSales\(session\.sessionId\)/);
+    assert.match(job, /sale\?\.sourceType === "TPV"/);
+    assert.match(job, /sale\?\.requiresReconciliation === true/);
+    assert.match(job, /candidates\.slice\(0, 3\)/);
+    assert.match(job, /reconcilePendingTpvSaleInternal/);
+    const coreStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
+    const coreEnd = sales.indexOf("export async function reconcilePendingTpvSaleInternal", coreStart);
+    const core = sales.slice(coreStart, coreEnd);
+    assert.match(core, /systemActorId \? await latestTpvSession\(\) : await latestOpenTpvSession\(\)/);
+    assert.match(core, /!systemActorId && activeSession\.closePending === true/);
+    assert.match(jobs, /"functionName": "reconcilePendingTpvSales"/);
+    assert.match(jobs, /"cronExpression": "14 \* \* \* \*"/);
 });
