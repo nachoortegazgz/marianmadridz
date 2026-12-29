@@ -1446,14 +1446,15 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             : 0;
         const expectedOnlinePayNowAmountMinor = expectedOnlineDepositAmountMinor > 0
             ? expectedOnlineDepositAmountMinor
-            : expectedOnlineBookingAmountMinor;
+            : null;
         if (isOnline && (
             amountSnapshot.amountReconciliationRequired === true ||
             !Number.isSafeInteger(expectedOnlineBookingAmountMinor) ||
             expectedOnlineBookingAmountMinor <= 0 ||
-            !Number.isSafeInteger(expectedOnlinePayNowAmountMinor) ||
-            expectedOnlinePayNowAmountMinor <= 0 ||
-            expectedOnlinePayNowAmountMinor > expectedOnlineBookingAmountMinor ||
+            (expectedOnlinePayNowAmountMinor !== null &&
+                (!Number.isSafeInteger(expectedOnlinePayNowAmountMinor) ||
+                    expectedOnlinePayNowAmountMinor <= 0 ||
+                    expectedOnlinePayNowAmountMinor > expectedOnlineBookingAmountMinor)) ||
             Math.abs(amountSnapshot.totalAmount * 100 - expectedOnlineBookingAmountMinor) >= 1e-7
         )) {
             throw createBookingError(
