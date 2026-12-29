@@ -2078,7 +2078,7 @@ Detalle y evidencias: [auditoría de integración PR2/PR3](audits/2026-12-29-pr2
 
 - Baseline inicial auditada: `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`; PR #2173 se integró después en `main` mediante squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`.
 - PR #2173: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS sobre head `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`; reader físico extraído a módulo puro y reexportado por `data.js`.
-- PR #2177: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS sobre SHA de código `881b622e5df83ca89ab4c09989e5ad4a095498af`. La documentación del mismo PR se actualizó después; no hay workflow terminal observado para el último SHA documental al corte.
+- PR #2177 integrada por squash `2b93f4938971f636f3d755bd0370ba6b7d182a8b`. CI post-merge: Backend offline quality gates run `52467997428` SUCCESS; Wix platform guards run `52467997421` SUCCESS; Documentation quality run `52467997506` SUCCESS.
 - PR #2171 está cerrada. La propuesta sucesora #2176 permanece en Draft y no se autoriza `systemActorId`, cron ni recuperación TPV automática.
 - Se conservan `assertHistoricoCierresZ`/hook CMS, `latestTpvSession` (consumido por `latestOpenTpvSession`), histórico append-only y el límite de cleanup de trazas independiente del lector.
 - Detalle: [auditoría histórica de commits y deuda](audits/2026-12-29-code-debt-history-review.md). RELEASE continúa **NO-GO**; no hubo escrituras externas ni aceptación Runtime.
@@ -2089,3 +2089,12 @@ Detalle y evidencias: [auditoría de integración PR2/PR3](audits/2026-12-29-pr2
 - PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; Backend offline quality gates y Wix platform guards SUCCESS en el head probado.
 - PR #2177 mantiene la limpieza JSDoc/tests; checks de código SUCCESS en `881b622e5df83ca89ab4c09989e5ad4a095498af`. El commit documental posterior requiere validar su SHA final antes de merge.
 - PR #2176 se mantiene Draft: job horario de recuperación TPV y bypass SYSTEM requieren autorización explícita; no integrado ni ejecutado.
+
+
+## 2026-12-29 — Cierre de limpieza histórica y CI post-merge
+
+- HEAD de `main`: `2b93f4938971f636f3d755bd0370ba6b7d182a8b`.
+- PR #2173 integrada (`7f06391b44ccbaee51bdba2559a0bac7b7cca41f`): extracción del reader físico `readMovementField`; Backend offline y Wix platform guards SUCCESS sobre el head probado.
+- PR #2177 integrada (`2b93f4938971f636f3d755bd0370ba6b7d182a8b`): eliminación del JSDoc huérfano, corrección de mensajes de tests y auditoría histórica de deuda.
+- CI post-merge del HEAD integrado: Backend offline quality gates `52467997428` SUCCESS; Wix platform guards `52467997421` SUCCESS; Documentation quality `52467997506` SUCCESS.
+- PR #2176 permanece Draft y no integrada; recuperación TPV programada, identidad SYSTEM y cron requieren autorización específica. **RELEASE: NO-GO** por aceptación Runtime/tenant/fiscal pendiente.
