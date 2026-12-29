@@ -511,7 +511,12 @@ async function finalizeOfflineBookingBalanceIntent(cita, orderId, options = {}) 
         payment = matching[0];
     }
     const amountPaidMinor = Number(summary?.totalMinor ?? payment?.amountPaidMinor);
-    if (safeText(payment?.paymentStatus, 40).toUpperCase() !== PAYMENT_STATUS.PAID ||
+    const paymentState = safeText(
+        payment?.paymentStatus || payment?.status || payment?.regularPaymentDetails?.status,
+        40
+    ).toUpperCase();
+    const paymentId = safeText(payment?.paymentId || payment?.id || payment?._id, 120);
+    if (!paymentId || !["PAID", "APPROVED"].includes(paymentState) ||
         amountPaidMinor !== orderTotalMinor) {
         fail("TPV_BOOKING_BALANCE_PAYMENT_READBACK_MISMATCH");
     }
@@ -529,7 +534,7 @@ async function finalizeOfflineBookingBalanceIntent(cita, orderId, options = {}) 
             CONSISTENCY.STRONG
         );
         if (existingLedger) {
-            if (safeText(existingLedger.paymentId, 120) !== safeText(payment.paymentId, 120) ||
+            if (safeText(existingLedger.paymentId, 120) !== paymentId ||
                 Number(existingLedger.amountMinor) !== Number(pending.amountMinor)) {
                 fail("TPV_BOOKING_BALANCE_LEDGER_READBACK_MISMATCH");
             }
@@ -578,7 +583,7 @@ async function finalizeOfflineBookingBalanceIntent(cita, orderId, options = {}) 
             sessionId,
             orderId,
             paymentIntentId,
-            paymentId: safeText(payment.paymentId, 120),
+            paymentId,
             ledgerMovementId,
             amountMinor: Number(pending.amountMinor),
             amountPaidMinor,
