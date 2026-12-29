@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO — 2026-12-23:** cualquier afirmación de SharePoint writer default-off/gate global en este informe quedó supersedida por PR #2223, integrada en `main@7073ab7`. El cron actual está programado y puede intentar Graph writes si se publica; este informe no acredita Runtime ni permisos. Prevalecen [STATE-NOW](../STATE-NOW.md) y [Integraciones](../integraciones/README.md).
+
 # Auditoría de consolidación documental — 2026-12-23
 
 ## Alcance
