@@ -1,19 +1,19 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional y documental actual `main`: `d2245b9b9e305c946e9818a233304cff414f4db1` (2026-12-29). #2204 aísla generación QA en scripts; #2205 retira objetos `__test__`; #2206 retira `LOCAL_FIXTURE` del runtime AEAT; #2211 consolida ejecución autónoma development-first con gates limitados a efectos reales/compartidos. Integradas con CI SUCCESS en sus SHAs exactos. Backend post-merge de #2211 en ejecución al corte. No se ha sincronizado ni publicado en Wix.
+> Baseline funcional y documental actual `main`: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79` (2026-12-29). #2204 aísla generación QA en scripts; #2205 retira objetos `__test__`; #2206 retira `LOCAL_FIXTURE` del runtime AEAT; #2211 consolida ejecución autónoma development-first con gates limitados a efectos reales/compartidos; #2213 retira el bypass debug local y logs de desarrollo de widgets publicados. Todas integradas con CI SUCCESS en sus SHAs exactos. Los checks post-merge de #2211 también concluyeron SUCCESS. No se ha sincronizado ni publicado en Wix.
 
 
 
 ## ADDENDUM VIGENTE — revalidación GitHub y decisiones (2026-12-29)
 
-- HEAD `main`: `d2245b9b9e305c946e9818a233304cff414f4db1`. PR #2211 integrada: AVANZAR POR DEFECTO, decisión técnica autónoma y mutaciones de código/documentos/datos sintéticos solo en entornos realmente aislados; los efectos reales o compartidos conservan sus gates. Checks de PR #2211: Backend offline SUCCESS y Documentation quality SUCCESS; Backend post-merge `52483085325` IN_PROGRESS en última lectura, Documentation post-merge `52483085255` SUCCESS.
+- HEAD `main`: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`. PR #2211 integrada: AVANZAR POR DEFECTO, decisión técnica autónoma y mutaciones de código/documentos/datos sintéticos solo en entornos realmente aislados; los efectos reales o compartidos conservan sus gates. Checks de PR #2211: Backend offline SUCCESS y Documentation quality SUCCESS; checks post-merge `52483085325` y `52483085255`: SUCCESS.
 - **Aclaración de entorno:** Wix Test Site `?rc=test-site` comparte CMS LIVE y no es un entorno aislado para mutaciones de datos. La autorización de desarrollo/QA de #2211 no convierte ese destino en sandbox ni permite alterar datos comerciales compartidos sin el gate correspondiente.
 - PR #2205 integrada: retirada de objetos agregados `__test__` en `eventLog.js` y `fiscalAggregator.web.js`; pruebas por namespace y comentario huérfano retirado de `security.js`.
 - PR #2206 integrada: builder AEAT runtime ya no admite `LOCAL_FIXTURE/PRUEBA_ONLY`; solo `TEST_EXTERNAL`. XML golden queda como fixture estático XSD de CI. No habilita producción fiscal, firma, relay, jobs ni remisiones.
 - #2204: generación de marcadores QA aislada en scripts; runtime TPV acepta solo marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`.
 - Cinco embeds presentes en main: `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt`, `#htmlWidgetCustomService.txt`; los cinco contienen Avenir Light, mayúsculas y capa `mm-avenir-light-presentation`. `#html1` conserva su estilo y cambia simetría/proporciones. Editor Wix/Runtime visual: NOT RUN.
 - PR #2176: OPEN no-Draft; head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. Checks de PR SUCCESS, pero añade cron horario y writer de recuperación financiera. Mantener sin merge conforme a restricción específica; requiere autorización específica, actualización y CI sobre SHA final.
-- PR #2207 y #2210 documentales se cerraron sin merge por avance de main antes de su integración. #2211 está integrada. En este corte, #2176 es la única PR abierta. Issues abiertas: 30; lista completa y criterio en [auditoría de consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
+- PR #2207, #2210 y #2212 documentales se cerraron sin merge por avance de main antes de su integración. #2211 y #2213 están integradas. En este corte, #2176 es la única PR abierta. Issues abiertas: 30; lista completa y criterio en [auditoría de consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 - Política comercial: hasta 100 EUR inclusive, pago presencial por defecto; por encima de 100 EUR, depósito online 30% y saldo en TPV. Configuración efectiva Bookings no revalidada en esta intervención: no cambiar ni afirmar estado activo hasta lectura read-only actual.
 - Caja: 300 EUR es referencia, no orden de inicialización. No crear/actualizar CajaActual sin recuento físico confirmado.
@@ -35,6 +35,7 @@ PRs integradas relevantes:
 - #2204: generación de marcadores QA aislada en `scripts/`; el runtime TPV valida únicamente marcadores explícitos. CI exacto del head `d7ec794bf487fd1462e867bc08fe8a073899b26d`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
 - #2205: eliminados los objetos `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; helpers internos disponibles por exportación de módulo. CI exacto del head `d97c4c27a4c5c35f2d67c56061c948e3f97b1cc8`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
 - #2206: backend AEAT limitado a `TEST_EXTERNAL`; retirado `LOCAL_FIXTURE`, `fixtureClass` como input y `buildAeatLocalRemittanceXml`. El fixture XML se conserva estático para XSD. CI exacto del head `188685648ecfc3368bb559b1ce947ce80954f082`: Backend quality gates, Wix platform guards, Markdown local links y validator/gateway tests SUCCESS.
+- #2213: retirado el bypass `__debug_standalone`/`__debug` de `#html2.txt`; el handshake nonce/bridgeId es obligatorio y se eliminaron logs `console.info`/`console.debug` de los widgets. CI exacto del head `fdeaf60dec20812cba748e39707106bb5bce5a8b`: Backend quality gates (Layer 1 844 PASS, Layer 2 429 PASS, suite offline y P0 SUCCESS), Wix platform guards y Markdown local links SUCCESS.
 
 PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2183 y #2184: supersedidas por consolidación documental.
@@ -42,6 +43,7 @@ PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 - #2191: duplicada y supersedida por #2192.
 - #2207: consolidación documental supersedida y cerrada sin merge al avanzar `main` hasta `714e190`; no se integró su snapshot obsoleto.
+- #2212: consolidación documental cerrada sin merge; su contenido no sustituyó el estado canónico.
 
 PRs abiertas:
 - #2176 (no Draft): recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero.
