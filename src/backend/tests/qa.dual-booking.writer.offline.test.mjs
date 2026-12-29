@@ -414,8 +414,8 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates inte
   assert.match(result.data.checkoutUrl, /^https:\/\/checkout\.example\.test\//);
   assert.equal(writerCalls.length, 2);
   assert.equal(writerCalls[0].booking.selectedPaymentOption, 'ONLINE');
-  assert.equal(writerCalls[0].booking.depositSelected, true,
-    'F1 must explicitly select the configured 30% deposit');
+  assert.equal(writerCalls[0].booking.depositSelected, undefined,
+    'F1 online checkout must charge the full service amount without a deposit');
   assert.notEqual(writerCalls[1].booking.depositSelected, true,
     'free internal F2 must never select a deposit');
   assert.equal(writerCalls[1].booking.selectedPaymentOption, 'OFFLINE',
