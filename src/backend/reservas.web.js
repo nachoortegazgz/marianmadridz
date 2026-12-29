@@ -713,7 +713,10 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         currency === "EUR" &&
         nativePaymentOptions.deposit === true &&
         nativePaymentOptions.online === true &&
-        nativePaymentOptions.inPerson === true &&
+        // Wix Bookings V2 runtime validation requires inPerson=false when deposit=true.
+        // The docs article describes the opposite for partial deposits; the live API
+        // rejects inPerson=true with INVALID_PAYMENT_OPTIONS (request 1798505593...).
+        nativePaymentOptions.inPerson === false &&
         !hasPricingPlan &&
         depositMinor !== null &&
         depositMinor > 0 &&

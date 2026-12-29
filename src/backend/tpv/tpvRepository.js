@@ -2371,18 +2371,20 @@ export async function getPendingTpvBookingBalanceIntents(sessionId) {
     ]);
     const completed = new Set(results.map((item) => {
         const payload = item?.payload || {};
-        return String(payload.orderId || "") + ":" + String(payload.paymentIntentId || "");
+        return String(payload.bookingId || "") + ":" + String(payload.paymentIntentId || "");
     }));
     return intents
         .filter((item) => {
             const payload = item?.payload || {};
-            const key = String(payload.orderId || "") + ":" + String(payload.paymentIntentId || "");
+            const key = String(payload.bookingId || "") + ":" + String(payload.paymentIntentId || "");
             return !completed.has(key);
         })
         .map((item) => {
             const payload = item.payload || {};
             return {
                 _id: item._id,
+                dedupeKey: String(item.dedupeKey || ""),
+                createdAt: item._createdDate || item.createdAt || null,
                 saleId: String(payload.bookingId || ""),
                 bookingId: String(payload.bookingId || ""),
                 orderId: String(payload.orderId || ""),
