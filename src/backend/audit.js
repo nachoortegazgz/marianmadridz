@@ -181,7 +181,7 @@ function _buildControlOperativoRecord({
             loggedAt: now.toISOString(),
         },
         traceId: safeTraceId,
-        expiresAt: new Date(now.getTime() + Math.max(30, Number(SDK_CONFIG?.JOBS?.AUDIT_RETENTION_DAYS) || 90) * 24 * 60 * 60 * 1000),
+        expiresAt: new Date(now.getTime() + Math.max(30, Number(SDK_CONFIG.JOBS.AUDIT_RETENTION_DAYS) || 90) * 24 * 60 * 60 * 1000),
         _createdDate: now,
     };
 }
