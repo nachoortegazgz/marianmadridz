@@ -24,12 +24,12 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD F0: `7943a058b0427041620b0690d825c666e03d8e1e`.
+- `main` HEAD F0: `ebf7b2aead098c819e2ccd3568abf7b89ffedacc` (PR #2195, test-only).
 - PR #2165, #2166, #2173, #2175, #2180, #2182, #2185 y #2174 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
 - PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
 - PR #2184, #2186, #2183, #2181, #2179, #2171, #2188, #2189 y #2190 cerradas sin merge. #2186/#2189/#2190 intentaban habilitar el writer SharePoint sin autorización; #2188 añadía una exportación histórica duplicada con campos fiscales. PR #2176 sigue Draft; no habilitar job/cron ni escrituras financieras sin autorización específica.
 - PR #2174, #2187, #2192 y #2193 integradas; PR #2195 añade solo pruebas contractuales y está integrada en `ebf7b2aead098c819e2ccd3568abf7b89ffedacc`. PR #2176 sigue Draft y no autorizada para activar.
-- Main F0: Wix platform guards SUCCESS (run `52471013947`); Documentation quality SUCCESS (run `52471014025`); Backend offline quality gates SUCCESS (run `52471013933`) en el merge SHA `7943a058b0427041620b0690d825c666e03d8e1e`.
+- Main F0 post-#2195: Backend quality gates SUCCESS (run `52473382271`) y Wix platform guards SUCCESS (run `52473382268`) sobre `ebf7b2a`; Documentation quality SUCCESS en el closeout documental previo. El commit #2195 solo añade aserciones contractuales, sin código de producción.
 
 Inventario de las 30 issues abiertas: [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md).
 
