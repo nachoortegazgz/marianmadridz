@@ -67,7 +67,7 @@ La auditoría anterior registró una consulta real read-only de Wix Bookings V2 
 ## Intento E2E autenticado — bloqueado antes de escribir
 
 - Workflow temporal [52542193545](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193545), rama QA qa/booking-e2e-prueba-20261229, SHA 22c228c07672831be89445e7743604afbed3342e.
-- La sesión privada de QA y el contrato del marcador se validaron. El runner intentó abrir /booking-calendar/balayage-signature-degradado-natural?rc=test-site; la ruta respondió HTTP 404 mientras GetSiteContext devolvía Wix Draft.
+- La sesión privada de QA y el contrato del marcador se validaron. El runner intentó abrir /booking-calendar/balayage-signature-degradado-natural?rc=test-site; la ruta no fue accesible mientras GetSiteContext devolvía Wix Draft; el artefacto registró BOOKING_QA_PAGE_HTTP_ERROR pero no capturó el código HTTP exacto.
 - Resultado del artefacto: bookingSubmissionAttempted=false, businessWritesInvoked=false, cleanupRequired=false. No se creó ni canceló reserva, no se modificó CMS y no se bloqueó disponibilidad. El marcador PRUEBA-20261229-AV6M9VZ fue generado para el intento, pero no se persistió.
 - Backend offline quality gates de la rama: 1.738/1.738 tests PASS (853 Layer 1, 430 Layer 2, 202 suites), ESLint PASS. Esto no es Runtime E2E.
 - PR temporal #2241 cerrada sin merge. Issue #2236 permanece abierta. Para continuar se necesita una URL de Editor Preview accesible con la sesión autenticada o un Test Site accesible; no se publicará el sitio para sortear el bloqueo.
@@ -77,6 +77,6 @@ La auditoría anterior registró una consulta real read-only de Wix Bookings V2 
 
 - Checks de plataforma y calidad documental: se consultan por SHA final de la PR.
 - PR #2235 integrada por squash en `main@c7f1cb26` (head probado `e47622b1cc5be136e3c909874ea7a2256d46dbda`). CI de PR PASS: Layer 1 853/853, Layer 2 430/430, suite offline 1.738/1.738, ESLint PASS, Wix platform guards PASS y Documentation quality PASS. CI de push sobre el merge SHA `c7f1cb26` PASS: Backend offline quality gates run [52511670159](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52511670159), Wix platform guards run [52511670148](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52511670148), Documentation quality run [52511670155](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52511670155).
-- Runtime E2E autenticado: intento ejecutado pero bloqueado por HTTP 404 en la ruta Test Site mientras Wix está Draft; no se envió el formulario. E2E de reserva/checkout y Members Area siguen NOT RUN. No se ha publicado ni desplegado.
+- Runtime E2E autenticado: intento ejecutado pero bloqueado por error de acceso en la ruta Test Site mientras Wix está Draft; el código HTTP exacto no quedó registrado; no se envió el formulario. E2E de reserva/checkout y Members Area siguen NOT RUN. No se ha publicado ni desplegado.
 - No se inició ninguna reserva ni checkout; no hubo cobros ni notificaciones. El intento fallido quedó antes de cualquier escritura. AEAT/Veri*Factu permanece intacto.
 - No se han modificado TPV, AEAT/Veri*Factu, automatizaciones, secretos, permisos ni publicación.
