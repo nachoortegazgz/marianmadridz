@@ -207,8 +207,10 @@ test("TPV fiscal quotes expose readiness blockers and enable confirmed offline c
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
     assert.match(sales, /PENDING_PAYMENT/);
     assert.match(sales, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
-    assert.match(preparation, /taxSettings\.getTaxSettings/);
+    assert.match(preparation, /getWixTaxConfiguration/);
+    assert.match(preparation, /assertWixTaxCalculation/);
     assert.match(preparation, /taxCalculation\.calculateTax/);
+    assert.doesNotMatch(preparation, /taxSettings\.getTaxSettings/);
     assert.match(preparation, /auth\.elevate/);
 });
 

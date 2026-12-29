@@ -969,14 +969,6 @@ export function normalizeMovementKeys(item) {
   return item;
 }
 
-// Tipos impositivos IVA Espana (rigor fiscal Ley 28/2014 RDL).
-export const IVA_RATES = Object.freeze({
-  GENERAL: 0.21,
-  REDUCIDO: 0.10,
-  SUPERREDUCIDO: 0.04,
-  CERO: 0,
-});
-
 // Patron GUID canonico (VAL-R3-05: SSOT unico, validation.js/staff.js).
 const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
