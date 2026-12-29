@@ -30,7 +30,6 @@ function validateEditorPreviewUrl(value, label) {
     assert.equal(url.searchParams.get("metaSiteId"), "188bed94-177c-4bc9-a9f0-35080d874f3e", label + "_METASITE_MISMATCH");
     assert.equal(url.searchParams.get("dsOrigin"), "externalPreview", label + "_NOT_EXTERNAL_PREVIEW");
     assert.equal(url.searchParams.get("configName"), "externalPreview", label + "_CONFIG_MISMATCH");
-    url.searchParams.set("serviceId", "35db5fcf-c076-4221-81bf-953481d51079");
     url.hash = "";
     return url.toString();
 }
@@ -202,7 +201,6 @@ function buildEditorPreviewPageUrl(rootValue, pagePath) {
     const url = new URL(rootValue);
     const rootPath = url.pathname.replace(/\/+$/, "");
     url.pathname = rootPath + "/" + String(pagePath || "").replace(/^\/+/, "");
-    url.searchParams.set("serviceId", "35db5fcf-c076-4221-81bf-953481d51079");
     url.hash = "";
     return url.toString();
 }
@@ -235,7 +233,6 @@ async function ensureServiceIdInPreviewFrame(page) {
     if (frames.length === 1) {
         const url = new URL(frames[0].url());
         if (url.searchParams.get("serviceId") !== "35db5fcf-c076-4221-81bf-953481d51079") {
-            url.searchParams.set("serviceId", "35db5fcf-c076-4221-81bf-953481d51079");
             await frames[0].goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 45000 });
         }
     }
@@ -359,16 +356,7 @@ try {
         await route.continue();
     });
 
-    const previewResponse = await page.goto(safeEditorPreviewUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
-    assert.ok(previewResponse && previewResponse.status() < 400, "EDITOR_PREVIEW_HOME_HTTP_ERROR");
-    await page.waitForTimeout(3000);
-    try {
-        await clickPreviewText(page, /PIDE TU CITA YA!/i, "PIDE TU CITA YA!", 15000);
-    } catch (error) {
-        if (error?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND") throw error;
-        await clickPreviewText(page, /^CATALOGO$/i, "CATALOGO", 15000);
-    }
-    await page.waitForTimeout(3000);
+    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "service-catalog");
     await clickPreviewText(page, /Balayage Signature/i, "Balayage Signature", 25000);
     await page.waitForTimeout(3000);
     await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
