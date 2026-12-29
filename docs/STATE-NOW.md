@@ -18,7 +18,8 @@
 - **PR #2176:** abierta en Draft; recuperación programada de cobros TPV.
 - **PR #2181:** abierta; corrección de exportación de cierres Z y aislamiento laboral.
 - **PR #2183:** abierta; auditoría documental de deuda y gates.
-- **PR #2179:** limpieza documental en base anterior; se sustituye por una PR basada en el HEAD actual.
+- **PR #2179:** cerrada por base obsoleta; sustituida por PR #2184.
+- **PR #2184:** limpieza documental de este cambio; checks pendientes.
 
 ## Límites
 
