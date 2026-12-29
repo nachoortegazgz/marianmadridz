@@ -68,6 +68,7 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
     body { overflow-y:auto; }
     #root.widget-container { height:auto; max-height:none; overflow:visible; min-height:100dvh; padding:10px; }
     .booking-hero, .layout { grid-template-columns:1fr; }
+    .booking-hero-copy { padding:clamp(18px,4vw,24px); }
     .booking-hero-image { height:clamp(180px,42vw,240px); min-height:0; }
     .layout > div:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
     .layout > div:first-child > * { width:100%; }
@@ -77,6 +78,8 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
   @media (max-width:480px) {
     .booking-hero-copy { padding:clamp(18px,4vw,24px); }
     .layout { gap:16px; }
+    .layout > div:first-child { gap:14px; }
+    .panel, .layout > aside { padding:16px; }
     .row { grid-template-columns:1fr; }
     .service-chips { gap:5px; }
     .calendar-grid { gap:1px; }
