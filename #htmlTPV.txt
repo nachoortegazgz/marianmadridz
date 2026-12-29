@@ -777,6 +777,17 @@ input[type="checkbox"], input[type="radio"] {
   }
 </style>
 
+<style id="mm-avenir-light-presentation">
+/* Marian Madrid — tipografía común de los componentes HTML */
+html, body {
+  font-family: "Avenir Light", "Avenir Next", Avenir, sans-serif !important;
+  font-weight: 300;
+}
+body, body * {
+  font-family: "Avenir Light", "Avenir Next", Avenir, sans-serif !important;
+  text-transform: uppercase !important;
+}
+</style>
 </head>
 <body>
 <div class="shell" id="tpvApp">
