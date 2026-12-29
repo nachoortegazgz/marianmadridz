@@ -60,8 +60,8 @@ En `src/backend/exports/sharePointPreflightCore.js`:
 
 - Este resultado acredita identidad app-only con el rol de aplicación mínimo esperado y acceso de lectura a la raíz del drive seleccionado.
 - No acredita permiso `write` en la asignación `Sites.Selected`, ni capacidad de crear archivos.
-- El cron `syncSharePointRegistryJob` está definido en `src/backend/jobs.config` con expresión `9 * * * *`; `src/backend/crons.js` invoca `runSharePointSync()` sin `dryRun`, cuyo valor por defecto es `false`. El writer no tiene gate global default-off en el código actual.
+- El cron `syncSharePointRegistryJob` está definido en `src/backend/jobs.config` con expresión `9 * * * *`; PR #2239 (merge SHA `b19d0991a8eab02591caee538d6e138d27986019`) restauró `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. El cron retorna `SKIPPED` antes de llamar al runner y `runSharePointSync()` aplica una segunda barrera antes de lock, CMS queries, Graph upload, cursores o alertas. El dry-run read-only sigue permitido.
 - La última lectura de Wix GetSiteContext disponible en esta auditoría indicaba estado Draft. El estado Draft no equivale a despliegue/activación de cron.
 - No se ejecutaron escrituras en Wix CMS ni SharePoint, no se crearon carpetas/archivos, no se cambiaron ACLs ni se publicó Wix.
-- Próximo gate: inspección read-only de permisos/grant y definición de una ubicación QA autorizada; después, prueba de archivo sintético con upload/read-back/hash bajo control, sin tocar datos operativos.
+- Próximo gate: recibir la salida read-only de `Audit-M365Capa3.ps1` para grant `write` y rutas; después preparar el canario sintético `QA-CANARY-*` con `conflictBehavior=fail`, read-back SHA-256 y limpieza posterior, sin tocar datos operativos. No habilitar el flag hasta aceptar ese resultado.
 
