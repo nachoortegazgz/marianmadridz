@@ -66,9 +66,12 @@ test("P0-Z-01 nightly Z job is observational and never fabricates a system close
         "// =============================================================================\n// CRON: cleanExpiredBookingControl"
     );
 
-    assert.doesNotMatch(nightly, /registerZClosingInternal/);
+    assert.doesNotMatch(nightly, /registerZClosingInternal|insertTpvEvent/);
+    assert.match(nightly, /queryTpvOperationalLedgerRecords/);
+    assert.match(nightly, /TPV_TICKET_Z/);
+    assert.match(nightly, /TPV_LOGICAL_TICKET_Z/);
     assert.match(nightly, /NIGHTLY_Z_CLOSING_MANUAL_REQUIRED/);
-    assert.match(nightly, /recordDomain/);
+    assert.doesNotMatch(nightly, /HISTORICO_CIERRES_Z/);
 });
 
 test("P0-Z-02 legacy cashier close writers are absent and Ticket Z remains the canonical close", async () => {

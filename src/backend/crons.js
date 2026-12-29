@@ -92,6 +92,7 @@ import {
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
 import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
 import { runSharePointSync } from "backend/exports/sharePointSync";
+import { queryTpvOperationalLedgerRecords } from "backend/tpv/tpvRepository";
 
 const log = logger;
 const API_TIMEOUT_MS =
@@ -1780,63 +1781,64 @@ return result;
  * It does not create/sign Z closings or modify CajaActual.
  */
 export async function verifyNightlyZClosing() {
-const traceId = makeTraceId("cron-nightly-z");
-const result = { checkedDate: null, closed: false, alerted: false, errors: [] };
+    const traceId = makeTraceId("cron-nightly-z");
+    const result = { checkedDate: null, closed: false, alerted: false, errors: [] };
 
-try {
-const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: SDK_CONFIG.TZ })
-.format(new Date(Date.now() - 24 * 60 * 60 * 1000));
-result.checkedDate = ymd;
+    try {
+        const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: SDK_CONFIG.TZ })
+            .format(new Date(Date.now() - 24 * 60 * 60 * 1000));
+        result.checkedDate = ymd;
 
-// 1) Verificacion por lectura directa (fuerte): el id canonico es Z_<fecha>.
-const zId = `Z_${ymd}`;
-let existingZ = null;
-try {
-existingZ = await dalGet(BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, zId);
-} catch (readErr) {
-result.errors.push({ stage: "readZ", error: readErr?.message || "UNKNOWN" });
-}
+        // TPV V3 owns Z in the append-only physical ledger. HistoricoCierresZ
+        // is a read-only legacy projection and must never be the existence gate.
+        const ledger = await queryTpvOperationalLedgerRecords({
+            movementTypes: ["TPV_TICKET_Z"],
+            limit: 1000,
+            maxScanRecords: 100000,
+        });
+        if (ledger.hasMore) {
+            throw new Error("TPV_Z_LEDGER_SCAN_INCOMPLETE");
+        }
+        const existingZ = ledger.records.find((record) =>
+            record.payloadFiscal?.logicalCollection === "TPV_LOGICAL_TICKET_Z" &&
+            String(record.operationDate || "") === ymd &&
+            String(record.status || "").toUpperCase() === "CERRADO"
+        );
 
-if (existingZ) {
-result.closed = true;
-log.info("verifyNightlyZClosing: day already closed", {
-checkedDate: ymd,
-closingStatus: existingZ.closingStatus,
-signature: existingZ.closingSignatureStatus,
-traceId,
-});
-return result;
-}
+        if (existingZ) {
+            result.closed = true;
+            log.info("verifyNightlyZClosing: canonical TPV Z found", {
+                checkedDate: ymd,
+                traceId,
+            });
+            return result;
+        }
 
-// 2) El cron es observacional: no fabrica una identidad de cierre ni un
-//    recordDomain. El cierre Z requiere responsable autenticado y dominio
-//    aprobado; si no existe el registro, se deriva a revisión manual.
-// 3) Dia sin cerrar y sin posibilidad de cierre automatico => ALERT
-//    deduplicada (una por fecha) en ControlOperativo.
-const alert = await notifyOperationalAlert({
-alertType: "NIGHTLY_Z_CLOSING_MANUAL_REQUIRED",
-severity: "WARN",
-message: "Cierre diario pendiente de revisión manual.",
-data: { operationDate: ymd, actionRequired: "CREATE_OR_REVIEW_Z_CLOSING" },
-traceId,
-entityId: ymd,
-source: "backend/crons.js",
-dedupeKey: `NIGHTLY_Z_CLOSING_${ymd}`,
-operationDate: ymd,
-});
-result.alerted = Boolean(alert?.created);
+        // Observational only: never create/sign Z or mutate CajaActual.
+        const alert = await notifyOperationalAlert({
+            alertType: "NIGHTLY_Z_CLOSING_MANUAL_REQUIRED",
+            severity: "WARN",
+            message: "Cierre diario pendiente de revisión manual.",
+            data: { operationDate: ymd, actionRequired: "CREATE_OR_REVIEW_Z_CLOSING" },
+            traceId,
+            entityId: ymd,
+            source: "backend/crons.js",
+            dedupeKey: `NIGHTLY_Z_CLOSING_${ymd}`,
+            operationDate: ymd,
+        });
+        result.alerted = Boolean(alert?.created);
 
-log.warn("verifyNightlyZClosing: manual Z required", {
-checkedDate: ymd,
-alerted: result.alerted,
-traceId,
-});
-} catch (err) {
-log.error("verifyNightlyZClosing failed", { error: err?.message, traceId });
-result.errors.push({ query: "main", error: err?.message });
-}
+        log.warn("verifyNightlyZClosing: manual Z required", {
+            checkedDate: ymd,
+            alerted: result.alerted,
+            traceId,
+        });
+    } catch (err) {
+        log.error("verifyNightlyZClosing failed", { error: err?.message, traceId });
+        result.errors.push({ query: "canonicalTpvLedger", error: err?.message || "UNKNOWN" });
+    }
 
-return result;
+    return result;
 }
 
 // =============================================================================

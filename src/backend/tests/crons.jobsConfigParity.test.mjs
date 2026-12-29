@@ -519,19 +519,61 @@ test('CRON-Z-ENTRY-01 nightly cron verifies only; it never creates a fiscal clos
   assert.doesNotMatch(cronSource, /registerZClosingInternal|registerZClosing/);
 });
 
-test('CRON-Z-01 verifyNightlyZClosing is idempotent when the day is already closed', async () => {
+test('CRON-Z-01 verifyNightlyZClosing reads canonical TPV_LOGICAL_TICKET_Z from MovimientosCaja', async () => {
   wixDataMock._reset();
-  // The Z row for yesterday exists (manual closing by the cashier), so the
-  // cron must verify-by-read and exit WITHOUT alerting or throwing.
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' })
+    .format(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
+    _id: 'TPV-Z-QA-001',
+    transactionId: 'TPV-Z-QA-001',
+    movementType: 'TPV_TICKET_Z',
+    recordSource: 'TPV_LEDGER',
+    traceId: 'trace-tpv-z-qa-001',
+    sequenceNumber: 1,
+    previousRecordHash: '0'.repeat(64),
+    hash: 'a'.repeat(64),
+    recordTimestamp: new Date(),
+    payloadFiscal: {
+      logicalCollection: IC.TPV_COLLECTIONS.TICKET_Z,
+      sourceType: 'TPV',
+      siteId: IC.TPV_RUNTIME_POLICY.SITE_ID,
+      ledgerVersion: IC.TPV_RUNTIME_POLICY.LEDGER_VERSION,
+      schemaVersion: IC.TPV_RUNTIME_POLICY.SCHEMA_VERSION,
+      requestFingerprint: 'b'.repeat(64),
+      sessionId: 'TPV-SESSION-QA-001',
+      ledgerRecord: { operationDate: ymd, status: 'CERRADO', reportId: 'Z-TPV-SESSION-QA-001' },
+    },
+  }]);
+  const result = await CR.verifyNightlyZClosing();
+  assert.equal(result.closed, true);
+  assert.equal(result.alerted, false);
+  assert.deepStrictEqual(result.errors, []);
+  const alerts = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
+    .filter((r) => r.eventType);
+  assert.deepStrictEqual(alerts, []);
+});
+
+test('CRON-Z-02 legacy HistoricoCierresZ row does not satisfy the canonical TPV close check', async () => {
+  wixDataMock._reset();
   const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' })
     .format(new Date(Date.now() - 24 * 60 * 60 * 1000));
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, [
     { _id: `Z_${ymd}`, operationDate: ymd, closingStatus: 'CERRADO', closingSignatureStatus: 'SIGNED' },
   ]);
-  await CR.verifyNightlyZClosing();
+  const result = await CR.verifyNightlyZClosing();
+  assert.equal(result.closed, false);
+  assert.equal(result.alerted, true);
+  assert.deepStrictEqual(result.errors, []);
   const alerts = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
-    .filter((r) => r.eventType);
-  assert.deepStrictEqual(alerts, [], 'must NOT raise an alert when the day is verifiably closed');
+    .filter((r) => r.eventType === 'NIGHTLY_Z_CLOSING_MANUAL_REQUIRED');
+  assert.strictEqual(alerts.length, 1);
+});
+
+test('CRON-Z-03 nightly Z verification remains observational and never writes a TPV ledger event', () => {
+  const cronSource = fs.readFileSync(backendPath('crons.js'), 'utf8');
+  assert.match(cronSource, /queryTpvOperationalLedgerRecords/);
+  assert.match(cronSource, /movementTypes: \["TPV_TICKET_Z"\]/);
+  assert.doesNotMatch(cronSource, /insertTpvEvent|registerZClosing/);
 });
 
 test('CRON-Z-02 verifyNightlyZClosing raises MANUAL_REQUIRED alert when no close can be created', async () => {
