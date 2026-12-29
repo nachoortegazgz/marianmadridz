@@ -1,0 +1,309 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFile, writeFile } from "node:fs/promises";
+import { createQaRecordMarker } from "./qaRecordMarker.js";
+
+const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
+const storageStatePath = String(process.env.WIX_BOOKING_STORAGE_STATE_PATH || "").trim();
+const bookingUrl = String(process.env.WIX_BOOKING_QA_DUAL_URL || "").trim();
+const myBookingsUrl = String(process.env.WIX_BOOKING_QA_MY_BOOKINGS_URL || "").trim();
+const expectedMemberName = String(process.env.WIX_BOOKING_QA_EXPECTED_MEMBER_NAME || "").trim();
+const expectedServiceName = "Balayage Signature (Degradado Natural)";
+const expectedF2Name = "F2-Balayage Signature (Degradado Natural)";
+const runId = String(process.env.GITHUB_RUN_ID || "local-run").replace(/[^a-zA-Z0-9-]/g, "");
+const reportPath = process.env.WIX_BOOKING_QA_REPORT || "marian-runtime-booking-qa-e2e-report.json";
+
+assert.equal(process.env.WIX_BOOKING_RUNTIME_MODE, "qa-write", "BOOKING_QA_RUNTIME_MODE_REQUIRED");
+assert.equal(process.env.WIX_BOOKING_QA_WRITE_AUTHORIZED, "PRUEBA_ONLY", "BOOKING_QA_WRITE_AUTHORIZATION_REQUIRED");
+assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
+assert.ok(storageStatePath, "WIX_BOOKING_STORAGE_STATE_PATH_REQUIRED");
+assert.ok(expectedMemberName, "WIX_BOOKING_QA_EXPECTED_MEMBER_NAME_REQUIRED");
+
+function validateTestSiteUrl(value, label, { allowRoot = false } = {}) {
+    const url = new URL(value);
+    assert.equal(url.protocol, "https:", label + "_MUST_USE_HTTPS");
+    assert.equal(url.hostname, "www.marianmadrid.es", label + "_HOST_NOT_ALLOWLISTED");
+    assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_USE_TEST_SITE_ROUTE_MARKER");
+    if (!allowRoot) assert.ok(url.pathname !== "/" && url.pathname.length > 1, label + "_PATH_REQUIRED");
+    return url.toString();
+}
+const safeBookingUrl = validateTestSiteUrl(bookingUrl, "WIX_BOOKING_QA_DUAL_URL");
+const safeMyBookingsUrl = validateTestSiteUrl(myBookingsUrl, "WIX_BOOKING_QA_MY_BOOKINGS_URL");
+
+const storageState = JSON.parse(await readFile(storageStatePath, "utf8"));
+assert.ok(Array.isArray(storageState.cookies) && storageState.cookies.length > 0, "BOOKING_MEMBER_COOKIES_REQUIRED");
+assert.ok(Array.isArray(storageState.origins), "BOOKING_MEMBER_ORIGINS_REQUIRED");
+
+const marker = createQaRecordMarker({
+    idempotencyKey: "marian-booking-qa-e2e:" + runId + ":dual-f1-f2",
+    occurredAt: new Date(),
+});
+const require = createRequire(moduleRoot + "/@playwright/test/index.js");
+const { chromium } = require("playwright");
+
+const report = {
+    result: "FAIL",
+    runId,
+    marker,
+    target: "WIX_PUBLISHED_TEST_SITE_ROUTE_SHARED_LIVE_CMS",
+    editorSiteStateAtPreflight: "DRAFT",
+    executionMode: "qa-write",
+    bookingSubmissionAttempted: false,
+    bookingResult: "NOT_STARTED",
+    businessWritesInvoked: false,
+    externalPaymentRequestsBlocked: 0,
+    participantNotificationsRequested: false,
+    paymentChannel: null,
+    service: expectedServiceName,
+    selectedAddOnCount: 0,
+    selectedDate: null,
+    selectedStartTime: null,
+    dualSlotPayloadObserved: false,
+    f1TitleVisibleInMyBookings: false,
+    f2TitleVisibleInMyBookings: false,
+    f1StartTimeVisibleInMyBookings: false,
+    myBookingsResult: "NOT_REACHED",
+    cleanupRequired: false,
+    timestamp: new Date().toISOString(),
+};
+
+function normalizeText(value) {
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+function safeError(error) {
+    return {
+        name: String(error?.name || "Error"),
+        code: String(error?.code || ""),
+        message: String(error?.message || error)
+            .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
+            .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[REDACTED_PHONE]")
+            .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
+            .replace(/https?:\/\/\S+/gi, "[REDACTED_URL]")
+            .slice(0, 400),
+    };
+}
+async function persistReport() {
+    report.timestamp = new Date().toISOString();
+    await writeFile(reportPath, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
+}
+function madridDateParts(date = new Date()) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(date);
+    return Object.fromEntries(parts.filter((p) => p.type !== "literal").map((p) => [p.type, p.value]));
+}
+function parseMonthTitle(title, day) {
+    const normalized = normalizeText(title);
+    const match = normalized.match(/(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+de\s+(\d{4})/);
+    assert.ok(match, "BOOKING_MONTH_TITLE_UNPARSABLE");
+    const monthIndex = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"].indexOf(match[1]);
+    return Date.UTC(Number(match[2]), monthIndex, Number(day));
+}
+function dateYmd(timestamp) {
+    const d = new Date(timestamp);
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+}
+async function navigate(page, url) {
+    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.waitForLoadState("load", { timeout: 20000 }).catch(() => null);
+    await page.locator("#SITE_CONTAINER").waitFor({ state: "attached", timeout: 20000 }).catch(() => null);
+    assert.ok(response && response.status() < 400, "BOOKING_QA_PAGE_HTTP_ERROR");
+    const finalUrl = new URL(page.url());
+    assert.equal(finalUrl.protocol, "https:", "BOOKING_QA_FINAL_URL_NOT_HTTPS");
+    assert.equal(finalUrl.hostname, "www.marianmadrid.es", "BOOKING_QA_FINAL_HOST_NOT_ALLOWLISTED");
+    assert.equal(finalUrl.searchParams.get("rc"), "test-site", "BOOKING_QA_TEST_SITE_MARKER_LOST");
+    return response;
+}
+async function findBookingFrame(page) {
+    const deadline = Date.now() + 60000;
+    while (Date.now() < deadline) {
+        for (const candidate of page.frames()) {
+            if (candidate === page.mainFrame()) continue;
+            if (await candidate.locator("#btnConfirm").count().catch(() => 0)) return candidate;
+        }
+        await page.waitForTimeout(250);
+    }
+    throw new Error("BOOKING_QA_HTML1_FRAME_NOT_FOUND");
+}
+async function waitForSlotPayload(frame) {
+    await frame.waitForFunction(() => {
+        const data = window.__MM_QA_SLOT_DATA__;
+        return Array.isArray(data) ? data.length > 0 : Array.isArray(data?.slots) && data.slots.length > 0;
+    }, null, { timeout: 20000 });
+    return frame.evaluate(() => {
+        const data = window.__MM_QA_SLOT_DATA__;
+        return Array.isArray(data) ? data[0] : data.slots[0];
+    });
+}
+async function selectFirstInWindowSlot(frame) {
+    const parts = madridDateParts();
+    const today = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+    const min = today + 86400000;
+    const max = today + 15 * 86400000;
+
+    for (let monthStep = 0; monthStep < 2; monthStep++) {
+        const monthTitle = await frame.locator("#monthTitle").innerText();
+        const days = frame.locator("#calendarGrid .day-cell.available");
+        const count = await days.count();
+        for (let index = 0; index < count; index++) {
+            const dayText = await days.nth(index).innerText();
+            const day = Number(dayText.trim());
+            const date = parseMonthTitle(monthTitle, day);
+            if (date < min || date > max) continue;
+
+            await days.nth(index).click();
+            await frame.waitForFunction(() =>
+                document.querySelectorAll("#slotsContainer .slot-btn").length > 0,
+            null, { timeout: 12000 }).catch(() => null);
+            const slotButtons = frame.locator("#slotsContainer .slot-btn");
+            if (!(await slotButtons.count())) continue;
+
+            const payloadSlot = await waitForSlotPayload(frame);
+            const f1 = payloadSlot?.slotF1 || payloadSlot;
+            const f2 = payloadSlot?.slotF2 || null;
+            assert.ok(f1, "BOOKING_QA_F1_SLOT_MISSING");
+            assert.ok(f2, "BOOKING_QA_F2_SLOT_MISSING");
+            report.dualSlotPayloadObserved = true;
+
+            const first = slotButtons.first();
+            const timeLabel = (await first.innerText()).trim();
+            assert.ok(timeLabel, "BOOKING_QA_F1_START_TIME_MISSING");
+            assert.equal(await first.locator(".slot-phase2").count(), 0, "F2_MUST_NOT_BE_SHOWN_IN_SLOT_LABEL");
+            await first.click();
+            report.selectedDate = dateYmd(date);
+            report.selectedStartTime = timeLabel.split("\n")[0].trim();
+            return { date, timeLabel, f1, f2 };
+        }
+        if (monthStep === 0) {
+            const oldTitle = await frame.locator("#monthTitle").innerText();
+            await frame.locator("#btnNextMonth").click();
+            await frame.waitForFunction((previous) =>
+                document.querySelector("#monthTitle")?.innerText !== previous,
+            oldTitle, { timeout: 10000 });
+            await frame.waitForFunction(() =>
+                document.querySelectorAll("#calendarGrid .day-cell.available").length > 0,
+            null, { timeout: 15000 }).catch(() => null);
+        }
+    }
+    throw new Error("BOOKING_QA_NO_AVAILABLE_SLOT_IN_15_DAY_WINDOW");
+}
+
+let browser;
+let context;
+try {
+    browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "msedge", headless: true });
+    context = await browser.newContext({ storageState });
+    const page = await context.newPage();
+
+    await page.addInitScript(() => {
+        Object.defineProperty(window, "__MM_QA_SLOT_DATA__", { value: null, configurable: true, writable: true });
+        window.addEventListener("message", (event) => {
+            const message = event?.data;
+            if (message && typeof message === "object" && message.type === "MM_AVAIL" &&
+                message.payload && message.payload.action === "slots") {
+                window.__MM_QA_SLOT_DATA__ = message.payload.data ?? null;
+            }
+        }, true);
+    });
+
+    await page.route("**/*", async (route) => {
+        const request = route.request();
+        const url = request.url();
+        if (request.method().toUpperCase() === "POST" && /(?:checkout|payment-intents|payments\/)/i.test(url)) {
+            report.externalPaymentRequestsBlocked += 1;
+            await route.abort("blockedbyclient");
+            return;
+        }
+        await route.continue();
+    });
+
+    await navigate(page, safeBookingUrl);
+    const frame = await findBookingFrame(page);
+    await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 20000 });
+    const serviceTitle = await frame.locator("#heroServiceTitle").innerText();
+    assert.ok(normalizeText(serviceTitle).includes(normalizeText(expectedServiceName)), "BOOKING_QA_WRONG_SERVICE");
+
+    await frame.waitForFunction(() => {
+        const name = document.querySelector("#inputName")?.value || "";
+        const email = document.querySelector("#inputEmail")?.value || "";
+        const phone = document.querySelector("#inputPhone")?.value || "";
+        return Boolean(name.trim() && email.trim() && phone.trim());
+    }, null, { timeout: 20000 });
+
+    const memberName = await frame.locator("#inputName").inputValue();
+    assert.equal(normalizeText(memberName), normalizeText(expectedMemberName), "BOOKING_QA_MEMBER_IDENTITY_MISMATCH");
+    const emailValue = await frame.locator("#inputEmail").inputValue();
+    const phoneValue = await frame.locator("#inputPhone").inputValue();
+    assert.ok(emailValue.includes("@"), "BOOKING_QA_MEMBER_EMAIL_MISSING");
+    assert.ok(phoneValue.trim().length >= 6, "BOOKING_QA_MEMBER_PHONE_MISSING");
+
+    const payment = frame.locator("input[name='channelType']:checked");
+    report.paymentChannel = await payment.getAttribute("value");
+    assert.equal(report.paymentChannel, "PRESENCIAL", "BOOKING_QA_PRESENCIAL_MUST_BE_DEFAULT");
+
+    const addOnBoxes = frame.locator("#addonsTopContainer .addon-item input[type='checkbox']");
+    const addOnCount = await addOnBoxes.count();
+    assert.equal(addOnCount, 3, "BOOKING_QA_EXPECTED_THREE_ADDONS_FOR_DUAL_SERVICE");
+    const addOnCopy = normalizeText(await frame.locator("#addonsTopContainer").innerText());
+    assert.ok(addOnCopy.includes("hasta 3 extras"), "BOOKING_QA_ADDON_PROMPT_MUST_SAY_THREE");
+    for (let index = 0; index < 3; index++) {
+        await frame.locator("#addonsTopContainer .addon-item input[type='checkbox']").nth(index).check();
+    }
+    const selectedCount = await frame.locator("#addonsTopContainer .addon-item input[type='checkbox']:checked").count();
+    report.selectedAddOnCount = selectedCount;
+    assert.equal(selectedCount, 3, "BOOKING_QA_THREE_ADDONS_NOT_SELECTED");
+
+    const slot = await selectFirstInWindowSlot(frame);
+    const todayParts = madridDateParts();
+    const todayUtc = Date.UTC(Number(todayParts.year), Number(todayParts.month) - 1, Number(todayParts.day));
+    assert.ok(slot.date > todayUtc && slot.date <= todayUtc + 15 * 86400000, "BOOKING_QA_SLOT_OUTSIDE_15_DAY_WINDOW");
+
+    await frame.locator("#inputPreferences").fill(marker + " E2E dual F1/F2");
+    await frame.locator("#inputRGPD").check();
+    await frame.locator("#btnConfirm").waitFor({ state: "visible", timeout: 10000 });
+    assert.equal(await frame.locator("#btnConfirm").isDisabled(), false, "BOOKING_QA_CONFIRM_BUTTON_DISABLED");
+
+    report.bookingSubmissionAttempted = true;
+    report.businessWritesInvoked = true;
+    report.bookingResult = "SUBMISSION_IN_PROGRESS";
+    report.cleanupRequired = true;
+    await persistReport();
+
+    await frame.locator("#btnConfirm").click();
+    await frame.waitForFunction(() => {
+        const status = document.querySelector("#bookingStatus")?.innerText || "";
+        const button = document.querySelector("#btnConfirm")?.innerText || "";
+        return /confirmad/i.test(status) || /confirmad/i.test(button);
+    }, null, { timeout: 120000 });
+
+    report.bookingResult = "CONFIRMED_UI";
+    await page.waitForTimeout(5000);
+
+    await navigate(page, safeMyBookingsUrl);
+    await page.locator("body").waitFor({ state: "visible", timeout: 15000 });
+    await page.waitForTimeout(4000);
+    const body = normalizeText(await page.locator("body").innerText());
+    report.f1TitleVisibleInMyBookings = body.includes(normalizeText(expectedServiceName));
+    report.f2TitleVisibleInMyBookings = body.includes(normalizeText(expectedF2Name));
+    report.f1StartTimeVisibleInMyBookings = body.includes(normalizeText(report.selectedStartTime));
+    report.myBookingsResult = report.f1TitleVisibleInMyBookings &&
+        report.f1StartTimeVisibleInMyBookings && !report.f2TitleVisibleInMyBookings
+        ? "PASS_F1_ONLY"
+        : "FAIL_F1_F2_PRESENTATION";
+    assert.equal(report.myBookingsResult, "PASS_F1_ONLY", "MY_BOOKINGS_MUST_SHOW_F1_NAME_AND_START_ONLY");
+
+    report.result = "PASS_E2E_BOOKING_CREATED_PENDING_RECONCILIATION_AND_CLEANUP";
+    report.cleanupRequired = true;
+    await persistReport();
+    console.log("WIX_BOOKING_QA_E2E=PASS_UI_PENDING_CMS_AND_BOOKINGS_READBACK");
+    console.log(JSON.stringify(report, null, 2));
+} catch (error) {
+    report.result = "FAIL";
+    report.error = safeError(error);
+    await persistReport();
+    console.error("WIX_BOOKING_QA_E2E=FAIL", JSON.stringify(report));
+    process.exitCode = 1;
+} finally {
+    if (context) await context.close().catch(() => null);
+    if (browser) await browser.close().catch(() => null);
+}
