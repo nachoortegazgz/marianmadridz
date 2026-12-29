@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO — 2026-12-28:** sus SHA, PR, issue count, checks y estados de runner/cron no son vigentes. M365/SharePoint Capa Externa está fuera del MVP Fase 1; consultar [STATE-NOW](../STATE-NOW.md) y [Integraciones — alcance y vigencia](../integraciones/README.md) antes de cualquier acción.
+
 # Auditoría de consolidación GitHub — 2026-12-28 (corte post-merge)
 
 ## Alcance y método

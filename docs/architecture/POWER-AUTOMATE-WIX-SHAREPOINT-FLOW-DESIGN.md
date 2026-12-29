@@ -1,3 +1,5 @@
+> **DISEÑO DE REFERENCIA / PAUSADO — 2026-12-29:** M365/SharePoint Capa Externa está fuera del MVP Fase 1. Este diseño no autoriza crear, configurar, despachar ni activar flujos. Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md), [STATE-NOW](../STATE-NOW.md) y [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md).
+
 > **RETIRADO / SUPERSEDIDO — 2026-12-22:** este diseño de flujos RAW/Outbox y rutas de eventos queda fuera de operación. No recrear flows PA que lean Outbox ni que escriban archivos. El origen son las colecciones Wix personalizadas; el exportador Wix/Graph futuro hará lectura directa con mapping aprobado. Power Automate queda limitado a alertas y conciliación. Ver STATE-NOW y arquitectura técnica vigente.
 
 # Diseño de flujos Power Automate — MarianMadrid

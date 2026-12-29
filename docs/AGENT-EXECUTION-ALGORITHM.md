@@ -20,7 +20,7 @@ Reglas no negociables:
 5. Mantener una única lógica de negocio para QA y operación. Fixtures/adaptadores sustituyen dependencias o efectos externos, nunca reglas.
 6. Aplicar pruebas proporcionales al riesgo y demostrar cada nivel por separado.
 7. No convertir hipótesis, trabajo documental, código escrito o CI en aceptación funcional.
-8. No realizar efectos externos, destructivos o irreversibles sin autorización y gates específicos.
+8. Identificar el entorno antes de mutar. En dev/CI/fixtures realmente aislados se permiten cambios y borrados de código, documentación y datos sintéticos dentro del alcance; aplicar gates específicos a datos compartidos/productivos y efectos externos reales, no a simulaciones.
 9. Registrar evidencia, incertidumbres, decisiones, pendientes y siguiente acción.
 10. Continuar el trabajo independiente aunque exista un bloqueo parcial.
 
@@ -257,15 +257,16 @@ Ante un obstáculo:
 1. Precisar condición, evidencia, impacto y alcance bloqueado.
 2. Investigar una alternativa compatible: prueba offline, fixture, adaptador, lectura read-only o tarea independiente.
 3. Continuar inmediatamente el trabajo que no dependa del bloqueo.
-4. Pedir autorización solo para el efecto que realmente la requiera.
-5. No eludir permisos, seguridad, ley, gates ni controles de integridad.
-6. No repetir intentos idénticos.
-7. Registrar la acción concreta que desbloquea lo pendiente.
+4. En dev/CI/fixtures realmente aislados, ejecutar las mutaciones y borrados sintéticos necesarios dentro del alcance sin pedir autorización repetida.
+5. Pedir autorización solo para el efecto real/compartido que realmente la requiera.
+6. No eludir permisos, seguridad, ley, gates ni controles de integridad.
+7. No repetir intentos idénticos.
+8. Registrar la acción concreta que desbloquea lo pendiente.
 
 Reglas de decisión:
 - Incertidumbre técnica: consultar fuente primaria; si persiste, documentar hipótesis y no fijar contrato por suposición.
-- Runtime/tenant no disponible: ejecutar solo capas inferiores y declarar NOT RUN/BLOCKED en las superiores.
-- Escritura no autorizada: preparar el procedimiento y pruebas seguras; no ejecutar la escritura.
+- Runtime/tenant no disponible: ejecutar capas inferiores y declarar NOT RUN/BLOCKED en las superiores.
+- Escritura no autorizada sobre datos compartidos/productivos: preparar el procedimiento y pruebas seguras; no ejecutar ese efecto. Las escrituras sintéticas en un entorno realmente aislado siguen permitidas.
 - API externa desconocida, datos en riesgo, acción irreversible o efectos no controlados: detener esa acción; continuar lo independiente.
 - Conflicto documental: identificar autoridad por dominio, corregir la fuente derivada y conservar historia relevante.
 

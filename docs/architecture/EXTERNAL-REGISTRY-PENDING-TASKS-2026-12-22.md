@@ -1,4 +1,6 @@
-# Reconciliación vigente del backlog — dossier de negocio 2026-12-28
+> **PAUSADO / FUERA DEL MVP FASE 1 — 2026-12-29:** las tareas Fase 1/2/3 y los estados de runner/cron descritos abajo no están autorizados para ejecución. El writer permanece default-off y el job no-op. No provisionar, modificar ACL, crear flujos, activar Graph ni realizar uploads/read-back. Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md), [STATE-NOW](../STATE-NOW.md) y [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md).
+
+# Backlog histórico pausado — Capa Externa (corte 2026-12-28)
 
 > El [Dossier consolidado de Capa Externa](CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md) añade las decisiones de negocio, la separación RAW/Gestoría, el estado real de los exportadores CSV y los datos faltantes. Esta sección prevalece sobre estados históricos de tareas de Fase 2/3 que contradigan el estado operativo de [STATE-NOW](../STATE-NOW.md).
 
@@ -11,9 +13,9 @@
 
 ---
 
-## Reconciliación vigente F1-T5 — 2026-12-22 (PR #1597 integrada)
+## Reconciliación histórica F1-T5 — 2026-12-22 (PR #1597 integrada)
 
-## Reconciliación vigente — 2026-12-23 (supersede estados anteriores)
+## Reconciliación histórica — 2026-12-23 (supersedida)
 
 > Esta sección inicial es la única reconciliación vigente del backlog. Las secciones históricas posteriores conservan análisis y criterios de origen, pero sus estados de código/PR/CI no se reutilizan. Prevalece [STATE-NOW](../STATE-NOW.md).
 
