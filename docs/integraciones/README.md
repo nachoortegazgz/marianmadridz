@@ -3,7 +3,7 @@
 **Revisión:** 2026-12-29.  
 **Estado de aceptación:** NO VERIFICADO EN WIX RUNTIME / SHAREPOINT.
 
-> **Advertencia operativa — PR #2223:** por instrucción expresa del propietario se eliminó el gate global `SHAREPOINT_SYNC_CONFIG.ENABLED` y el guard `SHAREPOINT_SYNC_DISABLED`. El cron `syncSharePointRegistryJob` está programado a las 09 de cada hora y llama a `runSharePointSync()` sin argumentos; el runner usa `dryRun=false` y los dominios por defecto `bookings`, `orders`, `payments`, `refunds`, `tpv`, `cash`, `closures`, `invoices` e `inventory`. **No está deshabilitado ni es no-op. Si este código se publica, puede intentar escrituras Graph.** No hay evidencia de ejecución Runtime, identidad app-only, grant `Sites.Selected`, ACL efectiva, upload/read-back SHA-256 ni conciliación E2E. No afirmar que está apagado; tampoco afirmar que está validado o desplegado.
+> **Advertencia operativa — PR #2223:** por instrucción expresa del propietario se eliminó el gate global `SHAREPOINT_SYNC_CONFIG.ENABLED` y el guard `SHAREPOINT_SYNC_DISABLED`. El cron `syncSharePointRegistryJob` está programado en el minuto 9 de cada hora y llama a `runSharePointSync()` sin argumentos; el runner usa `dryRun=false` y los dominios por defecto `bookings`, `orders`, `payments`, `refunds`, `tpv`, `cash`, `closures`, `invoices` e `inventory`. **No está deshabilitado ni es no-op. Si este código se publica, puede intentar escrituras Graph.** No hay evidencia de ejecución Runtime, identidad app-only, grant `Sites.Selected`, ACL efectiva, upload/read-back SHA-256 ni conciliación E2E. No afirmar que está apagado; tampoco afirmar que está validado o desplegado.
 
 ## Fuentes de autoridad
 
