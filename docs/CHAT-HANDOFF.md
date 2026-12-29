@@ -7,7 +7,7 @@
 Consolidar gobierno IA y documentación maestra, exclusivamente documental.
 
 ## Último SHA
-Baseline F0 revalidado: `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`. Rama de trabajo: `docs/ai-governance-consolidation-20261229-r2`.
+Baseline F0 revalidado: `main@7f06391b44ccbaee51bdba2559a0bac7b7cca41f`. Rama de trabajo: `docs/ai-governance-consolidation-20261229-r2`.
 
 ## Trabajo realizado
 Auditoría de autoridad, fuentes canónicas, algoritmo F0–F12, autocorrección, estado y navegación. PR #2166 integrada; PR #2165 y #2167 abiertas al corte F0.
