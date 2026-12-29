@@ -767,7 +767,7 @@ test('CARTV2-15 saga passes the authenticated member and contact IDs and full am
 });
 
 test('CARTV2-15B refuses missing or invalid expected full booking amounts before creating a cart', async (t) => {
-  for (const [label, amount] of [['missing', undefined], ['zero', 0], ['decimal', 3450.5], ['negative', -1]]) {
+  for (const [label, amount] of [['missing', undefined], ['zero', 0], ['decimal', 4850.5], ['negative', -1]]) {
     await t.test(label, async () => {
       let createCalls = 0;
       setCartV2Mock({
