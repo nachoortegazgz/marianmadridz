@@ -18,7 +18,7 @@
 - PR #2213 integrada: retirado el bypass local standalone y logs debug de widgets; handshake nonce/bridge obligatorio.
 - CI main HEAD: Backend offline SUCCESS (`52485062535`) y Documentation quality SUCCESS (`52485062555`). Wix platform guards SUCCESS en el SHA de código `b86aa43` (`52483828438`).
 - PR #2176 abierta: Backend quality gates FAILURE (`52483452690`), platform-guards SUCCESS (`52483452860`) en head `acbc70593b5b685b86483206b084a1a966d35689`. La causa es el import inexistente `reconcilePendingTpvSaleInternal` en `tpvVentas.web.js`; dos suites abortan al cargar módulos. No integrar ni activar sin corregir, actualizar con main, CI final y autorización específica para el job/writer.
-- PR #2218 abierta, documental, head `f440a635a43f879b3472209ae7c37653e3edeb14`, base `783d076`; Documentation quality SUCCESS, pero está detrás de main `f8fd057` y dirty. La consolidación r4 sustituye su rama obsoleta.
+- PR #2218 cerrada sin merge y sustituida por PR #2220, documental, basada en `f8fd057`; CI pendiente.
 - Branch protection desactivada; issue #210 abierta. RELEASE NO-GO: Runtime/E2E, conciliación comercial y sincronización Git→Wix no aceptadas.
 
 ## Invariantes de entorno
