@@ -127,7 +127,7 @@ const API_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.API_MS;
 
 const SAGA_STEP_CREATE_CART_V2_CHECKOUT = "CreateCartV2Checkout";
 
-const MAX_ADDONS_PER_BOOKING = Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21;
+const MAX_ADDONS_PER_BOOKING = Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 3;
 
 const PAYMENT_STATUS_NOT_PAID = _safeTrim(PAYMENT_STATUS.NOT_PAID);
 const PAYMENT_STATUS_PENDING = _safeTrim(PAYMENT_STATUS.PENDING_PAYMENT);
@@ -1318,18 +1318,6 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             );
         }
         const isOnline = requestedChannel === CHANNEL_ONLINE;
-        const expectedOnlineDepositAmountMinor = serviceConfig.onlineDepositAmountMinor;
-        if (isOnline && (
-            !Number.isSafeInteger(expectedOnlineDepositAmountMinor) ||
-            expectedOnlineDepositAmountMinor <= 0
-        )) {
-            throw createBookingError(
-                ERROR_CODES.INVALID_PAYLOAD,
-                "Online booking requires a validated fixed deposit amount.",
-                { traceId: traceId, serviceId }
-            );
-        }
-
         const isDual =
             serviceConfig.allowCombine === true &&
             !!serviceConfig.linkedPhases &&
@@ -2015,11 +2003,6 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 bookingBodyF1.selectedPaymentOption = isOnline
                     ? BOOKING_PAYMENT_OPTION.ONLINE
                     : BOOKING_PAYMENT_OPTION.OFFLINE;
-                // Online bookings are enabled only for services whose server-side
-                // mapper verified the native 30% deposit configuration. Wix Bookings
-                // V2 requires depositSelected=true when that deposit is mandatory.
-                if (isOnline) bookingBodyF1.depositSelected = true;
-
                 const f1IntentStarted = await updateBookingWriterIntent(
                     pairToken, "F1", "INTENT",
                     { writerCallStartedAt: new Date().toISOString() },
@@ -2217,7 +2200,6 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             memberId: sessionMemberId,
                             contactId: sessionContactId,
                         },
-                        expectedOnlineDepositAmountMinor,
                         expectedOnlineBookingAmountMinor,
                         {
                             onCartCreated: ({ cartId, createdAt }) => persistCheckoutIntent({
