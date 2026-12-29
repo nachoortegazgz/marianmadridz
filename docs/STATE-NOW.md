@@ -20,7 +20,7 @@ PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2186 y #2189: intentaban retirar el gate global y habilitar el writer horario sin autorización vigente.
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 
-Única PR abierta: #2176 (Draft), recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero.
+PRs abiertas en este corte: #2176 (Draft), recuperación programada de ventas TPV, bloqueada por autorización específica para job/cron y escrituras financieras; #2191, esta actualización documental de estado, pendiente de CI.
 
 Checks de main:
 - Backend quality gates: SUCCESS en `7943a05`.
