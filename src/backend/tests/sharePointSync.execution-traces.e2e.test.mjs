@@ -16,7 +16,8 @@ function makeEndToEndDeps(sourceRecord, options = {}) {
     const storedArtifacts = new Map();
     const calls = { queries: [], uploads: [], readbacks: 0 };
     return {
-        executionTracesSyncEnabled: true, // Test-only override; production config stays false.
+        sharePointSyncEnabled: true, // Test-only override; production writer config stays disabled.
+        executionTracesSyncEnabled: true, // Test-only override; execution-trace export stays disabled in production.
         now: () => new Date(Date.now() + 60_000),
         monotonicNow: () => 0,
         getItem: async (_collection, id) => controls.get(id) || null,
