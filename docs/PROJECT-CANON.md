@@ -93,24 +93,13 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 
 ## Custodia documental SharePoint
 
-- La biblioteca documental de cumplimiento es `MarianMadrid_RegistroFiscal` en el sitio `Marian Madrid - Archivo de Cumplimiento`; conservar el histórico y no crear bibliotecas paralelas.
-- El significado del repositorio, integridad, responsabilidades y separación fuente/derivados lo gobierna [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md); el plan operativo está en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
-- La referencia física de estructura, metadatos condicionales y capacidades es [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
-- El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` es antecedente limitado a columnas opcionales/metadatos por tipo; no define la naturaleza del dato ni autoriza transformaciones.
-- La integración documental es unidireccional Wix SSOT → Graph → SharePoint; nunca hay write-back a Wix. Los dominios de negocio no exportan payloads hasta aprobar DTOs específicos; el worker actual emite solo metadatos opacos. QA exporta manualmente únicamente anotaciones sintéticas allowlisted desde `QAE2ESimulaciones`.
-- Ingesta, validadores, creación de carpetas, Purview y DLP no se consideran implementados hasta evidencia de ejecución.
-- SharePoint es custodia documental; no certifica Veri*Factu, no acredita remisión AEAT ni sustituye los sistemas fuente.
+- Wix Apps y Wix CMS son las fuentes de verdad. SharePoint conserva copias documentales derivadas; no modifica ni sustituye los registros fuente.
+- El diseño de negocio y las decisiones de la capa externa están en [Dossier consolidado de Capa Externa](architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md).
+- El contrato técnico y el estado de implementación por dominio están en [Arquitectura Wix → Graph → SharePoint](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
+- La estructura física observada está en [Arquitectura SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- La integración es unidireccional. No hay write-back a Wix. La exportación requiere mapping aprobado, minimización, permisos efectivos, upload, read-back y conciliación.
+- SharePoint no es ledger, no clasifica operaciones ni acredita cumplimiento fiscal. AEAT mantiene aislamiento independiente.
 
 ## Evidencia
 
 Separar validación estática, unitaria, integración simulada, Wix Preview, Wix Runtime y producción. No extrapolar PASS entre niveles. Cada evidencia identifica commit, entorno, alcance y resultado. Ver [STATE-NOW](STATE-NOW.md) y [RELEASE-READINESS](RELEASE-READINESS.md).
-
-
-## Decisión vigente — registro fuente atómico (2026-12-11)
-
-- La biblioteca `MarianMadrid_RegistroFiscal` conserva eventos fuente atómicos y documentos originales, sin interpretación contable/fiscal por la aplicación.
-- El gestor/contable trabaja directamente sobre las fuentes; los libros, asientos, clasificaciones, conciliaciones e informes se guardan como derivados separados.
-- Wix Apps/CMS sigue siendo SSOT de sus dominios. SharePoint es custodia externa, no sistema transaccional ni canal de retorno a Wix.
-- Las correcciones son nuevos eventos/documentos relacionados; nunca se modifica o sustituye el original. Power Automate solo puede validar recepción, avisar y mantener estados auxiliares.
-- Aplicar minimización, lectura de gestor sobre fuentes, escritura solo en derivados y permisos mínimos de la aplicación. SharePoint no se presume inmutable: versionado, retención, auditoría y protección contra borrado requieren verificación tenant.
-- Contrato y gates: [ADR raw-source](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y [Plan de acción](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
