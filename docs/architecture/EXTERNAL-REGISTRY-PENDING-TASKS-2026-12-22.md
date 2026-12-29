@@ -1,4 +1,4 @@
-> **PAUSADO / FUERA DEL MVP FASE 1 — 2026-12-29:** las tareas Fase 1/2/3 y los estados de runner/cron descritos abajo no están autorizados para ejecución. El writer permanece default-off y el job no-op. No provisionar, modificar ACL, crear flujos, activar Graph ni realizar uploads/read-back. Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md), [STATE-NOW](../STATE-NOW.md) y [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md).
+> **BACKLOG HISTÓRICO / NO OPERATIVO:** PR #2223 retiró el gate global; el cron horario y el runner con dominios por defecto están activos en código y pueden intentar Graph writes si se publica. Este backlog no autoriza provisión, ACL, flujos, uploads ni dispatch. Runtime/ACL/read-back siguen sin verificar. Prevalecen [Integraciones — alcance y vigencia](../integraciones/README.md), [STATE-NOW](../STATE-NOW.md) y [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md).
 
 # Backlog histórico pausado — Capa Externa (corte 2026-12-28)
 
