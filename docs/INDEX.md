@@ -25,6 +25,7 @@
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
 ## Auditorías vigentes — 2026-12-29
+- [Impuestos nativos Wix y conciliación TPV](audits/2026-12-29-wix-native-tax-settings.md) — región ES, mappings, cálculo en vivo, Orders read-back, PRs/CI y límites Runtime.
 
 - [Retirada de depuración local frontend](audits/2026-12-29-frontend-local-debug-removal.md) — retirada del bypass standalone y logs debug; handshake obligatorio y CI contractual.
 
