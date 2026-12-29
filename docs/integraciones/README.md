@@ -18,6 +18,8 @@
 | [Dossier de ejecución M365 Default](DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13.md) | Histórico. No ejecutar pasos ni comandos. |
 | [Runbook operativo Wix + M365](../OPERATOR-RUNBOOK-PHASE1-WIX-M365.md) | Pausado. Su secuencia de provisión no pertenece al MVP Fase 1. |
 | [Arquitectura Wix → M365](../architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) | Diseño histórico; estados de runner/cron supersedidos por default-off. |
+| [Dossier Capa Externa](../architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md) | Decisiones de diseño del 28-12; runner/cron habilitados en código supersedidos por default-off. |
+| [Mapa de ocho raíces RAW](../architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) | Mapa de referencia histórico; no aprovisionar carpetas ni particiones. |
 | [Backlog External Registry](../architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) | Backlog histórico pausado; no ejecutar tareas Fase 2/3. |
 | [Diseño de flujos Power Automate](../architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) | Diseño de referencia, no autorización para crear/activar flujos. |
 | [Arquitectura SharePoint](../architecture/SHAREPOINT-REAL-ARCHITECTURE.md) | Referencia técnica; no provisión ni cambios de ACL. |
