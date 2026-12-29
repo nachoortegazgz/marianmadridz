@@ -1688,8 +1688,3 @@ async function registrarCobroVentaPendienteCore(input = {}, { staffAccess: suppl
         }
 }
 
-/**
- * Trusted scheduled recovery for an already-confirmed cashier payment intent.
- * This only records/read-backs an offline payment in Wix eCommerce; it never
- * captures money or creates a new external payment authorization.
- */
