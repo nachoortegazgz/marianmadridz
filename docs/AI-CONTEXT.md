@@ -6,7 +6,7 @@
 - [CHAT-HANDOFF](CHAT-HANDOFF.md) conserva el punto de reentrada de la última sesión; no sustituye STATE-NOW ni constituye evidencia viva.
 - [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) contiene arquitectura, sistemas propietarios e invariantes estables.
 - [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) es la fuente canónica del control antibucle y la corrección de desviaciones.
-- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) es la fuente canónica de autoridad, SSOT, autonomía, autorizaciones y estados de resultado.
+- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) es la fuente canónica de autoridad, SSOT, autonomía, autorizaciones, evidencia y estados de resultado.
 - [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) es el único procedimiento F0–F12.
 - [INDEX](INDEX.md) es el catálogo de contratos, runbooks, auditorías y mapas de código.
 
@@ -24,11 +24,11 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD F0: `c58b86824b6efbe3657cdbab6ef453ce7237da60`.
+- `main` HEAD F0: `f2c025df46e505586ad7a5d1669b305d279b84d1`.
 - PR #2165 integrada: `314dc6dc99bae28c13e240b06020c9e98c9f815f`; PR #2166 integrada: `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; PR #2175 integrada: gate de jobs; PR #2173 integrada: lector físico TPV y tests.
 - PR #2171 cerrada sin merge; PR #2176 permanece abierta para recuperación programada TPV. No habilitar job/cron ni escrituras de recuperación sin autorización específica.
 - PR #2174 contiene esta consolidación documental; revalidar head/checks en GitHub antes de continuar.
-- Main F0: Documentation quality SUCCESS (run `52468226637`); Backend offline quality gates IN_PROGRESS (run `52468226599`). Wix platform guards SUCCESS en el SHA previo `7f06391b44ccbaee51bdba2559a0bac7b7cca41f` (run `52467759884`).
+- Main F0: Wix platform guards SUCCESS (run `52469197431`); Backend offline quality gates IN_PROGRESS (run `52469197347`). Documentation quality SUCCESS en el SHA previo `c58b86824b6efbe3657cdbab6ef453ce7237da60` (run `52468226637`).
 
 ## Límites de entorno
 
