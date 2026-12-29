@@ -165,3 +165,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PR #2159 añadió un punto de entrada interno de recuperación de cobro pendiente; PR #2168 retiró ese entrypoint al comprobar que no tenía consumidor, manteniendo el core interactivo autenticado.
 - PR #2171 propone un job horario en `jobs.config`/ `crons.js`. No se integra ni activa sin autorización expresa para jobs y escrituras de recuperación TPV.
 - No se ejecutaron cobros reales ni capturas externas. La recuperación automática queda pendiente de autorización y aceptación Runtime.
+
+
+## 2026-12-29 — reconciliación de gobierno IA con autorización de jobs
+- Baseline F0 revalidado: `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`; PR #2174 continúa abierta para consolidación documental.
+- PR #2175 integrada; PR #2171 cerrada sin merge y PR #2176 abierta para job de recuperación TPV. El job/cron y sus escrituras requieren autorización específica; esta PR documental no concede ni ejecuta esa autorización.
+- La rama de consolidación se reconcilia con el HEAD vigente; no se modifican archivos funcionales ni efectos externos.
