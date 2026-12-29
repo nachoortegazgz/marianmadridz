@@ -32,29 +32,13 @@ import { CONSISTENCY, getItem } from "backend/dataAccess";
 import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatFiscalOutboxUpdate, assertControlOperativoPurgeAllowed } from "backend/dataAccessPolicy";
 
 import { logger } from "backend/logger";
+import { MOVIMIENTOS_CAJA_PHYSICAL_FIELDS, readMovementField } from "backend/movimientosCajaFields";
 import { createActionableError } from "backend/errors/actionableError";
 import { readNonNegativeMinutes, parseAllowCombine, parseFiniteNumber, roundMoney } from "public/mmUtils";
 
+export { readMovementField };
+
 const log = logger;
-
-const MOVIMIENTOS_CAJA_PHYSICAL_FIELDS = Object.freeze({
-    nifEmisor: "NIFEmisor",
-    nifDestinatario: "NIFDestinatario",
-    irpfWithholdingRate: "IRPFWithholdingRate",
-    irpfWithholdingAmount: "IRPFWithholdingAmount",
-});
-
-export function readMovementField(item, canonicalKey) {
-    if (!item || typeof item !== "object") return null;
-    if (item.taxValuesNotApplicable === true &&
-        ["taxBase", "taxAmount", "taxRate", "tipoImpositivo", "vatAmount", "irpfWithholdingRate", "irpfWithholdingAmount"].includes(canonicalKey)) {
-        return null;
-    }
-    const value = item[canonicalKey];
-    if (value !== undefined && value !== null && value !== "") return value;
-    const physicalField = MOVIMIENTOS_CAJA_PHYSICAL_FIELDS[canonicalKey];
-    return physicalField ? item[physicalField] ?? null : null;
-}
 
 function _normalizeMovimientosCajaPhysicalFields(item, toPhysical) {
     for (const [canonical, physical] of Object.entries(MOVIMIENTOS_CAJA_PHYSICAL_FIELDS)) {
