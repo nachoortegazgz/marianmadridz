@@ -8,6 +8,7 @@ import {
     TPV_COLLECTIONS,
 } from "backend/internalConfig";
 import { CONSISTENCY, queryItems, wql } from "backend/dataAccess";
+import { readMovementField } from "backend/data";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 import {
     appendTpvAudit,
@@ -116,7 +117,7 @@ function safeIntegerOrNull(value) {
 }
 
 function mapMovementExportRecord(record) {
-    const sourceType = String(record?.cmsMovementType || "");
+    const sourceType = String(readMovementField(record, "cmsMovementType") || "");
     if (!Object.prototype.hasOwnProperty.call(TPV_LEDGER_DISPLAY_TYPES, sourceType)) return null;
     if (sourceType === "TPV_SALE" && !["CONFIRMADA", "CONFIRMED"].includes(record.status)) return null;
     const amountMinor = safeIntegerOrNull(record.amountMinor) ??
@@ -125,19 +126,19 @@ function mapMovementExportRecord(record) {
         movementId: record._id,
         transactionId: record.transactionId || null,
         sequenceNumber: safeIntegerOrNull(record.sequenceNumber),
-        hash: String(record.hash || ""),
+        hash: String(readMovementField(record, "hash") || ""),
         previousRecordHash: String(record.previousRecordHash || ""),
-        recordTimestamp: record.recordTimestamp || null,
+        recordTimestamp: readMovementField(record, "recordTimestamp") || null,
         traceId: record.traceId || null,
         sessionId: String(record.payloadFiscal?.sessionId || record.sessionId || record.payload?.sessionId || "") || null,
         movementType: TPV_LEDGER_DISPLAY_TYPES[sourceType] || String(record.movementType || "MOVIMIENTO_CAJA"),
         sourceType: TPV_LEDGER_SOURCE,
         amount: amountMinor === null ? null : fromMinorUnits(amountMinor),
-        paymentMethod: record.paymentMethod || null,
+        paymentMethod: readMovementField(record, "paymentMethod") || null,
         reason: record.reason || record.totals?.differenceReason || "",
         reference: record.saleId || record.refundId || record.reportId || record._id,
         status: record.status || null,
-        concept: String(record.operationDescription || record.reason || "Operación TPV histórica"),
+        concept: String(readMovementField(record, "operationDescription") || readMovementField(record, "reason") || "Operación TPV histórica"),
         createdAt: record.createdAt || record.generatedAt || record._createdDate || record.recordTimestamp || null,
         totals: record.totals || null,
         currency: record.currency || "EUR",

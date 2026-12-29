@@ -205,7 +205,7 @@ test("F1-T5 installed @wix/ecom package exposes the documented order SDK methods
     assert.equal(typeof sdk.orderTransactions?.listTransactionsForSingleOrder, "function");
 });
 
-test("C3 cash sources keep independent cursors across a later Z close", async () => {
+test("C3 cash source remains independent while closure export stays blocked pending privacy approval", async () => {
     const movements = Array.from({ length: 30 }, (_, index) => ({
         _id: "cash-" + String(index + 1).padStart(2, "0"),
         _updatedDate: new Date(Date.parse("2026-12-22T23:00:00.000Z") + index * 60000).toISOString(),
@@ -217,30 +217,35 @@ test("C3 cash sources keep independent cursors across a later Z close", async ()
             now: () => new Date("2026-12-23T01:00:00.000Z"),
             queryItems: async (args) => {
                 queries.push(args);
-                const source = args.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA ? movements : [close];
+                const isClosureQuery = args.filter?.$and?.some((part) => part.movementType?.$eq === "CIERRE");
+                const source = args.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA
+                    ? (isClosureQuery ? [{ ...close, movementType: "CIERRE", payloadFiscal: { logicalCollection: "TPV_LOGICAL_TICKET_Z" } }] : movements)
+                    : [close];
                 const items = source.slice(args.offset, args.offset + 25);
                 return { items, hasNext: args.offset + items.length < source.length };
             },
         },
     });
     const result = await runSharePointSync({ domains: ["cash", "closures"], deps });
-    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._uploads.length, 31);
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.cash.status, "SUCCESS");
+    assert.equal(result.domains.closures.status, "FAILED_CLOSED");
+    assert.equal(result.domains.closures.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(deps._uploads.length, 30);
     const cashArtifacts = deps._uploads.filter((artifact) => artifact.sourceDomain === "cash");
     const closeArtifacts = deps._uploads.filter((artifact) => artifact.sourceDomain === "closures");
     assert.equal(cashArtifacts.length, 30);
-    assert.equal(closeArtifacts.length, 1);
+    assert.equal(closeArtifacts.length, 0);
     assert.equal(cashArtifacts[0].content.sourceCollection, BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA);
-    assert.equal(closeArtifacts[0].content.sourceCollection, BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z);
-    assert.equal((await import("backend/exports/rawSharePointRouting")).resolveRawSourceMonthPath({
-        sourceDomain: closeArtifacts[0].sourceDomain,
-        occurredAt: closeArtifacts[0].occurredAt,
-        timeZone: closeArtifacts[0].timeZone,
-    }), "03_Cierres_Z_Diarios/2026/12");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "cash-30");
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_cierres").payload.id, "z-close-2330");
-    assert.equal(queries.filter((query) => query.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 2);
-    assert.equal(queries.filter((query) => query.dataCollectionId === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z).length, 1);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_cash_cierres"), false);
+    assert.equal(queries.length, 3);
+    assert.equal(queries.filter((query) =>
+        query.filter?.$and?.some((part) => part.movementType?.$eq === "CIERRE")).length, 1);
+    assert.deepEqual(queries[2].filter.$and.slice(1), [
+        { movementType: { $eq: "CIERRE" } },
+        { "payloadFiscal.logicalCollection": { $eq: "TPV_LOGICAL_TICKET_Z" } },
+    ]);
 });
 
 test("C3 CMS pagination processes more than 25 records in one execution", async () => {
@@ -883,17 +888,6 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
             paymentMethod: "CASH",
             environment: "CI",
         }],
-        [BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, {
-            _id: "QA-SSOT-CLOSE-001",
-            _updatedDate: timestamp,
-            recordNature: "SYNTHETIC_TEST",
-            workDate: "2026-12-22",
-            closedAt: timestamp,
-            timeZone: "Europe/Madrid",
-            totalOperations: 1,
-            totalCash: 10,
-            isIntegrityVerified: true,
-        }],
         [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, {
             _id: "QA-SSOT-LEDGER-001",
             _updatedDate: timestamp,
@@ -923,18 +917,17 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
     });
 
     const result = await runSharePointSync({
-        domains: ["tpv", "cash", "closures", "invoices"],
+        domains: ["tpv", "cash", "invoices"],
         deps,
     });
 
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(result.synced, 4);
-    assert.equal(queries.length, 4);
-    assert.equal(deps._uploads.length, 4);
+    assert.equal(result.synced, 3);
+    assert.equal(queries.length, 3);
+    assert.equal(deps._uploads.length, 3);
     assert.deepEqual(
         deps._uploads.map((artifact) => artifact.content.sourceCollection).sort(),
         [
-            BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
             BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
@@ -969,7 +962,6 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
     });
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "QA-SSOT-TPV-001");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "QA-SSOT-CASH-001");
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_cierres").payload.id, "QA-SSOT-CLOSE-001");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_invoices").payload.id, "QA-SSOT-LEDGER-001");
 });
 
@@ -997,4 +989,24 @@ test("Wix staff time records remain blocked until a non-personal allowlist is ap
     assert.equal(result.domains.labor.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
     assert.equal(deps._uploads.length, 0);
     assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_labor"), false);
+});
+
+
+test("closure RAW domain reads only TPV_LOGICAL_TICKET_Z CIERRE movements from MovimientosCaja", async () => {
+    const queries = [];
+    const deps = makeDeps({
+        deps: {
+            queryItems: async (args) => {
+                queries.push(args);
+                return { items: [], hasNext: false };
+            },
+        },
+    });
+    const result = await runSharePointSync({ domains: ["closures"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(queries[0].dataCollectionId, BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA);
+    assert.deepEqual(queries[0].filter.$and.slice(1), [
+        { movementType: { $eq: "CIERRE" } },
+        { "payloadFiscal.logicalCollection": { $eq: "TPV_LOGICAL_TICKET_Z" } },
+    ]);
 });

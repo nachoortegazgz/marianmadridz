@@ -139,6 +139,7 @@ const CAJA_KEYS = Object.freeze({
     CLOSED_AT: "closedAt",
     LAST_MOVEMENT_AT: "lastMovementAt",
     OPENING_CASH: "openingCashAmount",
+    BIZUM: "bizumAmount",
 });
 
 // ============================================================================
@@ -329,17 +330,18 @@ async function _updateCajaActual(movement, traceId, sharedLock = null) {
                 ? CAJA_KEYS.CASH
                 : method === PAYMENT_METHOD.TARJETA
                     ? CAJA_KEYS.CARD
-                    : CAJA_KEYS.OTHER;
+                    : method === PAYMENT_METHOD.BIZUM
+                        ? CAJA_KEYS.BIZUM
+                        : CAJA_KEYS.OTHER;
 
-            const currentBalance = _readRequiredLedgerAmount(
-                cashRegister, amountField, cashRegister?.[amountField], "CAJA_PROJECTION_BALANCE_INVALID"
-            );
+            const currentBalance = method === PAYMENT_METHOD.BIZUM
+                ? _readOptionalLedgerAmount(cashRegister, amountField, "CAJA_PROJECTION_BALANCE_INVALID")
+                : _readRequiredLedgerAmount(
+                    cashRegister, amountField, cashRegister?.[amountField], "CAJA_PROJECTION_BALANCE_INVALID"
+                );
             cashRegister[amountField] = _roundMoney(currentBalance + amount);
-            // Only cash changes the expected physical drawer balance. Card
-            // and Bizum never change physical cash. This cashier projection
-            // deliberately aggregates Bizum into otherAmount; the physical CMS
-            // schema also declares bizumAmount, but this writer does not use it.
-            // Method detail remains in MovimientosCaja.
+            // Only cash changes the expected physical drawer balance.
+            // Card and Bizum are tracked in their own tender projections.
             if (method === PAYMENT_METHOD.EFECTIVO) {
                 cashRegister.expectedCash = _roundMoney(_readRequiredLedgerAmount(
                     cashRegister, CAJA_KEYS.CASH, cashRegister?.[CAJA_KEYS.CASH], "CAJA_PROJECTION_BALANCE_INVALID"
@@ -541,9 +543,9 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
                 // The CMS hook stores declared physical fields (e.g. NIFEmisor).
                 // Readers resolve those fields directly; persisted aliases are not migrated on read.
                 const normalizedMovement = { ...mov };
-                for (const field of ["nifEmisor", "nifDestinatario", "irpfWithholdingAmount"]) {
+                for (const field of ["nifEmisor", "nifDestinatario", "irpfWithholdingRate", "irpfWithholdingAmount"]) {
                     const value = readMovementField(mov, field);
-                    if (value !== undefined && value !== null) normalizedMovement[field] = value;
+                    if (value !== undefined) normalizedMovement[field] = value;
                 }
                 const channelType = _safeTrim(mov?.channelType).toUpperCase();
                 if (![CHANNEL_TYPE.ONLINE, CHANNEL_TYPE.PRESENCIAL].includes(channelType)) {

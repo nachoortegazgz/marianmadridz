@@ -539,7 +539,7 @@ test('FLOW-CAJA-05B card and Bizum update session totals without changing physic
   const originalCash = registerBefore.cashAmount;
   const originalExpectedCash = registerBefore.expectedCash;
 
-  for (const [method, amountField] of [['TARJETA', 'cardAmount'], ['BIZUM', 'otherAmount']]) {
+  for (const [method, amountField] of [['TARJETA', 'cardAmount'], ['BIZUM', 'bizumAmount']]) {
     const movement = {
       _id: 'movement-' + method.toLowerCase() + '-001',
       transactionId: 'transaction-' + method.toLowerCase() + '-001',
