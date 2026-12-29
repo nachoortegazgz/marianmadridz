@@ -382,7 +382,7 @@ export async function createBookingCartCheckout(
     traceId,
     memberIdentity,
     expectedBookingAmountMinor,
-    expectedOnlinePayNowAmountMinor = expectedBookingAmountMinor,
+    expectedOnlinePayNowAmountMinor = null,
     lifecycleCallbacks = {}
 ) {
     const lifecycle = lifecycleCallbacks && typeof lifecycleCallbacks === "object"
@@ -615,11 +615,15 @@ export async function createBookingCartCheckout(
             payLaterNumber >= 0 &&
             Math.abs(payNowNumber * 100 - payNowMinor) < 1e-7 &&
             Math.abs(payLaterNumber * 100 - payLaterMinor) < 1e-7;
+        const resolvedExpectedOnlinePayNowAmountMinor =
+            Number.isSafeInteger(expectedOnlinePayNowAmountMinor) && expectedOnlinePayNowAmountMinor > 0
+                ? expectedOnlinePayNowAmountMinor
+                : calculatedAmountMinor;
         const expectedOnlinePayLaterAmountMinor = calculatedAmountMinor === null
             ? null
-            : calculatedAmountMinor - expectedOnlinePayNowAmountMinor;
+            : calculatedAmountMinor - resolvedExpectedOnlinePayNowAmountMinor;
         const paymentSummaryMatches = currencyCode === SDK_CONFIG.CURRENCY_CODE &&
-            payNowMinor === expectedOnlinePayNowAmountMinor &&
+            payNowMinor === resolvedExpectedOnlinePayNowAmountMinor &&
             payLaterMinor === expectedOnlinePayLaterAmountMinor &&
             paymentAmountsHaveCentPrecision &&
             calculatedAmountMinor === payNowMinor + payLaterMinor;
