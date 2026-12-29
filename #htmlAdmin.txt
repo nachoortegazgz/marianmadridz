@@ -471,6 +471,7 @@ body, body * {
       <div class="btn-group">
         <button class="btn" id="btnFiscalSummary" type="button">Resumen trimestral</button>
         <button class="btn btn-outline" id="btnFiscalBook" type="button">Libro registro facturas</button>
+        <button class="btn btn-outline" id="btnFiscalBookCsv" type="button">Exportar libro CSV</button>
       </div>
       <div id="fiscalResult" style="margin-top:14px;padding:14px;background:var(--soft);border-radius:10px;font-size:12px;color:var(--muted);">—</div>
     </section>
@@ -516,6 +517,7 @@ body, body * {
         Z_EXPORT_MONTH:'Z_EXPORT_MONTH', Z_EXPORT_MONTH_RES:'Z_EXPORT_MONTH_RES',
         FISCAL_SUMMARY:'FISCAL_SUMMARY', FISCAL_SUMMARY_RES:'FISCAL_SUMMARY_RES',
         FISCAL_BOOK:'FISCAL_BOOK', FISCAL_BOOK_RES:'FISCAL_BOOK_RES',
+        FISCAL_BOOK_CSV:'FISCAL_BOOK_CSV', FISCAL_BOOK_CSV_RES:'FISCAL_BOOK_CSV_RES',
         EXTERNAL_EVENTS:'EXTERNAL_EVENTS', EXTERNAL_EVENTS_RES:'EXTERNAL_EVENTS_RES',
         EXTERNAL_PREPARE:'EXTERNAL_PREPARE', EXTERNAL_PREPARE_RES:'EXTERNAL_PREPARE_RES',
         EXTERNAL_DELIVER:'EXTERNAL_DELIVER', EXTERNAL_DELIVER_RES:'EXTERNAL_DELIVER_RES',
@@ -610,7 +612,7 @@ body, body * {
       let zClosingSessionId = '';
 
       const fiscalYear=$('fiscalYear'), fiscalQuarter=$('fiscalQuarter'), fiscalResult=$('fiscalResult');
-      const btnFiscalSummary=$('btnFiscalSummary'), btnFiscalBook=$('btnFiscalBook');
+      const btnFiscalSummary=$('btnFiscalSummary'), btnFiscalBook=$('btnFiscalBook'), btnFiscalBookCsv=$('btnFiscalBookCsv');
 
       const btnLoadPrepared=$('btnLoadPrepared'), btnCreateSnapshot=$('btnCreateSnapshot'), documentsBody=$('documentsBody');
       const externalDeliveryStatus=$('externalDeliveryStatus');
@@ -657,6 +659,7 @@ body, body * {
             if (activeDeliveryButton) setLoading(activeDeliveryButton, false);
             activeDeliveryButton = null;
           }
+          if (type === MESSAGE_TYPES.FISCAL_BOOK_CSV) setLoading(btnFiscalBookCsv, false);
           if (type === MESSAGE_TYPES.Z_CLOSING) {
             setLoading(btnZClosing, false);
             setLoading(zClosingSubmit, false);
@@ -1287,6 +1290,12 @@ body, body * {
         setLoading(btnFiscalBook, true);
         send(MESSAGE_TYPES.FISCAL_BOOK, { year, quarter });
       });
+      btnFiscalBookCsv.addEventListener('click', () => {
+        const year = Number(fiscalYear.value), quarter = Number(fiscalQuarter.value);
+        if (!year || !quarter) return warn('Indica año y trimestre.');
+        setLoading(btnFiscalBookCsv, true);
+        send(MESSAGE_TYPES.FISCAL_BOOK_CSV, { year, quarter });
+      });
 
       /* ── Documentos ── */
       function renderDocuments(items) {
@@ -1527,6 +1536,15 @@ body, body * {
             setLoading(btnFiscalBook, false);
             if (ok) renderFiscal(data);
             else err(error?.message || 'Error al obtener libro registro.');
+            break;
+          case 'FISCAL_BOOK_CSV_RES':
+            setLoading(btnFiscalBookCsv, false);
+            if (ok && typeof data?.csv === 'string' && data.csv.length > 0) {
+              downloadTextFile(data.filename || 'libro-registro.csv', data.csv, data.contentType || 'text/csv;charset=utf-8');
+              info('Exportación CSV preparada: ' + String(data.totalRegistros ?? 0) + ' facturas.');
+            } else {
+              err(error?.message || 'No se pudo generar el CSV del libro registro.');
+            }
             break;
           case 'EXTERNAL_EVENTS_RES':
             setLoading(btnLoadPrepared, false);
