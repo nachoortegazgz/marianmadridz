@@ -984,6 +984,13 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                         fail("TPV_BOOKING_BALANCE_OFFLINE_PAYMENT_NOT_FULLY_PAID");
                     }
                     await confirmNativeBookingPaid(bookingId);
+                    await finalizeOfflineBookingBalanceIntent(cita, orderId, {
+                        payment,
+                        summary: { totalMinor: payment.amountPaidMinor },
+                        orderTotalMinor: balance.order.totalMinor,
+                        ledgerMovementId,
+                        traceId,
+                    });
                     cita = await updateCitaPaidProjection(cita, orderId);
                 }
 
