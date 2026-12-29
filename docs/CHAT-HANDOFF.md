@@ -1,43 +1,30 @@
-# CHAT-HANDOFF — continuidad entre sesiones
+# CHAT-HANDOFF — reentrada consolidada
 
-**Propósito:** conservar el punto de reentrada de la última sesión sin duplicar el estado global.  
-**Autoridad:** [STATE-NOW](STATE-NOW.md) gobierna el estado del proyecto; [AGENTE](../AGENTE.md), el contrato operativo y el algoritmo gobiernan instrucciones y permisos. Este handoff debe revalidarse.
+**Estado vigente:** [STATE-NOW](STATE-NOW.md). Este documento solo indica el siguiente punto de trabajo.
 
-## Objetivo activo
-Cerrar la última actualización documental post-merge y dejar el estado de gobierno IA coherente.
+## Baseline
 
-## Último SHA
-Baseline F0 revalidado: `main@7943a058b0427041620b0690d825c666e03d8e1e`. PR #2174 y PR #2187 integradas mediante squash.
+- Repo: `nachoortegazgz/marianmadridz`
+- `main@bbbf5ea0d7b1efb96b62668183b941228b20907a`
+- PR #2192 integrada. Documentation quality SUCCESS; Backend offline quality gates todavía IN_PROGRESS al corte. Wix platform guards no observados para este SHA.
+- PR abierta: #2176 Draft y dirty contra la base actual. No integrar sin rebase, revisión del job TPV y autorización específica.
+- 30 issues abiertas; consultar GitHub en vivo. No cerrar aceptación Runtime sin evidencia del tenant.
 
-## Trabajo realizado
-PR #2174 integró gobierno del agente, contrato operativo, algoritmo F0–F12, antibucle, contexto, prompting, política documental, handoff, índice, validador y test node:test. PR #2187 actualizó STATE-NOW y auditorías post-merge. Se conservaron documentos históricos; PR #2184/#2186 cerradas sin merge por eliminaciones históricas o intento de habilitar writer/cron.
+## Trabajo de esta consolidación
 
-## Evidencias
-- Main post-merge de PR #2187: Documentation quality SUCCESS run `52471901542`; Backend offline quality gates SUCCESS run `52471901543`.
-- Wix platform guards SUCCESS run `52471013947` en el SHA de código `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
-- GET `/branches/main/protection` devuelve 403 desde la integración; no se pudo confirmar la configuración de branch protection. Los checks observados sí terminaron SUCCESS.
-- PR #2192 contiene solo actualización documental post-merge; su CI debe verificarse sobre el head SHA final.
-- No se ejecutó Wix Runtime, E2E, tenant, CMS, pagos, SharePoint, jobs ni publicación como parte de esta consolidación.
+- Revalidado main, PRs e issues.
+- Detectado que el estado superior de STATE-NOW y este handoff seguían en el baseline anterior a PR #2192; se actualizan para eliminar esa contradicción.
+- No se ejecutaron escrituras Wix CMS, pagos, reservas, SharePoint Graph, cambios ACL, jobs ni publicación.
+- No se afirma aceptación Runtime ni cierre de release.
 
-## Tareas pendientes
-Completar checks de PR #2192 sobre su SHA final y fusionar solo si está actualizada con main, mergeable_state=clean y checks requeridos SUCCESS. PR #2176 permanece Draft y requiere autorización específica para job/cron y escrituras financieras.
+## Bloqueos verificables
 
-## Bloqueos
-La aceptación Runtime/E2E de Wix sigue pendiente fuera del alcance documental. El gate de branch protection no es legible desde esta conexión (HTTP 403); solo un propietario/admin puede confirmarlo.
+- Branch protection no legible desde la integración (403); rulesets devuelve lista vacía.
+- Wix Test Site comparte CMS LIVE; Runtime/E2E de caja, reservas, roles, checkout y conciliación pendientes.
+- SharePoint writer conserva gate global en el código actual; falta demostrar Sites.Selected, ACL y upload/read-back SHA-256 desde Wix.
+- AEAT sigue aislada; no tocar sus módulos ni habilitar escrituras.
 
-## Restricciones
-No modificar código funcional, lógica de negocio, Wix, CMS, pagos, reservas, AEAT, SharePoint, secretos, permisos ni configuración externa. No publicar ni desplegar.
+## Próxima acción
 
-## Siguiente acción
-Revalidar PR #2192 y el main HEAD en vivo; completar la transferencia con SHA, CI y estado post-merge.
+Terminar CI del SHA actual; revisar/rebasar #2176 sin activar el job; después abordar #210 y las incidencias P0/P1 con cambios pequeños, pruebas offline y aceptación Runtime separada.
 
-## Plantilla de actualización
-- Fecha/hora y agente/sesión:
-- Objetivo y criterio observable:
-- Último SHA comprobado y rama:
-- PR/issues y estado vivo:
-- Trabajo realizado:
-- Evidencias (comando/run, SHA, entorno, resultado):
-- Pendientes (EJECUTADO/VERIFICADO/CORRECTO/PARCIAL/PENDIENTE/BLOQUEADO):
-- Bloqueos demostrados:
-- Siguiente acción:
