@@ -722,6 +722,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     const nativeDepositValue = Number(nativeService?.payment?.fixed?.deposit?.value);
     const nativeDepositCurrency = _safeTrim(nativeService?.payment?.fixed?.deposit?.currency).toUpperCase();
     const nativeDepositMatches = nativePaymentOptions.deposit === true &&
+        nativeService?.payment?.fixed?.fullUpfrontPaymentAllowed !== true &&
         nativeDepositCurrency === "EUR" &&
         Number.isFinite(nativeDepositValue) &&
         Math.abs(nativeDepositValue * 100 - configuredDepositMinor) < 1e-7 &&
