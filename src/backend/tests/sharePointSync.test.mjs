@@ -221,7 +221,7 @@ test("F1-T5 installed @wix/ecom package exposes the documented order SDK methods
     assert.equal(typeof sdk.orderTransactions?.listTransactionsForSingleOrder, "function");
 });
 
-test("C3 cash source remains independent while closure export stays blocked pending privacy approval", async () => {
+test("C3 cash source remains independent while closure export strips the classification-only fiscal envelope", async () => {
     const movements = Array.from({ length: 30 }, (_, index) => ({
         _id: "cash-" + String(index + 1).padStart(2, "0"),
         _updatedDate: new Date(Date.parse("2026-12-22T23:00:00.000Z") + index * 60000).toISOString(),
@@ -243,18 +243,19 @@ test("C3 cash source remains independent while closure export stays blocked pend
         },
     });
     const result = await runSharePointSync({ domains: ["cash", "closures"], deps });
-    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(result.domains.cash.status, "SUCCESS");
-    assert.equal(result.domains.closures.status, "FAILED_CLOSED");
-    assert.equal(result.domains.closures.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
-    assert.equal(deps._uploads.length, 30);
+    assert.equal(result.domains.closures.status, "SUCCESS");
+    assert.equal(deps._uploads.length, 31);
     const cashArtifacts = deps._uploads.filter((artifact) => artifact.sourceDomain === "cash");
     const closeArtifacts = deps._uploads.filter((artifact) => artifact.sourceDomain === "closures");
     assert.equal(cashArtifacts.length, 30);
-    assert.equal(closeArtifacts.length, 0);
+    assert.equal(closeArtifacts.length, 1);
     assert.equal(cashArtifacts[0].content.sourceCollection, BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA);
+    assert.equal(closeArtifacts[0].content.payload.movementType, "TPV_TICKET_Z");
+    assert.equal(Object.hasOwn(closeArtifacts[0].content.payload, "payloadFiscal"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "cash-30");
-    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_cash_cierres"), false);
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_cierres").payload.id, "z-close-2330");
     assert.equal(queries.length, 3);
     assert.equal(queries.filter((query) =>
         query.filter?.$and?.some((part) => part.movementType?.$eq === "TPV_TICKET_Z")).length, 1);
@@ -1005,6 +1006,79 @@ test("Wix staff time records remain blocked until a non-personal allowlist is ap
     assert.equal(result.domains.labor.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
     assert.equal(deps._uploads.length, 0);
     assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_labor"), false);
+});
+
+test("a privacy-blocked domain does not prevent independent approved domains from syncing", async () => {
+    const deps = makeDeps({
+        deps: {
+            queryItems: async (args) => {
+                if (args.dataCollectionId === BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF) {
+                    return {
+                        items: [{
+                            _id: "QA-SSOT-LABOR-BLOCKED-002",
+                            _updatedDate: "2026-12-22T11:00:00.000Z",
+                            recordNature: "SYNTHETIC_TEST",
+                            workDate: "2026-12-22",
+                            staffName: "QA Synthetic Staff",
+                            employeeNumber: "QA-EMPLOYEE-002",
+                        }],
+                        hasNext: false,
+                    };
+                }
+                if (args.dataCollectionId === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) {
+                    return {
+                        items: [{
+                            _id: "QA-SSOT-TPV-AFTER-LABOR-001",
+                            _updatedDate: "2026-12-22T11:01:00.000Z",
+                            recordNature: "SYNTHETIC_TEST",
+                            recordTimestamp: "2026-12-22T11:01:00.000Z",
+                            subtotalNeto: 50,
+                            subtotalNetoMinor: 5000,
+                            impuestosTotal: 10.5,
+                            impuestosTotalMinor: 1050,
+                            totalVenta: 60.5,
+                            totalVentaMinor: 6050,
+                            medioPago: "CASH",
+                            status: "COMPLETED",
+                            sourceType: "TPV",
+                            requiresReconciliation: false,
+                            currency: "EUR",
+                        }],
+                        hasNext: false,
+                    };
+                }
+                return { items: [], hasNext: false };
+            },
+        },
+    });
+    const result = await runSharePointSync({ domains: ["labor", "tpv"], deps });
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.labor.status, "FAILED_CLOSED");
+    assert.equal(result.domains.labor.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(result.domains.tpv.status, "SUCCESS");
+    assert.equal(deps._uploads.length, 1);
+    assert.equal(deps._uploads[0].content.sourceCollection, BUSINESS_COLLECTIONS.TRANSACCIONES_TPV);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_labor"), false);
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "QA-SSOT-TPV-AFTER-LABOR-001");
+});
+
+test("default SharePoint sync excludes the labor domain until its field allowlist is approved", async () => {
+    const queries = [];
+    const deps = makeDeps({
+        deps: {
+            queryExtendedBookings: async () => ({ extendedBookings: [], pagingMetadata: { cursors: {} } }),
+            queryItems: async (args) => {
+                queries.push(args);
+                return { items: [], hasNext: false };
+            },
+        },
+    });
+    const result = await runSharePointSync({ deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(Object.hasOwn(result.domains, "labor"), false);
+    assert.equal(queries.some((query) =>
+        query.dataCollectionId === BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF), false);
+    assert.equal(deps._uploads.length, 0);
 });
 
 
