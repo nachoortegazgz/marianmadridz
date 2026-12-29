@@ -209,3 +209,8 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Main F0 revalidado: `6a09dd011b885b74fd5fa24c4acaae7799429be1`; PR #2182 integrada con SharePoint default-off.
 - PR #2174 es la consolidación de gobierno IA. PR #2179 cerrada sin merge. PR #2184 activa repite 30 eliminaciones históricas y recibió comentario de retención; PR #2183 actualiza auditorías sin purga.
 - PR #2176 sigue Draft y #2185 está abierta; no se activan jobs ni writers por esta consolidación.
+
+
+## 2026-12-29 — supersesión de PRs de limpieza documental
+- PR #2179 cerrada sin merge; la propuesta destructiva reaparece como PR #2184 con 30 eliminaciones históricas. Se dejó comentario en #2184 para exigir retención de AI-HISTORY, inventarios, manifiestos, ADRs y snapshots.
+- PR #2183 actualiza auditorías históricas sin purgar documentos. PR #2174 mantiene la consolidación de gobierno IA y conserva el historial.
