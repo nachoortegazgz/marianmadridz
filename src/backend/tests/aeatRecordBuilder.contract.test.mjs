@@ -29,7 +29,8 @@ test("AEAT runtime rejects LOCAL_FIXTURE and fixtureClass; only TEST_EXTERNAL is
         () => buildAeatAltaRecordXml({ environment: "TEST_EXTERNAL", fixtureClass: "PRUEBA_ONLY" }),
         /AEAT_RECORD_ENVIRONMENT_INVALID/,
     );
-    assert.doesNotMatch(builderSource, /LOCAL_FIXTURE|fixtureClass|buildAeatLocalRemittanceXml|AEAT_REMITTANCE_XML_NAMESPACE/);
+    assert.doesNotMatch(builderSource, /LOCAL_FIXTURE|buildAeatLocalRemittanceXml|AEAT_REMITTANCE_XML_NAMESPACE/);
+    assert.match(builderSource, /input\.fixtureClass !== undefined/);
 });
 
 test("static PRUEBA XML remains an offline XSD fixture, not a runtime builder mode", () => {
