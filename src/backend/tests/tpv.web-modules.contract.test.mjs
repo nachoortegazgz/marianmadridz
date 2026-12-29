@@ -473,8 +473,9 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.match(sales, /persistSaleOfflinePayment\(current, traceId, \{\s*deferReconciliationClear: true/);
     assert.match(sales, /async function persistSaleAuditEntries[\s\S]*?appendSaleAudit, appendSaleOrderAudit[\s\S]*?appendSalePaymentAudit/);
     assert.match(sales, /saleStatus: record\.status/);
-    const collectStart = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
-    const collectBlock = sales.slice(collectStart);
+    const collectStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
+    const collectEnd = sales.indexOf("\nexport const cancelarVentaPendienteTPV", collectStart);
+    const collectBlock = sales.slice(collectStart, collectEnd);
     const regularPaymentPath = collectBlock.slice(
         collectBlock.indexOf("if (prepared.isNew || current.requiresReconciliation !== true)")
     );
@@ -1448,10 +1449,10 @@ test("TPV partial collection acquires the session lock and shared sale lock befo
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
     ]);
-    const start = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
-    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
-    assert.ok(start >= 0 && end > start, "partial collection writer boundaries exist");
-    const writer = sales.slice(start, end);
+    const coreStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
+    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", coreStart);
+    assert.ok(coreStart >= 0 && end > coreStart, "partial collection writer core boundaries exist");
+    const writer = sales.slice(coreStart, end);
     assert.match(writer, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
     assert.doesNotMatch(writer, /withTpvSessionLock\(sessionId, traceId/);
     const lockStart = repository.indexOf("export async function withTpvSaleLock(");
@@ -1504,7 +1505,7 @@ test("sale lock nests under the session lock and uses the same sale lock ID for 
 
 test("partial payment writer persists reconciliation intent before Wix payment and clears it only after ledger and audit succeed", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
-    const start = sales.indexOf("export const registrarCobroVentaPendiente = webMethod(");
+    const start = sales.indexOf("async function registrarCobroVentaPendienteCore(");
     const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
     const writer = sales.slice(start, end);
     const intentPersist = writer.indexOf("requiresReconciliation: true");
