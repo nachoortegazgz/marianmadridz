@@ -320,6 +320,10 @@ export const SLOT_SEARCH = Object.freeze({
   MINUTOS_TOLERANCIA: 120,
 });
 
+export const BOOKINGS_ADDON_CONFIG = Object.freeze({
+  MAX_POR_RESERVA: 3,
+});
+
 // Capa 1 — reservas: constantes de presentacion y caducidad.
 export const DTO_CONFIG = Object.freeze({
   MINUTOS_INTERVALO_INICIO: 30,
