@@ -2,10 +2,10 @@
 
 ## Resultado de esta iteración
 
-- PR #2146 está fusionada: pruebas integradas con mocks para cuatro colecciones CMS SSOT y cierre de privacidad del dominio laboral.
+- PR #2146 está fusionada. Esta iteración amplía la cobertura integrada a las cuatro colecciones CMS exportables: `TransaccionesTPV`, `MovimientosCaja`, `HistoricoCierresZ` y `LibroAsientosContablesDetalle`; `RegistrosHorariosStaff` permanece fail-closed.
 - En esta rama se corrige un defecto de exportación de cierres Z: `payloadFiscal.logicalCollection` se usa únicamente como selector Wix para identificar el movimiento Z; el sobre fiscal se elimina antes de la proyección y nunca se copia al artefacto externo.
 - El dominio `labor` se conserva como dominio soportado y explícitamente invocable, pero se retira de la lista por defecto del cron mientras `CMS_ALLOWED_FIELDS.RegistrosHorariosStaff` permanezca vacío. Una ejecución explícita sigue fallando cerrada, sin upload ni avance de cursor.
-- No se cambia AEAT, ni se habilitan escrituras fiscales, laborales o de datos CMS.
+- No se cambia AEAT ni se habilitan escrituras fiscales/laborales o modificaciones CMS. El runner general lee CMS SSOT y escribe artefactos proyectados en SharePoint cuando se ejecuta en Wix Runtime.
 
 ## Wix — comprobación en vivo de solo lectura
 
@@ -21,7 +21,7 @@ La API Wix Data respondió HTTP 200 al consultar los metadatos de colecciones. S
 | `RegistrosHorariosStaff` | 44 | 44 | 0 |
 | `TransaccionesTPV` | 23 | 23 | 14 |
 
-No hay campos de negocio live sin mapear ni campos del mapa que falten en Wix. Las listas autorizadas mantienen exclusión de identificadores personales, fiscalidad sensible, datos de contacto y campos AEAT. Los campos restringidos con valor siguen bloqueando el artefacto, salvo el discriminador `payloadFiscal.logicalCollection` usado exclusivamente en la consulta del dominio de cierres y eliminado antes de proyectar.
+No hay campos de negocio live sin mapear ni campos del mapa que falten en Wix. Las listas autorizadas mantienen exclusión de identificadores personales, fiscalidad sensible, datos de contacto y campos AEAT. Los campos restringidos con valor siguen bloqueando el artefacto. `payloadFiscal.logicalCollection` se usa solo para seleccionar los movimientos Z en Wix y se elimina antes de proyectar; no se copia al artefacto. `HistoricoCierresZ` ya está conectado al dominio independiente `closureSummaries`, que comparte la raíz canónica `03_Cierres_Z_Diarios` sin crear otra carpeta.
 
 ## SharePoint — destino y permisos
 
@@ -41,7 +41,7 @@ No hay campos de negocio live sin mapear ni campos del mapa que falten en Wix. L
 ## Ejecución y despliegue
 
 - `syncSharePointRegistryJob` está declarado en `jobs.config` con ejecución horaria y llama a `runSharePointSync()`.
-- La retirada de `labor` de los dominios por defecto evita que la falta de aprobación de privacidad detenga los demás dominios de negocio.
+- Se elimina el latch global `SHAREPOINT_SYNC_CONFIG.ENABLED` por instrucción expresa de la propietaria; el cron general queda habilitado en código. `labor` sigue soportado para invocación explícita, pero se excluye del conjunto por defecto mientras la allowlist esté vacía. Los fallos de privacidad por dominio no bloquean los dominios independientes aprobados.
 - CI de PR #2146: Wix platform guards SUCCESS y Backend offline quality gates SUCCESS. Las nuevas pruebas usan adaptadores/mocks; no equivalen a ejecución en el tenant.
 - El conector permite leer contexto y datos de Wix, pero no ofrece invocación de WebMethods Velo ni publicación/sincronización de fuentes del Editor clásico. Por tanto, este commit no acredita que el código del repositorio esté desplegado en Wix.
 - Pendiente de aceptación Runtime: ejecutar `runSharePointAppOnlyPreflight` y `runSharePointSyncDryRun` desde el Editor/Runtime Wix; demostrar el permiso app-only `Sites.Selected: write`; ejecutar un artefacto sintético controlado en una ruta canónica ya existente; leerlo de vuelta desde Graph y comparar SHA-256; comprobar cursor/CAS y conciliación. No usar datos de clientes/empleados reales para el canario.
