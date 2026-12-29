@@ -15,7 +15,7 @@ Se consolidó el conjunto de entrada y gobierno para que cada tipo de informaci�
 
 | Archivo | Hallazgo | Acción |
 |---|---|---|
-| `docs/STATE-NOW.md` | 276 KB; acumulaba múltiples cortes con SHA, PR, estado Wix, jobs y decisiones contradictorias. Algunos bloques antiguos se presentaban como “vigentes”. | Sustituido por un estado único de ~8 KB basado en main y checks revalidados; conserva los invariantes literales que exige el test contractual del workflow publicado. |
+| `docs/STATE-NOW.md` | 276,974 caracteres; acumulaba múltiples cortes con SHA, PR, estado Wix, jobs y decisiones contradictorias. Algunos bloques antiguos se presentaban como “vigentes”. | Sustituido por un estado operativo de 9,481 caracteres (~9.5 KB); conserva los invariantes literales que exige el test contractual del workflow publicado.
 | `docs/archive/STATE-NOW-HISTORY-2026-12-29.md` | Era necesario conservar el detalle histórico retirado del estado activo. | Copia íntegra del archivo anterior a la limpieza, con aviso explícito NO OPERATIVO. |
 | `docs/AI-CONTEXT.md` | Baseline y lista de PR mezclados con información anterior; repetía reglas. | Reducido a entrada compacta, estado actual y enlaces canónicos. |
 | `docs/CHAT-HANDOFF.md` | Head, checks, PR y siguientes pasos desactualizables. | Reescrito como punto de reentrada verificado en el corte. |
@@ -68,5 +68,5 @@ Estos archivos no se borraron porque ya funcionan como tombstones/compatibilidad
 - Cambios solo documentales; no se modificó código funcional ni configuración Wix/tenant.
 - Se preservó el STATE-NOW anterior íntegro en archivo antes de sustituirlo; la copia termina exactamente con el contenido original.
 - Se conservaron en STATE-NOW los literales contractuales que requiere `wix.published-site.workflow.contract.test.mjs`: baseline funcional histórica `b4c6b495c49b4bcf462686b06608d0c91e8d7220`, topología física `MovimientosCaja` y veredicto `Release comercial permanece **NO-GO**. La baseline está etiquetada como histórica, no como HEAD actual.
-- Primer CI de PR #2218 falló en el validador de gobierno por falta de los encabezados exactos `Último SHA`, `Trabajo realizado`, `Evidencias`, `Tareas pendientes`, `Restricciones` en CHAT-HANDOFF y por no registrar un SHA main de 40 caracteres en STATE-NOW. Esta revisión corrige ambas causas; ejecutar CI otra vez sobre el head final.
+- **Histórico de validación:** el primer CI de PR #2218 falló por encabezados exactos y SHA ausentes. PR #2221 corrigió el contrato y pasó Backend quality gates y Markdown local links; PR #2226 volvió a pasar ambos checks tras reconciliar PR #2223. No queda esa validación pendiente.
 - Se documentó el cambio PR #2223: gate global retirado y cron programado; no se ejecutó Wix Runtime, E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación.
