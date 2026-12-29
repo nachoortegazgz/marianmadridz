@@ -18,6 +18,7 @@ import { exportarCierresZCsv, getMonthlyZClosuresCsv } from "backend/tpv/tpvExpo
 import {
     getQuarterlyTaxSummary,
     getLibroRegistroFacturasExpedidas,
+    getLibroRegistroFacturasExpedidasCsv,
 } from "backend/fiscalAggregator.web.js";
 import {
     prepareExternalRegistryPackage,
@@ -92,6 +93,8 @@ const ACTIONS = {
 
     FISCAL_BOOK: ({ payload, traceId }) =>
         getLibroRegistroFacturasExpedidas(payload?.year, payload?.quarter, { traceId }),
+    FISCAL_BOOK_CSV: ({ payload, traceId }) =>
+        getLibroRegistroFacturasExpedidasCsv(payload?.year, payload?.quarter, { traceId }),
 
     EXTERNAL_PREPARE: ({ payload }) => prepareExternalRegistryPackage(payload || {}),
     EXTERNAL_EVENTS: ({ payload }) => getExternalIntegrationEvents({ limit: payload?.limit ?? 25 }),
