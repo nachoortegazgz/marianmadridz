@@ -48,7 +48,7 @@ test("keeps inventory raw events separate from inventory-derived documents", () 
 });
 
 test("routes all allowlisted source domains only within the approved eight-root schema", () => {
-    assert.equal(getRawSourceRouteDomains().length, 12);
+    assert.equal(getRawSourceRouteDomains().length, 13);
     const expected = {
         bookings: RAW + "01_Reservas/2026/04",
         orders: RAW + "02_Pedidos/2026/04",
@@ -56,6 +56,7 @@ test("routes all allowlisted source domains only within the approved eight-root 
         tpv: RAW + "04_TPV/2026/04",
         cash: RAW + "05_Caja_Movimientos/2026/04",
         closures: "03_Cierres_Z_Diarios/2026/04",
+        closureSummaries: "03_Cierres_Z_Diarios/2026/04",
         refunds: RAW + "06_Devoluciones_Reembolsos/2026/04",
         invoices: RAW + "07_Facturas/2026/04",
         documents: RAW + "08_Documentos/2026/04",
