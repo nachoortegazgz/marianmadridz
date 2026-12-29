@@ -360,13 +360,13 @@ test("PR1: historical terminal ALERT without expiresAt retires from valid CMS da
         assert.throws(() => assertControlOperativoPurgeAllowed(
             C.CONTROL_OPERATIVO, base._id, { ...base, ...dates },
             { expectedControlType: T.ALERT, cutoff }
-        ), { code: "CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID" });
+        ), { code: "CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID" }, "legacy ALERT must reject missing or corrupt reference dates");
     }
     assert.throws(() => assertControlOperativoPurgeAllowed(
         C.CONTROL_OPERATIVO, base._id,
         { ...base, _createdDate: new Date("2026-12-28T00:00:00.000Z") },
         { expectedControlType: T.ALERT, cutoff }
-    ), { code: "CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH" });
+    ), { code: "CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH" }, "recent legacy ALERT must not be purged");
 });
 
 test("PR1: CitasF2 partial update normalizes physical DATETIME fields and validates supplied enums", () => {
@@ -382,9 +382,9 @@ test("PR1: CitasF2 partial update normalizes physical DATETIME fields and valida
     assert.ok(normalized.slotStart instanceof Date);
     assert.ok(normalized.slotEnd instanceof Date);
     assert.equal(normalized.paymentStatus, undefined);
-    assert.throws(() => assertCitasF2Update({ slotStart: "not-a-date" }), /valid DATETIME slotStart/);
-    assert.throws(() => assertCitasF2Update({ dateYmd: "2026-02-30" }), /valid DATETIME dateYmd/);
-    assert.throws(() => assertCitasF2Update({ bookingStatus: "NOT_A_STATUS" }), /bookingStatus invalido/);
-    assert.throws(() => assertCitasF2Update({ paymentStatus: "NOT_A_PAYMENT_STATUS" }), /paymentStatus invalido/);
-    assert.throws(() => assertCitasF2Update({ bookingType: "NOT_A_BOOKING_TYPE" }), /bookingType invalido/);
+    assert.throws(() => assertCitasF2Update({ slotStart: "not-a-date" }), /valid DATETIME slotStart/, "reject invalid slotStart");
+    assert.throws(() => assertCitasF2Update({ dateYmd: "2026-02-30" }), /valid DATETIME dateYmd/, "reject impossible dateYmd");
+    assert.throws(() => assertCitasF2Update({ bookingStatus: "NOT_A_STATUS" }), /bookingStatus invalido/, "reject invalid bookingStatus");
+    assert.throws(() => assertCitasF2Update({ paymentStatus: "NOT_A_PAYMENT_STATUS" }), /paymentStatus invalido/, "reject invalid paymentStatus");
+    assert.throws(() => assertCitasF2Update({ bookingType: "NOT_A_BOOKING_TYPE" }), /bookingType invalido/, "reject invalid bookingType");
 });
