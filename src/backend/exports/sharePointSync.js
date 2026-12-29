@@ -375,7 +375,7 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
         const domainFilter = domain === "closures"
             ? wql.and(sourceFilter(window.start, window.end),
-                wql.eq("movementType", "CIERRE"),
+                wql.eq("movementType", "TPV_TICKET_Z"),
                 wql.eq("payloadFiscal.logicalCollection", TPV_COLLECTIONS.TICKET_Z))
             : sourceFilter(window.start, window.end);
         const page = await read({
