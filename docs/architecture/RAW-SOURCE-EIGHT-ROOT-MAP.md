@@ -2,7 +2,7 @@
 
 # Mapa físico de ocho raíces para custodia raw
 
-> **Snapshot histórico de rutas — 2026-12-27 (no operativo):** las ocho raíces siguen siendo las únicas raíces de primer nivel. En el corte del 2026-12-27 se describía capacidad de crear segmentos año/mes bajo demanda. Esa descripción no autoriza aprovisionamiento ni ejecución: Capa Externa fuera del MVP Fase 1 y writer default-off desde 2026-12-29.
+> **Snapshot histórico de rutas — 2026-12-27 (no operativo):** las ocho raíces siguen siendo las únicas raíces de primer nivel. En el corte del 2026-12-27 se describía capacidad de crear segmentos año/mes bajo demanda. Esa descripción no autoriza aprovisionamiento ni ejecución. PR #2223 retiró el gate global; el cron puede intentar Graph writes si se publica, pero Runtime/ACL/read-back no están verificados.
 
 
 > **Snapshot histórico — actualización 2026-12-28 (no operativo).** `sharePointGraph.js::isAllowedRawFolderPath` valida las rutas de dominio del resolver `rawSharePointRouting.js`. Hay doce dominios lógicos: ocho RAW operativos, cierres Z, trazas de ejecución, inventario y laboral. El script de aprovisionamiento mantiene once prefijos estáticos y añade el prefijo laboral por cada año solicitado. El router no antepone una carpeta QA ni utiliza un árbol sintético. La lectura física más reciente confirma las rutas `2026/12` y `2027/01` detalladas en «Estado físico»; `03_Cierres_Z_Diarios/2027/01` sigue siendo la excepción pendiente.
