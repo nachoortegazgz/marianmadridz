@@ -74,10 +74,14 @@ function makeEndToEndDeps(sourceRecord, options = {}) {
     };
 }
 
-test("execution trace SharePoint writer remains fail-closed by default", async () => {
+test("execution trace SharePoint writer remains fail-closed when general sync is explicitly enabled", async () => {
     const result = await runSharePointSync({
         domains: ["executionTraces"],
-        deps: { now: () => new Date("2026-12-22T12:00:00.000Z") },
+        deps: {
+            sharePointSyncEnabled: true,
+            executionTracesSyncEnabled: false,
+            now: () => new Date("2026-12-22T12:00:00.000Z"),
+        },
     });
     assert.deepEqual(result, {
         status: "SKIPPED",
