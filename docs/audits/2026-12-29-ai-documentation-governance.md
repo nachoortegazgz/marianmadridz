@@ -106,4 +106,4 @@ No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoi
 
 ## 9. Solapamiento con PR #2184 y conservación de evidencia
 
-La PR #2184 propone 30 eliminaciones, incluidas `docs/AI-HISTORY.md`, `docs/ARCHIVE-MANIFEST.md`, `docs/DOCUMENTATION-INVENTORY.md`, snapshots fechados de STATE-NOW, ADRs y dossiers históricos. Estas eliminaciones no se incluyen en esta PR. Se dejó comentario de revisión en #2179 solicitando conservar íntegramente la evidencia histórica o mantenerla en el árbol de archivo con referencias. Esta consolidación conserva AI-HISTORY y los documentos históricos; no integra la limpieza destructiva.
+La PR #2184 propone 30 eliminaciones, incluidas `docs/AI-HISTORY.md`, `docs/ARCHIVE-MANIFEST.md`, `docs/DOCUMENTATION-INVENTORY.md`, snapshots fechados de STATE-NOW, ADRs y dossiers históricos. Estas eliminaciones no se incluyen en esta PR. Se dejó comentario de revisión en #2184 solicitando conservar íntegramente la evidencia histórica o mantenerla en el árbol de archivo con referencias. Esta consolidación conserva AI-HISTORY y los documentos históricos; no integra la limpieza destructiva.
