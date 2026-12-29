@@ -5,11 +5,12 @@ import { validateWixPreviewUrl, isWixEditorPreviewUrl } from "./published-site-u
 import { isPreviewAuthenticationRequired, collectBookingPreviewLinks, openCatalogNavigation } from "./wix-booking-preview-route-discovery.mjs";
 
 const previewUrl = String(process.env.WIX_BOOKING_EDITOR_PREVIEW_URL || "").trim();
+const editorUrl = String(process.env.WIX_BOOKING_EDITOR_URL || "").trim();
 const storageStatePath = String(process.env.WIX_BOOKING_EDITOR_STORAGE_STATE_PATH || "").trim();
 const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
 const reportPath = String(process.env.WIX_BOOKING_EDITOR_DISCOVERY_REPORT || "wix-booking-editor-preview-discovery.json");
 
-assert.ok(previewUrl && storageStatePath && moduleRoot, "EDITOR_PREVIEW_DISCOVERY_CONFIGURATION_REQUIRED");
+assert.ok(previewUrl && editorUrl && storageStatePath && moduleRoot, "EDITOR_PREVIEW_DISCOVERY_CONFIGURATION_REQUIRED");
 const target = validateWixPreviewUrl(previewUrl);
 assert.equal(isWixEditorPreviewUrl(target.href), true, "EDITOR_PREVIEW_TARGET_REQUIRED");
 
@@ -44,6 +45,12 @@ const report = {
     codeCommitSha: process.env.GITHUB_SHA || null,
     dataEnvironment: "OWNER_ATTESTED_CMS_AND_LIBRARY_ISOLATION; NO_WRITES",
     previewHost: target.hostname,
+    editorHttpStatus: null,
+    editorFinalHost: null,
+    editorFinalPath: null,
+    editorTitle: null,
+    editorAuthenticationRequired: false,
+    editorFrameCount: 0,
     pageHttpStatus: null,
     finalHost: null,
     finalPath: null,
@@ -64,6 +71,24 @@ try {
     browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "msedge", headless: true });
     const context = await browser.newContext({ storageState });
     const page = await context.newPage();
+    const editorResponse = await page.goto(editorUrl, { waitUntil: "domcontentloaded", timeout: 90000 });
+    report.editorHttpStatus = editorResponse?.status() ?? null;
+    await page.waitForLoadState("load", { timeout: 30000 }).catch(() => null);
+    await page.waitForTimeout(5000);
+    report.editorFinalHost = (() => { try { return new URL(page.url()).hostname; } catch { return "INVALID"; } })();
+    report.editorFinalPath = (() => { try { return new URL(page.url()).pathname; } catch { return "/"; } })();
+    report.editorTitle = await page.title().catch(() => "");
+    report.editorFrameCount = page.frames().length;
+    const editorText = (await Promise.all(page.frames().slice(0, 20).map((frame) =>
+        frame.locator("body").innerText({ timeout: 1500 }).catch(() => "")
+    ))).join(" ");
+    report.editorAuthenticationRequired = isPreviewAuthenticationRequired({
+        url: page.url(),
+        frameUrls: page.frames().map((frame) => frame.url()),
+        title: report.editorTitle,
+        text: safeText(editorText),
+        status: report.editorHttpStatus,
+    });
     const response = await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 90000 });
     report.pageHttpStatus = response?.status() ?? null;
     await page.waitForLoadState("load", { timeout: 30000 }).catch(() => null);
@@ -104,7 +129,9 @@ try {
     report.bookingRouteCandidates = [...report.linksBeforeCatalog, ...report.linksAfterCatalog]
         .filter((link) => /booking-calendar|service-page|catalogo|reserva|booking/i.test(link.path))
         .filter((link, index, list) => list.findIndex((item) => item.host === link.host && item.path === link.path) === index);
-    report.result = !report.authenticationRequired && Number(report.pageHttpStatus) < 400 ? "PASS_DISCOVERY" : "BLOCKED";
+    report.result = !report.authenticationRequired && !report.editorAuthenticationRequired &&
+        Number(report.pageHttpStatus) < 400 && (report.visibleText.trim().length > 0 || report.frameCount > 1 || report.linksBeforeCatalog.length > 0)
+        ? "PASS_DISCOVERY" : "BLOCKED_EMPTY_OR_UNAUTHENTICATED_PREVIEW";
     await context.close();
 } catch (error) {
     report.error = {
