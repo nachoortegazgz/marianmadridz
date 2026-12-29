@@ -336,6 +336,12 @@ async function loadVerifiedBalance(cita) {
     if (orderReference.tpvOfflineBookingOrder === true && paymentStatus === PAYMENT_STATUS.PAID) {
         try {
             await confirmNativeBookingPaid(bookingId);
+            await finalizeOfflineBookingBalanceIntent(cita, orderId, {
+                payments,
+                summary,
+                orderTotalMinor: order.totalMinor,
+                traceId: makeTraceId("TPV_BOOKING_BALANCE_AUTO_SYNC"),
+            });
             reconciledCita = await updateCitaPaidProjection(cita, orderId);
             finalStatus = "PAID";
         } catch (error) {
