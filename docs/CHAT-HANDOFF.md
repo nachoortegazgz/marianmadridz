@@ -3,32 +3,33 @@
 **Corte:** 2026-12-29. STATE-NOW es la única fuente del estado operativo global.
 
 ## Objetivo activo
-Consolidar el código y las decisiones de negocio aprobadas, resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos externos no autorizados. RELEASE sigue NO-GO.
+Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos externos no autorizados. RELEASE sigue NO-GO.
 
 ## Último SHA
 - Repo: `nachoortegazgz/marianmadridz`, rama `main`.
-- HEAD: `d2245b9b9e305c946e9818a233304cff414f4db1`.
-- PR #2211 integrada: Backend offline SUCCESS y Documentation quality SUCCESS en su SHA; Documentation post-merge SUCCESS (`52483085255`); Backend post-merge (`52483085325`) IN_PROGRESS en última lectura.
+- HEAD: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`.
+- Post-merge main: Backend offline SUCCESS (`52483828257`), Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`).
+- PR #2213 integrada: head `fdeaf60dec20812cba748e39707106bb5bce5a8b`; Backend SUCCESS (`52483581750`), Wix guards SUCCESS (`52483581746`), Documentation SUCCESS (`52483581755`).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 - PR #2176: OPEN no-Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. No integrar job/cron ni writer TPV sin autorización específica.
-- PR #2207 y #2210 documentales cerradas sin merge por avance de main.
+- PR #2214 consolidación documental y #2213 cleanup frontend integradas; #2207, #2210 y #2212 cerradas sin merge por supersedidas.
 
 ## Trabajo realizado
-- PR2/PR3 TPV: Bizum, fuente canónica de cierres Z, reader físico de `MovimientosCaja`, paginación de trazas y CSV administrativo/libro de facturas.
+- TPV: Bizum, fuente canónica de cierres Z, reader físico de `MovimientosCaja`, paginación de trazas y CSV administrativo/libro de facturas.
 - #2182: SharePoint writer default-off y fail-closed; #2195 añade contratos de origen de cierres Z y exclusión del histórico.
 - #2204: generación de marcadores QA aislada en scripts; runtime acepta solo marcadores explícitos.
-- #2205: retirados objetos `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; imports offline por namespace y comentario huérfano retirado de `security.js`.
+- #2205: retirados objetos `__test__` de `eventLog.js` y `fiscalAggregator.web.js`.
 - #2206: eliminado `LOCAL_FIXTURE/PRUEBA_ONLY` del builder AEAT runtime; solo `TEST_EXTERNAL`, XML golden estático de CI.
-- #2211: AGENTE actualizado a ejecución development-first, autonomía técnica y mutaciones destructivas solo en entornos realmente aislados; efectos reales/compartidos mantienen sus gates.
-- Cinco embeds `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt`, `#htmlWidgetCustomService.txt` presentes en main con Avenir Light/mayúsculas. #html1 mantiene estilo con ajustes de simetría/proporción.
+- #2211: AGENTE actualizado a ejecución development-first; mutaciones solo en entornos realmente aislados; Test Site sigue compartiendo CMS LIVE.
+- #2213: retirado bypass standalone local, helper query-param huérfano y logs de depuración frontend; handshake nonce/bridge obligatorio.
+- Cinco embeds Avenir Light/mayúsculas presentes en main; #html1 mantiene estilo con ajustes de simetría/proporción.
 - Auditoría: [consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
 
 ## Evidencias
-- Main HEAD y CI de #2211 descritos arriba.
-- Lectura directa confirma ausencia de objetos `__test__` en módulos/test afectados.
-- Los cinco embeds contienen `mm-avenir-light-presentation`, Avenir Light y mayúsculas.
+- Main HEAD y workflows post-merge descritos arriba.
+- PR #2213 checks SUCCESS sobre SHA exacto; diff limitado a tres widgets, una página Velo, tests contractuales y auditoría.
 - 30 issues abiertas reconsultadas; inventario en la auditoría vigente.
-- PR #2176: Backend offline SUCCESS (`52467537661`) y Wix platform guards SUCCESS (`52467537654`) sobre head antiguo; no es mergeable con main.
+- PR #2176: checks SUCCESS sobre head antiguo; no es mergeable con main.
 - No se ejecutó Wix Runtime/E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación en esta intervención.
 
 ## Tareas pendientes
@@ -52,6 +53,6 @@ Consolidar el código y las decisiones de negocio aprobadas, resolver bloqueos P
 - Caja 300 EUR es referencia; no inicializar sin recuento físico.
 
 ## Siguiente acción
-1. Confirmar Backend offline quality gates post-merge de #2211 sobre main SHA `d2245b9b`.
+1. Continuar desde main actual y los issues abiertos; no repetir auditorías de código ya demostradas.
 2. Mantener #2176 sin merge hasta autorización específica para job/cron y writer TPV.
-3. Continuar desde main actual y los issues abiertos; no repetir auditorías de código ya demostradas.
+3. Preparar aceptación Runtime cuando los gates y efectos externos estén controlados.
