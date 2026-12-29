@@ -19,7 +19,7 @@ PR #2174 integrada: gobierno del agente, contrato operativo, algoritmo F0–F12,
 - No se ejecutó Wix Runtime, E2E, tenant, CMS, pagos, SharePoint, jobs ni publicación como parte de esta consolidación.
 
 ## Tareas pendientes
-Completar checks de PR #2187 sobre su head SHA final y fusionar solo si está actualizada con main, mergeable_state=clean y checks requeridos SUCCESS. Mantener PR #2176 Draft hasta autorización financiera específica.
+Completar checks de PR #2190 sobre su head SHA final y fusionar solo si está actualizada con main, mergeable_state=clean y checks requeridos SUCCESS. Mantener PR #2176 Draft y #2189 fuera de integración funcional sin autorización.
 
 ## Bloqueos
 La aceptación comercial Runtime/E2E de reservas, TPV y caja sigue pendiente fuera del alcance documental. El gate de branch protection no es legible desde esta conexión (HTTP 403); solo un propietario/admin puede confirmarlo.
