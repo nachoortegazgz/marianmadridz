@@ -29,35 +29,42 @@ export async function getWixTaxConfiguration(catalogLines, country = "ES") {
 
     const normalizedCountry = String(country || "").trim().toUpperCase();
     const cacheKey = normalizedCountry + ":" + appIds.join(",");
+    let source = configurationCache.get(cacheKey)?.source;
     const cached = configurationCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) return cached.configuration;
+    if (!cached || cached.expiresAt <= Date.now()) {
+        try {
+            const [regionResult, calculatorResult, groupResult, mappingResult] = await Promise.all([
+                queryTaxRegionsElevated({
+                    filter: { country: normalizedCountry },
+                    cursorPaging: { limit: 100 },
+                }),
+                listTaxCalculatorsElevated(),
+                listDefaultTaxGroupsElevated(appIds),
+                listManualTaxMappingsElevated(),
+            ]);
+            source = {
+                regions: regionResult?.taxRegions || [],
+                calculators: calculatorResult?.taxCalculatorDetails || [],
+                defaultTaxGroups: groupResult?.results || [],
+                manualTaxMappings: mappingResult?.manualTaxMappings || [],
+            };
+            configurationCache.set(cacheKey, {
+                source,
+                expiresAt: Date.now() + CACHE_TTL_MS,
+            });
+        } catch (error) {
+            if (error?.code === "WIX_TAX_CONFIG_MISSING") throw error;
+            fail("WIX_TAX_CONFIG_MISSING", error);
+        }
+    }
 
     try {
-        const [regionResult, calculatorResult, groupResult, mappingResult] = await Promise.all([
-            queryTaxRegionsElevated({
-                filter: { country: normalizedCountry },
-                cursorPaging: { limit: 100 },
-            }),
-            listTaxCalculatorsElevated(),
-            listDefaultTaxGroupsElevated(appIds),
-            listManualTaxMappingsElevated(),
-        ]);
-
-        const configuration = buildWixTaxConfiguration({
+        return buildWixTaxConfiguration({
             country: normalizedCountry,
             appIds,
             catalogLines,
-            regions: regionResult?.taxRegions || [],
-            calculators: calculatorResult?.taxCalculatorDetails || [],
-            defaultTaxGroups: groupResult?.results || [],
-            manualTaxMappings: mappingResult?.manualTaxMappings || [],
+            ...source,
         });
-
-        configurationCache.set(cacheKey, {
-            configuration,
-            expiresAt: Date.now() + CACHE_TTL_MS,
-        });
-        return configuration;
     } catch (error) {
         if (error?.code === "WIX_TAX_CONFIG_MISSING") throw error;
         fail("WIX_TAX_CONFIG_MISSING", error);
