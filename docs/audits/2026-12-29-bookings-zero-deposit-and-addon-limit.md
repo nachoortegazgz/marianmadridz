@@ -1,56 +1,56 @@
-# Auditoría: pagos sin fianza y límite de complementos — 2026-12-29
+# Auditoría: fianza fija opcional, complementos y disponibilidad de reservas — 2026-12-29
 
-## Decisión funcional
+## Decisión funcional vigente
 
-- Los servicios de pago fijo ofrecen el importe íntegro online o presencial.
-- La fianza es 0 EUR: `payment.options.deposit=false`.
-- El calendario selecciona pago presencial por defecto; el cliente puede elegir online.
-- Máximo tres complementos distintos seleccionados por servicio y reserva. La cantidad de unidades de un complemento no cuenta como selecciones adicionales.
-- El límite de disponibilidad se mantiene en 15 días naturales desde mañana, en `Europe/Madrid`; el calendario sigue siendo mensual.
-- Los servicios F2 ocultos no se hacen reservables ni se modifican por esta política.
+- Cada servicio puede definir una fianza fija en la colección CMS `ServiciosCatalogo`, campos `depositType` y `depositAmount`.
+- Política actual: fianza 0 EUR en todos los servicios. Un servicio podrá tener fianza positiva en el futuro si su registro CMS indica `depositType=FIXED` y `depositAmount>0`.
+- La fianza no es obligatoria para reservar presencialmente. Se ofrecen pago presencial y pago online cuando ambos estén habilitados por Wix Bookings.
+- Pago presencial es la selección predeterminada en el calendario; el cliente puede elegir online.
+- Sin fianza configurada, el checkout online cobra el total calculado, impuestos incluidos. Con fianza fija positiva, el checkout online cobra el importe fijo y deja el resto como saldo pendiente, siempre que la configuración nativa Wix coincida exactamente con CMS.
+- Si CMS y Wix Bookings discrepan sobre una fianza positiva, el canal online se bloquea de forma segura; no se cobra un importe aproximado ni se ignora la discrepancia.
+- Máximo tres complementos distintos por servicio y reserva. La cantidad de unidades de un complemento no cuenta como selecciones adicionales.
+- El calendario sigue siendo mensual y muestra disponibilidad real dentro de la ventana móvil de 15 días naturales desde mañana, en `Europe/Madrid`.
+- F2 sigue siendo una reserva auxiliar interna, no reservable por clientes. Nunca debe presentarse como una segunda cita del cliente.
 
-## Wix Bookings: configuración real
+## Fuente de datos y configuración Wix
 
-Baseline consultada: 29-12-2026. Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`.
+La colección física vigente es `ServiciosCatalogo` (no se crea una colección paralela). `docs/ESQUEMA_CMS.md` declara `depositType:TEXT` y `depositAmount:NUMBER`.
 
-Lectura inicial de Wix Bookings V2:
-- 94 servicios en total.
-- 70 servicios visibles, online-bookable y de precio FIXED/VARIED.
-- Los 70 no ofrecían ambos canales; siete tenían depósito activo.
-- 24 servicios ocultos, incluidos F2 auxiliares, excluidos de la actualización.
+La lectura inicial de Wix Bookings V2 registrada en la auditoría anterior encontró 94 servicios: 70 visibles y de precio FIXED/VARIED, y 24 ocultos, incluidos servicios auxiliares F2. La evidencia histórica de una operación bulk describe 70 actualizaciones y un read-back posterior de 94/94. **Esa operación no se ha repetido ni revalidado en esta intervención**, por lo que no se presenta aquí como estado actual verificado.
 
-Se ejecutó `Bulk Update Services` sobre los 70 servicios visibles de precio FIXED/VARIED, con revisión individual y máscara limitada a:
-- `payment.options.online=true`
-- `payment.options.inPerson=true`
-- `payment.options.deposit=false`
+La lectura actual de contexto del sitio devuelve el estado **Draft**, Wix Editor clásico, Velo habilitado, zona horaria `Europe/Madrid`, moneda EUR y Wix Bookings + Wix Members Area instalados. No se ha publicado ni desplegado el sitio durante esta intervención. El estado de configuración de los 94 servicios requiere una nueva lectura específica de Bookings V2 antes de afirmar su estado actual.
 
-Resultado de la API:
-- 70 éxitos.
-- 0 fallos.
-- Lectura posterior de los 94 servicios: 70/70 servicios visibles de pago fijo ofrecen ambos canales; 0 servicios mantienen depósito activo; 0 discrepancias de canales.
-- Precios, grupos de complementos, planes y demás propiedades no se modificaron.
-- No se creó ninguna reserva, checkout ni pago real.
+## Código de la PR
 
-## Código propuesto en esta PR
-
-- `src/backend/reservas.web.js`: elimina el gate de depósito exacto del 30 % y expone ambos canales según las opciones nativas de Wix. El DTO ya no expone importe de depósito.
-- `src/backend/booking/bookingSaga.js` y `bookingCore.js`: eliminan la exigencia de depósito, no envían `depositSelected` y exigen que Cart V2 cobre el total calculado íntegro (`payLater=0`).
-- `#html1.txt`: pago presencial por defecto y límite de tres selecciones en la interfaz.
-- `src/pages/Calendario de reservas 2.q39h6.js`: validación server-side de máximo tres complementos.
-- `src/public/mmUtils.js` y `src/backend/internalConfig.js`: configuración común de máximo tres.
-- `src/backend/tests/reservas.web.test.mjs`: pruebas de canales sin fianza y límite configurado.
+- `src/backend/reservas.web.js`: valida el tipo e importe de fianza de CMS, permite cero, expone el importe fijo en céntimos solo cuando la configuración nativa Wix coincide y habilita los canales según la configuración nativa del servicio.
+- `src/backend/booking/bookingSaga.js` y `bookingCore.js`: concilian el checkout Cart V2. Sin fianza, `payNow` debe coincidir con el total calculado (incluido IVA) y `payLater=0`. Con fianza fija, `payNow` debe coincidir con la fianza y `payLater` con el saldo. No se envía un campo `depositSelected` no documentado por Wix; Bookings toma la política de pago de la configuración nativa del servicio.
+- `#html1.txt`: pago presencial por defecto, opción online y máximo tres complementos.
+- `src/pages/Calendario de reservas 2.q39h6.js`, `src/backend/internalConfig.js` y `src/public/mmUtils.js`: límite de tres aplicado en frontend y backend con un único valor de configuración.
+- `src/backend/tests/reservas.web.test.mjs` y `booking.cart-v2.checkout.test.mjs`: cubren configuración de fianza y conciliación de importes.
 
 ## Calendario y disponibilidad
 
-El código intersecta el mes solicitado con la ventana de mañana a hoy +15 días. Se detectó que la clave de DAYS_CACHE incluía el mes, pero no los límites exactos de la ventana móvil; podía reutilizar una caché calculada para otro intervalo del mismo mes. La clave ahora incluye `fromLocal` y `toLocal`, y la prueba `RES-DAYS-02` fija el reloj en 29-12-2026: devuelve 2 y 13 de enero y excluye el 14, consultando exactamente del 1 al 13 de enero.
+Se detectó que la caché de días podía reutilizar resultados de otra ventana móvil del mismo mes. La clave ahora incorpora los límites exactos `fromLocal` y `toLocal`, además del mes.
 
-Una consulta real read-only a Wix Bookings V2 para el servicio Corte Clásico, del 30-12-2026 al 13-01-2027, devolvió 11 días con slots, incluidos días de enero. Esto confirma que Wix puede ofrecer disponibilidad en enero; no equivale a Runtime E2E del widget ni demuestra qué servicio concreto originó el incidente. Se conserva el calendario mensual y el límite de 15 días.
+La prueba con reloj controlado al 29-12-2026 comprueba que la consulta de enero intersecta el mes con el horizonte de 15 días: muestra el 2 y el 13 de enero, excluye el 14 y solicita del 1 al 13 de enero. El calendario conserva su navegación mensual.
 
-## Estado de validación
+Para servicios duales, los marcadores de día se calculan con pares F1/F2 certificados: mismo recurso, inicio F2 igual a fin F1 más exposición, y disponibilidad real de ambas fases. Un día que solo tenga slot F1 no debe anunciarse como disponible para una reserva dual.
 
-- Lectura y escritura de configuración Wix: completadas con read-back de 94 servicios.
-- Tests offline: pendientes de ejecución por CI de la PR.
-- CI: pendiente.
-- Runtime Wix autenticado, prueba E2E y publicación: no ejecutados.
-- No se ha publicado código ni modificado el sitio publicado mediante despliegue.
+La auditoría anterior registró una consulta real read-only de Wix Bookings V2 para Corte Clásico, del 30-12-2026 al 13-01-2027, con 11 días con slots. Esa lectura demuestra disponibilidad nativa en enero para aquella consulta; no sustituye un E2E del widget.
 
+## Confirmación y Mis reservas
+
+- `#html2.txt` muestra únicamente nombre de servicio F1 y fecha/hora de inicio F1.
+- El ticket y el archivo ICS de confirmación contienen únicamente F1.
+- `getConfirmedBookingForDisplay` y la emisión de token rechazan registros `DUAL_F2`; aceptan `SIMPLE` y `DUAL_F1`.
+- La proyección operativa conserva F2 internamente para agenda y recursos; no se elimina ni se mezcla con la cita comercial F1.
+
+**Pendiente de verificación separada:** la ruta `/my-bookings` pertenece a Wix Members Area. El archivo `src/pages/Mis reservas.ecd7l.js` está vacío y el repositorio no contiene una implementación propia de la lista visual. No se afirma que la página nativa Members Area ya oculte F2. Hay que validar esa vista en Wix y, si presenta F2, sustituirla por una lista propia que consuma solo F1, sin alterar el writer operativo de F2.
+
+## Validación y límites
+
+- Checks de plataforma y calidad documental: se consultan por SHA final de la PR.
+- Pruebas offline/CI: en curso; no se declararán PASS hasta revisar el resultado del SHA final.
+- Runtime Wix autenticado, E2E de reserva/checkout, E2E de Members Area y publicación: no ejecutados en esta intervención.
+- No se han iniciado reservas, checkouts, cobros ni notificaciones reales.
+- No se han modificado TPV, AEAT/Veri*Factu, automatizaciones, secretos, permisos ni publicación.
