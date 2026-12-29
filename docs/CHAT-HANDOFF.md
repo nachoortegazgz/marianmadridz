@@ -1,13 +1,13 @@
 # CHAT-HANDOFF — continuidad Marian Madrid
 
-**Corte revalidado:** 2026-12-29 08:xx Europe/Madrid. La única fuente de estado global es [STATE-NOW](STATE-NOW.md); este handoff indica el punto de reentrada.
+**Corte revalidado:** 2026-12-29 08:30 Europe/Madrid. La única fuente de estado global es [STATE-NOW](STATE-NOW.md); este handoff indica el punto de reentrada.
 
 ## Baseline
 - Repo: `nachoortegazgz/marianmadridz`, rama `main`.
 - HEAD observado: `bbbf5ea0d7b1efb96b62668183b941228b20907a`.
 - Último commit: documental; el HEAD no implica despliegue Wix.
 - PR abiertas: #2176 Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base obsoleta `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`. Backend y Wix guards SUCCESS en ese SHA; no fusionar porque añade job horario y escrituras automáticas TPV que requieren autorización específica.
-- Main CI: Documentation quality SUCCESS run `52472982359`; Backend offline quality gates IN_PROGRESS run `52472982326`; Wix platform guards push no observado para este HEAD. Reconsultar antes de declarar verde.
+- Main CI: Documentation quality SUCCESS run `52472982359`; Backend offline quality gates SUCCESS run `52472982326`; Wix platform guards push no observado para este HEAD. Reconsultar antes de declarar verde.
 - Branch API: `protected=false`; issue #210 abierta.
 
 ## Integrado / limpiado
@@ -25,7 +25,7 @@
 - #2176 exige autorización expresa para entorno, datos PRUEBA y gate de ejecución antes de actualizar/mergear.
 
 ## Siguiente acción
-1. Esperar y consultar el resultado de Backend offline quality gates run `52472982326` sobre main HEAD.
-2. Completar una PR documental acotada para sincronizar esta cabecera de estado con el HEAD vivo; comprobar los checks de su SHA y mergear solo con rama actualizada y mergeable clean.
+1. Backend offline quality gates terminó SUCCESS en main HEAD `bbbf5ea0d7b1efb96b62668183b941228b20907a` (run `52472982326`). Documentation quality SUCCESS (`52472982359`). Wix platform guards push no observado para este HEAD.
+2. PR documental de esta actualización: comprobar checks de su SHA final, sincronización con main y mergeability antes de integrar.
 3. Mantener #2176 en Draft y los 30 issues abiertos hasta demostrar su criterio real o resolver sus gates autorizados.
 
