@@ -80,8 +80,8 @@ test("SharePoint writer is fail-closed when global enable flag is false", async 
     assert.ok(cronSource.includes('return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 }'));
 
     const deps = makeDeps({
-        sharePointSyncEnabled: false,
         pages: { 0: [{ _id: "must-not-be-read", _updatedDate: "2026-12-22T11:00:00.000Z" }] },
+        deps: { sharePointSyncEnabled: false },
     });
     const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
