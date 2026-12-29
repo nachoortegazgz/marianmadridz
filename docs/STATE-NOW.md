@@ -70,6 +70,14 @@ Roles:
 
 **RELEASE: NO-GO.** CI offline está verde; no hay aceptación Runtime, E2E comercial ni verificación física.
 
+## 5. Revisión de cierre e inventario vivo
+
+- Main HEAD actual al corte: `ebf7b2aead098c819e2ccd3568abf7b89ffedacc`; PR #2195 integrada como prueba contractual, sin cambios de producción. Wix platform guards post-merge SUCCESS (`52473382268`) y Backend offline quality gates SUCCESS (`52473382271`).
+- PR #2176 sigue siendo la única PR abierta funcional: Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua, `mergeable=false`; no integrar cron ni escrituras TPV sin autorización específica. PR #2197 cerrada sin merge por supersedida.
+- Issues abiertas: 30. Inventario y dictamen individual en [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md). No cerrar issues con criterios Runtime/tenant/seguridad/conciliación no demostrados.
+- Branch API confirma `protected=false` / `protection.enabled=false`; issue #210 abierta.
+
+
 # SNAPSHOT DE AUDITORÍA DOCUMENTAL — 2026-12-29 (baseline actualizado; supersedido por el bloque superior)
 
 > Este bloque es la cabecera vigente del estado. Los cortes fechados posteriores deben añadirse aquí arriba. El contenido histórico inferior se conserva para trazabilidad y no prevalece sobre esta cabecera ni sobre lecturas nuevas.
