@@ -49,4 +49,4 @@ Punto de entrada compacto. No contiene estado histórico ni duplica contratos.
 - **Microsoft 365:** [índice de integración](INDEX.md).
 - **Aceptación:** [RELEASE-READINESS](RELEASE-READINESS.md).
 
-El catálogo está en [INDEX](INDEX.md). La cronología está en [AI-HISTORY](AI-HISTORY.md) y solo se consulta cuando se necesita contexto histórico.
+El catálogo está en [INDEX](INDEX.md). Las versiones anteriores y las decisiones retiradas se recuperan desde el historial Git cuando sea necesario.
