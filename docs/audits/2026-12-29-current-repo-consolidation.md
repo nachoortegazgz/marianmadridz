@@ -2,18 +2,19 @@
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama base verificada:** `main`  
-**HEAD inspeccionado:** `d2245b9b9e305c946e9818a233304cff414f4db1`  
-**Commit:** `refactor(aeat): remove LOCAL_FIXTURE from runtime builder`  
+**HEAD inspeccionado:** `783d076337edede9201803ebc714362f46f33cc4`  
+**Último cambio de código:** `b86aa43c5a5e6f79770e44df2a4942943b8e6b79` (#2213, retirada de depuración frontend). **HEAD documental:** `783d076337edede9201803ebc714362f46f33cc4`.  
 **Alcance:** revalidación GitHub, código integrado, componentes HTML, decisiones de negocio, PR/issues y deuda demostrable.  
 **No ejecutado:** Wix Runtime/E2E, publicación, escrituras CMS, pagos, SharePoint/Graph, jobs ni cambios de permisos.
 
 ## 1. Baseline Git y CI comprobado
 
-- `main` apunta a `d2245b9b9e305c946e9818a233304cff414f4db1`.
-- En ese SHA: Wix platform guards SUCCESS (run `52481940658`), Documentation quality SUCCESS (`52481940742`) y AEAT XML validator/gateway tests SUCCESS (`52481940780`). Backend offline quality gates SUCCESS (`52481940712`).
+- `main` apunta a `783d076337edede9201803ebc714362f46f33cc4`.
+- En ese HEAD documental: Backend offline quality gates SUCCESS (`52484281149`) y Documentation quality SUCCESS (`52484281172`). No se ejecutó Wix platform guards sobre este commit documental.
+- Último SHA con código funcional `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`: Backend offline SUCCESS (`52483828257`), Documentation quality SUCCESS (`52483828265`) y Wix platform guards SUCCESS (`52483828438`).
 - PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT) y PR #2211 (gobierno development-first del agente) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
-- Hay una sola PR funcional abierta: #2176. Durante esta consolidación, PR documental #2207 se cerró sin merge porque main avanzó antes de integrarla; esta actualización se reabre sobre el HEAD actual.
+- Hay una sola PR abierta al revalidar: #2176. PR documentales #2207, #2210, #2212 y #2216 se cerraron sin merge al quedar obsoletas por avances de main. Esta actualización se prepara desde el HEAD actual.
 - La búsqueda devuelve 30 issues abiertas; no se cierran por CI offline ni por código parcial cuando el criterio exige Runtime, tenant, seguridad, conciliación o autorización. PR #2207 y #2210 se cerraron sin merge al avanzar main; #2211 se integró con CI Backend offline y Documentation SUCCESS.
 
 ## 2. Avances de código ya presentes en main
@@ -28,6 +29,7 @@
 | Marcadores QA | #2204: generación de marcadores aislada en `scripts/qaRecordMarker.js`; runtime solo acepta marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`. |
 | Superficie de test Runtime | #2205: retirados objetos agregados `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; pruebas importan helpers por namespace; comentario huérfano retirado de `security.js`. Lectura directa de los módulos fuente/tests afectados confirma que no quedan objetos `__test__`. |
 | Runtime fiscal | #2206: retirado `LOCAL_FIXTURE/PRUEBA_ONLY` del builder backend `aeatRecordBuilder.js`; solo admite `TEST_EXTERNAL`. El XML golden PRUEBA se conserva como fixture estático de CI, no como generador runtime. No habilita producción fiscal, firma, relay, jobs ni remisiones AEAT. |
+| Frontend | #2213: eliminado `__debug_standalone`/`__debug` de `#html2.txt`; handshake nonce/bridgeId obligatorio; retirados logs `console.info`/`console.debug` de `#html1`, `#html2` y `#htmlWidgetCustomService`. Se conservan warnings operativos. |
 | Widgets HTML | Los cinco archivos `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt` y `#htmlWidgetCustomService.txt` están en main y contienen la capa CSS `mm-avenir-light-presentation`, Avenir Light y transformación a mayúsculas. En `#html1` se ajustaron simetría/proporciones y responsive conservando su estilo y lógica. |
 
 ### Limpieza de deuda demostrada
@@ -37,6 +39,7 @@
 - Retirados JSDoc y mensajes de tests huérfanos asociados a una ruta de recuperación TPV retirada en #2168.
 - Normalizado el lector físico de movimientos y su fixture.
 - Retirado el modo de fixture local del builder AEAT runtime; fixture XML estático validado por XSD.
+- Eliminado el modo de depuración standalone que podía renderizar datos desde query parameters sin el handshake seguro; eliminados logs de desarrollo de widgets publicados.
 - Se preservan hooks CMS, validadores, ledger append-only, controles de autorización, historial y helpers con consumidores. No hay evidencia suficiente para purga adicional por similitud de nombre.
 - Esta PR de consolidación no elimina más código funcional: solo se borraría código adicional tras demostrar ausencia de callers, consumidores, referencias en Wix Editor y valor probatorio.
 
@@ -69,13 +72,13 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 ### #2176 — recuperación programada de ventas TPV
 
 - Estado: OPEN, no Draft.
-- Head: `60e05042e12c06a80344d42d669a009b608e2d54`.
-- Base declarada por la PR: `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, anterior a main actual.
-- GitHub: `mergeable=false`, `mergeable_state=dirty`.
-- Checks del head de PR: Backend offline quality gates SUCCESS (run `52467537661`) y Wix platform guards SUCCESS (`52467537654`).
-- Introduce `reconcilePendingTpvSales`, un cron horario en `jobs.config` (minuto 14), identidad `systemActorId` y escrituras de recuperación sobre ventas TPV pendientes, incluso con `closePending`.
-- No está integrado ni se ha ejecutado. Los checks verdes de su head antiguo no sustituyen actualización con main ni revisión de la lógica sobre el SHA final.
-- **Decisión:** mantener sin merge. La autorización general para integrar PRs no anula la restricción específica previa de no integrar/activar jobs y escrituras financieras automáticas sin autorización específica del propietario.
+- Head actual: `acbc70593b5b685b86483206b084a1a966d35689`.
+- Base declarada: `d2245b9b9e305c946e9818a233304cff414f4db1`; main actual es posterior. GitHub reporta `mergeable=true`, `mergeable_state=unstable`.
+- Checks del head actual: Wix platform guards SUCCESS (`52483452860`); Backend offline quality gates FAILURE (`52483452690`).
+- Introduce `reconcilePendingTpvSales`, un cron horario en `jobs.config` (minuto 14) y escrituras de recuperación sobre ventas TPV pendientes, incluso con `closePending`.
+- El Backend offline falla en Layer 1 antes de ejecutar dos suites: `crons.js` importa `reconcilePendingTpvSaleInternal` desde `tpvVentas.web.js`, pero el módulo no exporta ese nombre. El log registra `SyntaxError: ... does not provide an export named 'reconcilePendingTpvSaleInternal'`; resultado Layer 1: 826 PASS, 2 suites fallidas, tests 0 en esas suites. Es un fallo real de contrato/import, no un fallo de assertions.
+- Wix platform guards pasa; no compensa el Backend offline FAIL. Requiere implementar el wrapper interno de recuperación, asegurar que solo reutiliza intenciones de pago ya persistidas y confirmadas por el cajero, y probar idempotencia/read-back sin generar nuevas autorizaciones/capturas.
+- **Decisión:** mantener sin merge. Además del fallo CI, la restricción específica vigente impide integrar job y escrituras financieras automáticas sin autorización del propietario.
 
 ## 6. Issues abiertas — inventario revalidado
 
@@ -110,3 +113,26 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 - No se cierra ninguna issue cuyo criterio no está probado.
 - No se fusiona #2176 por la restricción específica vigente.
 - No se declara proyecto terminado ni RELEASE GO.
+
+
+## 9. Revalidación posterior — #2213 y PR #2176 (2026-12-29)
+
+### #2213 — retirada de depuración local frontend
+
+- Integrada en merge SHA `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; PR head `fdeaf60dec20812cba748e39707106bb5bce5a8b`.
+- `#html2.txt`: eliminado el modo standalone local activable por `__debug_standalone`/`__debug`, que leía query params y omitía el handshake seguro. El handshake nonce/bridgeId es obligatorio.
+- Retirados logs `console.info` de `#html1.txt` y `#html2.txt`, y `console.debug` de `#htmlWidgetCustomService.txt`. Se mantienen warnings operativos.
+- Contrato frontend actualizado para prohibir el bypass y los logs de depuración.
+- CI exacto del PR head: Backend quality gates SUCCESS (Layer 1 844 PASS; Layer 2 429 PASS; suite offline/P0 SUCCESS), Wix platform guards SUCCESS y Markdown local links SUCCESS. Merge SHA `b86aa43`: Backend offline SUCCESS, Wix platform guards SUCCESS y Documentation quality SUCCESS.
+
+### Estado de #2176 en este corte
+
+- PR head `acbc70593b5b685b86483206b084a1a966d35689`; checks: Wix platform guards SUCCESS; Backend offline FAILURE.
+- Causa raíz: import de `reconcilePendingTpvSaleInternal` inexistente en `tpvVentas.web.js`, consumido por `crons.js`. Los módulos de test fallan durante carga/import, antes de ejecutar las suites.
+- La lógica de recuperación debe transportar el identificador de la intención de pago ya persistida para reanudarla idempotentemente; la función core exige `paymentIntentId` para reusar una intención existente y no debe crear una nueva intención ni declarar cobro confirmado sin evidencia original.
+- No se integró ni ejecutó el job. La PR sigue bloqueada por CI y por la autorización específica para job/writer.
+
+### HEAD vigente
+
+- `main`: `783d076337edede9201803ebc714362f46f33cc4`.
+- En este SHA documental: Backend offline SUCCESS y Documentation quality SUCCESS. Wix platform guards no se reejecutó en este commit documental; el SHA de código `b86aa43` sí tiene los tres checks SUCCESS.
