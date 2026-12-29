@@ -1,3 +1,16 @@
+# ACTUALIZACIÓN VIGENTE — auditoría de impacto y deuda (2026-12-29)
+
+- HEAD actual verificado: `7d069dbf4327f8ec8439c22163d02d8784732d26` en `main`.
+- PR #2154 (Bizum/proyección y cierres Z desde MovimientosCaja), #2155 (paginación de trazas), #2156 (cron Z contra ledger canónico) y #2157 (paginación extendida + exportación CSV fiscal de solo lectura) integradas. PR abiertas: 0 en la lectura del repositorio de este corte.
+- Checks de los SHA exactos de PR revisados: Backend offline quality gates y Wix platform guards SUCCESS; Documentation quality SUCCESS cuando aplica. Los workflows post-merge de `main@7d069dbf4327f8ec8439c22163d02d8784732d26` quedaron CANCELLED tras los merges concurrentes #2156/#2157. No hay CI post-merge verde demostrado para este HEAD.
+- La auditoría de impacto y deuda está en [2026-12-29-post-edit-debt-audit](audits/2026-12-29-post-edit-debt-audit.md). No se identificó más código muerto demostrable en los diffs revisados.
+- `assertHistoricoCierresZ` y `HistoricoCierresZ_beforeInsert` se conservan porque el hook CMS los consume; la colección queda como legado de solo lectura. `dalGet` sigue teniendo consumidores distintos del cron Z.
+- #html1/#html2/#htmlTPV/#htmlAdmin/#htmlWidgetCustomService siguen pendientes de sincronización manual en Wix Editor clásico y verificación visual Runtime. No se ha publicado ni sincronizado Wix.
+- TPV autenticado, reservas/checkout F1-F2, conciliación de caja, Graph/SharePoint y aceptación Runtime siguen pendientes. AEAT/Veri*Factu permanece fuera del MVP y bloqueada para producción.
+- **RELEASE: NO-GO.** CI offline no acredita Runtime, tenant, E2E ni despliegue.
+
+---
+
 # Corte de consolidación GitHub — 2026-12-28 (post-merge)
 
 # Estado de código actualizado — 2026-12-28
