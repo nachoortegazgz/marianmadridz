@@ -562,19 +562,18 @@ export const getLibroRegistroFacturasExpedidasCsv = webMethod(Permissions.SiteMe
   }
 });
 
-// =============================================================================
-// BLOQUE 5 - TEST HOOK (no es superficie publica Velo; solo consumo offline)
-// =============================================================================
-export const __test__ = {
-  readTaxableAmount: _readTaxableAmount,
-  readTaxAmount: _readTaxAmount,
-  readTaxRate: _readTaxRate,
-  readRecordHash: _readRecordHash,
-  readIssuerTaxId: _readIssuerTaxId,
-  readRecipientTaxId: _readRecipientTaxId,
-  readIrpfWithholdingRate: _readIrpfWithholdingRate,
-  readIrpfWithholdingAmount: _readIrpfWithholdingAmount,
-  getBusinessTaxId: _getBusinessTaxId,
-  initTaxAccumulator: _initTaxAccumulator,
-  accumulatePage: _accumulatePage,
+// Internal module exports shared by the fiscal aggregator and offline contract tests.
+// These are not webMethods and are not part of the Velo client-facing surface.
+export {
+  _readTaxableAmount as readTaxableAmount,
+  _readTaxAmount as readTaxAmount,
+  _readTaxRate as readTaxRate,
+  _readRecordHash as readRecordHash,
+  _readIssuerTaxId as readIssuerTaxId,
+  _readRecipientTaxId as readRecipientTaxId,
+  _readIrpfWithholdingRate as readIrpfWithholdingRate,
+  _readIrpfWithholdingAmount as readIrpfWithholdingAmount,
+  _getBusinessTaxId as getBusinessTaxId,
+  _initTaxAccumulator as initTaxAccumulator,
+  _accumulatePage as accumulatePage,
 };

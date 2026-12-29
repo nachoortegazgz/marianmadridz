@@ -14,7 +14,7 @@ const { wixDataMock } = await import('./loader.mjs');
 const FA = await import('backend/fiscalAggregator.web.js');
 const D = await import('backend/data');
 
-const T = FA.__test__;
+const T = FA;
 
 test('DATA-NUM-01 shared fiscal readers reject absent and malformed ledger numbers', () => {
   for (const [reader, item, field] of [

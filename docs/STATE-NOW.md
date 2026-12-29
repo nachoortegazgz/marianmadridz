@@ -1,6 +1,6 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional `main`: `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. Los commits posteriores `7943a05` (#2187), `92dfa58` (#2193) y `bbbf5ea` (#2192) son únicamente documentales; no cambian código funcional.
+> Baseline funcional `main`: `bd9bc48038a30125d74dae6f798ebda7a72e947b` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo y la mueve a `scripts/qaRecordMarker.js`; se integró con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
 
 ## 1. GitHub y CI
 
@@ -14,6 +14,7 @@ PRs integradas relevantes:
 - #2185: cierres Z desde `MovimientosCaja`; `payloadFiscal` se usa solo como selector y se elimina antes de proyectar; `labor` fuera de dominios por defecto.
 - #2174: gobierno IA, algoritmo F0–F11, índice y contrato documental.
 - #2187, #2193 y #2192: cierre documental, auditorías y continuidad.
+- #2204: generación de marcadores QA aislada en `scripts/`; el runtime TPV valida únicamente marcadores explícitos. CI exacto del head `d7ec794bf487fd1462e867bc08fe8a073899b26d`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
 
 PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2183 y #2184: supersedidas por consolidación documental.
@@ -21,7 +22,7 @@ PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 - #2191: duplicada y supersedida por #2192.
 
-Única PR funcional abierta: #2176 (Draft), recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero. No hay otras PR funcionales abiertas.
+Única PR funcional abierta: #2176 (no Draft), recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero. No hay otras PR funcionales abiertas.
 
 Checks:
 - Backend quality gates: SUCCESS en el baseline funcional y en el merge documental #7943.

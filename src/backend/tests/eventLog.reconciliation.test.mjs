@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { __test__ as eventLogTest } from "backend/eventLog.js";
+import * as eventLogTest from "backend/eventLog.js";
 import { updateCajaActualFromMovement } from "backend/cajas.web";
 import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS } from "backend/internalConfig";
 import { wixDataMock } from "./loader.mjs";
