@@ -226,3 +226,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PR #2174 integrada mediante squash en `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
 - Post-merge CI SUCCESS: Documentation quality `52471014025`, Wix platform guards `52471013947`, Backend offline quality gates `52471013933`.
 - PR #2187 actualiza STATE-NOW y auditorías post-merge; PR #2184/#2186 cerradas sin merge, preservando evidencia histórica y writer default-off.
+
+
+## 2026-12-29 — integración de la actualización post-merge
+- PR #2187 integrada en `main@7943a058b0427041620b0690d825c666e03d8e1e`.
+- Post-merge CI: Documentation quality SUCCESS `52471901542`; Backend offline quality gates SUCCESS `52471901543`; Wix platform guards SUCCESS en el SHA de código anterior `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- PR #2174 y #2187 integradas. PR #2188, #2189 y #2190 cerradas sin merge por exportación duplicada o intento no autorizado de retirar el gate SharePoint. PR #2176 permanece Draft y requiere autorización específica para jobs/escrituras TPV.
