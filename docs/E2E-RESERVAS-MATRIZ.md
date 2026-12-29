@@ -178,3 +178,35 @@ Resultado de revisión: el diseño de cobro F1/validación de pareja es coherent
 - Reserva simple online Cart V2: 3/3 pruebas PASS. Dual online: 9/9 PASS; solo F1 entra en Cart V2, F2 queda OFFLINE/sin cargo y se confirma tras pago por el flujo de eventos; F2 oculto/no reservable se consulta como fase interna.
 - Parser de `SLOT_NOT_AVAILABLE` anidado, compensación y transición `COMPENSATED` verificada offline: PASS.
 - CI/offline no acredita Runtime ni escritura E2E. No hay reserva online real de prueba creada.
+
+
+## Intento E2E autenticado con identidad QA y rutas Wix vigentes (2026-12-29)
+
+### Autorización y salvaguardas aplicadas
+
+- El propietario/SSOT ha confirmado expresamente que CMS, biblioteca y el cliente QA **Nacho Ortega** son seguros para pruebas sintéticas anotadas.
+- El runner se configura para usar la sesión autenticada del miembro y comprobar que el formulario presenta el nombre exacto **Nacho Ortega**. No sobrescribe email ni teléfono del perfil autenticado ni expone esos datos en el informe.
+- El flujo selecciona **PRESENCIAL**. No ejecuta checkout ni cobros; el código mantiene `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`, `notifyParticipants=false` y `sendSmsReminder=false`.
+- El workflow de escritura queda disponible únicamente mediante `workflow_dispatch` y exige las dos confirmaciones explícitas de escritura QA y notificaciones protegidas. La rama de trabajo no se fusiona ni publica Wix.
+
+### Estado real de Wix y URLs
+
+- `GetSiteContext` devuelve estado **Draft**.
+- El endpoint oficial `GET /ricos/v1/site-context/site-url` devuelve `published=false` para `https://www.marianmadrid.es`. Por ello, las rutas públicas `?rc=test-site` no constituyen una prueba de Preview accesible mientras el sitio permanezca en Draft.
+- El endpoint oficial `GET /editor-urls` devuelve el Editor URL y Preview URL actuales en `editor.wix.com`. El Preview redirige al host `nachoortegazgz-marianmadrid.editor.wix.com`. Se actualizó la allowlist para aceptar únicamente ambos hosts, el documento exacto y el `metaSiteId` exacto; se eliminaron parámetros históricos no devueltos por Wix.
+- La sesión combinada de Editor y miembro QA autentica correctamente en el Editor. Sin embargo, la URL oficial de Preview responde HTTP 200 con título `Preview`, sin texto visible, enlaces ni frame de contenido del sitio. No se descubren páginas de reserva ni el HTML Component de Bookings.
+
+### Ejecuciones y resultado
+
+- La primera ejecución del runner llegó a validar la sesión, pero el rastreo de la raíz pública no encontró páginas de reserva.
+- Se intentó la ruta de catálogo `/reserva-online?rc=test-site` y las rutas de servicio que constaban en contratos del repositorio. La disponibilidad pública no pudo descubrirse.
+- La sonda autenticada del Editor Preview confirmó el shell vacío. La sonda del runner TPV también encontró una divergencia entre la URL oficial de Wix y el host de redirección; el contrato se corrigió para aceptar la redirección exacta, sin comodines.
+- **No se ha enviado ningún mensaje `MM_BOOK` de confirmación, no se ha creado ninguna reserva F1/F2, no se ha persistido ningún marcador PRUEBA, no se ha bloqueado ningún slot, no se han observado cobros ni notificaciones.**
+- Los informes E2E registran `bookingSubmissionAttempted=false`, `businessWritesInvoked=false` y `externalPaymentsObserved=false`. No hay evidencia de lectura posterior de una nueva reserva porque no se creó ninguna.
+- AEAT/Veri*Factu, ledger fiscal, certificados y remisiones no se han consultado ni modificado.
+
+### Criterio de desbloqueo pendiente
+
+La barrera restante no es una confirmación del propietario ni una validación de identidad: es la ausencia de una página Wix accesible que renderice el componente real de reservas. Para completar E2E con escritura se necesita que el Editor Preview actual cargue una página con el HTML Component de Bookings, o que el Test Site tenga una ruta de reservas accesible. No se publicará el sitio para sortear este bloqueo.
+
+**Resultado:** E2E de escritura **NO EJECUTADO / BLOQUEADO ANTES DEL SUBMIT**. La validación de sesión, guards y herramientas de navegador sí se ejecutó. No se declara operatividad de reserva, persistencia, conciliación F1/F2 ni «Mis reservas».
