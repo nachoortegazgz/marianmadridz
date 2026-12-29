@@ -13,10 +13,11 @@
 
 ## GitHub
 
-- **HEAD de `main` inspeccionado:** `5ad3e0b4c88a94b89847590b6f4abb8741bed851`. Revalidar antes de actuar.
+- **HEAD de `main` inspeccionado:** `c58b86824b6efbe3657cdbab6ef453ce7237da60`. Revalidar antes de actuar.
 - **PR #2174:** abierta; su descripción indica alcance documental, pero el diff también modifica código TPV. Requiere revisión separada de esos cambios.
 - **PR #2176:** abierta en Draft; propone recuperación programada de cobros TPV. No habilitar jobs ni cron por esta propuesta.
-- **PR #2178:** primera propuesta de limpieza, basada en un SHA anterior de `main`; sustituida por esta rama actualizada.
+- **PR #2178:** cerrada por base divergente; sustituida por esta rama actualizada.
+- **PR #2179:** esta limpieza documental, basada en `main@c58b86824b6efbe3657cdbab6ef453ce7237da60`; CI todavía sin resultados al último sondeo.
 
 ## Límites
 
