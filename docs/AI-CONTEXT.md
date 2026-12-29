@@ -28,7 +28,7 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 - Trazas de ejecución: paginación acotada a 100 páginas de 100 registros. El límite es deliberado y falla cerrado.
 - CI de PR2/PR3 SUCCESS. No implica Runtime, E2E, Wix Editor sincronizado ni aceptación comercial. RELEASE continúa NO-GO.
 
-## Corrección de cierre Z (2026-12-29)\n\n- El filtro de cierres en `MovimientosCaja` debe usar `movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`; PR #2162 corrige el discriminador físico y sus fixtures.\n\n## Límites de entorno
+## Corrección de cierre Z (2026-12-29)\n\n- El filtro de cierres en `MovimientosCaja` debe usar `movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`; PR #2162 corrige el discriminador físico y sus fixtures.\n\n## Lectores TPV — estado 2026-12-29\n\n- Los lectores `tpvRepository.js`, `tpvExport.web.js`, `cajas.web.js` y `sharePointSync.js` consumen `readMovementField`; el helper conserva null fiscal cuando `taxValuesNotApplicable=true`. Cierres físicos: `movementType=TPV_TICKET_Z` + `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.\n\n## Límites de entorno
 
 - Wix Editor clásico + Velo + JavaScript SDK V2; no migrar a Wix Studio ni introducir APIs legacy.
 - Test Site `?rc=test-site` comparte CMS LIVE; no es sandbox de escrituras.

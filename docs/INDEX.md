@@ -14,6 +14,9 @@
 
 ## Estado consolidado actual
 
+- [Auditoría de impacto y deuda posterior a ediciones (2026-12-29)](audits/2026-12-29-post-edit-debt-audit.md) — PR #2146–#2169, limpieza segura, cierres Z, lectores canónicos y pendientes Runtime/tenant.
+
+
 - [Consolidación PR2/PR3 TPV, lectores y exportaciones (2026-12-29)](audits/2026-12-29-pr2-pr3-integration.md) — Bizum, cierres Z, lectores de campos físicos, CSV fiscal, paginación de trazas, CI y límites Runtime.
 
 - [Auditoría visual de componentes HTML (2026-12-29)](audits/2026-12-29-html-widgets-avenir-layout.md) — Avenir Light en los cinco widgets, proporciones responsive de #html1, CI y sincronización manual pendiente.

@@ -152,3 +152,10 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Revisión estructural inicial: fases F0–F12 presentes; referencias operativas F0–F11 retiradas de los documentos activos actualizados. Se detectaron y corrigieron descripciones duplicadas en INDEX y redundancia de instrucciones en AGENTE.
 - Checks, verificación automatizada de enlaces y revisión final del diff: pendientes; no declarar PASS hasta observar resultados terminales del SHA final.
 - Revisión adicional de no redundancia: la prioridad P0–P4 queda definida solo en F2 del algoritmo; AI-OPERATING-CONTRACT y AGENT-SELF-CORRECTION-PROTOCOL la referencian en lugar de repetirla. AGENTE remite a F2 y conserva únicamente la regla de paralelismo/serialización.
+
+
+## 2026-12-29 — auditoría de impacto y corrección de escala del cierre Z
+- Baseline viva: `main@dc2fcaceed0c07bfe870cb01c9dd6a48ae8f5423` tras PR #2158 y #2161.
+- La auditoría consolidada revisa los cambios recientes de widgets, reservas, CMS, TPV, trazas y exportación. Se mantienen los hooks/validadores y registros históricos que conservan consumidores o valor probatorio; no se purgan ledgers append-only.
+- PR #2161 corrige la comprobación de Z para buscar primero entre los registros recuperados y aplicar el error por paginación incompleta solo cuando no se encuentra. Test de regresión con 1.001 registros. Checks exactos de PR SUCCESS; CI post-merge de `main@dc2fcaceed0c07bfe870cb01c9dd6a48ae8f5423`: Backend offline SUCCESS y Wix platform guards SUCCESS.
+- La sincronización Wix Editor, Runtime autenticado, E2E reservas/TPV y Graph/SharePoint no se declaran aceptados. RELEASE NO-GO.
