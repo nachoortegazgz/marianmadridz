@@ -2009,3 +2009,14 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - Auditoría estática de selectores: cero candidatos sin referencias en HTML/JS; no se borraron reglas con uso no demostrado.
 - Comparación de contenido: cuerpos y scripts inline de los cinco widgets sin cambios. Tests nuevos cubren el layout consolidado y las fuentes remotas retiradas.
 - La sincronización manual de los cinco componentes al Wix Editor clásico y su validación visual Runtime siguen pendientes. No se ha publicado ni alterado la configuración productiva.
+
+
+## Cierre de limpieza visual HTML — integración Git y evidencia Runtime pendiente (2026-12-29)
+
+- PR #2152 fusionada en `main` como `b9ad5770adfbc25655a2ac03de0ed4556bdcde52`; PR #2149 mantiene los cambios de tipografía/proporciones originales.
+- CI de PR #2152: Backend offline quality gates, Wix platform guards y Documentation quality SUCCESS en el SHA final `4e607e2490354967e941bb9202535b75810eaf9d`.
+- CI post-merge del SHA exacto de `main`: Backend run `52440047515` SUCCESS; Wix platform guards `52440047452` SUCCESS; Documentation quality `52440047332` SUCCESS.
+- Los cinco cuerpos HTML y scripts inline siguen idénticos respecto de la base; se eliminaron únicamente overrides CSS obsoletos y cargas remotas de fuentes no usadas.
+- Wix `GetSiteContext` confirma el sitio Published, Editor clásico y Velo Enabled. No hay cambio Wix asociado a este merge.
+- Wix Help Center documenta que el código de un HTML embed existente se actualiza manualmente en el Editor: seleccionar el elemento, **Enter Code**, pegar HTML y **Apply**. No se encontró endpoint REST soportado para actualizar el código del iframe de página; el API Custom Embeds no es equivalente.
+- **Pendiente para completar el objetivo visible:** copiar los cinco ficheros versionados a los elementos correspondientes en Wix Editor clásico y comprobar el renderizado en Preview/Runtime. Hasta entonces, el cambio está consolidado en Git, no en la web publicada. No publicar sin aceptación visual.
