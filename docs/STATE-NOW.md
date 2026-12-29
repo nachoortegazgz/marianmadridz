@@ -73,7 +73,7 @@ Roles:
 ## 5. Revisión de cierre e inventario vivo
 
 - Main HEAD actual al corte: `ebf7b2aead098c819e2ccd3568abf7b89ffedacc`; PR #2195 integrada como prueba contractual, sin cambios de producción. Wix platform guards post-merge SUCCESS (`52473382268`) y Backend offline quality gates SUCCESS (`52473382271`).
-- PR #2176 sigue siendo la única PR abierta funcional: Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua, `mergeable=false`; no integrar cron ni escrituras TPV sin autorización específica. PR #2197 cerrada sin merge por supersedida.
+- PR #2176 sigue siendo la única PR abierta: Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua, `mergeable=false`; no integrar cron ni escrituras TPV sin autorización específica. PR #2197 y #2200 cerradas sin merge por supersedidas; PR #2202 integrada.
 - Issues abiertas: 30. Inventario y dictamen individual en [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md). No cerrar issues con criterios Runtime/tenant/seguridad/conciliación no demostrados.
 - Branch API confirma `protected=false` / `protection.enabled=false`; issue #210 abierta.
 
