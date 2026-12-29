@@ -26,7 +26,7 @@
 - [Retirada de test hooks del runtime](audits/2026-12-29-runtime-test-hook-removal.md) — exportaciones de helpers sin objetos `__test__` en módulos desplegables.
 - [Retirada de LOCAL_FIXTURE del runtime AEAT](audits/2026-12-29-aeat-local-fixture-runtime-removal.md) — builder backend limitado a `TEST_EXTERNAL`; fixture XML estático validado por XSD.
 - [Retirada de depuración local del frontend](audits/2026-12-29-frontend-local-debug-removal.md) — sin bypass standalone de handshake ni logs de desarrollo en widgets publicados.
-- [Retirada del gate global SharePoint](audits/2026-12-29-sharepoint-global-gate-removal.md) — retirada solicitada del latch general; se conservan gates de trazas y controles por dominio. CI y Runtime pendientes.
+- [Retirada del gate global SharePoint](audits/2026-12-29-sharepoint-global-gate-removal.md) — retirada solicitada del latch general; gates de trazas y controles por dominio preservados. CI PASS; Runtime pendiente.
 - [Gate SharePoint default-off — histórico supersedido](audits/2026-12-29-sharepoint-writer-default-off.md) — antecedente de la decisión anterior, no describe el código propuesto actual.
 
 ## Cierre e inventario — 2026-12-29
