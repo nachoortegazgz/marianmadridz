@@ -82,7 +82,7 @@ El workflow Documentation quality ejecuta el validador junto con el verificador 
 
 ## 7. Límites y evidencia
 
-Baseline GitHub consultado: `main@d4f5a3a4c83a19f2beb59148126ffee7c58b21d1`. Wix platform guards y Backend offline quality gates SUCCESS en el SHA F0. No se observó Documentation quality para ese SHA.
+Baseline GitHub consultado: `main@ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`. Wix platform guards SUCCESS y Backend offline quality gates IN_PROGRESS en el SHA F0; Documentation quality de PR #2174 pendiente de resultado terminal.
 
 No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoint, automatizaciones ni publicación. La validación final depende del workflow Documentation quality de esta PR.
 
