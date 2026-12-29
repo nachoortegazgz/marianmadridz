@@ -1985,3 +1985,17 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - La PR pasó el mismo conjunto de checks en su SHA final `641e530d97c122ad07e9e69608efe70cff5303e9` antes de fusionarse.
 - La lectura final de Wix Bookings V2 confirmó los seis servicios, precios, depósitos fijos del 30 %, `online=true`, `inPerson=false`, `deposit=true`, `pricingPlan=false` y `fullUpfrontPaymentAllowed=false` (6/6 PASS).
 - El resultado acredita integración Git, CI offline y read-back de configuración Wix. No acredita creación de reserva, checkout, cobro, Runtime/E2E, montaje de `#html1`, persistencia ni conciliación F1/F2. RELEASE reservas continúa **NO-GO** hasta esas pruebas.
+
+
+## 2026-12-29 — Estilo y proporciones de componentes HTML
+
+- PR #2149 fusionada en `34e5a0f857d0dd9cdcf5f4971ad7a4f201ee165f`.
+- Los cinco componentes versionados (`#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt`, `#htmlWidgetCustomService.txt`) declaran Avenir Light con fallback Avenir Next/Avenir/sans-serif y visualización en mayúsculas.
+- `#html1.txt` ajusta proporciones de cabecera y columnas reserva/resumen, espaciado de paneles e imagen resumen, manteniendo el apilado responsive.
+- Verificación de diff: los cinco `body` y los cinco scripts inline permanecen idénticos a la base; solo se añadieron bloques CSS en `head`. Se añadieron tests contractuales para tipografía y proporciones.
+- CI del SHA de PR `b02919991f461e839eb5c72e4835ddd993b7613a`: Backend offline quality gates run `52435629904` SUCCESS; Wix platform guards run `52435629882` SUCCESS.
+- CI post-merge del SHA exacto de `main`: Backend offline quality gates run `52435812670` SUCCESS; Wix platform guards run `52435812716` SUCCESS.
+- **Pendiente manual:** copiar los cinco artefactos completos al contenido de sus respectivos componentes HTML en Wix Editor clásico. GitHub no sincroniza estos widgets; no se ha modificado ni publicado Wix.
+- La fuente Avenir Light no se ha embebido: su uso exacto depende de que esté instalada en el dispositivo. Para uniformidad entre plataformas se necesita webfont con licencia.
+- No se ha comprobado el renderizado Runtime ni el montaje de `#html1`; la última evidencia documentada registraba `iframeElementCount=0`. La aceptación de reservas sigue **NO-GO**.
+- No se alteraron scripts, backend, datos, pagos, permisos, TPV ni AEAT/Veri*Factu.
