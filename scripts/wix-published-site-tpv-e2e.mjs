@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createHash, randomUUID } from "node:crypto";
-import { createQaRecordMarker } from "../src/backend/qaRecordMarker.js";
+import { createQaRecordMarker } from "./qaRecordMarker.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
 import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl } from "./wix-preview-tpv-navigation.mjs";

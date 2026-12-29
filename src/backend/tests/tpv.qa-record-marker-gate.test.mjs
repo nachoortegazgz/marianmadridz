@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveQaRecordMarker, withPruebaPrefix, isQaMarker } from "../qaRecordMarker.js";
+import { resolveQaRecordMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
@@ -11,59 +11,35 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const saleSource = read("src/backend/tpv/tpvVentas.web.js");
 const closeSource = read("src/backend/tpv/tpvCierres.web.js");
 const repositorySource = read("src/backend/tpv/tpvRepository.js");
+const configSource = read("src/backend/internalConfig.js");
 const widgetSource = read("#htmlTPV.txt");
 
-const options = {
-    idempotencyKey: "f1-t2-qa-marker-test",
-    sessionId: "2026-12-22",
-    occurredAt: "2026-12-22T10:00:00.000Z",
-};
-
-test("F1-T2 automatic marker disabled leaves TPV sale concept and Z close unmarked", () => {
-    const marker = resolveQaRecordMarker(undefined, { ...options, enabled: false });
-    assert.equal(marker, null);
-    assert.equal(withPruebaPrefix("Servicio", marker, "VENTA TPV"), "Servicio");
-    assert.equal(withPruebaPrefix("Cierre Z", marker, "CIERRE Z"), "Cierre Z");
-    assert.match(saleSource, /resolveQaRecordMarker\(input\?\.recordMarker,\s*\{[\s\S]*?enabled:\s*deps\.qaRecordMarkersEnabled\s*\?\?\s*QA_RECORD_MARKERS_ENABLED/);
+test("production TPV runtime never generates QA markers automatically", () => {
+    assert.equal(resolveQaRecordMarker(undefined), null);
+    assert.equal(resolveQaRecordMarker(null), null);
+    assert.equal(resolveQaRecordMarker(""), null);
+    assert.equal(withPruebaPrefix("Servicio", null, "VENTA TPV"), "Servicio");
+    assert.equal(withPruebaPrefix("Cierre Z", null, "CIERRE Z"), "Cierre Z");
+    for (const source of [saleSource, closeSource, repositorySource, configSource]) {
+        assert.doesNotMatch(source, /QA_RECORD_MARKERS_ENABLED|qaRecordMarkersEnabled/);
+    }
+    assert.match(saleSource, /resolveQaRecordMarker\(input\?\.recordMarker\)/);
     assert.match(saleSource, /concepto:\s*withPruebaPrefix\(line\.concepto,\s*recordMarker,/);
-    assert.match(closeSource, /resolveQaRecordMarker\(input\?\.recordMarker,\s*\{[\s\S]*?enabled:\s*deps\.qaRecordMarkersEnabled\s*\?\?\s*QA_RECORD_MARKERS_ENABLED/);
+    assert.match(closeSource, /resolveQaRecordMarker\(input\?\.recordMarker\)/);
     assert.match(closeSource, /recordMarker,\s*onPersisted:/);
-});
-
-test("F1-T2 enabled automatic synthesis creates a valid PRUEBA marker", () => {
-    const marker = resolveQaRecordMarker(undefined, { ...options, enabled: true });
-    assert.equal(isQaMarker(marker), true);
-    assert.match(marker, /^PRUEBA-/);
-    assert.equal(withPruebaPrefix("Servicio", marker), marker + " Servicio");
-});
-
-test("F1-T2 explicit PRUEBA marker is preserved while automatic synthesis is disabled", () => {
-    const explicit = "PRUEBA-20261222-ABC1234";
-    const marker = resolveQaRecordMarker(explicit, { ...options, enabled: false });
-    assert.equal(marker, explicit);
-    assert.equal(withPruebaPrefix("Servicio", marker), explicit + " Servicio");
-    assert.throws(
-        () => resolveQaRecordMarker("QA-20261222-ABC1234", { ...options, enabled: false }),
-        /QA_RECORD_MARKER_INVALID/,
-    );
-    assert.throws(
-        () => resolveQaRecordMarker("not-a-qa-marker", { ...options, enabled: false }),
-        /QA_RECORD_MARKER_INVALID/,
-    );
-});
-
-test("F1-T2 QA marker generation remains explicitly opt-in", () => {
-    const config = read("src/backend/internalConfig.js");
-    assert.match(config, /export const QA_RECORD_MARKERS_ENABLED = false;/);
-});
-test("F1-T2 physical ledger and TPV audit markers are opt-in, not automatic production labels", () => {
-    assert.match(repositorySource, /resolveQaRecordMarker\([\s\S]*?enabled:\s*QA_RECORD_MARKERS_ENABLED/);
+    assert.match(repositorySource, /resolveQaRecordMarker\(/);
     assert.match(repositorySource, /if \(recordMarker\) record\.recordMarker = recordMarker;\s*else delete record\.recordMarker;/);
-    assert.match(repositorySource, /const markedPayload = recordMarker \? \{ \.\.\.payload, recordMarker \} : \{ \.\.\.payload \};/);
-    assert.doesNotMatch(repositorySource, /markerCandidate\s*\|\|\s*createQaRecordMarker/);
-    assert.doesNotMatch(repositorySource, /ensureQaRecordMarker\(/);
 });
-test("F1-T2 manual TPV widget carries one explicit audit marker through operational write forms", () => {
+
+test("production runtime accepts only an explicit canonical PRUEBA marker", () => {
+    const explicit = "PRUEBA-20261222-ABC1234";
+    assert.equal(resolveQaRecordMarker(explicit), explicit);
+    assert.equal(withPruebaPrefix("Servicio", explicit), explicit + " Servicio");
+    assert.throws(() => resolveQaRecordMarker("QA-20261222-ABC1234"), /QA_RECORD_MARKER_INVALID/);
+    assert.throws(() => resolveQaRecordMarker("not-a-qa-marker"), /QA_RECORD_MARKER_INVALID/);
+});
+
+test("manual TPV annotation remains explicit and cannot activate automatic marker generation", () => {
     assert.match(widgetSource, /id="recordMarker"/);
     assert.match(widgetSource, /maxlength="23"/);
     assert.match(widgetSource, /placeholder="PRUEBA-AAAAMMDD-XXXXXXX"/);
@@ -74,5 +50,4 @@ test("F1-T2 manual TPV widget carries one explicit audit marker through operatio
     assert.ok(widgetSource.includes("function annotateReason(reason, maxLength = 500)"));
     assert.ok(widgetSource.includes("reason: annotateReason(reason, 500)"));
     assert.ok(widgetSource.includes("reason: annotateReason(reason, 200)"));
-    assert.match(widgetSource, /recordMarker: currentRecordMarker\(\)/);
 });
