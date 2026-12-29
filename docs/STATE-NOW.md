@@ -1,3 +1,34 @@
+# CORTE OPERATIVO VIGENTE — 2026-12-29 07:43 Europe/Madrid
+
+> Este bloque es la cabecera vigente del estado. Los cortes fechados posteriores deben añadirse aquí arriba. El contenido histórico inferior se conserva para trazabilidad y no prevalece sobre esta cabecera ni sobre lecturas nuevas.
+
+## GitHub — baseline F0 revalidado
+
+- Repositorio: `nachoortegazgz/marianmadridz`.
+- Rama consultada: `main`; HEAD F0: `d4f5a3a4c83a19f2beb59148126ffee7c58b21d1`.
+- Commit: `test(wix): support eCommerce tax namespace mocks`. Este SHA es el baseline de la consolidación documental; no es el SHA futuro tras integrar esta PR.
+- PR #2166 integrada: merge SHA `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; corrige el discriminador físico de cierre Z a `MovimientosCaja.movementType=TPV_TICKET_Z` y conserva `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
+- PR #2165 abierta: base `dc2fcaceed0c07bfe870cb01c9dd6a48ae8f5423`, head `6542a2bfca1a09e27c56836ca57ea788b687c792`; rama documental desactualizada respecto de main F0.
+- PR #2167 abierta: recuperación programada de ventas TPV pendientes; base `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`, head `e7aaaeda421790f19546eb2f2e4646b181ef2055`. No modificar ni absorber sus cambios funcionales.
+- Checks sobre HEAD F0: Wix platform guards SUCCESS, run `52466425882`; Backend offline quality gates SUCCESS, run `52466425938`. No se observó Documentation quality para este SHA.
+- Issues abiertas relevantes observadas: #1931 (auditoría/actualización selectiva de SDK Wix) y #1640 (backlog de release MVP NO-GO). No es un inventario exhaustivo de issues.
+
+## Estado de aceptación y restricciones
+
+- RELEASE global y reservas: NO-GO; GitHub/CI no acredita sincronización con Wix Editor, Runtime autenticado, checkout/pago E2E ni conciliación completa.
+- Cinco HTML embeds: sincronización manual al Wix Editor clásico y validación visual Runtime pendientes.
+- TPV: recuperación programada de ventas pendientes en PR #2167; la operatividad autenticada, roles efectivos, ventas/pagos/devoluciones, arqueo X, segundo recuento, cierre Z, read-back y conciliación requieren batería Runtime.
+- Reservas: checkout, persistencia/read-back y conciliación F1/F2 requieren aceptación Runtime/E2E; no inferirla de los tests offline ni del read-back de configuración.
+- SharePoint/Graph: permisos app-only, upload/read-back desde Wix y conciliación Runtime no acreditados; no activar writers ni cron por este documento.
+- AEAT/Veri*Factu: fuera del MVP; `TEST_EXTERNAL`; producción fiscal bloqueada. No cambiar flags, remisiones ni writers.
+- No se ejecutaron cobros, notificaciones, automatizaciones, jobs, escrituras CMS/SharePoint ni publicación durante esta auditoría documental.
+
+## Próxima acción
+
+Completar esta consolidación documental en rama/PR; ejecutar Documentation quality y los checks requeridos sobre el SHA final. Integrar únicamente si se cumple el gate permanente de merge. Después revalidar main, actualizar el punto de continuidad y dejar explícitos los gates Runtime que siguen fuera del alcance documental.
+
+---
+
 # Corte de consolidación GitHub — 2026-12-28 (post-merge)
 
 # Estado de código actualizado — 2026-12-28
