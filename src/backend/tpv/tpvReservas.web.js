@@ -467,6 +467,122 @@ async function updateCitaPaidProjection(cita, orderId) {
     return readback;
 }
 
+async function finalizeOfflineBookingBalanceIntent(cita, orderId, options = {}) {
+    const bookingId = bookingIdOf(cita);
+    const meta = readObject(cita?.meta);
+    const paymentIntentId = safeText(meta.tpvBookingBalancePaymentIntentId, 80);
+    const intentKey = safeText(meta.tpvBookingBalanceIntentKey, 180);
+    const sessionId = safeText(meta.tpvBookingBalanceSessionId, 100);
+    const orderTotalMinor = Number(options.orderTotalMinor);
+    if (!UUID.test(bookingId) || !UUID.test(orderId) ||
+        !UUID_V4.test(paymentIntentId) || !intentKey || !isValidTpvSessionId(sessionId) ||
+        !Number.isSafeInteger(orderTotalMinor) || orderTotalMinor <= 0) {
+        fail("TPV_BOOKING_BALANCE_INTENT_METADATA_MISSING");
+    }
+
+    const pendingIntents = await getPendingTpvBookingBalanceIntents(sessionId);
+    const pending = pendingIntents.find((item) =>
+        safeText(item.bookingId, 80) === bookingId &&
+        safeText(item.paymentIntentId, 80) === paymentIntentId
+    ) || null;
+    if (!pending) return null;
+
+    const paymentCreatedDate = dateValue(pending.createdAt);
+    if (!paymentCreatedDate) fail("TPV_BOOKING_BALANCE_INTENT_TIMESTAMP_INVALID");
+    let payment = options.payment || null;
+    let summary = options.summary || null;
+    if (!payment) {
+        const payments = Array.isArray(options.payments) ? options.payments : [];
+        summary = summary || summarizeTpvNativeOrderPayments(payments);
+        const matching = findExistingIntentPayment(
+            payments,
+            summary,
+            Number(pending.amountMinor),
+            safeText(pending.method, 40),
+            paymentCreatedDate
+        );
+        if (matching.length !== 1) fail("TPV_BOOKING_BALANCE_PAYMENT_READBACK_MISMATCH");
+        payment = matching[0];
+    }
+    const amountPaidMinor = Number(summary?.totalMinor ?? payment?.amountPaidMinor);
+    if (safeText(payment?.paymentStatus, 40).toUpperCase() !== PAYMENT_STATUS.PAID ||
+        amountPaidMinor !== orderTotalMinor) {
+        fail("TPV_BOOKING_BALANCE_PAYMENT_READBACK_MISMATCH");
+    }
+
+    let ledgerMovementId = safeText(options.ledgerMovementId, 120);
+    if (!/^TPV_[a-f0-9]{64}$/i.test(ledgerMovementId)) {
+        const existingLedger = await queryFirstItem(
+            TPV_COLLECTIONS.PAGOS,
+            {
+                filter: wql.and(
+                    wql.eq("paymentIntentId", paymentIntentId),
+                    wql.eq("orderId", orderId)
+                ),
+            },
+            CONSISTENCY.STRONG
+        );
+        if (existingLedger) {
+            if (safeText(existingLedger.paymentId, 120) !== safeText(payment.paymentId, 120) ||
+                Number(existingLedger.amountMinor) !== Number(pending.amountMinor)) {
+                fail("TPV_BOOKING_BALANCE_LEDGER_READBACK_MISMATCH");
+            }
+            ledgerMovementId = safeText(existingLedger._id || existingLedger.transactionId, 120);
+        } else {
+            const method = safeText(pending.method, 40).toUpperCase();
+            const ledger = await insertTpvEvent(
+                TPV_COLLECTIONS.PAGOS,
+                "TPV_BOOKING_BALANCE_" + orderId + "_" + paymentIntentId,
+                {
+                    sessionId,
+                    saleId: bookingId,
+                    orderId,
+                    paymentId: payment.paymentId,
+                    paymentIntentId,
+                    paymentMethod: method,
+                    externalReference: method === TPV_PAYMENT_METHOD.EFECTIVO ? null : safeText(pending.externalReference, 100),
+                    externalPaymentConfirmed: method === TPV_PAYMENT_METHOD.EFECTIVO ? null : true,
+                    amountMinor: Number(pending.amountMinor),
+                    saleCompleted: true,
+                    orderPaymentStatus: PAYMENT_STATUS.PAID,
+                    concept: "Cobro saldo reserva " + bookingId,
+                    operatorId: safeText(pending.actorId, 180),
+                    operatorResourceId: null,
+                    traceId: safeText(options.traceId, 100) || makeTraceId("TPV_BOOKING_BALANCE_AUTO_SYNC"),
+                }
+            );
+            ledgerMovementId = safeText(ledger?.item?._id || ledger?.transactionId, 120);
+        }
+    }
+    if (!/^TPV_[a-f0-9]{64}$/i.test(ledgerMovementId)) {
+        fail("TPV_BOOKING_BALANCE_LEDGER_READBACK_INVALID");
+    }
+
+    const traceId = safeText(options.traceId, 100) || makeTraceId("TPV_BOOKING_BALANCE_AUTO_SYNC");
+    await appendTpvAudit({
+        idempotencyKey: intentKey + "_RESULT",
+        action: "BOOKING_BALANCE_PAYMENT_RECORDED",
+        actorId: safeText(pending.actorId, 180),
+        entityType: "BOOKING_ORDER",
+        entityId: orderId,
+        traceId,
+        eventType: "TPV_BOOKING_BALANCE_RESULT",
+        payload: {
+            bookingId,
+            sessionId,
+            orderId,
+            paymentIntentId,
+            paymentId: safeText(payment.paymentId, 120),
+            ledgerMovementId,
+            amountMinor: Number(pending.amountMinor),
+            amountPaidMinor,
+            pendingBalanceMinor: 0,
+            paymentStatus: PAYMENT_STATUS.PAID,
+        },
+    });
+    return { payment, ledgerMovementId };
+}
+
 function isRecoverablePendingBalanceIntent(intent, orderTotalMinor, operatorId) {
     if (!intent || !UUID_V4.test(safeText(intent.paymentIntentId, 80))) return false;
     if (safeText(intent.actorId, 180) !== safeText(operatorId, 180)) return false;
