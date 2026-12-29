@@ -595,9 +595,10 @@ test("booking payments use optional fixed CMS deposits and default to in-person"
   assert.match(bookingDisplayBackend, /nativeDepositMatches/);
   assert.match(bookingDisplayBackend, /onlineDepositAmountMinor/);
   assert.match(bookingSaga, /expectedOnlineDepositAmountMinor/);
-  assert.match(bookingSaga, /if \(isOnline && expectedOnlineDepositAmountMinor > 0\)/);
+  assert.match(bookingSaga, /const expectedOnlinePayNowAmountMinor = expectedOnlineDepositAmountMinor > 0/);
   assert.match(bookingSaga, /expectedOnlinePayNowAmountMinor/);
-  assert.match(bookingCore, /payNowMinor === expectedOnlinePayNowAmountMinor/);
+  assert.match(bookingCore, /expectedOnlinePayNowAmountMinor = null/);
+  assert.match(bookingCore, /payNowMinor === resolvedExpectedOnlinePayNowAmountMinor/);
   assert.match(bookingCore, /payLaterMinor === expectedOnlinePayLaterAmountMinor/);
   assert.match(calendarHtml, /Pagar en el salón \(presencial\)/);
   assert.match(calendarHtml, /Pagar ahora online/);
