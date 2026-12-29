@@ -2020,3 +2020,28 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - Wix `GetSiteContext` confirma el sitio Published, Editor clásico y Velo Enabled. No hay cambio Wix asociado a este merge.
 - Wix Help Center documenta que el código de un HTML embed existente se actualiza manualmente en el Editor: seleccionar el elemento, **Enter Code**, pegar HTML y **Apply**. No se encontró endpoint REST soportado para actualizar el código del iframe de página; el API Custom Embeds no es equivalente.
 - **Pendiente para completar el objetivo visible:** copiar los cinco ficheros versionados a los elementos correspondientes en Wix Editor clásico y comprobar el renderizado en Preview/Runtime. Hasta entonces, el cambio está consolidado en Git, no en la web publicada. No publicar sin aceptación visual.
+
+
+## 2026-12-29 — Integración PR2/PR3 y consolidación de lectores/exportaciones
+
+**Baseline Git verificado:** `main` en squash SHA `aded1a04170e674bd324caa369934fb51612c9c0`. La secuencia incluye PR #2154 (squash `c1d81a3e504ad80341993c62c7b8563d7958fc84`) y PR #2157 (squash `aded1a04170e674bd324caa369934fb51612c9c0`).
+
+### PR2 — TPV, cierres Z y lectores
+- `CajaActual.bizumAmount` es el acumulador de Bizum; no se mezcla con `otherAmount`.
+- La fuente de cierres Z para la exportación documental es `MovimientosCaja`, filtrada por `movementType=CIERRE` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`. `HistoricoCierresZ` permanece histórico de solo lectura.
+- `readMovementField` conserva la semántica de null cuando `taxValuesNotApplicable=true` y resuelve los campos físicos declarados NIF/IRPF. TPV export y SharePoint sync consumen el helper canónico.
+- Eliminada la rama de inserción inalcanzable de `HistoricoCierresZ`; la política de escritura continúa denegando esa colección.
+- PR #2154, head final `87ec28b723f4414a71fe44d5fa9cf91dc8ee588e`; Backend offline quality gates run 52463666585 SUCCESS; Wix platform guards run 52463666492 SUCCESS. Squash `c1d81a3e504ad80341993c62c7b8563d7958fc84`.
+
+### PR3 — paginación y CSV fiscal
+- `readExecutionTraces` y la limpieza controlada conservan páginas de 100 y un máximo de 100 páginas; el límite evita lecturas ilimitadas y falla cerrado al excederse.
+- `getLibroRegistroFacturasExpedidasCsv` queda conectado como acción `FISCAL_BOOK_CSV` en la página de administración y como `FISCAL_BOOK_EXPORT` en el controlador TPV. El contenido CSV se genera en el agregador fiscal canónico; no se añaden writers fiscales.
+- PR #2157, head final `7be6937042259af9f2f2d80b3edd796fa325ebcc`; Backend offline quality gates run 52463985476 SUCCESS; Wix platform guards run 52463985513 SUCCESS. Squash `aded1a04170e674bd324caa369934fb51612c9c0`.
+
+### Gates y límites
+- Ambos lotes superaron CI offline en el SHA exacto de cada PR. Los workflows post-merge iniciales del SHA de main fueron cancelados y se solicitaron reejecuciones de sus jobs; el resultado final de esas reejecuciones se registra por separado cuando termine.
+- No se ejecutó ni se acredita Wix Runtime, Preview/Test Site, E2E autenticado, lectura/escritura real CMS, sincronización manual de componentes HTML, SharePoint Graph, cobros, notificaciones ni remisiones AEAT.
+- AEAT permanece `TEST_EXTERNAL`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; producción fiscal bloqueada. SharePoint sync permanece deshabilitado. No se modificaron secretos ni permisos.
+- **RELEASE: NO-GO** hasta completar aceptación Runtime/E2E, persistencia/read-back, conciliación y validación de interfaces en Wix Editor clásico.
+
+Detalle y evidencias: [auditoría de integración PR2/PR3](audits/2026-12-29-pr2-pr3-integration.md).

@@ -14,6 +14,8 @@
 
 ## Estado consolidado actual
 
+- [Consolidación PR2/PR3 TPV, lectores y exportaciones (2026-12-29)](audits/2026-12-29-pr2-pr3-integration.md) — Bizum, cierres Z, lectores de campos físicos, CSV fiscal, paginación de trazas, CI y límites Runtime.
+
 - [Auditoría visual de componentes HTML (2026-12-29)](audits/2026-12-29-html-widgets-avenir-layout.md) — Avenir Light en los cinco widgets, proporciones responsive de #html1, CI y sincronización manual pendiente.
 
 - [Revalidación read-only de reservas Wix (2026-12-29)](audits/2026-12-29-live-wix-reservations-readback.md) — 24 pares duales, disponibilidad Bookings V2 en 15 días, estado de fianzas y límites Runtime.
