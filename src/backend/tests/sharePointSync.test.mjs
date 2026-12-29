@@ -893,7 +893,6 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
             totalOperations: 1,
             totalCash: 10,
             isIntegrityVerified: true,
-            closingStatus: "QA_VERIFIED",
         }],
         [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, {
             _id: "QA-SSOT-LEDGER-001",
