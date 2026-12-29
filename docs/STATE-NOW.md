@@ -1,4 +1,4 @@
-# CORTE OPERATIVO VIGENTE — 2026-12-29 07:43 Europe/Madrid
+# CORTE OPERATIVO VIGENTE — 2026-12-29 (corte revalidado F0)
 
 > Este bloque es la cabecera vigente del estado. Los cortes fechados posteriores deben añadirse aquí arriba. El contenido histórico inferior se conserva para trazabilidad y no prevalece sobre esta cabecera ni sobre lecturas nuevas.
 
