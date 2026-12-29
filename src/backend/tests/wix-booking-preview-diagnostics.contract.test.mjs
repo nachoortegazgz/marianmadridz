@@ -18,8 +18,9 @@ test("BOOKING-PREVIEW-DIAG-01 captures bounded iframe and frame diagnostics", ()
 
 test("BOOKING-PREVIEW-DIAG-01B waits for the Wix HTML component host before accepting a nested frame", () => {
     assert.match(source, /html1HostCount: htmlHostSelectorCounts\["#html1"\] \|\| 0/);
-    assert.match(source, /const html1Host = page\.locator\("#html1"\)/);
-    assert.match(source, /if \(html1HostCount > 0\)/);
+    assert.match(source, /for \(const candidate of page\.frames\(\)\)/);
+    assert.doesNotMatch(source, /const html1Host = page\.locator\("#html1"\)/);
+    assert.doesNotMatch(source, /if \(html1HostCount > 0\)/);
     assert.match(source, /timeoutMs = 60000/);
     assert.match(source, /waitForLoadState\("load", \{ timeout: 20000 \}\)/);
     assert.match(source, /locator\("#SITE_CONTAINER"\)\.waitFor\(\{ state: "attached", timeout: 15000 \}\)/);
