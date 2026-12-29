@@ -2968,9 +2968,12 @@ export const getConfirmedBookingForDisplay = webMethod(
                 "getConfirmedBookingForDisplay"
             );
             const rec = res?.items?.[0];
-            // Missing, non-owned and non-confirmed records share one public
-            // response. This prevents bookingId enumeration at the display API.
-            if (!rec) return { ok: false, data: null, error: "NOT_AVAILABLE" };
+            // Customer-facing confirmation and My Reservations records are F1 only.
+            // F2 remains an internal operational booking and is never displayed.
+            const customerBookingType = _safeTrim(rec?.bookingType).toUpperCase();
+            if (!rec || !["SIMPLE", "DUAL_F1", "DUALF1"].includes(customerBookingType)) {
+                return { ok: false, data: null, error: "NOT_AVAILABLE" };
+            }
 
             if (!guardViaToken && guardMemberId) {
                 const contactDetails = rec.contactDetails || {};
@@ -2989,6 +2992,7 @@ export const getConfirmedBookingForDisplay = webMethod(
             const data = {
                 bookingReference: _toPublicBookingReference(id),
                 bookingStatus: "CONFIRMED",
+                serviceName: _safeTrim(rec.meta?.serviceName || rec.serviceName || "Servicio reservado"),
             };
             for (const key of ["slotStart", "totalAmount"]) {
                 if (rec[key] !== undefined && rec[key] !== null) data[key] = rec[key];
@@ -3061,7 +3065,10 @@ export const generateDisplayToken = webMethod(
                 "verifyBookingForToken"
             );
             const rec = res?.items?.[0];
-            if (!rec) return { ok: false, token: null, error: "TOKEN_UNAVAILABLE" };
+            const customerBookingType = _safeTrim(rec?.bookingType).toUpperCase();
+            if (!rec || !["SIMPLE", "DUAL_F1", "DUALF1"].includes(customerBookingType)) {
+                return { ok: false, token: null, error: "TOKEN_UNAVAILABLE" };
+            }
 
             // Verify ownership before status to avoid disclosing a booking's
             // existence or state to an authenticated non-owner.
