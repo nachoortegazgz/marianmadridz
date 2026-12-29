@@ -907,7 +907,7 @@ test("marker prefix helper accepts canonical PRUEBA and historical QA classifica
 });
 
 
-test("TPV business writers preserve explicit PRUEBA markers and keep automatic generation disabled", async () => {
+test("TPV business writers preserve explicit PRUEBA markers without runtime generation", async () => {
     const [sales, repository, marker, cierres] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
