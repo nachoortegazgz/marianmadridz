@@ -109,3 +109,11 @@ Wix no calcula automáticamente el 30 % a partir de un porcentaje para esta conf
 - El parche cambia el mapper para validar depósitos solo con `online=true` + `inPerson=false`, depósito fijo exacto del 30 % en céntimos, EUR, sin pricing plan y sin pago total anticipado. `inPersonPayment` continúa deshabilitado para estos servicios; el canal online publica la señal y el saldo queda sujeto a la conciliación `payNow`/`payLater` de Cart V2 y al cobro presencial por TPV.
 - La corrección no demuestra checkout real, cobro ni conciliación Runtime. No se creó ninguna reserva ni se ejecutó ningún pago. `#html1` no se considera sincronizado en Wix Editor clásico hasta verificación manual.
 - RELEASE reservas sigue **NO-GO** hasta verificar el flujo en Runtime/E2E autorizado, persistencia/read-back y conciliación F1/F2. AEAT/Veri*Factu permanece intacto y bloqueado en producción.
+
+## Cierre de integración — depósito parcial Bookings V2 (2026-12-29)
+
+- PR #2147 fusionada por squash en `d768e93d3c58f22b45526ab6522a5a173e9a03a9`; `main` quedó en ese SHA.
+- CI del SHA final de `main`: Backend offline quality gates run `52421439198` SUCCESS (Layer 1, Layer 2, suite completa, tests P0, verificadores SDK y ESLint); Wix platform guards run `52421439274` SUCCESS; Documentation quality run `52421439191` SUCCESS.
+- La PR pasó el mismo conjunto de checks en su SHA final `641e530d97c122ad07e9e69608efe70cff5303e9` antes de fusionarse.
+- La lectura final de Wix Bookings V2 confirmó los seis servicios, precios, depósitos fijos del 30 %, `online=true`, `inPerson=false`, `deposit=true`, `pricingPlan=false` y `fullUpfrontPaymentAllowed=false` (6/6 PASS).
+- El resultado acredita integración Git, CI offline y read-back de configuración Wix. No acredita creación de reserva, checkout, cobro, Runtime/E2E, montaje de `#html1`, persistencia ni conciliación F1/F2. RELEASE reservas continúa **NO-GO** hasta esas pruebas.
