@@ -1804,9 +1804,7 @@ export async function reconcilePendingTpvSales() {
         const pending = await getPendingTpvSales(session.sessionId);
         const candidates = pending.filter((sale) =>
             sale?.sourceType === "TPV" &&
-            sale?.requiresReconciliation === true &&
-            Array.isArray(sale.paymentSelection) &&
-            sale.paymentSelection.length > 0
+            sale?.requiresReconciliation === true
         );
         const batch = candidates.slice(0, 25);
         result.scanned = batch.length;
