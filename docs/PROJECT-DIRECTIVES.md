@@ -27,7 +27,7 @@
 - Una sola lógica de negocio para simulacros y operación real. Fixtures/adaptadores aíslan dependencias y efectos externos; no sustituyen reglas, validaciones, permisos, persistencia, idempotencia, auditoría ni conciliación.
 - En desarrollo, CI y entornos de prueba realmente aislados se permite crear, editar, sobrescribir, resetear y borrar código, documentación, fixtures y datos sintéticos necesarios para implementar y probar. No exigir autorizaciones repetidas para esas operaciones dentro del alcance.
 - **Wix Test Site `?rc=test-site` comparte CMS LIVE:** no es sandbox de datos. No ejecutar escrituras/borrados de registros compartidos como si fueran datos sintéticos aislados. Identificar el destino real antes de mutar.
-- **M365/SharePoint Capa Externa queda fuera del MVP Fase 1.** No ejecutar el dossier de provisión, runbooks M365, Power Automate, Graph, ACL, particiones, uploads/read-back ni jobs. Los documentos de Capa 3 se conservan para una fase futura; solo un cambio explícito de alcance puede reactivarlos. El writer permanece default-off y el job horario no-op.
+- **SharePoint/M365 — código y operación:** PR #2223 retiró el gate global por instrucción expresa del propietario. `syncSharePointRegistryJob` está programado cada hora y `runSharePointSync()` usa `dryRun=false` con dominios de negocio por defecto. No existe default-off global ni job no-op. Si se publica este código, puede intentar escrituras Graph. No ejecutar manualmente ni publicar/desplegar sin aceptación de alcance, identidad app-only, `Sites.Selected`, ACL, upload/read-back SHA-256 y conciliación E2E. Los runbooks y dossiers históricos son referencia, no instrucciones de ejecución.
 - Los registros sintéticos nuevos requieren el marcador explícito `PRUEBA-AAAAMMDD-XXXXXXX`; conservar lectura compatible de marcadores históricos `QA-`. Fecha, importe, entorno o estado no clasifican un registro como QA.
 - No crear colecciones, ledgers, writers, readers, roles ni fuentes de verdad paralelos sin causa demostrada.
 - Código muerto y documentación operativa obsoleta deben retirarse cuando se demuestre que no tienen consumidores ni valor probatorio; conservar ADR, auditorías y evidencias históricas en archivo.
@@ -51,7 +51,7 @@ La restricción aplica al efecto real, no a su simulación. Se deben probar éxi
 - No ocultar fallos con catch vacío, fallback ambiguo, colección vacía por error o éxito por defecto.
 - No almacenar secretos, tokens, datos de tarjetas ni PII innecesaria en código, logs o fixtures.
 - AEAT/Veri*Factu permanece fuera del MVP; runtime fiscal limitado a `TEST_EXTERNAL`; producción y remisiones bloqueadas salvo decisión expresa y gates específicos.
-- SharePoint writer permanece default-off hasta aceptación técnica y autorización específica.
+- Tras PR #2223, SharePoint writer no tiene gate global default-off; el cron horario está programado. La aceptación Runtime/tenant sigue pendiente. No reintroducir el latch ni cambiar el comportamiento sin instrucción del propietario; no publicar ni despachar el job hasta completar gates y aceptación.
 
 ## 6. Ejecución e integración
 - Aplicar [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md), único procedimiento F0–F12.
