@@ -163,7 +163,7 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 
 ## 2026-12-29 — recuperación de cobros pendientes y gate de jobs
 - PR #2159 añadió un punto de entrada interno de recuperación de cobro pendiente; PR #2168 retiró ese entrypoint al comprobar que no tenía consumidor, manteniendo el core interactivo autenticado.
-- PR #2171 propone un job horario en `jobs.config`/ `crons.js`. No se integra ni activa sin autorización expresa para jobs y escrituras de recuperación TPV.
+- PR #2171 fue cerrada sin merge; su propuesta sucesora #2176 está en Draft. No integrar ni activar sin autorización expresa para jobs y escrituras de recuperación TPV.
 - No se ejecutaron cobros reales ni capturas externas. La recuperación automática queda pendiente de autorización y aceptación Runtime.
 
 
@@ -172,3 +172,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PR #2177 elimina el comentario JSDoc huérfano tras retirar `reconcilePendingTpvSaleInternal` y corrige el lenguaje obsoleto de los tests. PR #2173 extrae el lector físico; se corrigió una fixture que usaba `TPV_LEDGER_V3` en vez del `TPV_LEDGER_SOURCE` canónico.
 - PR #2171 está cerrada/no integrada; no se habilitan jobs de recuperación de cobros sin autorización específica.
 - Se preservan ledgers append-only, hooks, validadores y evidencia histórica. Ver [auditoría de commits y deuda](audits/2026-12-29-code-debt-history-review.md). CI de los dos PRs de limpieza pendiente de conclusión terminal al corte; no declarar merge ni RELEASE.
+
+
+## 2026-12-29 — actualización del corte de código y automatización TPV
+- PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; Backend offline quality gates y Wix platform guards SUCCESS en su head probado `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`.
+- PR #2177: limpieza de JSDoc huérfano y lenguaje de tests; Backend offline quality gates y Wix platform guards SUCCESS sobre el SHA de código `881b622e5df83ca89ab4c09989e5ad4a095498af`. Documentación adicional actualizada después; verificar SHA final.
+- PR #2171 cerrada; #2176 en Draft por introducir job horario y bypass de identidad SYSTEM no autorizados. No se integran jobs ni writers automáticos TPV.
