@@ -1078,6 +1078,10 @@ test("default SharePoint sync excludes the labor domain until its field allowlis
     assert.equal(Object.hasOwn(result.domains, "labor"), false);
     assert.equal(queries.some((query) =>
         query.dataCollectionId === BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF), false);
+    assert.equal(queries.some((query) =>
+        query.dataCollectionId === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z), false);
+    assert.equal(queries.some((query) =>
+        query.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA), true);
     assert.equal(deps._uploads.length, 0);
 });
 
