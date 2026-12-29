@@ -13,11 +13,11 @@
 - [STATE-NOW](STATE-NOW.md) es la única fuente de estado vivo. [CHAT-HANDOFF](CHAT-HANDOFF.md) solo facilita reentrada. [AI-HISTORY](AI-HISTORY.md), auditorías y archive son históricos, no instrucciones vigentes.
 
 ## Baseline GitHub — 2026-12-29
-- `main`: `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c`.
+- Baseline funcional verificado en `main`: `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c` (PR #2223).
 - PR #2211 integrada: ejecución development-first; mutaciones de código/documentación/datos sintéticos solo en entornos realmente aislados.
 - PR #2213 integrada: retirado el bypass local standalone y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada en main: consolidación documental post-#2213.
-- CI main HEAD: Backend quality gates SUCCESS (run `52488991358`); Markdown local links SUCCESS (run `52488991541`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
+- CI main HEAD: Backend quality gates SUCCESS (run `52490134134`); Markdown local links SUCCESS (run `52490134072`); platform-guards SUCCESS (run `52490134091`).
 - PR #2176 abierta: Backend quality gates FAILURE (run `52483452690`), platform-guards SUCCESS (run `52483452860`) en head `acbc70593b5b685b86483206b084a1a966d35689`. Causa conocida: `crons.js` importa `reconcilePendingTpvSaleInternal`, retirado del módulo por #2168; no restaurar el bypass `systemActorId` del core STAFF. Corregir el contrato/import en la rama, actualizar con main y repetir CI; la activación del job/efecto financiero requiere autorización específica.
 - PR #2216, #2218, #2219 y #2220 cerradas sin merge; sus snapshots documentales quedaron supersedidos. PR #2221 integrada por squash en `main@6b437d`.
 - Branch protection desactivada; issue #210 abierta. RELEASE NO-GO: Runtime/E2E, conciliación comercial y sincronización Git→Wix no aceptadas.
