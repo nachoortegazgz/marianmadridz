@@ -17,6 +17,7 @@ on:
       - "**/*.mdx"
       - "scripts/check-markdown-links.mjs"
       - "scripts/check-ai-governance.mjs"
+      - "tests/audit/documentation-governance.test.mjs"
       - ".github/workflows/documentation-quality.yml"
   workflow_dispatch:
 
