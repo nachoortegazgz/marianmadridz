@@ -5,7 +5,7 @@
 ## 1. Baseline GitHub y CI
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama: `main`.
-- **HEAD actual de main verificado el 2026-12-29:** `c7f1cb26dafb00cc358bd82136be76320c7dcd1f`, squash de PR #2235. Los cambios de reservas ya están integrados en GitHub; no equivalen a sincronización o publicación Runtime en Wix.
+- **Baseline funcional de reservas integrado en main:** `c7f1cb26dafb00cc358bd82136be76320c7dcd1f` (squash de PR #2235). Los PRs documentales posteriores pueden mover el HEAD de main sin alterar este baseline funcional; consultar GitHub para el SHA exacto actual. La integración Git no equivale a sincronización o publicación Runtime en Wix.
 - **PR #2211:** integrada en `d2245b9b9e305c946e9818a233304cff414f4db1`; incorpora ejecución development-first y gates para efectos reales/compartidos.
 - **PR #2213:** integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; elimina el bypass local standalone de confirmación, helper query-param huérfano y logs de depuración de widgets; conserva handshake nonce/bridge y warnings operativos.
 - **PR #2217:** integrada en `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`; consolida continuidad documental tras #2213. **PR #2221:** integración documental en `6b437d`; **PR #2224:** seguimiento documental en `d14dbdf`; **PR #2226:** reconciliación SharePoint/documentación en `d767dd9`; **PR #2227:** corrección de auditoría en `340a28e`. **PR #2223:** integrada en `7073ab7`; elimina el gate global de SharePoint por instrucción expresa del propietario. PR #2225 se cerró sin merge por quedar obsoleta tras #2223.
