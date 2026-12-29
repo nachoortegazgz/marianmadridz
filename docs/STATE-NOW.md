@@ -10,9 +10,9 @@
 - **PR #2213:** integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; elimina el bypass local standalone de confirmación, helper query-param huérfano y logs de depuración de widgets; conserva handshake nonce/bridge y warnings operativos.
 - **CI de main HEAD:** Backend offline quality gates SUCCESS (run [52485062535](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52485062535)) y Documentation quality SUCCESS (run [52485062555](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52485062555)). Wix platform guards SUCCESS en el SHA de código `b86aa43` (run `52483828438`); `f8fd057` es un commit documental.
 - **PR #2176:** OPEN, no Draft; head `acbc70593b5b685b86483206b084a1a966d35689`, base `d2245b9b9e305c946e9818a233304cff414f4db1`; GitHub informa `mergeable=true`, `mergeable_state=unstable`. En el head: Backend quality gates FAILURE (run [52483452690](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52483452690)); platform-guards SUCCESS (run [52483452860](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52483452860)). No integrar: actualizar con main, diagnosticar el fallo y repetir CI; la activación del job/cron y sus escrituras financieras requiere autorización específica.
-- **PR #2218:** OPEN, documental, head `f440a635a43f879b3472209ae7c37653e3edeb14`, base `783d076337edede9201803ebc714362f46f33cc4`; Documentation quality SUCCESS (`52485240107`), pero está un commit detrás de main `f8fd057` y GitHub reporta `mergeable_state=dirty`. Esta rama r4 reconstruye el alcance desde el HEAD actual para resolver el conflicto sin sobrescribir avances.
+- **PR #2218:** cerrada sin merge, supersedida por #2220. **PR #2220:** OPEN, documental, rama `docs/consolidated-operational-canon-20261229-r4`, basada en `f8fd057`; CI pendiente en el corte.
 - **Branch protection:** `main.protected=false`; issue #210 abierta.
-- GitHub devolvió 32 elementos abiertos en el endpoint de issues, incluidos PR #2176 y #2218: 30 issues y dos PRs abiertas en el corte. Consultar GitHub para el inventario vivo.
+- GitHub devolvió 32 elementos abiertos en el endpoint de issues, incluidos PR #2176 y #2220: 30 issues y dos PRs abiertas en el corte. Consultar GitHub para el inventario vivo.
 
 ## 2. Decisiones funcionales vigentes
 
@@ -48,7 +48,7 @@
 
 1. PR #2176: Backend quality gates FAILURE en `acbc70593b5b685b86483206b084a1a966d35689`; el import de `reconcilePendingTpvSaleInternal` no existe en `tpvVentas.web.js`. Dos suites abortan al cargar módulos (Layer 1: 826 PASS y 2 suites fallidas). No fusionar ni activar el cron/escrituras financieras sin autorización específica.
 2. CI de main `f8fd057` está SUCCESS para Backend offline y Documentation quality; Wix platform guards SUCCESS en el SHA de código `b86aa43`.
-3. Reemplazar PR #2218 desactualizada por esta rama basada en `f8fd057` tras validar todos los contratos documentales.
+3. Validar CI y merge de PR #2220 solo con todos los checks SUCCESS y rama limpia.
 4. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas y después Runtime autenticado cuando el entorno y los efectos estén contenidos.
 5. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
 6. Resolver branch protection mediante issue #210.
