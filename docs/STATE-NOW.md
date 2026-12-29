@@ -2063,22 +2063,29 @@ Detalle y evidencias: [auditoría de integración PR2/PR3](audits/2026-12-29-pr2
 - PR #2169 integrada por squash `14b2b7b5397ac81046f7f82abe73c1bfd6527815`; head probado `0f4f9cc5f431d7ce71a0d39c029040bb09ada350`. Backend offline quality gates run 52466199951 SUCCESS; Wix platform guards run 52466199940 SUCCESS.
 - `tpvRepository.js` ahora consume `readMovementField` para el discriminador físico, timestamp, hash, NIF e IRPF; preserva null fiscal si `taxValuesNotApplicable=true`. La prueba contractual `TPV-REPOSITORY-READERS-01` cubre el cableado.
 - Con PR #2169 quedan cubiertos los cuatro lectores objetivo: `tpvRepository.js`, `tpvExport.web.js`, `cajas.web.js` y `sharePointSync.js`. El filtro documental de cierre usa `TPV_TICKET_Z` + `TPV_LOGICAL_TICKET_Z` (PR #2162).
-- PR #2171 propone un job horario de recuperación de cobros pendientes y permanece abierta. No se integra ni se activa: `jobs.config`/cron y la recuperación automática requieren autorización explícita, conforme al gate de jobs del propietario.
+- PR #2171 fue cerrada sin merge. La propuesta sucesora #2176 permanece en Draft; no se integra ni activa: `jobs.config`/cron y la recuperación automática requieren autorización explícita del propietario.
 - No se ejecutó Runtime Wix, E2E autenticado, checkout/cobro real, SharePoint Graph ni remisión AEAT. **RELEASE: NO-GO.**
 
 
 ## 2026-12-29 — Estado de recuperación de cobros pendientes
 
 - PR #2168 integrada por squash `5ad3e0b4c88a94b89847590b6f4abb8741bed851`: elimina el punto de entrada interno no consumido que PR #2159 había añadido. El core interactivo y el WebMethod STAFF permanecen; no se introduce recuperación automática.
-- PR #2171 permanece abierta y propone añadir un job horario en `jobs.config` y `crons.js`. **No fusionar ni activar** sin autorización específica del propietario para habilitar jobs y escrituras de recuperación sobre dominios TPV. No se ha ejecutado ningún job nuevo.
+- PR #2171 fue cerrada sin merge. La propuesta sucesora #2176 está en Draft y sigue sin autorización para habilitar jobs y escrituras de recuperación sobre dominios TPV. No se ha ejecutado ningún job nuevo.
 - El estado de producción sigue sin cambios: no se realizan capturas/pagos externos, SharePoint sync ni remisiones AEAT. **RELEASE: NO-GO.**
 
 
 ## 2026-12-29 — Revisión histórica de commits y deuda de código
 
-- Baseline auditada: `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`.
-- PR #2177 retira el JSDoc huérfano de recuperación programada en `tpvVentas.web.js`, corrige referencias obsoletas de tests y verifica que el core STAFF siga siendo terminal. Wix platform guards SUCCESS; Backend offline quality gates pendiente en el corte.
-- PR #2173 extrae el reader físico `readMovementField` a un módulo puro, reexportado por `data.js`; la fixture `TPV_LEDGER_V3` se corrigió a `TPV_LEDGER_SOURCE`. Wix platform guards SUCCESS; Backend offline quality gates pendiente en el corte.
-- PR #2171 está cerrada y no integrada. No se habilita recuperación TPV programada ni se reintroduce `systemActorId` sin autorización específica.
+- Baseline inicial auditada: `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`; PR #2173 se integró después en `main` mediante squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`.
+- PR #2173: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS sobre head `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`; reader físico extraído a módulo puro y reexportado por `data.js`.
+- PR #2177: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS sobre SHA de código `881b622e5df83ca89ab4c09989e5ad4a095498af`. La documentación del mismo PR se actualizó después; no hay workflow terminal observado para el último SHA documental al corte.
+- PR #2171 está cerrada. La propuesta sucesora #2176 permanece en Draft y no se autoriza `systemActorId`, cron ni recuperación TPV automática.
 - Se conservan `assertHistoricoCierresZ`/hook CMS, `latestTpvSession` (consumido por `latestOpenTpvSession`), histórico append-only y el límite de cleanup de trazas independiente del lector.
 - Detalle: [auditoría histórica de commits y deuda](audits/2026-12-29-code-debt-history-review.md). RELEASE continúa **NO-GO**; no hubo escrituras externas ni aceptación Runtime.
+
+
+## 2026-12-29 — actualización tras integración del reader físico
+
+- PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; Backend offline quality gates y Wix platform guards SUCCESS en el head probado.
+- PR #2177 mantiene la limpieza JSDoc/tests; checks de código SUCCESS en `881b622e5df83ca89ab4c09989e5ad4a095498af`. El commit documental posterior requiere validar su SHA final antes de merge.
+- PR #2176 se mantiene Draft: job horario de recuperación TPV y bypass SYSTEM requieren autorización explícita; no integrado ni ejecutado.
