@@ -2206,6 +2206,7 @@ async function seedConfirmedBooking(bookingId, extra = {}) {
   wixDataMock._seed(CITAS_COL, [{
     _id: 'r-' + bookingId.slice(-4),
     bookingId,
+    bookingType: 'SIMPLE',
     bookingStatus: 'CONFIRMED',
     paymentStatus: 'PAID',
     pairToken: 'pt',
