@@ -6,7 +6,7 @@
 
 ## ADDENDUM VIGENTE — revalidación GitHub y decisiones (2026-12-29)
 
-- HEAD `main`: `714e19046977fadd0ba890093c333f9500c48b03`. Post-merge: Wix platform guards SUCCESS (`52481940658`), Documentation quality SUCCESS (`52481940742`), AEAT XML validator/gateway SUCCESS (`52481940780`); Backend offline (`52481940712`) IN_PROGRESS en la última lectura.
+- HEAD `main`: `714e19046977fadd0ba890093c333f9500c48b03`. Post-merge: Wix platform guards SUCCESS (`52481940658`), Documentation quality SUCCESS (`52481940742`), AEAT XML validator/gateway SUCCESS (`52481940780`); Backend offline (`52481940712`) SUCCESS.
 - PR #2205 integrada: retirada de objetos agregados `__test__` en `eventLog.js` y `fiscalAggregator.web.js`; pruebas por namespace y comentario huérfano retirado de `security.js`.
 - PR #2206 integrada en el commit actual: builder AEAT runtime ya no admite `LOCAL_FIXTURE/PRUEBA_ONLY`; solo `TEST_EXTERNAL`. XML golden queda como fixture estático XSD de CI. No habilita producción fiscal, firma, relay, jobs ni remisiones.
 - #2204: generación de marcadores QA aislada en scripts; runtime TPV acepta solo marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`.
