@@ -7,27 +7,27 @@
 Consolidar gobierno IA y documentación maestra, exclusivamente documental.
 
 ## Último SHA
-Baseline F0 revalidado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`. Rama de trabajo: `docs/ai-governance-consolidation-20261229-r2`.
+Baseline F0 revalidado: `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. PR #2174 integrada; continuidad posterior en PR #2187.
 
 ## Trabajo realizado
-Auditoría de autoridad, fuentes canónicas, algoritmo F0–F12, autocorrección, estado, prompting, navegación y validación automatizada. PR #2182 integrada (SharePoint default-off); PR #2173 integrada (lector TPV); PR #2174 es esta consolidación. PR #2184 propone 30 eliminaciones históricas y tiene comentario de retención; PR #2179 cerrada sin merge; PR #2183 actualiza auditoría.
+Auditoría de autoridad, fuentes canónicas, algoritmo F0–F12, autocorrección, estado, prompting, navegación y validación automatizada. PR #2174 integrada mediante squash; PR #2182 mantiene SharePoint default-off; PR #2185 integra proyección Z sanitizada; PR #2173 integra lector físico TPV. PR #2184/#2186/#2183 cerradas sin merge; PR #2176 permanece Draft.
 
 ## Evidencias
-- Main F0 `6a09dd011b885b74fd5fa24c4acaae7799429be1`: Wix platform guards SUCCESS run `52469610990`; Documentation quality SUCCESS run `52469611031`; Backend offline quality gates SUCCESS run `52469611106`.
-- Los checks de PR #2174 son específicos de su head SHA: consultar GitHub en vivo antes de integrar; los run IDs anteriores no acreditan el SHA más reciente.
+- Main merge SHA `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`: Wix platform guards SUCCESS run `52471013947`; Documentation quality SUCCESS run `52471014025`; Backend offline quality gates SUCCESS run `52471013933`.
+- PR #2187 mantiene pendiente la actualización post-merge; consultar su head SHA y checks en vivo antes de integrarla.
 - No se ejecutaron npm local, Wix Runtime, tenant, E2E, CMS, pagos, SharePoint ni AEAT.
 
 ## Tareas pendientes
-Revisar el diff, ejecutar el validador documental, enlaces Markdown y CI sobre el SHA final; actualizar estado y handoff tras integración.
+Completar checks de PR #2187 sobre su SHA final y fusionar solo con rama actualizada y mergeable_state=clean.
 
 ## Bloqueos
-PR #2184 contiene eliminaciones históricas contrarias a la retención solicitada; no integrar sin corregir. PR #2176 y #2185 son funcionales y quedan fuera de alcance.
+La aceptación Runtime/E2E de Wix sigue pendiente; PR #2176 Draft es funcional y requiere autorización para jobs financieros.
 
 ## Restricciones
 No modificar código funcional, lógica de negocio, Wix, CMS, pagos, reservas, AEAT, SharePoint, secretos, permisos ni configuración externa. No publicar ni desplegar.
 
 ## Siguiente acción
-Crear la PR documental desde el HEAD F0, validar el SHA final y aplicar el gate permanente de merge solo si se cumplen todas sus condiciones.
+Verificar PR #2187 y cerrar la transferencia con SHA, CI y estado post-merge.
 
 ## Plantilla de actualización
 - Fecha/hora y agente/sesión:
