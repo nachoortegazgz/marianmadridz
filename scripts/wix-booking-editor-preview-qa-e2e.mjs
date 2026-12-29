@@ -200,8 +200,8 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
 
 function buildEditorPreviewPageUrl(rootValue, pagePath) {
     const url = new URL(rootValue);
-    const rootPath = url.pathname.replace(/\\/+$/, "");
-    url.pathname = rootPath + "/" + String(pagePath || "").replace(/^\\/+/, "");
+    const rootPath = url.pathname.replace(/\/+$/, "");
+    url.pathname = rootPath + "/" + String(pagePath || "").replace(/^\/+/, "");
     url.searchParams.set("serviceId", "35db5fcf-c076-4221-81bf-953481d51079");
     url.hash = "";
     return url.toString();
