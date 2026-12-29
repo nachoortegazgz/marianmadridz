@@ -17,8 +17,6 @@
 
 ## Auditoría de gobierno IA — 2026-12-29
 
-- [Reconciliación de documentación obsoleta — 2026-12-29](audits/2026-12-29-obsolete-docs-reconciliation.md) — estado único, histórico archivado y directrices alineadas.
-
 - [Reconciliación de documentación obsoleta — 2026-12-29](audits/2026-12-29-obsolete-docs-reconciliation.md) — STATE-NOW reducido a un único corte, histórico archivado, canon/directrices alineados y clasificación de documentos retirados.
 
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
@@ -39,7 +37,7 @@
 
 ## Consolidación vigente — 2026-12-29
 
-- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `783d076`, #2211/#2213 integradas, limpiezas de runtime/frontend, cinco embeds HTML, decisiones de negocio y bloqueos Runtime.
+- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `f8fd057`, #2211/#2213 integradas, limpiezas de runtime/frontend, cinco embeds HTML, decisiones de negocio y bloqueos Runtime.
 
 ## Estado consolidado actual
 
