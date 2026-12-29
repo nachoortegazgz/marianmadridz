@@ -8,7 +8,7 @@ import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparation
 import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
 import { BUSINESS_COLLECTIONS, QA_RECORD_MARKERS_ENABLED, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
-import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSaleLock, withTpvSessionLock } from "backend/tpv/tpvRepository";
+import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, latestTpvSession, withTpvSaleLock, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { getPruebaMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
@@ -1481,8 +1481,9 @@ async function registrarCobroVentaPendienteCore(input = {}, { staffAccess: suppl
             if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
             return await withTpvSaleLock(saleId, traceId, async () => {
-                const activeSession = await latestOpenTpvSession();
-                if (!activeSession || activeSession.sessionId !== sessionId) {
+                const activeSession = systemActorId ? await latestTpvSession() : await latestOpenTpvSession();
+                if (!activeSession || activeSession.status !== "ABIERTA" || activeSession.sessionId !== sessionId ||
+                    (!systemActorId && activeSession.closePending === true)) {
                     throw new Error("TPV_SESSION_NOT_OPEN");
                 }
 
