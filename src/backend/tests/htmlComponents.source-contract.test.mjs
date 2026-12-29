@@ -155,15 +155,7 @@ test("calendar addon and slot hints render through DOM text, not innerHTML", () 
   assert.match(calendarHtml, /replaceChildren\(hint\)/);
 });
 
-test("dual booking confirmation renders dynamic text through DOM nodes, not innerHTML", () => {
-  assert.match(confirmationHtml, /txtDualInfo\.replaceChildren\(\)/);
-  assert.match(confirmationHtml, /phase1Label\.textContent/);
-  assert.match(confirmationHtml, /phase2Label\.textContent/);
-  assert.match(confirmationHtml, /dualNote\.textContent/);
-  assert.doesNotMatch(confirmationHtml, /txtDualInfo\.innerHTML\s*=/);
-});
-
-test("confirmation ticket shows one estimated total without tax breakdown", () => {
+test("confirmation widget renders only the F1 service and its start", () => {
   const scripts = extractInlineScripts(confirmationHtml, "confirmation widget");
   for (const [index, source] of scripts.entries()) {
     assert.doesNotThrow(
@@ -171,10 +163,11 @@ test("confirmation ticket shows one estimated total without tax breakdown", () =
       "confirmation inline script " + (index + 1) + " must parse",
     );
   }
-  assert.match(confirmationHtml, /Importe total estimado:/);
-  assert.match(confirmationHtml, /Importe aproximado/);
-  assert.match(confirmationHtml, /precio definitivo dependerá del servicio y tratamiento finalmente realizado/i);
-  assert.doesNotMatch(confirmationHtml, /Base Imponible|I\.V\.A\.|21%/);
+  assert.match(confirmationHtml, /Servicio F1:/);
+  assert.match(confirmationHtml, /Inicio F1:/);
+  assert.doesNotMatch(confirmationHtml, /Fase 2|Servicio F2|Inicio F2|slotF2Start|slotF2End|horaF2|bookingIdF2/);
+  assert.doesNotMatch(confirmationHtml, /Importe total estimado|Importe aproximado|Complementos|Duración aprox/);
+  assert.doesNotMatch(confirmationPage, /phase2Label|dualNote|slotF2Start|slotF2End|horaF2|bookingIdF2/);
 });
 
 
