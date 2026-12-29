@@ -1209,9 +1209,8 @@ export const cancelarVentaPendienteTPV = webMethod(
             }
 
             return await withTpvSessionLock(sessionId, traceId, async () => {
-                const activeSession = systemActorId ? await latestTpvSession() : await latestOpenTpvSession();
-                if (!activeSession || activeSession.status !== "ABIERTA" || activeSession.sessionId !== sessionId ||
-                    (!systemActorId && activeSession.closePending === true)) {
+                const activeSession = await latestOpenTpvSession();
+                if (!activeSession || activeSession.sessionId !== sessionId) {
                     throw new Error("TPV_SESSION_NOT_OPEN");
                 }
 
@@ -1484,8 +1483,9 @@ async function registrarCobroVentaPendienteCore(input = {}, { systemActorId = nu
             if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
             return await withTpvSaleLock(saleId, traceId, async () => {
-                const activeSession = await latestOpenTpvSession();
-                if (!activeSession || activeSession.sessionId !== sessionId) {
+                const activeSession = systemActorId ? await latestTpvSession() : await latestOpenTpvSession();
+                if (!activeSession || activeSession.status !== "ABIERTA" || activeSession.sessionId !== sessionId ||
+                    (!systemActorId && activeSession.closePending === true)) {
                     throw new Error("TPV_SESSION_NOT_OPEN");
                 }
 
