@@ -7,7 +7,7 @@ on:
       - "**/*.md"
       - "**/*.mdx"
       - "scripts/check-markdown-links.mjs"
-      - "scripts/check-ai-governance.mjs"\n      - "scripts/check-ai-governance.mjs"
+      - "scripts/check-ai-governance.mjs"
       - ".github/workflows/documentation-quality.yml"
   push:
     branches: [main, "docs/**"]
@@ -15,6 +15,7 @@ on:
       - "**/*.md"
       - "**/*.mdx"
       - "scripts/check-markdown-links.mjs"
+      - "scripts/check-ai-governance.mjs"
       - ".github/workflows/documentation-quality.yml"
   workflow_dispatch:
 
