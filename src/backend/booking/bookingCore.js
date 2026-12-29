@@ -612,7 +612,7 @@ export async function createBookingCartCheckout(
             Math.abs(payNowNumber * 100 - payNowMinor) < 1e-7 &&
             Math.abs(payLaterNumber * 100 - payLaterMinor) < 1e-7;
         const paymentSummaryMatches = currencyCode === SDK_CONFIG.CURRENCY_CODE &&
-            payNowMinor === expectedBookingAmountMinor &&
+            payNowMinor === calculatedAmountMinor &&
             payLaterMinor === 0 &&
             paymentAmountsHaveCentPrecision &&
             calculatedAmountMinor === payNowMinor + payLaterMinor;
