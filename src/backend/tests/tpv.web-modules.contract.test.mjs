@@ -1,6 +1,7 @@
 import test from "node:test";
 import { buildQuarterlyRegistryPackage, classifyExportRows, classifyFiscalSourceMovement, selectBusinessArchiveMovements, C3_EXPORT_SCHEMA_VERSION } from "../exports/exportContract.js";
-import { ensureQaRecordMarker, withPruebaPrefix } from "../qaRecordMarker.js";
+import { withPruebaPrefix } from "../qaRecordMarker.js";
+import { ensureQaRecordMarker } from "../../../scripts/qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -914,7 +915,8 @@ test("TPV business writers preserve explicit PRUEBA markers and keep automatic g
         source("tpv/tpvCierres.web.js"),
     ]);
     assert.ok(sales.includes("const recordMarker = resolveQaRecordMarker(input?.recordMarker"));
-    assert.ok(sales.includes("enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED"));
+    assert.ok(sales.includes("resolveQaRecordMarker(input?.recordMarker)"));
+    assert.ok(!sales.includes("qaRecordMarkersEnabled"));
     assert.ok(sales.includes("concepto: withPruebaPrefix(line.concepto, recordMarker"));
     for (const auditWriter of ["appendSaleAudit", "appendSaleOrderAudit", "appendSalePaymentAudit", "appendSaleCancellationAudit"]) {
         const writerStart = sales.indexOf("async function " + auditWriter + "(");
@@ -926,7 +928,7 @@ test("TPV business writers preserve explicit PRUEBA markers and keep automatic g
     assert.ok(repository.includes("resolveQaRecordMarker("));
     assert.ok(repository.includes("isPruebaRecordMarker(markerCandidate)"));
     assert.ok(marker.includes("export function isPruebaRecordMarker("));
-    assert.ok(repository.includes("enabled: QA_RECORD_MARKERS_ENABLED"));
+    assert.ok(!repository.includes("QA_RECORD_MARKERS_ENABLED"));
     assert.ok(repository.includes("if (recordMarker) record.recordMarker = recordMarker;"));
     assert.ok(repository.includes("else delete record.recordMarker;"));
     assert.match(repository, /const VOLATILE_FIELDS = new Set\(\[[\s\S]*?"recordMarker"/);
@@ -935,11 +937,13 @@ test("TPV business writers preserve explicit PRUEBA markers and keep automatic g
     assert.ok(!repository.includes("createQaRecordMarker("));
     assert.ok(!repository.includes("ensureQaRecordMarker("));
     assert.ok(cierres.includes("resolveQaRecordMarker(input?.recordMarker"));
-    assert.ok(cierres.includes("enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED"));
+    assert.ok(cierres.includes("resolveQaRecordMarker(input?.recordMarker)"));
+    assert.ok(!cierres.includes("qaRecordMarkersEnabled"));
     assert.ok(cierres.includes("recordMarker,"));
-    assert.ok(marker.includes("export function createQaRecordMarker"));
-    assert.ok(marker.includes("export function ensureQaRecordMarker"));
+    assert.ok(!marker.includes("export function createQaRecordMarker"));
+    assert.ok(!marker.includes("export function ensureQaRecordMarker"));
     assert.ok(marker.includes("export function resolveQaRecordMarker"));
+    assert.ok(!marker.includes("createHash"));
     assert.ok(marker.includes('"recordMarker"'));
     assert.ok(marker.includes("value.lineas"));
 });
