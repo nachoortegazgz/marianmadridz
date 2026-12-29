@@ -31,11 +31,13 @@ Hallazgos:
 | `docs/AI-PROJECT-CONTEXT.md` | Arquitectura/invariantes | Prohibía merge sin autorización pese a decisión expresa; snapshots sin clasificación suficiente | Alinear merge; clasificar REALITY/FAILURES como históricos | P0 |
 | `docs/AI-CONTEXT.md` | Entrada compacta | SHA/PR antiguos, literal `\\n`, redundancia de reglas | Reescribir como índice compacto con baseline F0 revalidado y referencias canónicas | P0 |
 | `docs/STATE-NOW.md` | Estado operativo único | Cabecera histórica anterior al trabajo reciente | Añadir corte vivo con SHA, PR, CI, bloqueos y siguiente acción; conservar histórico | P0 |
-| `docs/INDEX.md` | Catálogo | No exponía claramente handoff y fuentes rectoras | Añadir navegación y auditoría | P1 |
+| `docs/INDEX.md` | Catálogo | No exponía claramente handoff y fuentes rectoras | Añadir navegación a fuentes rectoras y auditoría de gobierno | P1 |
+| `tests/audit/documentation-governance.test.mjs` | Test documental | No había test unitario separado del validador | Añadir prueba node:test que ejecuta validateGovernance | P1 |
 | `docs/AI-HISTORY.md` | Cronología | No es estado actual | Mantener append-only; añadir entrada de consolidación al integrar | P2 |
-| `docs/DOCUMENTATION-POLICY.md` | Política documental | Jerarquía útil, sin contradicción detectada | Conservar como fuente de política documental | P2 |
+| `docs/DOCUMENTATION-POLICY.md` | Política documental | No clasificaba handoff y repetía etiquetas de evidencia | Añadir continuidad y remitir estados a AI-OPERATING-CONTRACT | P1 |
 | `docs/DOCUMENTATION-INVENTORY.md` | Inventario fechado | Baseline 2026-12-13 | Mantener marcado histórico; no presentarlo como inventario actual | P2 |
-| `docs/AI-ENTRYPOINT.md` | Compatibilidad | Ya se declara entrada heredada | Conservar sin duplicar reglas | P3 |
+| `docs/AI-ENTRYPOINT.md` | Compatibilidad | No enlazaba handoff | Añadir punto de reentrada subordinado a STATE-NOW | P1 |
+| `docs/AI-PROMPTING-GUIDE.md` | Plantillas y metodología de prompts | Repetía merge, aceptación y evidencia | Mantener ejemplos; remitir reglas canónicas a AI-OPERATING-CONTRACT y CHAT-HANDOFF | P1 |
 | `REALITY.md` | Evidencia Runtime fechada | Último corte 2026-12-25 | Añadir aviso explícito de snapshot histórico y enlace a STATE-NOW | P1 |
 | `FAILURES.md` | Registro de fallos | Último corte 2026-12-25 | Añadir aviso de vigencia y revalidación | P1 |
 | `CHANGELOG.md` | Cronología | No existe en el árbol | No crear duplicado: AI-HISTORY es el diario técnico acumulativo | P3 |
@@ -78,7 +80,7 @@ El cierre F0–F12 exige revisar diff, impacto, código/documentación obsoletos
 
 `scripts/check-ai-governance.mjs` verifica presencia de documentos rectores, fases F0–F12, gate de merge, ausencia de prohibiciones contradictorias, límite antibucle, vocabulario de estados, secciones del handoff y SHA base en STATE-NOW.
 
-El workflow Documentation quality ejecuta el validador junto con el verificador de enlaces locales. No sustituye revisión semántica, CI de código ni aceptación Runtime.
+El workflow Documentation quality ejecuta el validador, su prueba node:test y el verificador de enlaces locales. No sustituye revisión semántica, CI de código ni aceptación Runtime.
 
 ## 7. Límites y evidencia
 
