@@ -381,7 +381,6 @@ export async function createBookingCartCheckout(
     bookingId,
     traceId,
     memberIdentity,
-    expectedDepositAmountMinor,
     expectedBookingAmountMinor,
     lifecycleCallbacks = {}
 ) {
@@ -408,14 +407,6 @@ export async function createBookingCartCheckout(
         throw createBookingError(
             ERROR_CODES.AUTH_REQUIRED,
             "Authenticated Wix member and contact IDs are required for booking checkout.",
-            { traceId: _safeTrim(traceId) }
-        );
-    }
-
-    if (!Number.isSafeInteger(expectedDepositAmountMinor) || expectedDepositAmountMinor <= 0) {
-        throw createBookingError(
-            ERROR_CODES.CHECKOUT_FAILED,
-            "A validated positive deposit amount in EUR minor units is required for Cart V2 checkout.",
             { traceId: _safeTrim(traceId) }
         );
     }
@@ -621,8 +612,8 @@ export async function createBookingCartCheckout(
             Math.abs(payNowNumber * 100 - payNowMinor) < 1e-7 &&
             Math.abs(payLaterNumber * 100 - payLaterMinor) < 1e-7;
         const paymentSummaryMatches = currencyCode === SDK_CONFIG.CURRENCY_CODE &&
-            payNowMinor === expectedDepositAmountMinor &&
-            payLaterMinor > 0 &&
+            payNowMinor === expectedBookingAmountMinor &&
+            payLaterMinor === 0 &&
             paymentAmountsHaveCentPrecision &&
             calculatedAmountMinor === payNowMinor + payLaterMinor;
         if (
@@ -652,7 +643,7 @@ export async function createBookingCartCheckout(
                     traceId: _safeTrim(traceId),
                     cartId: cartId,
                     violationCount: Array.isArray(violations) ? violations.length : null,
-                    expectedDepositAmountMinor,
+                    expectedBookingAmountMinor,
                     calculatedAmountMinor,
                     payNowMinor,
                     payLaterMinor,
