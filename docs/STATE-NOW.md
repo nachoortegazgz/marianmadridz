@@ -16,7 +16,7 @@
 - PR #2187 integrada en `7943a058b0427041620b0690d825c666e03d8e1e`: estado post-merge y auditorías fechadas.
 - PR #2176 Draft: recuperación programada de ventas TPV; no fusionar/activar sin autorización específica para job/cron y escrituras de estado financiero.
 - PR #2188, #2189 y #2190 cerradas sin merge: añadían una exportación histórica duplicada o retiraban el gate global SharePoint sin autorización. Writer permanece deshabilitado. PR #2192 es la única actualización documental post-merge abierta en este corte.
-- Checks post-merge del SHA `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`: Wix platform guards SUCCESS (`52471013947`), Documentation quality SUCCESS (`52471014025`) y Backend offline quality gates SUCCESS (`52471013933`). CI GitHub verificado; Runtime/E2E siguen pendientes.
+- Checks post-merge de PR #2187 en `main@7943a058b0427041620b0690d825c666e03d8e1e`: Documentation quality SUCCESS (`52471901542`) y Backend offline quality gates SUCCESS (`52471901543`). Wix platform guards SUCCESS en el SHA de código `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7` (`52471013947`). CI GitHub verificado; Runtime/E2E siguen pendientes.
 
 ## Wix — lectura y cambios efectivos del tenant
 
