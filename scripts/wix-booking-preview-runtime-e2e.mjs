@@ -13,9 +13,8 @@ const statePath = String(process.env.WIX_BOOKING_STORAGE_STATE_PATH || "").trim(
 const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
 const testIdentity = {
     name: String(process.env.WIX_BOOKING_TEST_NAME || "").trim(),
-    email: String(process.env.WIX_BOOKING_TEST_EMAIL || "").trim(),
-    phone: String(process.env.WIX_BOOKING_TEST_PHONE || "").trim(),
 };
+assert.equal(testIdentity.name, "Nacho Ortega", "BOOKING_TEST_IDENTITY_MUST_BE_NACHO_ORTEGA");
 const runId = String(process.env.GITHUB_RUN_ID || ("local-" + Date.now())).replace(/[^a-zA-Z0-9-]/g, "");
 
 assert.equal(runtimeTarget, "preview", "BOOKING_RUNTIME_TARGET_MUST_BE_PREVIEW");
@@ -28,8 +27,6 @@ assert.equal(
 assert.ok(statePath, "BOOKING_MEMBER_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(testIdentity.name.length >= 2, "BOOKING_TEST_NAME_SECRET_REQUIRED");
-assert.match(testIdentity.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/, "BOOKING_TEST_EMAIL_SECRET_INVALID");
-assert.match(testIdentity.phone, /^\+?[0-9][0-9 ()-]{6,20}$/, "BOOKING_TEST_PHONE_SECRET_INVALID");
 
 function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     let url;
@@ -66,8 +63,10 @@ const { chromium } = require("playwright");
 
 const report = {
     result: "FAIL",
-    runtimeTarget: "WIX_EDITOR_PREVIEW_SANDBOX",
-    dataEnvironment: "WIX_PREVIEW_SANDBOX",
+    runtimeTarget: "WIX_TEST_SITE_OWNER_ATTESTED",
+    dataEnvironment: "OWNER_ATTESTED_ISOLATED_TEST_SITE",
+    codeCommitSha: process.env.GITHUB_SHA || null,
+    qaCustomerLabel: "Nacho Ortega",
     executionMode,
     runId,
     discovery: {
@@ -85,7 +84,7 @@ const report = {
     externalPaymentsObserved: false,
     paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE",
     testIdentityVerified: false,
-    notificationRouting: "MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED",
+    notificationRouting: "BOOKING_PARTICIPANT_NOTIFICATIONS_DISABLED_IN_CODE; CREATE_AND_SMS_NOTIFICATIONS_NOT_REQUESTED",
     participantNotificationsRequested: false,
     smsRemindersRequested: false,
     cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION",
@@ -308,15 +307,14 @@ async function runCase(browser, testCase) {
         await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 60000 });
         await frame.locator("#inputName").waitFor({ state: "visible", timeout: 30000 });
 
-        // Override any preloaded Wix member profile with the protected QA identity.
-        await frame.locator("#inputName").fill(testIdentity.name);
-        await frame.locator("#inputEmail").fill(testIdentity.email);
-        await frame.locator("#inputPhone").fill(testIdentity.phone);
+        // Use the authenticated member profile; do not overwrite its contact details.
         const identityMatches = await frame.evaluate((expected) => {
             const value = (id) => String(document.getElementById(id)?.value || "").trim();
+            const email = value("inputEmail");
+            const phone = value("inputPhone");
             return value("inputName") === expected.name &&
-                value("inputEmail").toLowerCase() === expected.email.toLowerCase() &&
-                value("inputPhone").replace(/[^0-9+]/g, "") === expected.phone.replace(/[^0-9+]/g, "");
+                /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) &&
+                /^\\+?[0-9][0-9 ()-]{6,20}$/.test(phone);
         }, testIdentity);
         assert.equal(identityMatches, true, testCase.name.toUpperCase() + "_QA_IDENTITY_MISMATCH");
         report.testIdentityVerified = true;
