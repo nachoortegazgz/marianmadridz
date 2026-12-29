@@ -1,6 +1,6 @@
 # Contrato operativo y de gobierno para agentes IA — Marian Madrid
 
-**Tipo:** contrato rector de ejecución para agentes IA. **Revisión:** 2026-12-21.  
+**Tipo:** contrato rector de ejecución para agentes IA. **Revisión:** 2026-12-29.  
 **Ámbito:** repositorio marianmadridz, Wix Editor clásico, Velo, JavaScript SDK V2, Wix Apps, CMS propio e integraciones M365.  
 **Precedencia:** las instrucciones explícitas más recientes del propietario gobiernan objetivos, alcance y autorizaciones. Este contrato gobierna el método. Los contratos de dominio gobiernan sus detalles. [STATE-NOW](STATE-NOW.md) es la única fuente del estado observado.
 
@@ -146,6 +146,8 @@ Informar qué se inspeccionó, qué cambió, qué se ejecutó y resultado, qué 
 ## 8. Autonomía, autorizaciones y efectos externos
 
 Autónomo: lectura, búsqueda, análisis, documentación, tests offline, cambios reversibles en ramas, correcciones dentro del alcance, revisión de diffs, PR y consultas read-only permitidas.
+
+**Desarrollo/QA development-first:** en local/dev, CI, fixtures y entornos realmente aislados se permite crear, modificar, sobrescribir, resetear y borrar código, documentación y datos sintéticos necesarios para cumplir la tarea, sin solicitar autorización adicional dentro del alcance. Antes de mutar, identificar el entorno. Wix Test Site `?rc=test-site` comparte CMS LIVE y no se considera aislado para datos compartidos. Los gates de autorización se aplican a datos reales/compartidos y efectos externos reales, no a sus simulaciones. Ante un efecto real no autorizado, detener solo ese efecto y continuar las pruebas y tareas independientes.
 
 **Merge de PR:** autorizado permanentemente por el propietario el 2026-12-28. Fusionar sin pedir aprobación adicional cuando el SHA final esté probado, todos los checks requeridos estén SUCCESS, la rama esté actualizada con `main` y GitHub confirme `mergeable_state=clean`. Reconciliar y repetir CI si `main` avanza; verificar merge SHA y `main` después.
 

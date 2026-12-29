@@ -1,8 +1,10 @@
-# Dossier de ejecución M365 — entorno Power Platform Default
+> **PAUSADO / FUERA DEL MVP FASE 1 — 2026-12-29:** las identidades, permisos, IDs, conexiones, variables y acciones descritas son datos de un corte del 2026-12-13, no autorización vigente. No provisionar, cambiar permisos/ACL, crear flujos, copiar secretos, activar writers ni ejecutar operaciones M365. Prevalecen [Integraciones — alcance y vigencia](README.md), [STATE-NOW](../STATE-NOW.md) y [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md).
+
+# Dossier histórico de ejecución M365 — entorno Power Platform Default
 
 **Proyecto:** Marian Madrid · Wix Velo · Microsoft 365 · SharePoint · Power Automate  
 **Fecha de corte:** 2026-12-13  
-**Estado:** DOSSIER DE EJECUCIÓN Y CONFIGURACIÓN · NO ES EVIDENCIA DE DESPLIEGUE  
+**Estado:** HISTÓRICO / PAUSADO · FUERA DEL MVP FASE 1 · NO EJECUTAR  
 **Entorno indicado por el propietario:** Power Platform `Default` (nombre visible documentado: `marianmadrid (default)`)  
 **Identidades disponibles:** `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com`
 
