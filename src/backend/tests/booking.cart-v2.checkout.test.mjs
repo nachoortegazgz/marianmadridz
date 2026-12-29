@@ -51,15 +51,19 @@ function setCartV2Mock(namespace) {
 
 const core = await import('../booking/bookingCore.js');
 
-function createCheckout(bookingId, traceId, memberIdentity, expectedBookingAmountMinor, lifecycleCallbacks = {}) {
-  const lifecycle = lifecycleCallbacks && typeof lifecycleCallbacks === 'object'
-    ? lifecycleCallbacks
-    : {};
+function createCheckout(bookingId, traceId, memberIdentity, expectedBookingAmountMinor, expectedPayNowOrLifecycle = expectedBookingAmountMinor, lifecycleCallbacks = {}) {
+  const expectedPayNowAmountMinor = typeof expectedPayNowOrLifecycle === 'number'
+    ? expectedPayNowOrLifecycle
+    : expectedBookingAmountMinor;
+  const lifecycle = expectedPayNowOrLifecycle && typeof expectedPayNowOrLifecycle === 'object'
+    ? expectedPayNowOrLifecycle
+    : lifecycleCallbacks;
   return core.createBookingCartCheckout(
     bookingId,
     traceId,
     memberIdentity,
     expectedBookingAmountMinor,
+    expectedPayNowAmountMinor,
     lifecycle
   );
 }
@@ -239,6 +243,37 @@ test('CARTV2-02C rejects a partial deposit payment when the service policy requi
   );
   assert.equal(checkoutUrlCalls, 0);
   assert.equal(deleteCalls, 1);
+});
+
+test('CARTV2-02C accepts an optional fixed deposit with the remaining balance payable later', async () => {
+  let checkoutUrlCalls = 0;
+  setCartV2Mock({
+    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+    calculateCart: async () => ({
+      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+      summary: {
+        violations: [],
+        priceSummary: {
+          subtotal: { amount: '115.00' },
+          discount: { amount: '0.00' },
+          delivery: { amount: '0.00' },
+          additionalFees: { amount: '0.00' },
+          tax: { amount: '0.00' },
+          total: { amount: '115.00' },
+        },
+        paymentSummary: { payNow: { amount: '34.50' }, payLater: { amount: '80.50' } },
+      },
+    }),
+    getCheckoutUrl: async () => {
+      checkoutUrlCalls += 1;
+      return { checkoutUrl: 'https://checkout.wix.com/cart/fixed-deposit' };
+    },
+  });
+
+  const result = await createCheckout(BOOKING_ID, 'trace-cart-fixed-deposit', MEMBER_IDENTITY, 11500, 3450);
+  assert.equal(result.totalAmount, '115.00');
+  assert.equal(result.checkoutUrl, 'https://checkout.wix.com/cart/fixed-deposit');
+  assert.equal(checkoutUrlCalls, 1);
 });
 
 test('CARTV2-02D rejects inconsistent or missing paymentSummary amounts', async (t) => {
