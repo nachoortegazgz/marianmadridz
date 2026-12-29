@@ -188,6 +188,7 @@ test("confirmation page supports direct query return with server-side booking au
   const backendMapper = confirmationPage.match(/function mapBackendResultToUI\([\s\S]*?\n\}/)?.[0] || "";
   assert.doesNotMatch(contextMapper, /totalAmount|status/);
   assert.doesNotMatch(backendMapper, /totalAmount|status/);
+  assert.doesNotMatch(confirmationPage, /bookingIdsArr\[0\]/);
   assert.match(bookingDisplayBackend, /\["slotStart", "slotEnd"\]/);
   assert.match(bookingDisplayBackend, /getConfirmedBookingForDisplay = webMethod\(\s*Permissions\.Anyone/);
   assert.match(bookingDisplayBackend, /_validateAndConsumeDisplayToken\(displayToken/);
