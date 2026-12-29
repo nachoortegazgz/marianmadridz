@@ -353,6 +353,29 @@ test('DTO-14 anonymous invalid credential cannot enumerate booking existence', a
   resetRateLimitRows();
 });
 
+test('DTO-16 auxiliary DUAL_F2 records never receive a customer display token', async () => {
+  wixDataMock._reset();
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [{
+    _id: 'r16',
+    bookingId: DTO_GUID_1,
+    bookingType: 'DUAL_F2',
+    bookingStatus: 'CONFIRMED',
+    paymentStatus: 'NOT_PAID',
+    contactDetails: { memberId: OWNER_MEMBER_ID },
+    slotStart: '2026-10-05T11:30:00Z',
+    slotEnd: '2026-10-05T12:30:00Z',
+    meta: { serviceName: 'Corte F1' },
+  }]);
+  mockVisitor(OWNER_MEMBER_ID);
+  try {
+    const result = await RW.generateDisplayToken({ bookingId: DTO_GUID_1 });
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.error, 'TOKEN_UNAVAILABLE');
+  } finally {
+    mockVisitor(null);
+  }
+});
+
 test('DTO-15 display lookup hides missing and non-owned booking IDs uniformly', async () => {
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
