@@ -295,12 +295,11 @@ function buildConfirmationWidgetPayload(context, displayData) {
             ? context.service
             : {};
     const safeText = (value, max = 200) => _safeTrim(value, max);
-    const bookingIdsArr = Array.isArray(booking.bookingIds) ? booking.bookingIds : [];
     const rawBookingIdF1 = safeText(
         booking.bookingIdF1 ||
+            context.bookingIdF1 ||
             booking.bookingId ||
             booking.id ||
-            bookingIdsArr[0] ||
             displayData?.bookingId ||
             context.bookingId,
         120
