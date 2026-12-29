@@ -40,8 +40,11 @@ test("Preview target accepts the exact Wix External Preview document and explici
     assert.equal(preview.origin, "https://editor.wix.com");
     assert.equal(preview.pathname, "/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53");
     assert.equal(preview.searchParams.get("metaSiteId"), "188bed94-177c-4bc9-a9f0-35080d874f3e");
-    assert.equal(preview.searchParams.get("dsOrigin"), "externalPreview");
-    assert.equal(preview.searchParams.get("configName"), "externalPreview");
+    assert.equal(preview.searchParams.has("dsOrigin"), false);
+    assert.equal(preview.searchParams.has("configName"), false);
+
+    const redirectedPreview = validateWixPreviewUrl("https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e");
+    assert.equal(redirectedPreview.hostname, "nachoortegazgz-marianmadrid.editor.wix.com");
 
     const testSite = validateWixPreviewUrl("https://www.marianmadrid.es/catalogo?rc=test-site");
     assert.equal(testSite.origin, "https://www.marianmadrid.es");
@@ -73,6 +76,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('process.env.WIX_TPV_TARGET || "published"'));
     assert.ok(source.includes('["published", "preview", "test-site"]'));
     assert.ok(source.includes("testSiteTarget"));
+    assert.ok(source.includes("validateWixPreviewUrl(page.url())"));
+    assert.ok(source.includes("WIX_PREVIEW_CONTAINER_PATH_CHANGED"));
     assert.ok(source.includes("WIX_TEST_SITE_READ_ONLY"));
     assert.ok(source.includes("TPV_TEST_SITE_TARGET_IS_READ_ONLY"));
     assert.ok(source.includes('!writeMode || editorPreviewTarget'));
