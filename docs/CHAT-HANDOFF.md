@@ -10,7 +10,7 @@ Mantener la integración Git consolidada y preparar la aceptación Runtime/tenan
 - SHA observado tras integrar PR #2202: dffaa55dfae2d7a8ae7cfb3b1f431bd8af31737f. Revalidar main live antes de actuar.
 - Baseline funcional: 70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7; commits posteriores documentales y prueba contractual #2195.
 - PR #2202 integrada: Backend offline SUCCESS (52474082124) y Documentation quality SUCCESS (52474082251) en head 253e4a1ccfa94b8c725033f5da79362db2e864f3; Wix guards no aplican a cambios Markdown.
-- Main post-merge #2202: Documentation quality SUCCESS (52474297389); Backend offline quality gates (52474297369) estaba IN_PROGRESS en última consulta.
+- Main post-merge #2202: Documentation quality SUCCESS (52474297389); Backend offline quality gates (52474297369) SUCCESS.
 - Única PR abierta: #2176 Draft, head 60e05042e12c06a80344d42d669a009b608e2d54, base SHA antigua ae13d30033ad1a02d01d34c7ac7cef2b3ae27763, mergeable=false. No fusionar ni activar: job horario y writer de recuperación TPV requieren autorización específica.
 - PR #2197 y #2200 cerradas sin merge por quedar supersedidas.
 
