@@ -474,7 +474,7 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.match(sales, /async function persistSaleAuditEntries[\s\S]*?appendSaleAudit, appendSaleOrderAudit[\s\S]*?appendSalePaymentAudit/);
     assert.match(sales, /saleStatus: record\.status/);
     const collectStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
-    const collectEnd = sales.indexOf("\nexport const cancelarVentaPendienteTPV", collectStart);
+    const collectEnd = sales.indexOf("\nexport async function reconcilePendingTpvSaleInternal", collectStart);
     const collectBlock = sales.slice(collectStart, collectEnd);
     const regularPaymentPath = collectBlock.slice(
         collectBlock.indexOf("if (prepared.isNew || current.requiresReconciliation !== true)")
@@ -1506,7 +1506,7 @@ test("sale lock nests under the session lock and uses the same sale lock ID for 
 test("partial payment writer persists reconciliation intent before Wix payment and clears it only after ledger and audit succeed", async () => {
     const sales = await source("tpv/tpvVentas.web.js");
     const start = sales.indexOf("async function registrarCobroVentaPendienteCore(");
-    const end = sales.indexOf("\nexport const cancelarVentaPendienteTPV", start);
+    const end = sales.indexOf("\nexport async function reconcilePendingTpvSaleInternal", start);
     const writer = sales.slice(start, end);
     const intentPersist = writer.indexOf("requiresReconciliation: true");
     const wixPayment = writer.indexOf("persistSaleOfflinePayment(current, traceId");
