@@ -28,6 +28,8 @@ const adminPage = read("src/pages/ZONA MARIAN.gn7mx.js");
 const calendarPage = read("src/pages/Calendario de reservas 2.q39h6.js");
 const confirmationPage = read("src/pages/ConfirmacionReserva.q5vps.js");
 const bookingDisplayBackend = read("src/backend/reservas.web.js");
+const bookingSaga = read("src/backend/booking/bookingSaga.js");
+const bookingCore = read("src/backend/booking/bookingCore.js");
 const servicePage = read("src/pages/Pagina de servicio 2.xnfr4.js");
 const cashierBackend = read("src/backend/tpv/tpvCaja.web.js");
 
@@ -586,23 +588,16 @@ test("TPV modal content uses an allowlisted DOM builder and no HTML parsing sink
 });
 
 
-test("booking calendar discloses the native online deposit and remaining in-person balance", () => {
-  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: validThirtyPercentDeposit \? depositMinor : null/);
-  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor: service\.onlineDepositAmountMinor/);
-  assert.match(calendarPage, /return \{\s*\.\.\.service/);
-
-  assert.match(calendarHtml, /id="onlineDepositBreakdown"/);
-  assert.match(calendarHtml, /onlineDepositAmountMinor/);
-  assert.match(calendarHtml, /id="sumDeposit"/);
-  assert.match(calendarHtml, /id="sumBalance"/);
-
-  const summaryStart = calendarHtml.indexOf("function updateSummary()");
-  const summaryEnd = calendarHtml.indexOf("\nfunction clearSlots", summaryStart);
-  assert.ok(summaryStart >= 0 && summaryEnd > summaryStart);
-  const summary = calendarHtml.slice(summaryStart, summaryEnd);
-  assert.match(summary, /onlineDepositAmountMinor/);
-  assert.match(summary, /sumDeposit/);
-  assert.match(summary, /sumBalance/);
+test("booking calendar and Cart V2 enforce full payment without booking deposits", () => {
+  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor:\s*null/);
+  assert.doesNotMatch(bookingDisplayBackend, /validThirtyPercentDeposit|expectedDepositMinor/);
+  assert.doesNotMatch(calendarHtml, /onlineDepositBreakdown|sumDeposit|sumBalance|Fianza online/);
+  assert.match(bookingSaga, /selectedPaymentOption = isOnline/);
+  assert.doesNotMatch(bookingSaga, /depositSelected|expectedOnlineDepositAmountMinor/);
+  assert.match(bookingCore, /payNowMinor === expectedBookingAmountMinor/);
+  assert.match(bookingCore, /payLaterMinor === 0/);
+  assert.match(calendarHtml, /Pagar en el salón \(presencial\)/);
+  assert.match(calendarHtml, /Pagar ahora online/);
 });
 
 
