@@ -2410,6 +2410,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             amountSource: amountSnapshot.amountSource,
                             amountReconciliationRequired: amountSnapshot.amountReconciliationRequired,
                             appointmentNote: appointmentNote || null,
+                            serviceName: _safeTrim(serviceConfig.title || "Servicio reservado"),
                             missingAddonIds: amountSnapshot.missingAddonIds,
                             pairToken: pairToken,
                             pairTokenSource: tokenResolution.source,
