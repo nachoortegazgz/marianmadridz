@@ -142,3 +142,41 @@ test("TPV-BOOKING-07 full in-person payment and 70 percent online-deposit balanc
         paymentStatuses,
     }), { message: "TPV_BOOKING_BALANCE_NOT_PAID_STATE_MISMATCH" });
 });
+
+test("TPV-BOOKING-08 confirmed offline F1 bookings without an eCommerce order are payable only through a verified POS order", () => {
+    assert.match(source, /extendedBookings\.queryExtendedBookings/);
+    assert.match(source, /withEcomOrder:\s*true/);
+    assert.match(source, /withEcomTransactions:\s*true/);
+    assert.match(source, /selectedPaymentOption[\s\S]{0,80}OFFLINE/);
+    assert.match(source, /TPV_BOOKING_BALANCE_OFFLINE_FULL_PAYMENT_ONLY/);
+    assert.match(source, /TPV_BOOKING_BALANCE_OFFLINE_LIMIT_EXCEEDED/);
+    assert.match(source, /prepareTpvSaleCatalog/);
+    assert.match(source, /createTpvNativeOrder/);
+    assert.match(source, /findTpvNativeOrderByExternalId/);
+    assert.match(source, /TPV_BOOKING_BALANCE_CATALOG_PRICE_MISMATCH/);
+});
+
+test("TPV-BOOKING-09 offline booking order creation is idempotent and its CitasF2 link is read back", () => {
+    assert.match(source, /externalOrderId:\s*paymentIntentId/);
+    assert.match(source, /tpvOrderExternalId/);
+    assert.match(source, /tpvBookingBalanceIntentKey/);
+    assert.match(source, /getItem\(BUSINESS_COLLECTIONS\.CITAS_F2/);
+    assert.match(source, /updateItem\(BUSINESS_COLLECTIONS\.CITAS_F2/);
+    assert.match(source, /TPV_BOOKING_BALANCE_ORDER_REFERENCE_READBACK_FAILED/);
+    assert.match(source, /paymentIntentId/);
+});
+
+test("TPV-BOOKING-10 custom offline checkout marks the native booking paid and synchronizes CitasF2", () => {
+    assert.match(source, /bookings\.confirmOrDeclineBooking/);
+    assert.match(source, /paymentStatus:\s*PAYMENT_STATUS\.PAID/);
+    assert.match(source, /TPV_BOOKING_BALANCE_BOOKING_PAYMENT_READBACK_MISMATCH/);
+    assert.match(source, /paymentStatus:\s*PAYMENT_STATUS\.PAID/);
+    assert.match(source, /TPV_BOOKING_BALANCE_CITA_PAYMENT_READBACK_FAILED/);
+});
+
+test("TPV-BOOKING-11 unresolved intents remain keyed by booking and payment intent across order creation", async () => {
+    const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
+    assert.match(source, /pendingByBooking/);
+    assert.match(repository, /bookingId\s*\+\s*":"\s*\+\s*String\(payload\.paymentIntentId/);
+    assert.match(repository, /dedupeKey: String\(item\.dedupeKey/);
+});
