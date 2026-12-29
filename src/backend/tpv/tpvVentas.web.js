@@ -6,7 +6,7 @@ import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/t
 import { prepareTpvSaleCatalog } from "backend/tpv/tpvSalePreparation";
 import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparationCore";
 import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
-import { BUSINESS_COLLECTIONS, QA_RECORD_MARKERS_ENABLED, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSaleLock, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
@@ -864,13 +864,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 impuestosTotal: prepared.impuestosTotal,
                 totalVenta: prepared.totalVenta,
             });
-            const operationTimestamp = new Date();
-            const recordMarker = resolveQaRecordMarker(input?.recordMarker, {
-                enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED,
-                idempotencyKey,
-                sessionId,
-                occurredAt: operationTimestamp,
-            });
+            const recordMarker = resolveQaRecordMarker(input?.recordMarker);
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
                 concepto: withPruebaPrefix(line.concepto, recordMarker, "VENTA TPV"),
