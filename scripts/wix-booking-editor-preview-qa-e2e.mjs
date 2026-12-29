@@ -356,13 +356,18 @@ try {
         await route.continue();
     });
 
-    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "service-catalog");
-    await clickPreviewText(page, /Balayage Signature/i, "Balayage Signature", 25000);
-    await page.waitForTimeout(3000);
-    await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
+    // Open the exact Wix Bookings dynamic service route directly. The public catalog link
+    // can remain in the Preview shell and open a separate tab, so clicking its card is not reliable.
+    await navigateEditorPreviewToPage(
+        page,
+        safeEditorPreviewUrl,
+        "booking-calendar/balayage-signature-degradado-natural",
+        "balayage-booking",
+    );
     await page.waitForTimeout(4000);
     await ensureServiceIdInPreviewFrame(page);
     const frame = await findBookingFrame(page);
+    assert.ok(frame, "BOOKING_QA_HTML_COMPONENT_NOT_FOUND");
     await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 20000 });
     const serviceTitle = await frame.locator("#heroServiceTitle").innerText();
     assert.ok(normalizeText(serviceTitle).includes(normalizeText(expectedServiceName)), "BOOKING_QA_WRONG_SERVICE");
