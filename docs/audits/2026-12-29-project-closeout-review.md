@@ -1,7 +1,7 @@
 # Auditoría de cierre e inventario vivo — 2026-12-29
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Baseline GitHub:** `main@ebf7b2aead098c819e2ccd3568abf7b89ffedacc`  
+**Baseline GitHub al corte inicial:** `main@ebf7b2aead098c819e2ccd3568abf7b89ffedacc`; PR #2202 quedó integrada después como `dffaa55dfae2d7a8ae7cfb3b1f431bd8af31737f`.  
 **Alcance:** revisión de PRs abiertas/recientes, issues abiertas, limpieza de código, CI y bloqueos de aceptación.  
 **Método:** consultas GitHub de solo lectura y lectura de documentos/auditorías del SHA actual. No se ejecutó Wix Runtime ni se modificaron sistemas externos.
 
