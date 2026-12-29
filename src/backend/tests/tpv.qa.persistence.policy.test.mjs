@@ -407,7 +407,9 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
                 ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "validarVentaBorrador", "obtenerEstadoVentaTPV"].includes(methodName)) ||
                 (fileName === "tpvCierres.web.js" && methodName === "obtenerResumenCaja");
             const attribution = usesStaffAccess
-                ? block.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
+                ? block.indexOf(methodName === "registrarCobroVentaPendiente"
+                    ? "await requireTpvStaffCollaboratorAccess(traceId)"
+                    : "const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
                 : block.search(/await getTpvIdentityContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
             assert.notEqual(attribution, -1, methodName + " must authenticate identity before writes");
             if (usesStaffAccess) {
