@@ -1441,10 +1441,19 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
         const expectedOnlineBookingAmountMinor = Number.isFinite(amountSnapshot.totalAmount)
             ? Math.round(amountSnapshot.totalAmount * 100)
             : null;
+        const expectedOnlineDepositAmountMinor = Number.isSafeInteger(serviceConfig.onlineDepositAmountMinor)
+            ? serviceConfig.onlineDepositAmountMinor
+            : 0;
+        const expectedOnlinePayNowAmountMinor = expectedOnlineDepositAmountMinor > 0
+            ? expectedOnlineDepositAmountMinor
+            : expectedOnlineBookingAmountMinor;
         if (isOnline && (
             amountSnapshot.amountReconciliationRequired === true ||
             !Number.isSafeInteger(expectedOnlineBookingAmountMinor) ||
             expectedOnlineBookingAmountMinor <= 0 ||
+            !Number.isSafeInteger(expectedOnlinePayNowAmountMinor) ||
+            expectedOnlinePayNowAmountMinor <= 0 ||
+            expectedOnlinePayNowAmountMinor > expectedOnlineBookingAmountMinor ||
             Math.abs(amountSnapshot.totalAmount * 100 - expectedOnlineBookingAmountMinor) >= 1e-7
         )) {
             throw createBookingError(
@@ -2003,6 +2012,9 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 bookingBodyF1.selectedPaymentOption = isOnline
                     ? BOOKING_PAYMENT_OPTION.ONLINE
                     : BOOKING_PAYMENT_OPTION.OFFLINE;
+                if (isOnline && expectedOnlineDepositAmountMinor > 0) {
+                    bookingBodyF1.depositSelected = true;
+                }
                 const f1IntentStarted = await updateBookingWriterIntent(
                     pairToken, "F1", "INTENT",
                     { writerCallStartedAt: new Date().toISOString() },
@@ -2201,6 +2213,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                             contactId: sessionContactId,
                         },
                         expectedOnlineBookingAmountMinor,
+                        expectedOnlinePayNowAmountMinor,
                         {
                             onCartCreated: ({ cartId, createdAt }) => persistCheckoutIntent({
                                 cartId,
