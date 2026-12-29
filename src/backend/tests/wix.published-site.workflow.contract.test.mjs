@@ -217,16 +217,20 @@ test("booking widget probe errors fail even when readiness check could not be re
 const bookingRuntimeWorkflowUrl = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
 const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url);
 
-test("Bookings write workflow is fail-closed and cannot access credentials or Wix", async () => {
+test("Bookings write workflow is owner-attested, scoped to the isolated QA branch and records evidence", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
-    assert.match(workflow, /DISABLED fail-closed/);
+    assert.match(workflow, /owner-attested isolated Test Site/);
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /BLOCKED — Wix Bookings write E2E is disabled/);
-    assert.match(workflow, /BOOKINGS_WRITE_E2E_DISABLED/);
-    assert.match(workflow, /exit 1/);
-    assert.match(workflow, /No repository checkout was performed/);
-    assert.match(workflow, /No secrets, member sessions, Playwright, or Wix APIs were accessed/);
-    assert.doesNotMatch(workflow, /actions\/checkout|secrets\.|WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE|node scripts\/wix-booking-preview-runtime-e2e\.mjs/);
+    assert.match(workflow, /^  push:/m);
+    assert.match(workflow, /qa\/booking-e2e-owner-attested-20261229/);
+    assert.match(workflow, /inputs\.confirm_sandbox_writes == true/);
+    assert.match(workflow, /inputs\.confirm_notifications_guarded == true/);
+    assert.match(workflow, /WIX_BOOKING_TEST_NAME: Nacho Ortega/);
+    assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
+    assert.match(workflow, /Upload anonymized booking evidence/);
+    assert.match(workflow, /Remove private QA member state/);
+    assert.doesNotMatch(workflow, /DISABLED fail-closed|BOOKINGS_WRITE_E2E_DISABLED/);
 });
 
 test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
