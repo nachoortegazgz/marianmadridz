@@ -90,7 +90,7 @@ La actualización de este informe genera un SHA posterior; los checks deben volv
 
 ## 7. Límites y evidencia
 
-Baseline GitHub consultado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`. Wix platform guards SUCCESS y Backend offline quality gates IN_PROGRESS en el SHA F0. Documentation quality SUCCESS en el SHA previo.
+Baseline GitHub consultado: `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. Documentation quality, Wix platform guards y Backend offline quality gates SUCCESS en el merge SHA.
 
 No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoint, automatizaciones ni publicación. La validación final depende del workflow Documentation quality de esta PR.
 
@@ -100,7 +100,7 @@ No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoi
 - Contradicción merge: VERIFICADO por validador, test node:test y revisión del diff.
 - Antibucle: VERIFICADO por validador y test node:test.
 - Continuidad: VERIFICADO por validador, test node:test y enlaces internos.
-- Estado operativo: baseline F0 revalidado en main; la comprobación post-merge queda pendiente hasta integrar la PR.
+- Estado operativo: VERIFICADO en main post-merge; Runtime/E2E siguen pendientes y no se declaran.
 - Código funcional y sistemas externos: fuera de alcance, no modificados.
 
 
@@ -115,4 +115,12 @@ La PR #2184 propone 30 eliminaciones, incluidas `docs/AI-HISTORY.md`, `docs/ARCH
 - Diff integrado: documentación, instrucciones, índice, workflow de calidad, validador y test documental; sin archivos funcionales del sitio ni eliminaciones históricas.
 - Checks post-merge sobre el merge SHA: Documentation quality SUCCESS (`52471014025`), Wix platform guards SUCCESS (`52471013947`), Backend offline quality gates SUCCESS (`52471013933`).
 - No se ejecutó Wix Runtime, E2E, escrituras CMS/SharePoint, pagos, reservas, jobs ni publicación como parte de esta consolidación.
-- PR #2187 actualiza el estado post-merge y auditorías históricas; queda separada y su integración depende de sus propios checks.
+- PR #2187 actualiza el estado post-merge y auditorías históricas; su integración depende de sus propios checks.
+
+
+## 11. Revalidación post-merge — 2026-12-29
+
+- Main HEAD de referencia: `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`; PR #2174 integrada mediante squash.
+- Post-merge CI: Documentation quality SUCCESS (`52471014025`), Wix platform guards SUCCESS (`52471013947`), Backend offline quality gates SUCCESS (`52471013933`).
+- Branch protection no pudo leerse por HTTP 403 desde la integración; no se modificó ni se infirió su configuración.
+- La PR #2187 es la actualización final de STATE-NOW y auditorías; no introduce código funcional.
