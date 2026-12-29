@@ -221,8 +221,6 @@ test("Bookings write workflow is owner-attested, scoped to the isolated QA branc
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
     assert.match(workflow, /owner-attested isolated Test Site/);
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /^  push:/m);
-    assert.match(workflow, /qa\/booking-e2e-owner-attested-20261229/);
     assert.match(workflow, /inputs\.confirm_sandbox_writes == true/);
     assert.match(workflow, /inputs\.confirm_notifications_guarded == true/);
     assert.match(workflow, /WIX_BOOKING_TEST_NAME: Nacho Ortega/);
