@@ -2072,3 +2072,13 @@ Detalle y evidencias: [auditoría de integración PR2/PR3](audits/2026-12-29-pr2
 - PR #2168 integrada por squash `5ad3e0b4c88a94b89847590b6f4abb8741bed851`: elimina el punto de entrada interno no consumido que PR #2159 había añadido. El core interactivo y el WebMethod STAFF permanecen; no se introduce recuperación automática.
 - PR #2171 permanece abierta y propone añadir un job horario en `jobs.config` y `crons.js`. **No fusionar ni activar** sin autorización específica del propietario para habilitar jobs y escrituras de recuperación sobre dominios TPV. No se ha ejecutado ningún job nuevo.
 - El estado de producción sigue sin cambios: no se realizan capturas/pagos externos, SharePoint sync ni remisiones AEAT. **RELEASE: NO-GO.**
+
+
+## 2026-12-29 — Revisión histórica de commits y deuda de código
+
+- Baseline auditada: `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`.
+- PR #2177 retira el JSDoc huérfano de recuperación programada en `tpvVentas.web.js`, corrige referencias obsoletas de tests y verifica que el core STAFF siga siendo terminal. Wix platform guards SUCCESS; Backend offline quality gates pendiente en el corte.
+- PR #2173 extrae el reader físico `readMovementField` a un módulo puro, reexportado por `data.js`; la fixture `TPV_LEDGER_V3` se corrigió a `TPV_LEDGER_SOURCE`. Wix platform guards SUCCESS; Backend offline quality gates pendiente en el corte.
+- PR #2171 está cerrada y no integrada. No se habilita recuperación TPV programada ni se reintroduce `systemActorId` sin autorización específica.
+- Se conservan `assertHistoricoCierresZ`/hook CMS, `latestTpvSession` (consumido por `latestOpenTpvSession`), histórico append-only y el límite de cleanup de trazas independiente del lector.
+- Detalle: [auditoría histórica de commits y deuda](audits/2026-12-29-code-debt-history-review.md). RELEASE continúa **NO-GO**; no hubo escrituras externas ni aceptación Runtime.
