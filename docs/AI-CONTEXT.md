@@ -24,12 +24,12 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD F0: `6a09dd011b885b74fd5fa24c4acaae7799429be1`.
-- PR #2165 integrada: `314dc6dc99bae28c13e240b06020c9e98c9f815f`; PR #2166 integrada: `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; PR #2175 integrada: gate de jobs; PR #2173 integrada: lector físico TPV y tests.
+- `main` HEAD F0: `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- PR #2165, #2166, #2173, #2175, #2180, #2182, #2185 y #2174 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
 - PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
-- PR #2171, #2181 y #2179 cerradas sin merge. PR #2176 sigue Draft para recuperación TPV; PR #2185 abierta para exportación Z/privacidad. No habilitar jobs/writers ni escrituras de recuperación sin autorización específica.
-- PR #2174 contiene esta consolidación documental. PR #2184 es la propuesta activa de limpieza con 30 eliminaciones históricas observadas y comentario de retención; PR #2183 actualiza auditorías sin purga. No integrar eliminaciones históricas sin preservación.
-- Main F0: Wix platform guards SUCCESS (run `52469610990`); Documentation quality SUCCESS (run `52469611031`); Backend offline quality gates SUCCESS (run `52469611106`).
+- PR #2184, #2186, #2183, #2181, #2179 y #2171 cerradas sin merge. PR #2176 sigue Draft para recuperación TPV; no habilitar job/cron ni escrituras financieras sin autorización específica.
+- PR #2174 está integrada. PR #2187 actualiza STATE-NOW y auditorías post-merge; es la única PR documental de continuidad abierta en este corte.
+- Main F0: Wix platform guards SUCCESS (run `52471013947`); Documentation quality SUCCESS (run `52471014025`); Backend offline quality gates SUCCESS (run `52471013933`) en el merge SHA `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
 
 ## Límites de entorno
 
