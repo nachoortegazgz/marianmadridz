@@ -159,3 +159,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - La auditoría consolidada revisa los cambios recientes de widgets, reservas, CMS, TPV, trazas y exportación. Se mantienen los hooks/validadores y registros históricos que conservan consumidores o valor probatorio; no se purgan ledgers append-only.
 - PR #2161 corrige la comprobación de Z para buscar primero entre los registros recuperados y aplicar el error por paginación incompleta solo cuando no se encuentra. Test de regresión con 1.001 registros. Checks exactos de PR SUCCESS; CI post-merge de `main@dc2fcaceed0c07bfe870cb01c9dd6a48ae8f5423`: Backend offline SUCCESS y Wix platform guards SUCCESS.
 - La sincronización Wix Editor, Runtime autenticado, E2E reservas/TPV y Graph/SharePoint no se declaran aceptados. RELEASE NO-GO.
+
+
+## 2026-12-29 — recuperación de cobros pendientes y gate de jobs
+- PR #2159 añadió un punto de entrada interno de recuperación de cobro pendiente; PR #2168 retiró ese entrypoint al comprobar que no tenía consumidor, manteniendo el core interactivo autenticado.
+- PR #2171 propone un job horario en `jobs.config`/ `crons.js`. No se integra ni activa sin autorización expresa para jobs y escrituras de recuperación TPV.
+- No se ejecutaron cobros reales ni capturas externas. La recuperación automática queda pendiente de autorización y aceptación Runtime.

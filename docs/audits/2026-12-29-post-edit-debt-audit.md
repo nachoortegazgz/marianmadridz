@@ -10,7 +10,7 @@
 - `main` está en `d4f5a3a4c83a19f2beb59148126ffee7c58b21d1`. Las PR #2140–#2158 y #2161 revisadas están integradas; la única PR abierta al actualizar esta auditoría es #2165, documental.
 - Los checks Backend offline y Wix platform guards de los SHA de PR revisados terminaron SUCCESS. Documentation quality también SUCCESS donde estaba configurado.
 - En `main@d4f5a3a4c83a19f2beb59148126ffee7c58b21d1`, Wix platform guards post-merge SUCCESS (run `52464859130`) y Backend offline quality gates SUCCESS (run `52464859193`).
-- No se ha demostrado sincronización de los HTML embeds en Wix Editor clásico ni aceptación visual, TPV Runtime autenticado, checkout/pago E2E, persistencia/read-back de negocio ni ejecución Graph/SharePoint.
+- No se ha demostrado sincronización de los HTML embeds en Wix Editor clásico ni aceptación visual, TPV Runtime autenticado, checkout/pago E2E, persistencia/read-back de negocio ni ejecución Graph/SharePoint. La recuperación automática de ventas TPV tampoco está activa; PR #2171 permanece bloqueada por autorización de jobs.
 - La auditoría no encontró otro bloque de código demostrablemente muerto en los diffs revisados que pueda eliminarse sin riesgo. No se borran validadores, colecciones ni datos históricos por semejanza de nombre.
 
 ## 2. Matriz de cambios e impacto
@@ -32,7 +32,8 @@
 | #2156 | Cron nocturno consulta el ledger TPV canónico en MovimientosCaja; HistoricoCierresZ deja de ser la condición de existencia. | El cron sigue siendo observacional: no crea Z, no firma y no modifica CajaActual. CI de PR SUCCESS; el post-merge del SHA intermedio `7d069db` se canceló al integrarse #2157/#2156; el HEAD posterior quedó validado tras #2161. |
 | #2157 | Extiende paginación del lector a 10.000 registros y conecta exportación CSV del libro de facturas expedidas. | El CSV usa el agregador existente y exige acceso de colaborador y gerente; es lectura/exportación, no writer fiscal ni remisión AEAT. Debe mantenerse fuera de cualquier interpretación de Veri*Factu/producción fiscal. |
 
-| #2169 | Completa `readMovementField` en `tpvRepository.js` para movementType, timestamp, hash, NIF e IRPF; preserva null cuando `taxValuesNotApplicable=true`. | Lector común compartido; prueba contractual de uso en el repositorio. No modifica writers. |\n\n## 3. Limpieza de código: qué se elimina y qué se conserva
+| #2169 | Completa `readMovementField` en `tpvRepository.js` para movementType, timestamp, hash, NIF e IRPF; preserva null cuando `taxValuesNotApplicable=true`. | Lector común compartido; prueba contractual de uso en el repositorio. No modifica writers. |
+| #2171 (abierta) | Propone job horario de recuperación de ventas TPV pendientes. | No integrada ni autorizada. Requiere gate específico para jobs y escrituras operativas; no se considera parte del MVP activo. |\n\n## 3. Limpieza de código: qué se elimina y qué se conserva
 
 ### Eliminado correctamente
 
