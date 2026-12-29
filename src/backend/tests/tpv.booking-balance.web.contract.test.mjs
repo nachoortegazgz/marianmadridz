@@ -48,7 +48,8 @@ test("TPV-BOOKING-03 retries recover the same Wix payment and create an order on
     assert.match(settlement, /expectedPriorAmountMinor: priorSummary\.totalMinor/);
     assert.match(settlement, /TPV_COLLECTIONS\.PAGOS/);
     assert.match(settlement, /saleId: bookingId/);
-    assert.match(source, /if \(balance\.offlineBooking\) \{[\s\S]*?ensureOfflineBookingOrder\(/);\n    assert.doesNotMatch(source, /appendAeatFiscalRecord|AEAT|SharePoint/i);
+    assert.match(source, /if \(balance\.offlineBooking\) \{[\s\S]*?ensureOfflineBookingOrder\(/);
+    assert.doesNotMatch(source, /appendAeatFiscalRecord|AEAT|SharePoint/i);
 });
 
 test("TPV-BOOKING-04 the balance payment cannot exceed the native Wix order remainder", () => {
