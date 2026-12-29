@@ -346,7 +346,7 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
 });
 
 test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates internal F2 without manual confirmation', async () => {
-  seedCatalog({ serviceId: F1_ONLINE_SERVICE_ID, price: 115, onlinePayment: true, inPersonPayment: true });
+  seedCatalog({ serviceId: F1_ONLINE_SERVICE_ID, price: 115, onlinePayment: true, inPersonPayment: false });
   const cartId = '99999999-9999-4999-8999-999999999999';
   mocks.sdk['@wix/ecom::cartV2'] = {
     createCart: async (payload) => {
