@@ -12,6 +12,10 @@
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — conservación y precedencia histórica.
 
+## Auditoría de gobierno IA — 2026-12-29
+
+- [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
+
 ## Estado consolidado actual
 
 - [Auditoría histórica de commits y deuda de código (2026-12-29)](audits/2026-12-29-code-debt-history-review.md) — diffs #2154–#2173, residuos de #2168, fixture TPV y decisiones de conservación.
