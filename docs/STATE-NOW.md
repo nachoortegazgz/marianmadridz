@@ -10,8 +10,8 @@
 - PR #2176 abierta: recuperación programada de ventas TPV; no fusionar/activar hasta autorización explícita del propietario para job/cron y escritor de recuperación.
 - PR #2181 cerrada sin merge, supersedida por #2185. PR #2185 abierta: proyección de cierres Z sin copiar `payloadFiscal` y exclusión laboral por defecto, conservando el gate global de SharePoint; CI pendiente.
 - PR #2182 integrada en `6a09dd011b885b74fd5fa24c4acaae7799429be1`: restaura `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el fail-closed del writer externo; CI SUCCESS.
-- PR #2174 y #2179 abiertas: consolidación/limpieza documental con solapamiento en README, AI-CONTEXT y STATE-NOW; revisar como una sola consolidación para evitar perder evidencia o reintroducir duplicados.
-- PR #2174 y #2179 no sustituyen la lectura de checks del SHA actual. RELEASE sigue NO-GO.
+- PR #2174 abierta: consolidación de gobierno IA de esta rama. PR #2184 abierta: limpieza documental solapada que elimina 30 archivos históricos; se dejó comentario solicitando retención. PR #2179 está cerrada sin merge. PR #2183 abierta: actualización de auditoría histórica, sin eliminaciones.
+- PR #2185 abierta: exportación de cierre Z con sanitización y exclusión laboral por defecto; no integrar sin revisar sus checks/alcance. PR #2176 sigue Draft para recuperación TPV y no se activa sin autorización específica. PR #2174 y #2184 no sustituyen la lectura de checks del SHA actual. RELEASE sigue NO-GO.
 - Checks de main HEAD F0: Wix platform guards SUCCESS (run `52469610990`); Documentation quality SUCCESS (run `52469611031`); Backend offline quality gates SUCCESS (run `52469611106`).
 
 ## Wix — lectura y cambios efectivos del tenant
