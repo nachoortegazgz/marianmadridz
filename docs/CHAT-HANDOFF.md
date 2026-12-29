@@ -22,12 +22,12 @@ Mantener la integración Git consolidada y preparar la aceptación Runtime/tenan
 - PR #2195: Backend offline quality gates SUCCESS (`52473166140`) y Wix platform guards SUCCESS (`52473165997`) en su head; post-merge Wix guards SUCCESS (`52473382268`), Backend quality gates SUCCESS (`52473382271`) en main HEAD.
 - PR #2176: Backend y Wix guards SUCCESS en su head, pero la rama está desactualizada y no es mergeable.
 - Branch API devuelve `protected=false`; issue #210 abierta.
-- PR #2200: checks de documentación y backend deben ejecutarse sobre su head final; no reutilizar checks de otros SHA.
+- PR documental de inventario: checks de documentación y backend deben ejecutarse sobre su head final; no reutilizar checks de otros SHA.
 - No se ejecutó Wix Runtime, E2E, tenant, CMS, pagos, SharePoint, jobs ni publicación en esta intervención.
 
 ## Tareas pendientes
 - Resolver los 30 issues abiertos según su criterio; inventario completo en [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md).
-- Esperar y corregir los checks de PR #2200; solo integrar si Backend offline y Documentation quality SUCCESS en el SHA final, base actualizada y mergeable clean.
+- Esperar y corregir los checks de PR documental de inventario; solo integrar si Backend offline y Documentation quality SUCCESS en el SHA final, base actualizada y mergeable clean.
 - Mantener #2176 Draft hasta autorización específica para job/cron y escrituras TPV.
 
 ## Bloqueos
@@ -41,6 +41,6 @@ Mantener la integración Git consolidada y preparar la aceptación Runtime/tenan
 - No purgar hooks, validadores, helpers con consumidores ni evidencia histórica por similitud de nombre.
 
 ## Siguiente acción
-1. Reconsultar Backend offline quality gates y Documentation quality de PR #2200 sobre el SHA final.
+1. Reconsultar Backend offline quality gates y Documentation quality de PR documental de inventario sobre el SHA final.
 2. Si fallan, corregir la causa, repetir los workflows sobre el nuevo SHA y revisar diff.
 3. Mantener #2176 Draft y continuar aceptación Runtime/tenant solo con gates autorizados.
