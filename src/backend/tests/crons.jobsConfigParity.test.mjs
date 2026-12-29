@@ -1129,3 +1129,29 @@ test('CRON-DUAL-RECONCILE-03 keeps a partially canceled dual pair in REPAIR_REQU
   assert.equal(flag.payload.verified, undefined);
   delete mocks.sdk['bookings::getBooking'];
 });
+
+
+test("TPV-RECOVERY-02 scheduled recovery includes close-pending open sessions without weakening cashier WebMethod access", async () => {
+    const [crons, sales, jobs] = await Promise.all([
+        fs.promises.readFile(backendPath("crons.js"), "utf8"),
+        fs.promises.readFile(backendPath("tpv/tpvVentas.web.js"), "utf8"),
+        fs.promises.readFile(backendPath("jobs.config"), "utf8"),
+    ]);
+    const start = crons.indexOf("export async function reconcilePendingTpvSales()");
+    const end = crons.indexOf("export async function verifyNightlyZClosing()", start);
+    assert.ok(start >= 0 && end > start);
+    const job = crons.slice(start, end);
+    assert.match(job, /latestTpvSession\(\)/);
+    assert.match(job, /session\?\.status !== "ABIERTA"/);
+    assert.match(job, /getPendingTpvSales\(session\.sessionId\)/);
+    assert.match(job, /sale\?\.sourceType === "TPV"/);
+    assert.match(job, /sale\?\.requiresReconciliation === true/);
+    assert.match(job, /reconcilePendingTpvSaleInternal/);
+    const coreStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
+    const coreEnd = sales.indexOf("export async function reconcilePendingTpvSaleInternal", coreStart);
+    const core = sales.slice(coreStart, coreEnd);
+    assert.match(core, /systemActorId \? await latestTpvSession\(\) : await latestOpenTpvSession\(\)/);
+    assert.match(core, /!systemActorId && activeSession\.closePending === true/);
+    assert.match(jobs, /"functionName": "reconcilePendingTpvSales"/);
+    assert.match(jobs, /"cronExpression": "14 \* \* \* \*"/);
+});
