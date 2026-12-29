@@ -215,6 +215,8 @@ async function navigateEditorPreviewToPage(page, rootUrl, pagePath, label) {
     assert.ok(finalUrl.pathname.includes("/external_preview/document/"), label.toUpperCase() + "_EDITOR_PREVIEW_ROUTE_LOST");
     assert.ok(finalUrl.pathname.endsWith("/" + pagePath), label.toUpperCase() + "_EDITOR_PREVIEW_PAGE_PATH_NOT_RETAINED");
     await page.waitForTimeout(5000);
+    const settledUrl = new URL(page.url());
+    assert.equal(settledUrl.pathname, finalUrl.pathname, label.toUpperCase() + "_EDITOR_PREVIEW_ROUTE_CHANGED_AFTER_HYDRATION");
     return response;
 }
 
@@ -356,14 +358,11 @@ try {
         await route.continue();
     });
 
-    // Open the exact Wix Bookings dynamic service route directly. The public catalog link
-    // can remain in the Preview shell and open a separate tab, so clicking its card is not reliable.
-    await navigateEditorPreviewToPage(
-        page,
-        safeEditorPreviewUrl,
-        "booking-calendar/balayage-signature-degradado-natural",
-        "balayage-booking",
-    );
+    // Load the catalog without the serviceId override; that parameter belongs only to the booking frame.
+    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "service-catalog");
+    await clickPreviewText(page, /Balayage Signature/i, "Balayage Signature", 25000);
+    await page.waitForTimeout(3000);
+    await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
     await page.waitForTimeout(4000);
     await ensureServiceIdInPreviewFrame(page);
     const frame = await findBookingFrame(page);
