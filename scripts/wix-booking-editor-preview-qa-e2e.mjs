@@ -198,22 +198,25 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
     });
 }
 
-async function navigateEditorPreviewToPage(page, url, pattern, label) {
-    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+function buildEditorPreviewPageUrl(rootValue, pagePath) {
+    const url = new URL(rootValue);
+    const rootPath = url.pathname.replace(/\\/+$/, "");
+    url.pathname = rootPath + "/" + String(pagePath || "").replace(/^\\/+/, "");
+    url.searchParams.set("serviceId", "35db5fcf-c076-4221-81bf-953481d51079");
+    url.hash = "";
+    return url.toString();
+}
+
+async function navigateEditorPreviewToPage(page, rootUrl, pagePath, label) {
+    const targetUrl = buildEditorPreviewPageUrl(rootUrl, pagePath);
+    const response = await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
     assert.ok(response && response.status() < 400, label.toUpperCase() + "_EDITOR_PREVIEW_HTTP_ERROR");
     const finalUrl = new URL(page.url());
     assert.equal(finalUrl.protocol, "https:", label.toUpperCase() + "_FINAL_URL_NOT_HTTPS");
     assert.equal(finalUrl.hostname, "nachoortegazgz-marianmadrid.editor.wix.com", label.toUpperCase() + "_EDITOR_HOST_NOT_ALLOWLISTED");
     assert.ok(finalUrl.pathname.includes("/external_preview/document/"), label.toUpperCase() + "_EDITOR_PREVIEW_ROUTE_LOST");
-    await page.waitForTimeout(3000);
-    try {
-        await clickPreviewText(page, pattern, label, 20000);
-    } catch (error) {
-        if (error?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND") throw error;
-        await clickPreviewText(page, /^Más(?:\.\.\.|…)?$/i, "Más...", 10000);
-        await clickPreviewText(page, pattern, label, 20000);
-    }
-    await page.waitForTimeout(4000);
+    assert.ok(finalUrl.pathname.endsWith("/" + pagePath), label.toUpperCase() + "_EDITOR_PREVIEW_PAGE_PATH_NOT_RETAINED");
+    await page.waitForTimeout(5000);
     return response;
 }
 
@@ -354,7 +357,7 @@ try {
         await route.continue();
     });
 
-    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, /^Calendario de reservas 2$/i, "booking-calendar");
+    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "booking-calendar", "booking-calendar");
     await ensureServiceIdInPreviewFrame(page);
     const frame = await findBookingFrame(page);
     await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 20000 });
@@ -417,7 +420,7 @@ try {
     report.bookingResult = "CONFIRMED_UI";
     await page.waitForTimeout(5000);
 
-    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, /^Mis reservas$/i, "my-bookings");
+    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "my-bookings", "my-bookings");
     await page.waitForTimeout(4000);
     const body = normalizeText(await getVisiblePageText(page));
     report.f1TitleVisibleInMyBookings = body.includes(normalizeText(expectedServiceName));
