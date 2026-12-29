@@ -1,6 +1,6 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional `main`: `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. Los commits posteriores `7943a05` (#2187), `92dfa58` (#2193) y `bbbf5ea` (#2192) son únicamente documentales; no cambian código funcional.
+> Baseline funcional `main`: `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. Después se integraron commits documentales `7943a05` (#2187), `92dfa58` (#2193), `bbbf5ea` (#2192) y `ff8a9f1` (#2194), más `ebf7b2a` (#2195), que solo añade una prueba de regresión; no cambian la lógica funcional.
 
 ## 1. GitHub y CI
 
@@ -13,20 +13,22 @@ PRs integradas relevantes:
 - #2182: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; writer externo fail-closed antes de lock/query/upload/cursor.
 - #2185: cierres Z desde `MovimientosCaja`; `payloadFiscal` se usa solo como selector y se elimina antes de proyectar; `labor` fuera de dominios por defecto.
 - #2174: gobierno IA, algoritmo F0–F11, índice y contrato documental.
-- #2187, #2193 y #2192: cierre documental, auditorías y continuidad.
+- #2187, #2193, #2192 y #2194: cierre documental, auditorías, continuidad y estado Wix read-only.
+- #2195: test de regresión que fija `MovimientosCaja` como fuente aprobada de cierres Z y excluye `HistoricoCierresZ` del sync por defecto.
 
 PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2183 y #2184: supersedidas por consolidación documental.
 - #2186, #2189 y #2190: intentaban retirar el gate global y habilitar el writer horario sin autorización vigente.
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 - #2191: duplicada y supersedida por #2192.
+- #2196, #2197 y #2198: actualizaciones documentales duplicadas/desfasadas; cerradas sin merge.
 
-Única PR funcional abierta: #2176 (Draft), recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero. No hay otras PR funcionales abiertas.
+Única PR funcional abierta: #2176 (Draft), recuperación programada de ventas TPV. Su rama sigue desfasada y `mergeable=false`; aunque sus checks offline pasaron en su SHA, no fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero. No hay otras PR funcionales abiertas.
 
 Checks:
 - Backend quality gates: SUCCESS en el baseline funcional y en el merge documental #7943.
 - Documentation quality: SUCCESS en #7943, #92dfa y #bbbf5.
-- Wix platform guards: SUCCESS en el último SHA funcional de PR #2174; no hubo cambios funcionales posteriores.
+- Wix platform guards: SUCCESS en los SHA funcionales exactos de PR #2180, #2182 y #2185; SUCCESS también en el test-only merge #2195. Desde el baseline funcional `70fe0d7` no se modificó lógica de negocio.
 - Branch Protection no verificada: GET `/branches/main/protection` devolvió HTTP 403 `Resource not accessible by integration`. Issue #210 abierto para configuración por propietario/admin.
 
 ## 2. Wix — cambios y lecturas reales
