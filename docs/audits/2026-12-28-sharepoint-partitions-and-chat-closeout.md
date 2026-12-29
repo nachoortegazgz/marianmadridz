@@ -1,4 +1,4 @@
-> **EVIDENCIA HISTÓRICA — NO PROVISIONAR:** esta lectura física de particiones es del 28-12. M365/SharePoint Capa Externa está fuera del MVP Fase 1; la presencia de carpetas no autoriza nuevas particiones, ACL, uploads, writers ni jobs. Consultar [Integraciones — alcance y vigencia](../integraciones/README.md) y [STATE-NOW](../STATE-NOW.md).
+> **EVIDENCIA HISTÓRICA — NO PROVISIONAR:** lectura física del 28-12. PR #2223 retiró después el gate global SharePoint; el cron puede intentar Graph writes si se publica. La presencia de carpetas no autoriza nuevas particiones, ACL, uploads ni dispatch manual. Consultar [Integraciones — alcance y vigencia](../integraciones/README.md) y [STATE-NOW](../STATE-NOW.md).
 
 # Auditoría de cierre — SharePoint, TPV y GitHub (2026-12-28)
 
