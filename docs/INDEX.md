@@ -19,6 +19,10 @@
 
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
+## Auditoría de gobierno IA — 2026-12-29
+
+- [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
+
 ## Estado consolidado actual
 
 - [Consolidación PR2/PR3 TPV, lectores y exportaciones (2026-12-29)](audits/2026-12-29-pr2-pr3-integration.md) — Bizum, cierres Z, lectores de campos físicos, CSV fiscal, paginación de trazas, CI y límites Runtime.
