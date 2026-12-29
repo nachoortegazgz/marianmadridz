@@ -2227,6 +2227,7 @@ async function seedConfirmedBooking(bookingId, extra = {}) {
     totalPrice: 60,
     margin: 0.4,
     internalNotes: 'secreto',
+    meta: { serviceName: 'Corte F1' },
     tipoImpositivo: 'IVARIA',
     codigoImpuesto: 'X',
     payloadFiscal: {},
@@ -2279,13 +2280,17 @@ test('RES-DISPLAY-02 whitelist projection: forbidden fiscal fields never leak', 
   const token = await issueDisplayToken(bid);
   const res = await RW.getConfirmedBookingForDisplay({ displayToken: token });
   assert.strictEqual(res.ok, true, JSON.stringify(res));
-  const allowed = new Set(['bookingReference', 'bookingStatus', 'slotStart', 'totalAmount']);
+  const allowed = new Set(['bookingReference', 'bookingStatus', 'serviceName', 'slotStart', 'slotEnd']);
   for (const k of Object.keys(res.data)) {
     assert.ok(allowed.has(k), `field ${k} not whitelisted`);
   }
-  // RES-22: no se expone el GUID nativo ni los metadatos de F2/staff.
+  // Customer-facing projection is F1-only: identity, name and F1 interval.
   assert.strictEqual(res.data.bookingReference, 'MM-EEEEEEEEEEEE');
+  assert.strictEqual(res.data.serviceName, 'Corte F1');
+  assert.ok(res.data.slotStart);
+  assert.ok(res.data.slotEnd);
   assert.strictEqual(res.data.bookingId, undefined);
+  assert.strictEqual(res.data.totalAmount, undefined);
   assert.ok(!('totalPrice' in res.data) && !('resourceId' in res.data));
 });
 
