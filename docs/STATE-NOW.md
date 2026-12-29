@@ -47,17 +47,16 @@
 ## 4. Prioridades abiertas
 
 1. Diagnosticar Backend quality gates FAILURE de PR #2176 sobre `acbc70593b5b685b86483206b084a1a966d35689`; actualizar con main y repetir checks. No fusionar ni activar el cron/escrituras financieras sin autorización específica.
-2. Continuar con el siguiente criterio P0/P1 independiente y pruebas offline focalizadas.
-4. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas y después Runtime autenticado cuando el entorno y los efectos estén contenidos.
-5. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
-6. Resolver branch protection mediante issue #210.
-7. Revalidar read-only la configuración Bookings de depósitos antes de afirmar su aplicación.
+2. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas; después ejecutar Runtime autenticado cuando el entorno y los efectos estén contenidos.
+3. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
+4. Resolver branch protection mediante issue #210.
+5. Revalidar read-only la configuración Bookings de depósitos antes de afirmar su aplicación.
 
 ## 5. Invariantes contractuales de referencia
 
 - **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Es una referencia histórica contractual requerida por los tests de workflow; no es HEAD actual ni evidencia de publicación/runtime.
 - TPV y lectores operan sobre la **misma colección física `MovimientosCaja`**. **No hay dos colecciones físicas ni una caja unificada**; distinguir ledger físico, proyecciones y fuentes nativas por contrato.
-- Release comercial permanece **NO-GO**. hasta completar aceptación Runtime/E2E, conciliación y criterios del propietario.
+- Release comercial permanece **NO-GO** hasta completar aceptación Runtime/E2E, conciliación y criterios del propietario.
 
 ## 6. Fuentes canónicas
 
