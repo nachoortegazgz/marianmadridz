@@ -144,8 +144,16 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
             throw new Error("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS:" + label);
         }
         if (matches.length === 1) {
+            const popupPromise = page.waitForEvent("popup", { timeout: 2500 }).catch(() => null);
             await matches[0].click({ timeout: 5000 });
-            return;
+            const popup = await popupPromise;
+            if (popup) {
+                await popup.waitForLoadState("domcontentloaded", { timeout: 30000 }).catch(() => null);
+                await popup.waitForTimeout(1500);
+                return popup;
+            }
+            await page.waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => null);
+            return page;
         }
         await page.waitForTimeout(250);
     }
@@ -334,9 +342,9 @@ let context;
 try {
     browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "msedge", headless: true });
     context = await browser.newContext({ storageState });
-    const page = await context.newPage();
+    let page = await context.newPage();
 
-    await page.addInitScript(() => {
+    await context.addInitScript(() => {
         Object.defineProperty(window, "__MM_QA_SLOT_DATA__", { value: null, configurable: true, writable: true });
         window.addEventListener("message", (event) => {
             const message = event?.data;
@@ -347,7 +355,7 @@ try {
         }, true);
     });
 
-    await page.route("**/*", async (route) => {
+    await context.route("**/*", async (route) => {
         const request = route.request();
         const url = request.url();
         if (request.method().toUpperCase() === "POST" && /(?:checkout(?:\/|$)|payment-intents|ecom\/v[0-9]+\/checkouts)/i.test(url)) {
@@ -358,11 +366,19 @@ try {
         await route.continue();
     });
 
-    // Load the catalog without the serviceId override; that parameter belongs only to the booking frame.
-    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "service-catalog");
-    await clickPreviewText(page, /Balayage Signature/i, "Balayage Signature", 25000);
+    const previewResponse = await page.goto(safeEditorPreviewUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
+    assert.ok(previewResponse && previewResponse.status() < 400, "EDITOR_PREVIEW_HOME_HTTP_ERROR");
     await page.waitForTimeout(3000);
-    await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
+    try {
+        page = await clickPreviewText(page, /PIDE TU CITA YA!/i, "PIDE TU CITA YA!", 15000);
+    } catch (error) {
+        if (error?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND") throw error;
+        page = await clickPreviewText(page, /^CATALOGO$/i, "CATALOGO", 15000);
+    }
+    await page.waitForTimeout(3000);
+    page = await clickPreviewText(page, /Balayage Signature/i, "Balayage Signature", 25000);
+    await page.waitForTimeout(3000);
+    page = await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
     await page.waitForTimeout(4000);
     await ensureServiceIdInPreviewFrame(page);
     const frame = await findBookingFrame(page);
