@@ -690,6 +690,18 @@ test("MVP payment channels allow optional CMS fixed deposits and no-deposit full
       price: 115,
       depositType: "FIXED",
       depositAmount: 34.50,
+      options: { online: true, inPerson: true, deposit: true },
+      fixed: {
+        deposit: { value: "34.50", currency: "EUR" },
+        fullUpfrontPaymentAllowed: true,
+      },
+      expected: { online: false, inPerson: true },
+      expectedDepositAmountMinor: 0,
+    },
+    {
+      price: 115,
+      depositType: "FIXED",
+      depositAmount: 34.50,
       options: { online: true, inPerson: true, deposit: false },
       expected: { online: false, inPerson: true },
       expectedDepositAmountMinor: 0,
