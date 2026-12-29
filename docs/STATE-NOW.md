@@ -9,7 +9,7 @@
 - PR #2165 integrada en `314dc6dc99bae28c13e240b06020c9e98c9f815f`; conserva auditoría post-edición y corrección documental del discriminador Ticket Z.
 - PR #2166 integrada en `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; `MovimientosCaja.movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
 - PR #2167 abierta: recuperación programada de ventas TPV pendientes; no se absorben sus cambios funcionales en esta consolidación.
-- PR #2174 abierta: esta consolidación documental. Head de la última lectura: `8a67cece888ef4ae5d56452c5b6226861d4112c3`; rama reconciliada con main, compare sin commits behind.
+- PR #2174 abierta: esta consolidación documental en la rama `docs/ai-governance-consolidation-20261229-r2`; consultar GitHub para su head SHA vigente. La rama se reconcilió con main y el compare confirmó cero commits behind en la última lectura.
 - Checks en main HEAD F0: Wix platform guards SUCCESS (run `52467137144`); Backend offline quality gates IN_PROGRESS (run `52467137124`). Documentation quality más reciente SUCCESS en main previo `314dc6dc99bae28c13e240b06020c9e98c9f815f` (run `52466817606`).
 - Checks observados en PR #2174 head `8a67cece888ef4ae5d56452c5b6226861d4112c3`: Markdown local links QUEUED; Backend quality gates IN_PROGRESS. No declarar PASS hasta conclusión terminal del SHA exacto.
 - Issues abiertas relevantes observadas: #1931 (auditoría/actualización selectiva de SDK Wix) y #1640 (backlog de release MVP NO-GO). No es un inventario exhaustivo.
