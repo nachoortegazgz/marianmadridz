@@ -24,14 +24,15 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD revalidado 2026-12-29: `d2245b9b9e305c946e9818a233304cff414f4db1`; incluye #2204 (QA marker tooling), #2205 (retirada de `__test__`), #2206 (retirada de `LOCAL_FIXTURE` AEAT) y #2211 (ejecución development-first con gates para efectos reales/compartidos). Backend offline y Documentation SUCCESS en PR #2211; Backend post-merge en progreso en última lectura.
-- PR #2165, #2166, #2173, #2175, #2180, #2182, #2185 y #2174 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
-- PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
-- PR #2184, #2186, #2183, #2181, #2179, #2171, #2188, #2189 y #2190 cerradas sin merge. #2186/#2189/#2190 intentaban habilitar el writer SharePoint sin autorización; #2188 añadía una exportación histórica duplicada con campos fiscales. PR #2176 sigue OPEN no-Draft, desactualizada y `mergeable_state=dirty`; no integrar job/cron ni escrituras financieras sin autorización específica. PR #2207 y #2210 documentales cerradas sin merge; #2211 integrada.
-- PR #2174, #2187, #2192, #2193, #2195, #2204, #2205, #2206 y #2211 integradas. Main HEAD actual `d2245b9b`; #2211 consolida ejecución autónoma en entornos aislados y mantiene gates para efectos reales/compartidos. PR #2176 no está integrada y requiere autorización específica.
-- Main actual: #2211 post-merge Documentation quality SUCCESS (`52483085255`); Backend offline quality gates (`52483085325`) IN_PROGRESS en última lectura.
-
-Inventario de las 30 issues abiertas: [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md).
+- `main` HEAD vigente: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`. PR #2213 retiró el bypass local de confirmación y logs frontend; PR #2211 consolidó ejecución development-first con gates para efectos reales/compartidos. PR #2204/2205/2206 también integradas.
+- Post-merge main: Backend offline SUCCESS (`52483828257`), Wix platform guards SUCCESS (`52483828438`) y Documentation quality SUCCESS (`52483828265`).
+- PR #2213 checks en SHA exacto `fdeaf60dec20812cba748e39707106bb5bce5a8b`: Backend offline SUCCESS (`52483581750`), Wix guards SUCCESS (`52483581746`), Documentation quality SUCCESS (`52483581755`).
+- PR #2165, #2166, #2173, #2175, #2180, #2182, #2185, #2174, #2195, #2204, #2205, #2206, #2211, #2213 y #2214 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
+- PR #2182 mantiene SharePoint writer deshabilitado por defecto y fail-closed antes de efectos externos.
+- PR #2176 sigue OPEN no-Draft, desactualizada y `mergeable_state=dirty`; no integrar job/cron ni escrituras financieras sin autorización específica. PR #2207, #2210 y #2212 documentales cerradas sin merge.
+- PR #2213: eliminados modo standalone local, `getQueryParam` huérfano y logs `console.info/debug` de widgets; handshake obligatorio.
+- PR #2211: ejecución autónoma por defecto y mutaciones solo en entornos realmente aislados. Test Site `?rc=test-site` comparte CMS LIVE y no es sandbox de escrituras.
+- Inventario de las 30 issues abiertas: [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md).
 
 ## Límites de entorno
 
