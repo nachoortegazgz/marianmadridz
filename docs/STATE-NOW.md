@@ -1,3 +1,14 @@
+# Actualización operativa — 2026-12-29 — capa externa Wix → SharePoint
+
+- Por instrucción expresa de la propietaria se elimina el latch global `SHAREPOINT_SYNC_CONFIG.ENABLED`: el runner de dominios de negocio no devuelve `SHAREPOINT_SYNC_DISABLED` y el cron horario puede procesar los dominios permitidos. No se elimina el gate independiente `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- El dominio `labor` queda fuera de los dominios por defecto mientras su allowlist siga vacía; la invocación explícita falla cerrada sin upload ni cursor. Un fallo de privacidad de un dominio no bloquea los demás dominios independientes.
+- Los cierres Z usan `payloadFiscal.logicalCollection` solo para seleccionar el registro en Wix; el sobre fiscal se elimina antes de la proyección SharePoint.
+- Verificación live de solo lectura: cinco esquemas CMS Wix SSOT cotejados; biblioteca canónica `MarianMadrid_RegistroFiscal`; ocho raíces presentes; ACL Gestoría `read` verificada en 8/8. No se leyeron registros de negocio ni se escribieron elementos CMS/SharePoint.
+- La capa está habilitada en código, pero no se afirma aceptación Runtime: faltan publicación/sincronización de este SHA con Wix Editor, preflight app-only desde Velo, prueba de `Sites.Selected: write`, canario con read-back SHA-256 desde Wix y autenticación interactiva de Gestoría.
+- AEAT, escrituras fiscales y fichaje siguen aislados. Release permanece NO-GO; eso no bloquea la implementación de la capa externa de negocio en el entorno autorizado.
+
+---
+
 # Corte de consolidación GitHub — 2026-12-28 (post-merge)
 
 # Estado de código actualizado — 2026-12-28
