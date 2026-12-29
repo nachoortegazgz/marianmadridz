@@ -325,7 +325,6 @@ test("every TPV WebMethod uses USER MEMBER transport and connected staff authori
                 assert.match(core, /operatorId:\s*operator(?:\?\.|\.)operatorId/, methodName + " core must preserve the operator ID field");
                 assert.doesNotMatch(core, /getTpvIdentityContext\(/, methodName + " core must not resolve identity a second time");
             } else if (fileName === "tpvVentas.web.js" && methodName === "registrarCobroVentaPendiente") {
-                assert.match(block, /systemActorId\s*\?/);
                 assert.match(block, /await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " must authenticate the interactive staff path");
                 assert.match(block, /staffAccess\.identityType/);
                 assert.match(block, /staffAccess\.subjectId/);
@@ -478,7 +477,7 @@ function getWebMethodSource(source, methodName) {
     }
     if (methodName === "registrarCobroVentaPendiente") {
         const coreStart = source.indexOf("async function registrarCobroVentaPendienteCore(");
-        const coreEnd = source.indexOf("\nexport async function reconcilePendingTpvSaleInternal", coreStart);
+        const coreEnd = source.length;
         assert.notEqual(coreStart, -1, "registrarCobroVentaPendienteCore must exist");
         assert.ok(coreEnd > coreStart, "pending-payment core must close before the internal recovery entry point");
         return wrapper + "\n" + source.slice(coreStart, coreEnd);

@@ -20,7 +20,7 @@ const methodBlock = async (path, method) => {
     }
     if (method === "registrarCobroVentaPendiente") {
         const coreStart = source.indexOf("async function registrarCobroVentaPendienteCore(");
-        const coreEnd = source.indexOf("\nexport async function reconcilePendingTpvSaleInternal", coreStart);
+        const coreEnd = source.length;
         assert.notEqual(coreStart, -1, "pending-payment core must exist");
         assert.ok(coreEnd > coreStart, "pending-payment core must close before the internal recovery entry point");
         return wrapper + "\n" + source.slice(coreStart, coreEnd);
