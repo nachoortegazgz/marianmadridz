@@ -92,7 +92,7 @@ import {
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
 import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
 import { runSharePointSync } from "backend/exports/sharePointSync";
-import { getPendingTpvSales, latestOpenTpvSession, queryTpvOperationalLedgerRecords } from "backend/tpv/tpvRepository";
+import { getPendingTpvSales, latestTpvSession, queryTpvOperationalLedgerRecords } from "backend/tpv/tpvRepository";
 import { reconcilePendingTpvSaleInternal } from "backend/tpv/tpvVentas.web";
 
 const log = logger;
@@ -1794,8 +1794,8 @@ export async function reconcilePendingTpvSales() {
     };
 
     try {
-        const session = await latestOpenTpvSession();
-        if (!session?.sessionId) {
+        const session = await latestTpvSession();
+        if (session?.status !== "ABIERTA" || !session?.sessionId) {
             result.deferred = 1;
             return result;
         }
