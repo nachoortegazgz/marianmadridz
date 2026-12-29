@@ -6,7 +6,7 @@ on:
     paths:
       - "**/*.md"
       - "**/*.mdx"
-      - "scripts/check-markdown-links.mjs"
+      - "scripts/check-markdown-links.mjs"\n      - "scripts/check-ai-governance.mjs"
       - ".github/workflows/documentation-quality.yml"
   push:
     branches: [main, "docs/**"]
