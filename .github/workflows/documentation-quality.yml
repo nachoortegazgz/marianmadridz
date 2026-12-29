@@ -8,6 +8,7 @@ on:
       - "**/*.mdx"
       - "scripts/check-markdown-links.mjs"
       - "scripts/check-ai-governance.mjs"
+      - "tests/audit/documentation-governance.test.mjs"
       - ".github/workflows/documentation-quality.yml"
   push:
     branches: [main, "docs/**"]
@@ -47,9 +48,12 @@ jobs:
         run: |
           node --check scripts/check-markdown-links.mjs
           node --check scripts/check-ai-governance.mjs
+          node --check tests/audit/documentation-governance.test.mjs
 
       - name: Check canonical AI governance contracts
-        run: node scripts/check-ai-governance.mjs
+        run: |
+          node scripts/check-ai-governance.mjs
+          node --test tests/audit/documentation-governance.test.mjs
 
       - name: Check changed Markdown links
         if: github.event_name == 'pull_request'
