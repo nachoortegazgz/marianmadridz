@@ -631,6 +631,10 @@ test("booking calendar layout is consolidated and has no stale two-column child 
   assert.match(viewportStyle, /grid-template-columns:minmax\(0,1fr\); gap:16px; align-content:start/);
   assert.doesNotMatch(viewportStyle, /grid-column:2|grid-row:1\s*\/\s*span 2/,
     "old two-column calendar placement would create an implicit grid column");
+  assert.equal((viewportStyle.match(/\.layout > div:first-child \{/g) || []).length, 1,
+    "the one-column child layout must not be redefined by obsolete breakpoints");
+  assert.doesNotMatch(viewportStyle, /\.layout > div:first-child > \*/,
+    "obsolete child placement overrides must be removed");
   assert.match(viewportStyle, /@media \(max-width:768px\)/);
   assert.match(viewportStyle, /\.panel, \.layout > aside \{ padding:16px; \}/);
 });
