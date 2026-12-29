@@ -212,7 +212,7 @@ function _extractFirstRelationId(value) {
 function _resolveAddonContext(service, requestedAddonSelections) {
     const catalog = Array.isArray(service?.addOnOptions) ? service.addOnOptions : [];
     const resolved = resolveAddOnSelections(catalog, Array.isArray(requestedAddonSelections) ? requestedAddonSelections : [],
-        Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21);
+        Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 3);
     if (resolved.rejectedAddOnIds.length > 0 || resolved.groupLimitViolations.length > 0 || resolved.tooMany) {
         const error = new Error("INVALID_ADDON_SELECTION");
         error.code = "INVALID_ADDON_SELECTION";
