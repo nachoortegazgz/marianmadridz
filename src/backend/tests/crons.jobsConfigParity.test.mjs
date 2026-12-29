@@ -1146,6 +1146,7 @@ test("TPV-RECOVERY-02 scheduled recovery includes close-pending open sessions wi
     assert.match(job, /getPendingTpvSales\(session\.sessionId\)/);
     assert.match(job, /sale\?\.sourceType === "TPV"/);
     assert.match(job, /sale\?\.requiresReconciliation === true/);
+    assert.match(job, /candidates\.slice\(0, 3\)/);
     assert.match(job, /reconcilePendingTpvSaleInternal/);
     const coreStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
     const coreEnd = sales.indexOf("export async function reconcilePendingTpvSaleInternal", coreStart);
