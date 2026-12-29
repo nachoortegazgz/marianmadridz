@@ -477,10 +477,10 @@ export function calculateBookingAmount(service, selectedAddonSelections = []) {
     };
 }
 
-export function resolveAddOnSelections(catalogAddOns, requestedSelections, maxPerBooking = 21) {
+export function resolveAddOnSelections(catalogAddOns, requestedSelections, maxPerBooking = 3) {
     const catalog = (Array.isArray(catalogAddOns) ? catalogAddOns : []).map(normalizeCatalogAddOn).filter(Boolean);
     const requested = Array.isArray(requestedSelections) ? requestedSelections : [];
-    const limit = Number(maxPerBooking) > 0 ? Number(maxPerBooking) : 21;
+    const limit = Number(maxPerBooking) > 0 ? Number(maxPerBooking) : 3;
     const selections = [];
     const rejectedAddOnIds = [];
     const seen = new Map();
@@ -518,7 +518,7 @@ export function resolveAddOnSelections(catalogAddOns, requestedSelections, maxPe
 export function resolveAddOnIds(catalogAddOns, requestedIds, maxPerBooking) {
     const catalog = Array.isArray(catalogAddOns) ? catalogAddOns : [];
     const requested = Array.isArray(requestedIds) ? requestedIds : [];
-    const limit = Number(maxPerBooking) > 0 ? Number(maxPerBooking) : 21;
+    const limit = Number(maxPerBooking) > 0 ? Number(maxPerBooking) : 3;
     const validIds = new Set(catalog.map(normalizeCatalogAddOn).filter(Boolean).map((item) => item.addOnId));
     const addOnIds = [], rejectedAddOnIds = [];
     for (const raw of requested) {
