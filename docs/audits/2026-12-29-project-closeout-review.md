@@ -8,7 +8,7 @@
 ## Resultado ejecutivo
 
 - Main integra los avances PR2/PR3, correcciones TPV/lectores, cierres Z, exportaciones, gobierno IA y cierre documental. PR #2195 añadió una prueba contractual que fija `MovimientosCaja` como fuente de cierres Z y excluye `HistoricoCierresZ` del sync por defecto; no modifica código de producción ni ejecuta Graph.
-- PR #2195: head probado `e071182f40e572025dc6ddc0756172210dde056e`; Backend offline quality gates SUCCESS (run `52473166140`) y Wix platform guards SUCCESS (run `52473165997`). Post-merge en `main@ebf7b2aead098c819e2ccd3568abf7b89ffedacc`: Wix platform guards SUCCESS (run `52473382268`); Backend offline quality gates run `52473382271` estaba IN_PROGRESS en la última lectura.
+- PR #2195: head probado `e071182f40e572025dc6ddc0756172210dde056e`; Backend offline quality gates SUCCESS (run `52473166140`) y Wix platform guards SUCCESS (run `52473165997`). Post-merge en `main@ebf7b2aead098c819e2ccd3568abf7b89ffedacc`: Wix platform guards SUCCESS (run `52473382268`) y Backend offline quality gates SUCCESS (run `52473382271`).
 - Única PR abierta observada: #2176, Draft. Su head `60e05042e12c06a80344d42d669a009b608e2d54` tiene los workflows requeridos SUCCESS, pero está basada en `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, no actualizada con main y GitHub la marca `mergeable=false`. Añade cron horario y escrituras automáticas TPV; no fusionar/activar sin autorización específica.
 - Búsqueda GitHub devolvió 30 issues abiertas. Se conservan abiertas porque sus criterios incluyen Runtime/tenant, seguridad, aprobación, conciliación o alcance futuro. No se cierran por CI offline ni por tener partes de código integradas.
 - API de branch `main`: `protected=false`, `protection.enabled=false`. Issue #210 continúa abierta; no se cambiaron rulesets ni permisos.
@@ -26,7 +26,7 @@ PR #2195 añadió solo cuatro aserciones al test `sharePointSync.test.mjs`: no c
 
 | PR | Estado | Dictamen |
 |---|---|---|
-| #2195 | MERGED | Test contractual; CI pre-merge SUCCESS; post-merge backend aún IN_PROGRESS en la última lectura. |
+| #2195 | MERGED | Test contractual; CI pre-merge y post-merge SUCCESS. |
 | #2197 | CLOSED, sin merge | Rama desactualizada y supersedida por la actualización de estado publicada en main; no contiene cambios funcionales. |
 | #2176 | OPEN, Draft | No integrar: job horario y writer TPV requieren autorización específica; base obsoleta y mergeable=false. |
 
@@ -76,6 +76,6 @@ No se ejecutaron cobros/capturas, reservas, reembolsos, notificaciones, automati
 
 ## Próxima acción verificable
 
-1. Reconsultar Backend offline quality gates run `52473382271` sobre el merge SHA actual.
+1. Backend offline quality gates y Wix platform guards de `main@ebf7b2a` reconsultados: SUCCESS. No se repite la batería sin nuevo SHA/cambio.
 2. Mantener #2176 Draft hasta autorización específica y, si se autoriza, actualizar su rama a main y repetir todos los checks sobre el SHA final.
 3. Resolver los gates P0 de Runtime/tenant y seguridad de #1640 sin activar efectos reales no autorizados.
