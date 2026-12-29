@@ -217,9 +217,9 @@ test("C3 cash source remains independent while closure export stays blocked pend
             now: () => new Date("2026-12-23T01:00:00.000Z"),
             queryItems: async (args) => {
                 queries.push(args);
-                const isClosureQuery = args.filter?.$and?.some((part) => part.movementType?.$eq === "CIERRE");
+                const isClosureQuery = args.filter?.$and?.some((part) => part.movementType?.$eq === "TPV_TICKET_Z");
                 const source = args.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA
-                    ? (isClosureQuery ? [{ ...close, movementType: "CIERRE", payloadFiscal: { logicalCollection: "TPV_LOGICAL_TICKET_Z" } }] : movements)
+                    ? (isClosureQuery ? [{ ...close, movementType: "TPV_TICKET_Z", payloadFiscal: { logicalCollection: "TPV_LOGICAL_TICKET_Z" } }] : movements)
                     : [close];
                 const items = source.slice(args.offset, args.offset + 25);
                 return { items, hasNext: args.offset + items.length < source.length };
@@ -241,9 +241,9 @@ test("C3 cash source remains independent while closure export stays blocked pend
     assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_cash_cierres"), false);
     assert.equal(queries.length, 3);
     assert.equal(queries.filter((query) =>
-        query.filter?.$and?.some((part) => part.movementType?.$eq === "CIERRE")).length, 1);
+        query.filter?.$and?.some((part) => part.movementType?.$eq === "TPV_TICKET_Z")).length, 1);
     assert.deepEqual(queries[2].filter.$and.slice(1), [
-        { movementType: { $eq: "CIERRE" } },
+        { movementType: { $eq: "TPV_TICKET_Z" } },
         { "payloadFiscal.logicalCollection": { $eq: "TPV_LOGICAL_TICKET_Z" } },
     ]);
 });
@@ -1006,7 +1006,7 @@ test("closure RAW domain reads only TPV_LOGICAL_TICKET_Z CIERRE movements from M
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(queries[0].dataCollectionId, BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA);
     assert.deepEqual(queries[0].filter.$and.slice(1), [
-        { movementType: { $eq: "CIERRE" } },
+        { movementType: { $eq: "TPV_TICKET_Z" } },
         { "payloadFiscal.logicalCollection": { $eq: "TPV_LOGICAL_TICKET_Z" } },
     ]);
 });
