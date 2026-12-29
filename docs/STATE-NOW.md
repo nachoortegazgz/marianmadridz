@@ -23,10 +23,10 @@ PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2186, #2189 y #2190: intentaban retirar el gate global y habilitar el writer horario sin autorización vigente.
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 - #2191: duplicada y supersedida por #2192.
+- #2207: consolidación documental supersedida y cerrada sin merge al avanzar `main` hasta `714e190`; no se integró su snapshot obsoleto.
 
 PRs abiertas:
 - #2176 (no Draft): recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero.
-- #2207 (documentación): consolidación de código y decisiones; su base declarada es `416ee335`, anterior al `main` actual `714e190`. No integrar sin rebase/reconciliación y CI sobre el SHA final.
 No hay otras PR abiertas.
 
 Checks:
