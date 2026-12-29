@@ -34,5 +34,11 @@ Consolidar el proyecto desde el último main, completar correcciones verificable
 - AEAT sigue en `TEST_EXTERNAL`; writers fiscales deshabilitados y producción no aprobada.
 - No secretos ni PII en logs, commits o artefactos.
 
+## Bloqueos
+- Branch protection no acreditada; acceso de lectura devuelve 403.
+- Runtime Wix y E2E no ejecutados; el Test Site comparte CMS LIVE.
+- SharePoint Graph upload/read-back y ACL no acreditados; gate global activo en el código actual.
+- AEAT aislada, sin cambios.
+
 ## Siguiente acción
 Completar CI de PR #2196, fusionar solo con checks aplicables SUCCESS y rama actualizada; después revalidar main y continuar con el primer P0/P1 implementable sin Runtime externo.
