@@ -92,6 +92,93 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
 </style>
 
+<style id="mm-avenir-light-presentation">
+/* Marian Madrid — tipografía común de los componentes HTML */
+html, body {
+  font-family: "Avenir Light", "Avenir Next", Avenir, sans-serif !important;
+  font-weight: 300;
+}
+body, body * {
+  font-family: "Avenir Light", "Avenir Next", Avenir, sans-serif !important;
+  text-transform: uppercase !important;
+}
+</style>
+<style id="mm-booking-layout-proportions">
+/* Ajustes exclusivamente visuales: proporciones, alineación y ritmo de bloques. */
+.booking-hero {
+  grid-template-columns: minmax(230px, .9fr) minmax(0, 2.1fr);
+  gap: clamp(16px, 2vw, 24px);
+  align-items: stretch;
+}
+.booking-hero-image {
+  min-height: 220px;
+}
+.booking-hero-copy {
+  padding: clamp(22px, 3vw, 34px);
+}
+.layout {
+  grid-template-columns: minmax(0, 1.9fr) minmax(285px, .95fr);
+  gap: clamp(18px, 2.2vw, 26px);
+  align-items: start;
+}
+.layout > div:first-child,
+.layout > aside {
+  min-width: 0;
+}
+.layout > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.layout > div:first-child > .panel,
+.layout > div:first-child > .calendar-wrap > .panel {
+  margin-bottom: 0;
+}
+.layout > div:first-child > .calendar-wrap {
+  margin: 0;
+  gap: 12px;
+}
+.layout > aside {
+  margin: 0;
+  padding: clamp(18px, 2.2vw, 26px);
+}
+.panel {
+  padding: clamp(18px, 2.2vw, 26px);
+}
+.summary-image {
+  height: clamp(160px, 17vw, 205px);
+}
+@media (max-width: 768px) {
+  .booking-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .booking-hero-image {
+    height: clamp(180px, 42vw, 240px);
+    min-height: 0;
+  }
+  .booking-hero-copy {
+    padding: clamp(18px, 4vw, 24px);
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .layout > div:first-child {
+    gap: 14px;
+  }
+  .panel,
+  .layout > aside {
+    padding: 16px;
+  }
+  .summary-image {
+    height: 180px;
+  }
+}
+</style>
 </head>
 <body>
 <div class="widget-container" id="root">
