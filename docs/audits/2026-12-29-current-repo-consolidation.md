@@ -58,7 +58,7 @@ Los cinco ficheros están presentes en GitHub main y la lectura directa confirma
 
 ### Contradicción de configuración Bookings
 
-La documentación de estado contiene una lectura anterior que afirma depósitos del 30% en siete servicios; en conversaciones previas también consta que la configuración de depósitos no se aplicó por requerir autorización. Este corte no ha leído Wix Bookings. Por tanto, se conserva la decisión comercial (30%) y se marca la configuración de tenant como **NO REVALIDADA**. No cambiar servicios ni afirmar que el depósito está activo hasta lectura read-only actual.
+La documentación de estado contiene una lectura anterior que afirma depósitos del 30% en siete servicios; en conversaciones previas también consta que la configuración de depósitos no se aplicó por requerir autorización. Este corte no ha leído Wix Bookings. Por tanto, se conserva la decisión comercial (30%) y se marca la configuración de tenant como **NO REVALIDADA**. STATE-NOW etiqueta expresamente como histórico el snapshot anterior de siete depósitos y registra la contradicción sin elegir arbitrariamente una de las dos afirmaciones. No cambiar servicios ni afirmar que el depósito está activo hasta lectura read-only actual.
 
 ## 5. PR abierta y decisión de integración
 
