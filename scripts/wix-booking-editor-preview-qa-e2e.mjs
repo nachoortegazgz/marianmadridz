@@ -85,7 +85,7 @@ function safeError(error) {
             .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[REDACTED_PHONE]")
             .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
             .replace(/https?:\/\/\S+/gi, "[REDACTED_URL]")
-            .slice(0, 1000),
+            .slice(0, 2000),
     };
 }
 async function persistReport() {
@@ -162,13 +162,35 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
         }
         let title = "";
         let body = "";
+        let links = [];
+        let buttons = [];
         try {
             title = await candidate.title();
-            body = normalizeText(await candidate.locator("body").innerText({ timeout: 1500 })).slice(0, 180);
+            body = normalizeText(await candidate.locator("body").innerText({ timeout: 1500 })).slice(0, 220);
+            links = await candidate.locator("a").evaluateAll((nodes) => nodes
+                .filter((node) => {
+                    const rect = node.getBoundingClientRect();
+                    const style = window.getComputedStyle(node);
+                    return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
+                })
+                .slice(0, 16)
+                .map((node) => {
+                    let path = "";
+                    try { path = new URL(node.href).pathname; } catch { path = ""; }
+                    return { text: (node.innerText || node.getAttribute("aria-label") || "").trim().slice(0, 60), path };
+                }));
+            buttons = await candidate.locator("button").evaluateAll((nodes) => nodes
+                .filter((node) => {
+                    const rect = node.getBoundingClientRect();
+                    const style = window.getComputedStyle(node);
+                    return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
+                })
+                .slice(0, 12)
+                .map((node) => (node.innerText || node.getAttribute("aria-label") || "").trim().slice(0, 60)));
         } catch {
             // Opaque/detached frames may not expose content.
         }
-        return { host, path, title: String(title).slice(0, 100), body };
+        return { host, path, title: String(title).slice(0, 100), body, links, buttons };
     }));
     throw Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND:" + label + ":" + JSON.stringify(diagnostics).slice(0, 1200)), {
         code: "WIX_PREVIEW_MENU_ITEM_NOT_FOUND",
