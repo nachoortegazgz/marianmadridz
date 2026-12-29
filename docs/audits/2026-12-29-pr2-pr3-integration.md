@@ -19,7 +19,7 @@
 
 ## PR3 — trazas y CSV
 
-- Límite de paginación de trazas ampliado a 100 páginas de 100 registros (10.000 máximo); si el DAL indica más páginas, se produce error explícito y no se devuelve un resultado truncado como completo.
+- `readExecutionTraces` amplía su límite a 100 páginas de 100 registros (10.000 máximo); `cleanupSyntheticExecutionTraces` mantiene su límite independiente de 20 páginas. Si el DAL indica más páginas, cada operación falla cerrado en su propio límite.
 - El CSV del Libro Registro de Facturas Expedidas se conecta a `FISCAL_BOOK_CSV` en la página de administración y `FISCAL_BOOK_EXPORT` en el bridge TPV. El generador sigue siendo `getLibroRegistroFacturasExpedidasCsv` en `fiscalAggregator.web.js`.
 - Se añadió prueba contractual de que el lector conserva el límite de páginas y los errores fail-closed.
 

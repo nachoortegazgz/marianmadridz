@@ -2034,7 +2034,7 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - PR #2154, head final `87ec28b723f4414a71fe44d5fa9cf91dc8ee588e`; Backend offline quality gates run 52463666585 SUCCESS; Wix platform guards run 52463666492 SUCCESS. Squash `c1d81a3e504ad80341993c62c7b8563d7958fc84`.
 
 ### PR3 — paginación y CSV fiscal
-- `readExecutionTraces` y la limpieza controlada conservan páginas de 100 y un máximo de 100 páginas; el límite evita lecturas ilimitadas y falla cerrado al excederse.
+- `readExecutionTraces` permite hasta 100 páginas de 100 registros (10.000 máximo); `cleanupSyntheticExecutionTraces` conserva su límite independiente de 20 páginas. Ambos fallan cerrado si el DAL indica más páginas.
 - `getLibroRegistroFacturasExpedidasCsv` queda conectado como acción `FISCAL_BOOK_CSV` en la página de administración y como `FISCAL_BOOK_EXPORT` en el controlador TPV. El contenido CSV se genera en el agregador fiscal canónico; no se añaden writers fiscales.
 - PR #2157, head final `7be6937042259af9f2f2d80b3edd796fa325ebcc`; Backend offline quality gates run 52463985476 SUCCESS; Wix platform guards run 52463985513 SUCCESS. Squash `aded1a04170e674bd324caa369934fb51612c9c0`.
 
