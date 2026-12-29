@@ -24,7 +24,7 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD F0: `7943a058b0427041620b0690d825c666e03d8e1e`.
+- `main` HEAD F0: `ebf7b2aead098c819e2ccd3568abf7b89ffedacc` (baseline funcional `70fe0d7`; #2194 documental y #2195 test-only).
 - PR #2165, #2166, #2173, #2175, #2180, #2182, #2185 y #2174 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
 - PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
 - PR #2184, #2186, #2183, #2181, #2179, #2171, #2188, #2189 y #2190 cerradas sin merge. #2186/#2189/#2190 intentaban habilitar el writer SharePoint sin autorización; #2188 añadía una exportación histórica duplicada con campos fiscales. PR #2176 sigue Draft; no habilitar job/cron ni escrituras financieras sin autorización específica.
