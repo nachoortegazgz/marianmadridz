@@ -2,18 +2,18 @@
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama base verificada:** `main`  
-**HEAD inspeccionado:** `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`  
-**Commit:** `refactor(frontend): remove local standalone debug path`  
+**HEAD inspeccionado:** `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`  
+**Commit:** `docs(state): record frontend cleanup and current main baseline`  
 **Alcance:** revalidación GitHub, código integrado, componentes HTML, decisiones de negocio, PR/issues y deuda demostrable.  
 **No ejecutado:** Wix Runtime/E2E, publicación, escrituras CMS, pagos, SharePoint/Graph, jobs ni cambios de permisos.
 
 ## 1. Baseline Git y CI comprobado
 
-- `main` apunta a `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`.
-- En ese SHA: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`).
-- PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first) y PR #2213 (retirada de depuración local frontend) están integradas en main.
+- `main` apunta a `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
+- En `main@f8fd057`: Backend quality gates SUCCESS (`52485062535`) y Markdown local links SUCCESS (`52485062555`). En el SHA funcional `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`).
+- PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first), PR #2213 (retirada de depuración local frontend) y PR #2217 (continuidad documental post-#2213) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
-- Hay una sola PR abierta: #2176. PR documentales #2207, #2210 y #2212 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación documental.
+- PR #2176 permanece abierta. PR #2216 se cerró sin merge; su snapshot documental quedó supersedido por esta consolidación. PR documentales #2207, #2210, #2212, #2216, #2218, #2219 y #2220 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación anterior.
 - La búsqueda devuelve 30 issues abiertas; no se cierran por CI offline ni por código parcial cuando el criterio exige Runtime, tenant, seguridad, conciliación o autorización. #2211 y #2213 se integraron con sus checks exactos SUCCESS.
 
 ## 2. Avances de código ya presentes en main
@@ -57,7 +57,7 @@ Los cinco ficheros están presentes en GitHub main y la lectura directa confirma
 5. **Cierre Z:** `tpvCierres.web.js` es el único responsable. Fuente de lectura: `MovimientosCaja`; `HistoricoCierresZ` es histórico de solo lectura. Ante discrepancia prevalece el segundo recuento.
 6. **Autorización TPV:** roles Wix `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; autorización en servidor, sin duplicar guards ni confiar en el navegador. Runtime autenticado aún pendiente.
 7. **QA y CMS:** Test Site `?rc=test-site` comparte CMS LIVE; no es sandbox de escrituras. Marcador nuevo explícito `PRUEBA-AAAAMMDD-XXXXXXX`; compatibilidad de lectura histórica `QA-`. No autogenerar marcadores ni crear colecciones/bibliotecas paralelas.
-8. **SharePoint/M365:** SharePoint es custodia documental, no autoridad transaccional. Writer Graph desactivado por defecto; Power Automate se limita a alertas/conciliación aprobadas. No activar writers, ACL, secrets o uploads por inferencia.
+8. **SharePoint/M365:** Capa Externa fuera del MVP Fase 1. SharePoint es custodia documental, no autoridad transaccional. Writer Graph desactivado por defecto y job horario no-op; Power Automate no se ejecuta en esta fase. No activar writers, ACL, secrets o uploads por inferencia.
 9. **Fiscal:** Veri*Factu fuera del MVP; `TEST_EXTERNAL` solamente. Producción fiscal bloqueada. #2206 retira LOCAL_FIXTURE del runtime; no se modifica código oficial AEAT ni se habilitan remisiones.
 10. **Ejecución de desarrollo:** #2211 establece AVANZAR POR DEFECTO y permite mutaciones de datos sintéticos solo en entornos realmente aislados. Test Site `?rc=test-site` comparte CMS LIVE, por lo que no se considera aislado para escrituras/borrados de datos compartidos.
 11. **Efectos externos:** no activar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers externos, publicación o despliegue sin autorización/gates específicos.
@@ -71,13 +71,13 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 ### #2176 — recuperación programada de ventas TPV
 
 - Estado: OPEN, no Draft.
-- Head: `60e05042e12c06a80344d42d669a009b608e2d54`.
-- Base declarada por la PR: `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, anterior a main actual.
-- GitHub: `mergeable=false`, `mergeable_state=dirty`.
-- Checks del head de PR: Backend offline quality gates SUCCESS (run `52467537661`) y Wix platform guards SUCCESS (`52467537654`).
+- Head: `acbc70593b5b685b86483206b084a1a966d35689`.
+- Base declarada por la PR: `d2245b9b9e305c946e9818a233304cff414f4db1`, anterior a main actual.
+- GitHub: `mergeable=true`, `mergeable_state=unstable`.
+- Checks del head actual: Backend quality gates FAILURE (run `52483452690`) y platform-guards SUCCESS (`52483452860`).
 - Introduce `reconcilePendingTpvSales`, un cron horario en `jobs.config` (minuto 14), identidad `systemActorId` y escrituras de recuperación sobre ventas TPV pendientes, incluso con `closePending`.
-- No está integrado ni se ha ejecutado. Los checks verdes de su head antiguo no sustituyen actualización con main ni revisión de la lógica sobre el SHA final.
-- **Decisión:** mantener sin merge. La autorización general para integrar PRs no anula la restricción específica previa de no integrar/activar jobs y escrituras financieras automáticas sin autorización específica del propietario.
+- No está integrado ni se ha ejecutado. El fallo Backend actual debe diagnosticarse; actualizar con main y repetir todos los checks sobre el SHA final antes de cualquier integración. La autorización específica para job/cron y escrituras financieras sigue siendo necesaria.
+- **Decisión:** mantener sin merge hasta corregir import/contrato, actualizar con main, CI SUCCESS sobre SHA final y autorización específica del propietario para job y escrituras financieras automáticas.
 
 ## 6. Issues abiertas — inventario revalidado
 
@@ -108,7 +108,7 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 ## 8. Resultado de esta consolidación
 
 - Revalidado HEAD, PRs, issues, CI y archivos canónicos.
-- Actualización documental preparada en rama aislada; no se edita main directamente.
+- PR #2221 consolida STATE-NOW en un corte único, preserva la versión previa en archive y marca los runbooks M365 fuera del MVP Fase 1; requiere CI SUCCESS sobre SHA final.
 - No se cierra ninguna issue cuyo criterio no está probado.
 - No se fusiona #2176 por la restricción específica vigente.
 - No se declara proyecto terminado ni RELEASE GO.

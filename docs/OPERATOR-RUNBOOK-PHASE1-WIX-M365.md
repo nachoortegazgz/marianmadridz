@@ -1,4 +1,6 @@
-# Runbook operativo — Capa Externa Wix + Microsoft 365
+> **PAUSADO / FUERA DEL MVP FASE 1 — 2026-12-29:** no ejecutar este runbook ni sus comandos PowerShell, pasos de aprovisionamiento, cambios ACL/Entra, configuración de flujos o activación Graph. Los estados de código y tenant corresponden al corte 2026-12-18 y están supersedidos por [STATE-NOW](STATE-NOW.md), [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [Integraciones — alcance y vigencia](integraciones/README.md). El documento se conserva solo como evidencia histórica.
+
+# Runbook histórico — Capa Externa Wix + Microsoft 365
 
 **Corte documental:** 2026-12-18 · **Base de código:** `6bf1a51c02f5b1d514218177544d2e7a7584455f` · **Release:** **NO-GO**.  
 Este runbook sustituye las instrucciones históricas de provisión y captura. No modifica ni habilita código, secretos, permisos, flujos, publicación o escrituras.

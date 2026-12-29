@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO / NO OPERATIVO — 2026-12-29:** esta auditoría describe lecturas y configuración del 28-12. M365/SharePoint Capa Externa queda fuera del MVP Fase 1 y el writer está default-off. No reutilizar su inventario de secretos/ACL como autorización ni ejecutar preflights/uploads. Prevalecen [STATE-NOW](../STATE-NOW.md), [Integraciones — alcance y vigencia](../integraciones/README.md) y la auditoría writer default-off.
+
 # Auditoría — writer app-only Wix y Runtime autenticado (2026-12-28)
 
 **Baseline:** `main@859d07111eb1c4bc83caa76937d913838a51eee0`. Sitio Wix `188bed94-177c-4bc9-a9f0-35080d874f3e`.
