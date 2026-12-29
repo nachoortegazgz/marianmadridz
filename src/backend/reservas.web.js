@@ -699,13 +699,44 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     }
     const currency = _safeTrim(nativeService?.payment?.fixed?.price?.currency) || null;
     const nativePaymentOptions = nativeService?.payment?.options || {};
-    // MVP: no booking deposit. Both channels are full-price payment options;
-    // an existing pricing plan remains an additional Wix payment method.
     const validFixedPrice = price !== null && price > 0 && currency === "EUR";
-    const onlinePayment = validFixedPrice && nativePaymentOptions.online === true;
+    const rawDepositType = _safeTrim(_readField(service, "depositType")).toUpperCase();
+    const rawDepositAmount = _readField(service, "depositAmount");
+    const depositAmount = rawDepositAmount === null || rawDepositAmount === undefined || rawDepositAmount === ""
+        ? 0
+        : Number(rawDepositAmount);
+    if (!["", "FREE", "FIXED"].includes(rawDepositType) ||
+        !Number.isFinite(depositAmount) || depositAmount < 0 ||
+        (depositAmount > 0 && rawDepositType !== "FIXED")) {
+        const error = new Error("ServiciosCatalogo has an invalid fixed deposit configuration");
+        error.code = "INVALID_DEPOSIT_CONFIG";
+        throw error;
+    }
+    const configuredDepositMinor = Math.round(depositAmount * 100);
+    if (!Number.isSafeInteger(configuredDepositMinor) ||
+        Math.abs(depositAmount * 100 - configuredDepositMinor) >= 1e-7) {
+        const error = new Error("ServiciosCatalogo.depositAmount must have EUR cent precision");
+        error.code = "INVALID_DEPOSIT_CONFIG";
+        throw error;
+    }
+    const nativeDepositValue = Number(nativeService?.payment?.fixed?.deposit?.value);
+    const nativeDepositMatches = nativePaymentOptions.deposit === true &&
+        Number.isFinite(nativeDepositValue) &&
+        Math.abs(nativeDepositValue * 100 - configuredDepositMinor) < 1e-7 &&
+        configuredDepositMinor > 0;
+    const hasConfiguredDeposit = rawDepositType === "FIXED" && configuredDepositMinor > 0;
+    // A positive CMS fixed deposit is optional for customers, but when ONLINE is
+    // selected it must match Wix Bookings' native deposit before being collected.
+    // Zero/free deposits leave online checkout as full-price payment.
+    const onlinePayment = validFixedPrice &&
+        nativePaymentOptions.online === true &&
+        (!hasConfiguredDeposit || nativeDepositMatches);
     const inPersonPayment = nativeService?.payment?.rateType === "NO_FEE"
         ? nativePaymentOptions.inPerson === true
         : validFixedPrice && nativePaymentOptions.inPerson === true;
+    const onlineDepositAmountMinor = hasConfiguredDeposit && nativeDepositMatches
+        ? configuredDepositMinor
+        : 0;
     const title = _safeTrim(nativeService.name) || "Servicio";
     const slug = _safeTrim(nativeService.mainSlug?.name || _readField(service, "slug")) || null;
     const mainMedia = _extractMediaUrl(nativeService.media?.mainMedia || _readField(service, "mainMedia"));
@@ -742,7 +773,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         clientHidden: clientHidden || nativeService.hidden === true,
         onlinePayment,
         inPersonPayment,
-        onlineDepositAmountMinor: null,
+        onlineDepositAmountMinor,
         nativeOnlineBookingEnabled: nativeService.onlineBooking?.enabled === true,
         // Wix Bookings service.staffMemberIds are RESOURCE IDs, not staffMember IDs.
         // Keep this internal-only field for resource fallback and revalidation.
