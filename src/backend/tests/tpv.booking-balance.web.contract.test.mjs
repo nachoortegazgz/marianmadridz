@@ -158,7 +158,8 @@ test("TPV-BOOKING-08 confirmed offline F1 bookings without an eCommerce order ar
 });
 
 test("TPV-BOOKING-09 offline booking order creation is idempotent and its CitasF2 link is read back", () => {
-    assert.match(source, /externalOrderId:\s*paymentIntentId/);
+    assert.match(source, /createTpvNativeOrder\(prepared, \{\}, paymentIntentId/);
+    assert.match(source, /findTpvNativeOrderByExternalId\(\{[\\s\\S]*?externalOrderId: paymentIntentId/);
     assert.match(source, /tpvOrderExternalId/);
     assert.match(source, /tpvBookingBalanceIntentKey/);
     assert.match(source, /getItem\(BUSINESS_COLLECTIONS\.CITAS_F2/);
@@ -181,7 +182,7 @@ test("TPV-BOOKING-10 custom offline checkout marks the native booking paid and s
 test("TPV-BOOKING-11 unresolved intents remain keyed by booking and payment intent across order creation", async () => {
     const repository = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
     assert.match(source, /pendingByBooking/);
-    assert.match(repository, /bookingId\s*\+\s*":"\s*\+\s*String\(payload\.paymentIntentId/);
+    assert.match(repository, /String\(payload\.bookingId \|\| ""\) \+ ":" \+ String\(payload\.paymentIntentId/);
     assert.match(repository, /dedupeKey: String\(item\.dedupeKey/);
 });
 
