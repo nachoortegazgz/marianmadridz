@@ -2,18 +2,18 @@
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama base verificada:** `main`  
-**HEAD inspeccionado:** `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`  
-**Commit:** `refactor(frontend): remove local standalone debug path`  
+**HEAD inspeccionado:** `783d076337edede9201803ebc714362f46f33cc4`  
+**Commit:** `docs: refresh STATE-NOW after frontend production cleanup`  
 **Alcance:** revalidación GitHub, código integrado, componentes HTML, decisiones de negocio, PR/issues y deuda demostrable.  
 **No ejecutado:** Wix Runtime/E2E, publicación, escrituras CMS, pagos, SharePoint/Graph, jobs ni cambios de permisos.
 
 ## 1. Baseline Git y CI comprobado
 
-- `main` apunta a `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`.
-- En ese SHA: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`).
+- `main` apunta a `783d076337edede9201803ebc714362f46f33cc4`.
+- En el SHA funcional anterior `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`). En el HEAD documental `783d076`, Backend quality gates IN_PROGRESS (`52484281149`) y Markdown local links SUCCESS (`52484281172`).
 - PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first) y PR #2213 (retirada de depuración local frontend) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
-- Hay una sola PR abierta: #2176. PR documentales #2207, #2210 y #2212 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación documental.
+- Hay dos PR abiertas: #2176 y #2216. #2216 es documental, basada en `b86aa43` y solapada con la consolidación actual; reconciliarla después de integrar la versión actualizada. PR documentales #2207, #2210 y #2212 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación anterior.
 - La búsqueda devuelve 30 issues abiertas; no se cierran por CI offline ni por código parcial cuando el criterio exige Runtime, tenant, seguridad, conciliación o autorización. #2211 y #2213 se integraron con sus checks exactos SUCCESS.
 
 ## 2. Avances de código ya presentes en main
@@ -71,12 +71,12 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 ### #2176 — recuperación programada de ventas TPV
 
 - Estado: OPEN, no Draft.
-- Head: `60e05042e12c06a80344d42d669a009b608e2d54`.
-- Base declarada por la PR: `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, anterior a main actual.
-- GitHub: `mergeable=false`, `mergeable_state=dirty`.
-- Checks del head de PR: Backend offline quality gates SUCCESS (run `52467537661`) y Wix platform guards SUCCESS (`52467537654`).
+- Head: `acbc70593b5b685b86483206b084a1a966d35689`.
+- Base declarada por la PR: `d2245b9b9e305c946e9818a233304cff414f4db1`, anterior a main actual.
+- GitHub: `mergeable=true`, `mergeable_state=unstable`.
+- Checks del head actual: Backend quality gates FAILURE (run `52483452690`) y platform-guards SUCCESS (`52483452860`).
 - Introduce `reconcilePendingTpvSales`, un cron horario en `jobs.config` (minuto 14), identidad `systemActorId` y escrituras de recuperación sobre ventas TPV pendientes, incluso con `closePending`.
-- No está integrado ni se ha ejecutado. Los checks verdes de su head antiguo no sustituyen actualización con main ni revisión de la lógica sobre el SHA final.
+- No está integrado ni se ha ejecutado. El fallo Backend actual debe diagnosticarse; actualizar con main y repetir todos los checks sobre el SHA final antes de cualquier integración. La autorización específica para job/cron y escrituras financieras sigue siendo necesaria.
 - **Decisión:** mantener sin merge. La autorización general para integrar PRs no anula la restricción específica previa de no integrar/activar jobs y escrituras financieras automáticas sin autorización específica del propietario.
 
 ## 6. Issues abiertas — inventario revalidado
