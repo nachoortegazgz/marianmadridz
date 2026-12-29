@@ -1,121 +1,62 @@
-# Índice documental — Marian Madrid
+# Índice documental
 
-## Entrada única y precedencia documental
+Este índice localiza fuentes canónicas. El estado operativo se consulta únicamente en [STATE-NOW](STATE-NOW.md); las auditorías fechadas no lo sustituyen.
 
-- [AGENTE](../AGENTE.md) — misión, autoridad, seguridad y ejecución.
-- [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
-- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
-- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) — medición de eficacia, autocorrección y cierre por evidencia.
-- [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
-- [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**, SHA, CI, implementación, bloqueos y plan.
-- [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
-- [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
-- [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — conservación y precedencia histórica.
+## Gobierno y entrada
 
-## Estado consolidado actual
+- [AGENTE](../AGENTE.md) — misión, autoridad y límites.
+- [AI-CONTEXT](AI-CONTEXT.md) — orden de lectura y precedencia.
+- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — contexto estable y mapa de sistemas.
+- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — autoridad, SSOT y autonomía.
+- [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) — procedimiento de ejecución.
+- [STATE-NOW](STATE-NOW.md) — estado operativo, SHA, PR y aceptación.
+- [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía y mantenimiento.
+- [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — conservación histórica.
 
-- [Auditoría histórica de commits y deuda de código (2026-12-29)](audits/2026-12-29-code-debt-history-review.md) — diffs #2154–#2173, residuos de #2168, fixture TPV y decisiones de conservación.
+## Arquitectura y contratos
 
-- [Auditoría de impacto y deuda posterior a ediciones (2026-12-29)](audits/2026-12-29-post-edit-debt-audit.md) — PR #2146–#2169, limpieza segura, cierres Z, lectores canónicos y pendientes Runtime/tenant.
+- [PROJECT-CANON](PROJECT-CANON.md) — sistemas de registro y arquitectura.
+- [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) — directrices e invariantes.
+- [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) — Wix/Velo y SDK.
+- [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — clasificación y ejecución QA.
+- [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito, implementación y aceptación.
+- [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md) — criterios transversales de aceptación.
+- [RELEASE-READINESS](RELEASE-READINESS.md) — gates de release; consultar STATE-NOW para su estado.
 
+## Dominios
 
-- [Consolidación PR2/PR3 TPV, lectores y exportaciones (2026-12-29)](audits/2026-12-29-pr2-pr3-integration.md) — Bizum, cierres Z, lectores de campos físicos, CSV fiscal, paginación de trazas, CI y límites Runtime.
-
-- [Auditoría visual de componentes HTML (2026-12-29)](audits/2026-12-29-html-widgets-avenir-layout.md) — Avenir Light en los cinco widgets, proporciones responsive de #html1, CI y sincronización manual pendiente.
-
-- [Revalidación read-only de reservas Wix (2026-12-29)](audits/2026-12-29-live-wix-reservations-readback.md) — 24 pares duales, disponibilidad Bookings V2 en 15 días, estado de fianzas y límites Runtime.
-- [Auditoría de disponibilidad y fianzas de reservas (2026-12-29)](audits/2026-12-29-bookings-deposit-availability.md) — ventana 15 días, Bookings V2, siete servicios >100 EUR, acción Dashboard pendiente y cambios de interfaz integrados.
-- [Cierre de seguimiento de reservas y limpieza segura (2026-12-29)](audits/2026-12-29-reservations-followup-closeout.md) — actualización read-only de Wix, contrato nativo de depósitos parciales, PRs/CI integradas, limpieza no destructiva y bloqueos Runtime.
-- [Auditoría de cierre GitHub y bloqueos de proyecto (2026-12-28)](audits/2026-12-28-github-project-closeout.md) — corte HEAD, PR abiertas, issues, CI, branch protection y decisión RELEASE NO-GO.
-
-- [Auditoría de cierre SharePoint, TPV y GitHub (2026-12-28)](audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md) — evidencia histórica y límites de tenant; el addendum superior de STATE-NOW prevalece para el estado actual.
-
-- [Dossier de estado del repositorio (2026-12-28)](DOSSIER-ESTADO-ACTUAL-REPOSITORIO-2026-12-28.md) — snapshot histórico de las 05:29 Europe/Madrid; no usar como baseline vigente. [STATE-NOW](STATE-NOW.md) prevalece para estado, SHA, PR, CI y bloqueos.
-
-## Gobierno y contratos
-
-- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — gobierno, autoridad, SSOT y límites · [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) — procedimiento único F0–F12 y economía de contexto · [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md).
-- [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) · [PROJECT-CANON](PROJECT-CANON.md).
-- [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) · [QA-TESTING-POLICY](QA-TESTING-POLICY.md).
-- [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO; el estado real siempre se lee en STATE-NOW.
-
-## Reservas y TPV
-
-- [Auditoría arquitectónica de duplicidades Bookings DUP-01–DUP-12 (2026-12-28)](audits/2026-12-28-bookings-duplication-boundaries.md) — autoridad Wix, proyección CitasF2, F1/F2 con gap de exposición y plan de simplificación segura.
-
+### Reservas
 - [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md).
-- [Auditoría de reservas online RES-01–RES-28](audits/2026-12-28-reservas-online-auditoria-pendientes.md) — backlog priorizado, evidencia preliminar y pruebas de aceptación pendientes.
-- [HTMLADMIN-BUSINESS-COACH-DATA-MAP](architecture/HTMLADMIN-BUSINESS-COACH-DATA-MAP.md) — arquitectura, fuentes, métricas y portal editorial Business Coach.
-- [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — flujo TPV, datos, autorización, errores y cierre Z.
-- [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) · [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md).
-- Mapas de código: [Backend Velo](../src/backend/README.md) y [TPV v3](../src/backend/tpv/README.md).
+- [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
 
-## CMS y QA
+### TPV y caja
+- [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md).
+- [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md).
+- [Backend Velo](../src/backend/README.md) · [TPV](../src/backend/tpv/README.md).
 
-- [Conciliación ControlOperativo y cierre Z (2026-12-28)](audits/2026-12-28-controloperativo-alert-reconciliation.md) — 19 reservas canceladas/pagadas, seis pedidos, alerta de identidad y cierre Z; evidencia tenant read-only y bloqueos.
-- [Poda de código y campaña Runtime (2026-12-28)](audits/2026-12-28-code-pruning-runtime-campaign.md) — revalidación de handlers deprecated, `.jsw`, `suppressAuth`, CAS/read-back y límites de la campaña autenticada.
-- [Writer app-only Wix y Runtime autenticado (2026-12-28)](audits/2026-12-28-wix-app-only-writer-runtime-readiness.md) — presencia de secretos, estado de los gates, evidencia Graph delegada y campañas read-only pendientes.
-- [Evidencia SharePoint y preparación Runtime (2026-12-28)](audits/2026-12-28-live-qa-evidence-readiness.md) — rutas físicas QA existentes, ACL delegada, canario preexistente y límites del writer app-only Wix.
-- [Contrato anotaciones E2E CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md).
-- [Auditoría TPV RBAC / QA / F1-F2 (2026-12-23)](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md) — evidencia fechada de PR #1637; Runtime pendiente.
-- [Auditoría anotaciones QA TPV Runtime (2026-12-23)](audits/2026-12-23-tpv-qa-annotation-runtime-bridge.md) — PR #1643, read-back CMS y bloqueos de aceptación.
-- [Auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md) — **histórica/supersedida por PR #1723**; no describe el código activo.
+### CMS y datos
+- [ESQUEMA_CMS](ESQUEMA_CMS.md).
+- [Matriz QA Runtime](../tests/runtime/QA-EXECUTION-MATRIX.md).
 
-## Microsoft 365
-
-- [Dossier consolidado de Capa Externa (2026-12-28)](architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md) — decisiones de negocio, topología RAW/Gestoría, exportables CSV, datos faltantes y gates Fase 1–3.
-
+### Microsoft 365 / SharePoint
 - [Arquitectura Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
-- [Backlog Wix → Graph](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) — tareas técnicas; estado reconciliado con STATE-NOW.
-- [Registro de campos Wix → Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) — inventario, no mapping aprobado ni libro fiscal.
-- [Arquitectura SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
-- [Auditoría SharePoint rutas canónicas y ACL (2026-12-26)](audits/2026-12-26-sharepoint-canonical-route-preflight.md) — evidencia Graph delegada, discrepancia `AAAA-Tn` y gates app-only pendientes.
+- [Tareas pendientes Wix → Graph](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md).
+- [Arquitectura física SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- [Registro de campos Wix → Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json).
 
-## Fiscalidad
+### Fiscal
+- [Canon fiscal AEAT](architecture/AEAT-CANONICAL-FISCAL-SNAPSHOT.md).
+- [Dossier Veri*Factu / QR](architecture/VERIFACTU-QR-IMPLEMENTATION-DOSSIER.md).
 
-- [Snapshot fiscal canónico](architecture/AEAT-CANONICAL-FISCAL-SNAPSHOT.md).
-- [Dossier Veri*Factu / QR](architecture/VERIFACTU-QR-IMPLEMENTATION-DOSSIER.md) — referencia técnica; no habilita producción fiscal.
-- [Provisioning CMS AEAT](integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md) — writers cerrados.
+## Procedimientos y validación
 
-## Runtime y despliegue
-
-- [Auditoría profunda y checklist de despliegue (2026-12-25)](audits/2026-12-25-deep-audit-deployment-checklist.md) — doble pasada, evidencia GitHub/Wix y gates actuales; decisión NO-GO.
-
-- [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
-- [Reservas Test Site read-only — disponibilidad simple/dual](../tests/runtime/RUNTIME-TEST-PLAN.md) — ejecución condicionada a los gates del STATE-NOW.
+- [Preparación local](../SETUP.md).
+- [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
+- [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [Runner autenticado TPV Test Site — read-only](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
-- [Checklist despliegue](DEPLOYMENT-PENDING-CHECKLIST.md) — referencia supersedida; no ejecutar sin reconciliar con STATE-NOW.
-- [Dossier técnico 2026-12-22](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — fotografía histórica, no estado actual.
 
-## Estado técnico y fallos reproducibles
+## Evidencia histórica
 
-- [REALITY](../REALITY.md) — última lectura de publicación Wix, páginas y Runtime.
-- [FAILURES](../FAILURES.md) — fallos abiertos, correcciones aceptadas y reproducción mínima.
+Las auditorías y snapshots se consultan por fecha cuando una tarea necesita recuperar el razonamiento o comprobar una actuación concreta. No son instrucciones operativas ni fuentes del estado actual. La cronología de cambios de proyecto está en [AI-HISTORY](AI-HISTORY.md).
 
-## Auditorías y evidencias fechadas
-
-- [Consolidación GitHub (2026-12-28)](audits/2026-12-28-github-consolidation.md) — clasificación de PR #1994–#1997, CI del main, issues abiertas y decisión de no-go.
-
-- [Corrección entorno Test Site / CMS LIVE / Payments TEST (2026-12-24)](audits/2026-12-24-wix-test-site-live-safe-mode.md) — directiva del propietario y límites de verificación.
-- [Errores de validación Wix deployment (2026-12-24)](audits/2026-12-24-wix-deployment-undefined-globals.md) — globals ES2021 y referencias no definidas en reservas/TPV.
-- [Globals locales para Wix deployment lint (2026-12-24)](audits/2026-12-24-wix-deployment-file-scoped-globals.md) — corrección file-scoped para BigInt/globalThis tras reproducirse no-undef.
-- [Auditoría de correcciones P0 Booking/SharePoint (2026-12-28)](audits/2026-12-28-auditoria-correcciones-p0-bookings-sharepoint.md) — fencing de transacciones, redacción de preflight y matriz de estado de los 14 hallazgos.
-- [TPV CajaActual — CAS de reconciliación y límites Runtime (2026-12-28)](audits/2026-12-28-tpv-caja-reconciliation-cas.md) — corrección condicional integrada en PR #1958, CI offline y campaña Runtime aún no ejecutada.
-- [BigInt en snapshot fiscal AEAT (2026-12-28)](audits/2026-12-28-wix-aeat-snapshot-bigint.md) — corrección file-scoped y evidencia de PR #1839; validación Wix pendiente.
-- [Recuperación de compensación en reservas duales (2026-12-28)](audits/2026-12-28-dual-booking-compensation-recovery.md) — evidencia read-only del tenant, causa del fallo de lectura nativa y corrección en PR #1840.
-- [Reconciliación de fase F2 tras compensación (2026-12-28)](audits/2026-12-28-dual-booking-compensation-phase-reconciliation.md) — cinco cancelaciones nativas verificadas, F2 ausentes por Reader V2 y reconciliación integrada en PR #1847.
-- [Correlación MM_BOOK del widget de servicio (2026-12-24)](audits/2026-12-24-service-widget-message-correlation.md) — causa raíz, parche y límites de verificación de Runtime.
-- [Auditoría Runtime de reservas online (2026-12-24)](audits/2026-12-24-bookings-online-runtime-findings.md) — lectura Wix de Balayage F1/F2, disponibilidad nativa, parche fail-closed y aceptación pendiente.
-
-- [Auditoría limpieza QA 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md).
-- [Reconciliación PR #1641 y CI (2026-12-23)](audits/2026-12-23-pr-1641-documentation-reconciliation.md) — Bookings Reader V2, protección de evidencias y corrección de tests; Runtime y Graph writer permanecen bloqueados.
-- [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define precedencia. Snapshots y auditorías fechadas conservan evidencia; no gobiernan el estado vigente.
-- Los diseños RAW/Outbox y Power Automate writer están retirados; se conservan como historial y no son instrucciones ejecutables.
-
-## Continuidad histórica — solo consulta
-
-- [Auditoría global y dossier de continuidad (2026-12-01)](audits/2026-12-01-global-audit-and-handoff.md) — fotografía histórica; para continuidad actual usar [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) y [STATE-NOW](STATE-NOW.md).
-- [Dossier de continuidad histórico (2026-12-01)](archive/2026-12/DOSSIER-CONTINUACION-HISTORY-2026-12-01.md) — archivo histórico, no operativo.
-- [Dossier técnico y checklist de despliegue (2026-12-22)](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — snapshot histórico, no estado vigente.
-- [Auditoría de reservas online y complementos nativos (2026-12-28)](audits/2026-12-28-reservations-addons-cleanup.md) — selección de Add-On Groups, validación y retirada de probe QA.
+No mantener en este índice inventarios de PR, listas de hallazgos cerrados ni snapshots de estado. Añadir una auditoría solo cuando sea necesaria para una tarea activa o conserve evidencia relevante.
