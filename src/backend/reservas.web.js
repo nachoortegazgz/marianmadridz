@@ -699,8 +699,6 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     }
     const currency = _safeTrim(nativeService?.payment?.fixed?.price?.currency) || null;
     const nativePaymentOptions = nativeService?.payment?.options || {};
-    const nativeFixedPayment = nativeService?.payment?.fixed || {};
-    const nativeDeposit = nativeFixedPayment.deposit || {};
     const nativePricingPlanIds = Array.isArray(nativeService?.payment?.pricingPlanIds)
         ? nativeService.payment.pricingPlanIds
         : [];
