@@ -4,31 +4,32 @@
 **Autoridad:** [STATE-NOW](STATE-NOW.md) gobierna el estado del proyecto; [AGENTE](../AGENTE.md), el contrato operativo y el algoritmo gobiernan instrucciones y permisos. Este handoff debe revalidarse.
 
 ## Objetivo activo
-Cerrar la actualización post-merge de estado y auditorías, sin extender el alcance a Wix Runtime ni a cambios funcionales.
+Cerrar la última actualización documental post-merge y dejar el estado de gobierno IA coherente.
 
 ## Último SHA
-Baseline F0 revalidado: `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. PR #2174 integrada mediante squash.
+Baseline F0 revalidado: `main@7943a058b0427041620b0690d825c666e03d8e1e`. PR #2174 y PR #2187 integradas mediante squash.
 
 ## Trabajo realizado
-PR #2174 integrada: gobierno del agente, contrato operativo, algoritmo F0–F12, antibucle, contexto, prompting, política documental, handoff, índice, validador y test node:test. Se conservaron documentos históricos. PR #2184 y #2186 cerradas sin merge; PR #2183 cerrada y supersedida por #2187.
+PR #2174 integró gobierno del agente, contrato operativo, algoritmo F0–F12, antibucle, contexto, prompting, política documental, handoff, índice, validador y test node:test. PR #2187 actualizó STATE-NOW y auditorías post-merge. Se conservaron documentos históricos; PR #2184/#2186 cerradas sin merge por eliminaciones históricas o intento de habilitar writer/cron.
 
 ## Evidencias
-- Main merge SHA `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`: Documentation quality SUCCESS run `52471014025`; Wix platform guards SUCCESS run `52471013947`; Backend offline quality gates SUCCESS run `52471013933`.
-- El diff integrado de PR #2174 fue exclusivamente documental, workflow de calidad, validador y test documental; sin cambios funcionales ni eliminaciones históricas.
-- GET `/branches/main/protection` devuelve 403 desde esta integración; la configuración de branch protection no pudo confirmarse. Los checks observados sí terminaron SUCCESS.
+- Main post-merge de PR #2187: Documentation quality SUCCESS run `52471901542`; Backend offline quality gates SUCCESS run `52471901543`.
+- Wix platform guards SUCCESS run `52471013947` en el SHA de código `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- GET `/branches/main/protection` devuelve 403 desde la integración; no se pudo confirmar la configuración de branch protection. Los checks observados sí terminaron SUCCESS.
+- PR #2192 contiene solo actualización documental post-merge; su CI debe verificarse sobre el head SHA final.
 - No se ejecutó Wix Runtime, E2E, tenant, CMS, pagos, SharePoint, jobs ni publicación como parte de esta consolidación.
 
 ## Tareas pendientes
-Completar checks de PR #2192 sobre su head SHA final y fusionar solo si está actualizada con main, mergeable_state=clean y checks requeridos SUCCESS. Mantener PR #2176 Draft; PR #2188/#2189/#2190 cerradas sin merge y SharePoint writer default-off.
+Completar checks de PR #2192 sobre su SHA final y fusionar solo si está actualizada con main, mergeable_state=clean y checks requeridos SUCCESS. PR #2176 permanece Draft y requiere autorización específica para job/cron y escrituras financieras.
 
 ## Bloqueos
-La aceptación comercial Runtime/E2E de reservas, TPV y caja sigue pendiente fuera del alcance documental. El gate de branch protection no es legible desde esta conexión (HTTP 403); solo un propietario/admin puede confirmarlo.
+La aceptación Runtime/E2E de Wix sigue pendiente fuera del alcance documental. El gate de branch protection no es legible desde esta conexión (HTTP 403); solo un propietario/admin puede confirmarlo.
 
 ## Restricciones
 No modificar código funcional, lógica de negocio, Wix, CMS, pagos, reservas, AEAT, SharePoint, secretos, permisos ni configuración externa. No publicar ni desplegar.
 
 ## Siguiente acción
-Revalidar PR #2187 y el main HEAD en vivo; completar la integración documental post-merge.
+Revalidar PR #2192 y el main HEAD en vivo; completar la transferencia con SHA, CI y estado post-merge.
 
 ## Plantilla de actualización
 - Fecha/hora y agente/sesión:
