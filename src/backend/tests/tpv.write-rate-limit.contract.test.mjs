@@ -18,13 +18,20 @@ const methodBlock = async (path, method) => {
         assert.ok(coreEnd > coreStart, "registrarVentaCore must close before its WebMethod wrapper");
         return source.slice(coreStart, coreEnd) + "\n" + wrapper;
     }
+    if (method === "registrarCobroVentaPendiente") {
+        const coreStart = source.indexOf("async function registrarCobroVentaPendienteCore(");
+        const coreEnd = source.indexOf("\nexport const registrarCobroVentaPendiente =", coreStart);
+        assert.notEqual(coreStart, -1, "pending-payment core must exist");
+        assert.ok(coreEnd > coreStart, "pending-payment core must close before its WebMethod wrapper");
+        return source.slice(coreStart, coreEnd) + "\n" + wrapper;
+    }
     return wrapper;
 };
 
 const assertRateLimited = async ({ path, method, identity, limiter }) => {
     const block = await methodBlock(path, method);
     const identityIndex = identity === "staffAccess"
-        ? block.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
+        ? block.indexOf("await requireTpvStaffCollaboratorAccess(traceId)")
         : block.indexOf(`await ${identity}(traceId)`);
     const limiterIndex = block.indexOf(limiter);
     assert.notEqual(identityIndex, -1, `${method} must resolve best-effort operator attribution`);
