@@ -152,3 +152,10 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Revisión estructural inicial: fases F0–F12 presentes; referencias operativas F0–F11 retiradas de los documentos activos actualizados. Se detectaron y corrigieron descripciones duplicadas en INDEX y redundancia de instrucciones en AGENTE.
 - Checks, verificación automatizada de enlaces y revisión final del diff: pendientes; no declarar PASS hasta observar resultados terminales del SHA final.
 - Revisión adicional de no redundancia: la prioridad P0–P4 queda definida solo en F2 del algoritmo; AI-OPERATING-CONTRACT y AGENT-SELF-CORRECTION-PROTOCOL la referencian en lugar de repetirla. AGENTE remite a F2 y conserva únicamente la regla de paralelismo/serialización.
+
+
+## 2026-12-29 — auditoría de impacto y deuda posterior a ediciones
+- Baseline viva: `main@7d069dbf4327f8ec8439c22163d02d8784732d26`; PR abiertas: 0 al corte. Revisadas las ediciones de reservas/fianzas, widgets, CMS, TPV, cierres Z, trazas y exportación.
+- Contraste de diffs y consumidores: se confirma retirada de CSS/fuentes obsoletas; no se elimina `assertHistoricoCierresZ` ni el hook CMS porque siguen conectados. La colección histórica y los ledgers append-only se conservan.
+- PR #2154–#2157 integradas; checks exactos de sus SHA de PR SUCCESS. Los workflows post-merge del HEAD final quedaron CANCELLED; requieren reejecución para certificar el corte.
+- Se crea `docs/audits/2026-12-29-post-edit-debt-audit.md` y se reconcilian STATE-NOW e INDEX. Runtime Wix, visual embeds, TPV E2E, checkout, Graph y despliegue permanecen no acreditados; RELEASE NO-GO.
