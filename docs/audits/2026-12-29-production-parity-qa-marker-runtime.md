@@ -4,7 +4,7 @@
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Baseline:** `main@4e6659c5d43c4672c789c62c74a99daad318d4f4`  
 **PR:** [#2204](https://github.com/nachoortegazgz/marianmadridz/pull/2204)  
-**Head de auditoría:** `def8a3e16df4fa7e3ba5ac346a5838231e785a8b`
+**Head verificado:** `f7360fc263abece3ec1da4f7dbe9e51269590b04`
 
 ## Hallazgo
 
@@ -29,8 +29,10 @@ El backend desplegable contenía `createQaRecordMarker` y `ensureQaRecordMarker`
 ## Verificación
 
 - Diff GitHub: 12 archivos; generación trasladada fuera de `src/backend`.
-- Wix platform guards: SUCCESS para el head de la PR.
-- Backend quality gates: en ejecución al redactar este documento; no declarar PASS hasta consultar el resultado final del mismo SHA.
+- Backend quality gates: SUCCESS en el SHA `f7360fc263abece3ec1da4f7dbe9e51269590b04`; Layer 1: 62 suites / 851 PASS; Layer 2: 42 suites / 429 PASS; suite offline completa: 200 suites / 1.724 PASS; 0 fallos. SDK checks y ESLint: SUCCESS.
+- Wix platform guards: SUCCESS en el mismo SHA.
+- Markdown local links: SUCCESS en el mismo SHA.
+- Un SHA anterior falló por una aserción contractual que aún esperaba `BigInt` en el backend; se corrigió para comprobar el generador bajo `scripts/`, y el SHA final pasó todas las comprobaciones.
 - Wix Runtime/tenant: NOT RUN. Este cambio no acredita sincronización ni aceptación Runtime.
 
 ## Alcance pendiente
