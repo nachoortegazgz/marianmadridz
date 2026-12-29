@@ -666,7 +666,17 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                     break;
                 }
             }
-            if (!complete) break;
+            if (!complete) {
+                const domainResult = result.domains[domain];
+                const privacyFailure = domainResult?.status === "FAILED_CLOSED" &&
+                    [
+                        "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED",
+                        "SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD",
+                        "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD",
+                    ].includes(domainResult.code);
+                if (privacyFailure) continue;
+                break;
+            }
             result.synced += domainState.synced;
             result.domains[domain] = dryRun
                 ? { status: "READ_ONLY", read: domainState.read, payloadsPreflighted: domainState.preflighted, skipped: domainState.skipped, routesVerified: [...domainState.routes.keys()] }
