@@ -18,6 +18,11 @@ test("execution traces use the ordinary CMS DAL, Wix permissions and append-only
     assert.ok(writer.includes("Permissions.Anyone"));
     assert.ok(writer.includes("requireTpvStaffCollaboratorAccess()"));
     assert.ok(writer.includes("readExecutionTraces = webMethod("));
+    assert.ok(writer.includes("const pageLimit = 100;"));
+    assert.ok(writer.includes("const maxPages = 20;"));
+    assert.ok(writer.includes("while (page.hasNext)"));
+    assert.ok(writer.includes("typeof page.next !== \"function\""));
+    assert.ok(writer.includes("EXECUTION_TRACE_READ_RESPONSE_INVALID"));
     assert.ok(writer.includes("cleanupSyntheticExecutionTraces = webMethod("));
     assert.equal((writer.match(/requireTpvMarianManager\(\)/g) || []).length, 2);
     assert.ok(writer.includes("insertItem(COLLECTION, expected)"));

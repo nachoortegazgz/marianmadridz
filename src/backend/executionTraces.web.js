@@ -90,17 +90,31 @@ export const readExecutionTraces = webMethod(
     async (input = {}) => {
         await requireTpvMarianManager();
         const executionId = validateExecutionId(input.executionId);
-        const result = await queryItems({
+        const pageLimit = 100;
+        const maxPages = 20;
+        const items = [];
+        let page = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { executionId: { $eq: executionId } },
             sort: [{ fieldName: "scenarioId", order: "ASC" }],
-            limit: 100,
+            limit: pageLimit,
             offset: 0,
             consistency: CONSISTENCY.STRONG,
         });
-        if (result.hasNext) fail("EXECUTION_TRACE_READ_PAGE_LIMIT_EXCEEDED");
-        const traces = result.items.map(projectExecutionTrace).filter(Boolean);
-        const unverifiedCount = result.items.filter((item) => item?.recordNature === "LEGACY_UNVERIFIED").length;
+        let pageCount = 1;
+        if (!Array.isArray(page?.items)) fail("EXECUTION_TRACE_READ_RESPONSE_INVALID");
+        items.push(...page.items);
+        while (page.hasNext) {
+            if (pageCount >= maxPages || typeof page.next !== "function") {
+                fail("EXECUTION_TRACE_READ_PAGE_LIMIT_EXCEEDED");
+            }
+            page = await page.next();
+            pageCount++;
+            if (!Array.isArray(page?.items)) fail("EXECUTION_TRACE_READ_RESPONSE_INVALID");
+            items.push(...page.items);
+        }
+        const traces = items.map(projectExecutionTrace).filter(Boolean);
+        const unverifiedCount = items.filter((item) => item?.recordNature === "LEGACY_UNVERIFIED").length;
         return { status: "OK", executionId, count: traces.length, unverifiedCount, traces };
     }
 );
