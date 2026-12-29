@@ -1,3 +1,33 @@
+# CORTE DE CONSOLIDACIÓN — 2026-12-29 08:xx Europe/Madrid (revalidado en GitHub)
+
+> Este bloque es la cabecera de estado más reciente. Sustituye los SHA/PR snapshots inferiores; la historia se conserva para trazabilidad. No equivale a aceptación comercial ni a cierre de RELEASE.
+
+## Baseline GitHub
+- Repositorio: `nachoortegazgz/marianmadridz`; rama `main`; HEAD `bbbf5ea0d7b1efb96b62668183b941228b20907a` (commit firmado: `docs(state): finalize post-merge baseline and continuity`).
+- La comparación `c58b86824b6efbe3657cdbab6ef453ce7237da60...bbbf5ea0d7b1efb96b62668183b941228b20907a` devuelve 7 commits, 0 behind. El commit HEAD es documental; el intervalo incluye además cambios de #2182/#2185 y otros documentos/código UI. No confundir el último commit con todo el intervalo.
+- PR abiertas: solo #2176, Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base SHA `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`; GitHub informa `mergeable=false`. Sus workflows Backend quality gates (`52467537661`) y Wix platform guards (`52467537654`) terminaron SUCCESS en ese head, pero la rama no está actualizada con main.
+- #2176 añade cron horario `14 * * * *` y writer interno que puede actualizar `OrderTransactions`, `MovimientosCaja` y `TransaccionesTPV` con pagos ya confirmados. Aunque no captura dinero, ejecuta escrituras financieras automáticas. Mantener Draft y NO fusionar/activar hasta autorización específica del propietario para entorno, registros `PRUEBA` y gate de activación. La solicitud general de consolidación no sustituye esa autorización.
+- CI en main HEAD: Documentation quality SUCCESS (run `52472982359`); Backend offline quality gates IN_PROGRESS (run `52472982326`); no se observó un run push de Wix platform guards para este HEAD. Combined commit status no devuelve estados. No declarar CI completo hasta finalizar y consultar los workflows requeridos sobre el SHA exacto.
+- La API de branch devuelve `protected=false` y `protection.enabled=false`; el hardening de rama no está aplicado. Issue #210 abierta. No se modificaron reglas/permisos.
+
+## Integraciones y limpieza de código
+- PR2/PR3 y correcciones TPV previas integradas: #2154, #2157, #2161, #2162, #2168, #2169, #2173, #2177; #2173/#2177 y los lotes de documentación/código #2180/#2182/#2185/#2174/#2187 constan integrados en la línea actual.
+- La auditoría `docs/audits/2026-12-29-code-debt-history-review.md` documenta la eliminación de la rama DAL de inserción inalcanzable de `HistoricoCierresZ`, el JSDoc huérfano de recuperación TPV y referencias de tests obsoletas; también confirma el reader físico compartido y la fixture corregida. Los hooks/validadores CMS, helpers con consumidores y ledgers históricos se conservaron por seguir activos o tener valor probatorio.
+- No se ha acreditado código adicional muerto que justifique una purga amplia. #2176 no forma parte de main y no se debe confundir con código activo ni eliminar por similitud.
+- Writer SharePoint está deshabilitado por defecto y fail-closed (#2182); no habilitar Graph, cron, uploads, cursores ni ACL. AEAT/Veri*Factu permanece fuera del MVP, TEST_EXTERNAL, producción fiscal bloqueada.
+
+## Issues abiertas — inventario completo devuelto por búsqueda GitHub (30)
+- P0 / integridad y release: #525 CajaActual CAS y concurrencia Runtime; #1640 backlog de salida B1–B4/C1–C4; #441 webhook POS/fiscal Runtime; #1204 carrera expiración/pago Cart V2; #520 automatizaciones Wix activas; #1210 lifecycle F2; #1212 entorno no productivo Bookings; #416 compensaciones fiscales y singleton; #290 claims atómicos de eventos.
+- P1 / seguridad, datos e integración: #210 protección de main; #522 flags pago ServiciosCatalogo/Bookings internos; #173 ACL y Graph read-back QA; #1616 roles TPV Runtime; #291 política removeById; #1918 clasificación de cobro offline TPV; #261 inserciones manuales en ledgers; #1792 rectificaciones AEAT/calendario Runtime; #523 reconciliación CitasF2 cancelaciones; #188 E2E área cliente F1/F2; #211 campaña E2E Bookings/Payments; #164 validación MessageEvent.source; #159 display-token idempotente; #162 recuperación reprogramación dual.
+- P2 / catálogo, web y evolución: #1902 Members Area y promesas de confirmación; #1931 actualización selectiva SDK Wix; #415 MapaStaff/DatosFiscales; #237 inventario Wix Stores; #224 ZONA STAFF; #972 clasificación histórica POS; #209 Veri*Factu fuera del MVP.
+- No cerrar issues por tener código integrado o CI verde cuando el criterio abierto es Runtime, tenant, seguridad, aprobación o conciliación. #1640 es el backlog maestro de release; los issues subordinados conservan su propio criterio.
+
+## Wix y aceptación comercial
+- El último corte tenant documentado en STATE-NOW es read-only; no se ejecutó aquí ninguna lectura Wix Runtime/tenant. Los datos de ese snapshot no se presentan como verificados en esta intervención.
+- Permanecen pendientes sincronización manual de embeds al Editor clásico, revisión visual/funcional Runtime, roles efectivos, CajaActual tras recuento físico, batería TPV (incluido hardware), ciclo F1/F2/Cart V2, checkout, persistencia/read-back y conciliación.
+- No se ejecutaron cobros, capturas, reembolsos, reservas, notificaciones, automatizaciones, jobs, escrituras CMS/SharePoint, remisiones AEAT ni publicación.
+- **Decisión:** consolidación Git y limpieza focalizada integradas; RELEASE permanece **NO-GO**. No es honesto declarar proyecto sin pendientes. Los pendientes restantes dependen de aceptación Runtime/tenant, configuración/identidad propietaria o autorización explícita para efectos externos.
+
 # CORTE OPERATIVO VIGENTE — 2026-12-29 (main revalidado tras PR #2187)
 
 > Este bloque prevalece sobre snapshots inferiores. El estado de producción solo se afirma con evidencia de lectura; Runtime y E2E se declaran por separado.
