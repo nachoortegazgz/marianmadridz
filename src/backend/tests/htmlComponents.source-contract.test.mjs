@@ -599,3 +599,27 @@ test("booking calendar discloses the native online deposit and remaining in-pers
   assert.match(summary, /sumDeposit/);
   assert.match(summary, /sumBalance/);
 });
+
+
+test("all HTML components use the Avenir Light uppercase presentation layer", () => {
+  for (const [label, html] of [
+    ["booking calendar", calendarHtml],
+    ["booking confirmation", confirmationHtml],
+    ["TPV cashier", tpvHtml],
+    ["admin", adminHtml],
+    ["service widget", serviceHtml],
+  ]) {
+    assert.match(html, /id="mm-avenir-light-presentation"/, label + " must declare the shared presentation layer");
+    assert.match(html, /font-family:\s*"Avenir Light",\s*"Avenir Next",\s*Avenir,\s*sans-serif\s*!important/i,
+      label + " must prefer Avenir Light");
+    assert.match(html, /text-transform:\s*uppercase\s*!important/i,
+      label + " must display interface text in uppercase");
+  }
+});
+
+test("booking calendar layout uses balanced desktop proportions and responsive stacking", () => {
+  assert.match(calendarHtml, /id="mm-booking-layout-proportions"/);
+  assert.match(calendarHtml, /grid-template-columns:\s*minmax\(230px,\s*\.9fr\)\s+minmax\(0,\s*2\.1fr\)/);
+  assert.match(calendarHtml, /grid-template-columns:\s*minmax\(0,\s*1\.9fr\)\s+minmax\(285px,\s*\.95fr\)/);
+  assert.match(calendarHtml, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.layout\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+});
