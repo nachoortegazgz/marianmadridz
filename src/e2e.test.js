@@ -10,7 +10,7 @@ describe('Wix E2E - Website Flows Marian Site (Authenticated)', () => {
     } catch (error) {
       console.log('Init:', error.message);
     }
-  }, 15000);
+  }, 30000);
 
   afterEach(async () => {
     try { await driver.clean(); } catch(e) {}

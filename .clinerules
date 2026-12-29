@@ -1,0 +1,12 @@
+# Reglas del proyecto Marian Madrid (Wix Classic + GitHub + Playwright)
+
+## Contexto técnico
+- Sitio Wix Classic (`wix.config.json`) conectado a GitHub con `@wix/cli@1.2.22`.
+- Estructura ESM (`"type": "module"` / `.mjs`).
+- El TPV vive en `/tpv` dentro de un `HtmlComponent` (`#htmlTPV.txt`) que se comunica con Velo vía `postMessage`.
+
+## Reglas estrictas de seguridad (OBLIGATORIAS)
+1. **Modo por defecto READ-ONLY:** `wix preview` comparte datos reales y usa las `http-functions.js` de producción. NUNCA ejecutes flujos de escritura (abrir caja, registrar ventas, crear pedidos, cerrar sesiones ni disparar emails/AEAT) salvo que el usuario lo autorice explícitamente en el prompt.
+2. **Secretos prohibidos en Git:** NUNCA leas para mostrar en pantalla ni hagas commit de `.env*`, `storage-state.json`, `CLI_API_KEY`, `STORAGE_STATE_B64`, `WIX_QA_CUSTOMER_EMAIL` ni `WIX_QA_CUSTOMER_PHONE`.
+3. **Wix CLI PTY (`scripts/wix-preview-pty.py`):** `@wix/cli@1.2.22` muestra `Remote - default branch` y `Local code` en lugar de `Latest commit from ...`. Soporta ambas variantes limpiando códigos ANSI.
+4. **Verificación obligatoria:** Antes de dar por terminada una tarea, ejecuta las pruebas offline (`node --test src/backend/tests/*.test.mjs` y `python3 scripts/wix-preview-pty.py --self-test`) o los tests de Playwright pertinentes y muestra la salida real.

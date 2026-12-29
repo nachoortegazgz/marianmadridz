@@ -19,7 +19,7 @@ import time
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 SELECTOR_RE = re.compile(r"What would you like to preview\?", re.IGNORECASE)
-REMOTE_SOURCE_RE = re.compile(r"Latest commit from\s+(?:origin/)?[^\s]+", re.IGNORECASE)
+REMOTE_SOURCE_RE = re.compile(r"(?:Latest commit from\s+(?:origin/)?[^\s]+|Remote - default branch)", re.IGNORECASE)
 LOCAL_SOURCE_RE = re.compile(r"Local code", re.IGNORECASE)
 PREVIEW_URL_RE = re.compile(r"https?://wix\.to/[A-Za-z0-9]+", re.IGNORECASE)
 PREVIEW_SUCCESS_RE = re.compile(
