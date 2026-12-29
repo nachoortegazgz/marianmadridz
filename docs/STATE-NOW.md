@@ -1,17 +1,18 @@
-# CORTE OPERATIVO VIGENTE — 2026-12-29 (F0 revalidado tras PR #2180 y lectura Wix)
+# CORTE OPERATIVO VIGENTE — 2026-12-29 (revalidado tras PR #2182)
 
 > Este bloque prevalece sobre snapshots inferiores. Revalidar SHA, PR y tenant antes de cada acción.
 
 ## GitHub — estado F0
 
-- Repositorio: `nachoortegazgz/marianmadridz`; `main` en `f2c025df46e505586ad7a5d1669b305d279b84d1`.
+- Repositorio: `nachoortegazgz/marianmadridz`; `main` en `6a09dd011b885b74fd5fa24c4acaae7799429be1`.
 - PR #2180 integrada: botón CSV del libro de facturas en `#htmlAdmin.txt`, allowlist del bridge y descarga CSV real; Backend quality gates y Wix platform guards SUCCESS en el SHA final.
 - PR #2173 integrada: lector físico de `MovimientosCaja` y pruebas contractuales.
 - PR #2176 abierta: recuperación programada de ventas TPV; no fusionar/activar hasta autorización explícita del propietario para job/cron y escritor de recuperación.
 - PR #2181 abierta: proyección de cierres Z sin copiar `payloadFiscal` y exclusión laboral por defecto; no integrar antes del gate global de SharePoint.
-- PR #2182 abierta: restaura `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el fail-closed del writer externo; CI pendiente.
+- PR #2182 integrada en `6a09dd011b885b74fd5fa24c4acaae7799429be1`: restaura `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el fail-closed del writer externo; CI SUCCESS.
 - PR #2174 y #2179 abiertas: consolidación/limpieza documental con solapamiento en README, AI-CONTEXT y STATE-NOW; revisar como una sola consolidación para evitar perder evidencia o reintroducir duplicados.
 - PR #2174 y #2179 no sustituyen la lectura de checks del SHA actual. RELEASE sigue NO-GO.
+- Checks de main HEAD F0: Wix platform guards SUCCESS (run `52469610990`); Documentation quality SUCCESS (run `52469611031`); Backend offline quality gates SUCCESS (run `52469611106`).
 
 ## Wix — lectura y cambios efectivos del tenant
 
@@ -30,7 +31,7 @@
 - La Home publicada continúa mostrando el bloque plantilla Members Area / Bobby Fitness Studio / descarga de app (issue #1902).
 - No se ha sincronizado el HTML de GitHub al Wix Editor ni publicado cambios.
 - No se han ejecutado cobros, capturas, reservas, reembolsos, notificaciones ni E2E de caja.
-- El `main` del corte aún no contiene el gate global de SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED` estaba ausente y el cron llama al runner. PR #2182 corrige este riesgo; no habilitar writer/cron externo hasta que se integre el gate y exista autorización explícita.
+- PR #2182 ya restauró `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el fail-closed antes de cualquier efecto del writer externo. No se ejecutó writer Graph ni cron; no habilitarlos sin gate y autorización explícita.
 - SharePoint/Graph: sin upload real ni read-back desde Wix en esta intervención. AEAT/Veri*Factu permanece fuera del MVP y producción fiscal bloqueada.
 
 ## Bloqueos vitales para GO
@@ -42,21 +43,21 @@
 5. Ejecutar baterías Runtime y E2E controladas sin cobros reales.
 6. Mantener el writer SharePoint y la recuperación programada TPV desactivados hasta gates y autorización.
 
-# CORTE OPERATIVO VIGENTE — 2026-12-29 (HEAD main revalidado)
+# SNAPSHOT DE AUDITORÍA DOCUMENTAL — 2026-12-29 (baseline actualizado; supersedido por el bloque superior)
 
 > Este bloque es la cabecera vigente del estado. Los cortes fechados posteriores deben añadirse aquí arriba. El contenido histórico inferior se conserva para trazabilidad y no prevalece sobre esta cabecera ni sobre lecturas nuevas.
 
 ## GitHub — estado F0
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama consultada: `main`.
-- HEAD F0 actual: `f2c025df46e505586ad7a5d1669b305d279b84d1` — `fix(admin): expose fiscal invoice register CSV download`.
+- HEAD F0 actual: `6a09dd011b885b74fd5fa24c4acaae7799429be1` — `fix(admin): expose fiscal invoice register CSV download`.
 - PR #2165 integrada en `314dc6dc99bae28c13e240b06020c9e98c9f815f`; conserva auditoría post-edición y corrección documental del discriminador Ticket Z.
 - PR #2166 integrada en `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; `MovimientosCaja.movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
 - PR #2175 integrada en `083f7919167f74efbaf5b3dbdcece676fdc36dec`; documenta el gate de autorización para jobs y recuperación de cobros pendientes.
 - PR #2173 integrada en `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; normaliza el lector físico `MovimientosCaja` y sus pruebas contractuales.
 - PR #2171 cerrada sin merge. PR #2176 abierta para recuperación programada de ventas TPV; añadir jobs/cron y escrituras de recuperación exige autorización específica del propietario. No forma parte de esta consolidación.
 - PR #2174 abierta: esta consolidación documental en la rama `docs/ai-governance-consolidation-20261229-r2`; consultar GitHub para su head SHA vigente.
-- Checks en main HEAD F0: Wix platform guards SUCCESS (run `52469197431`); Backend offline quality gates IN_PROGRESS (run `52469197347`). Documentation quality SUCCESS en main previo `c58b86824b6efbe3657cdbab6ef453ce7237da60` (run `52468226637`).
+- Checks en main HEAD F0: Wix platform guards SUCCESS (run `52469610990`); Documentation quality SUCCESS (run `52469611031`); Backend offline quality gates SUCCESS (run `52469611106`).
 - Issues abiertas relevantes observadas: #1931 (auditoría/actualización selectiva de SDK Wix) y #1640 (backlog de release MVP NO-GO). No es un inventario exhaustivo.
 
 ## Estado de aceptación y restricciones
