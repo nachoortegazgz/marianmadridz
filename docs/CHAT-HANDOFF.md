@@ -11,7 +11,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 - PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada: actualización documental post-#2213.
 - PR #2221 abierta: consolidación documental basada en `main@f8fd057`; solo documentación, a la espera de CI final.
-- CI main HEAD: Backend quality gates IN_PROGRESS (run `52487463241`); Markdown local links SUCCESS (run `52487463227`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
+- CI main HEAD: Backend quality gates SUCCESS (run `52487463241`); Markdown local links SUCCESS (run `52487463227`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 
 ## Trabajo realizado
