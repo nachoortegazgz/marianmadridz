@@ -2,7 +2,7 @@ const ALLOWED_PUBLISHED_HOSTS = new Set([
     "marianmadrid.es",
     "www.marianmadrid.es",
 ]);
-const WIX_PREVIEW_HOST = "editor.wix.com";
+const WIX_PREVIEW_HOSTS = new Set(["editor.wix.com", "nachoortegazgz-marianmadrid.editor.wix.com"]);
 const WIX_PREVIEW_PATH = "/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53";
 const WIX_META_SITE_ID = "188bed94-177c-4bc9-a9f0-35080d874f3e";
 
@@ -32,7 +32,7 @@ export function isAllowedPublishedSiteOrigin(value) {
 
 export function isWixEditorPreviewUrl(value) {
     try {
-        return new URL(value).hostname === WIX_PREVIEW_HOST;
+        return WIX_PREVIEW_HOSTS.has(new URL(value).hostname);
     } catch {
         return false;
     }
@@ -55,7 +55,7 @@ export function validateWixPreviewUrl(value) {
         return url;
     }
 
-    if (url.hostname !== WIX_PREVIEW_HOST) throw new Error("WIX_PREVIEW_URL_HOST_NOT_ALLOWED");
+    if (!WIX_PREVIEW_HOSTS.has(url.hostname)) throw new Error("WIX_PREVIEW_URL_HOST_NOT_ALLOWED");
     const required = new Map([
         ["metaSiteId", WIX_META_SITE_ID],
     ]);
