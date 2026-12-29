@@ -173,6 +173,9 @@ test("TPV-BOOKING-10 custom offline checkout marks the native booking paid and s
     assert.match(source, /TPV_BOOKING_BALANCE_BOOKING_PAYMENT_READBACK_MISMATCH/);
     assert.match(source, /paymentStatus:\s*PAYMENT_STATUS\.PAID/);
     assert.match(source, /TPV_BOOKING_BALANCE_CITA_PAYMENT_READBACK_FAILED/);
+    assert.match(source, /orderReference\.tpvOfflineBookingOrder === true && paymentStatus === PAYMENT_STATUS\.PAID/);
+    assert.match(source, /finalStatus = "PAID"/);
+    assert.match(source, /finalStatus = "PAID_AWAITING_SYNC"/);
 });
 
 test("TPV-BOOKING-11 unresolved intents remain keyed by booking and payment intent across order creation", async () => {
@@ -188,5 +191,13 @@ test("TPV-BOOKING-12 online deposits reuse the existing booking order and no-ord
     assert.match(source, /selectedPaymentOption, 40\)\.toUpperCase\(\) !== "OFFLINE"/);
     assert.match(source, /paymentStatusOf\(cita\) !== PAYMENT_STATUS\.NOT_PAID/);
     assert.match(source, /if \(!orderId\) \{[\s\S]*?nativeBookingOrderIdOf/);
+});
+
+
+test("TPV-BOOKING-13 a new payment intent cannot replace an unresolved intent for the same booking", () => {
+    assert.match(source, /const unresolvedBookingIntents = pendingIntents\.filter/);
+    assert.match(source, /unresolvedBookingIntents\.length > 1/);
+    assert.match(source, /pendingIntent\.paymentIntentId, 80\) !== paymentIntentId/);
+    assert.match(source, /TPV_BOOKING_BALANCE_PENDING_INTENT_MISMATCH/);
 });
 
