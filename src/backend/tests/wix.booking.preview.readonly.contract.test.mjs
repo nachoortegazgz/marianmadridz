@@ -98,17 +98,20 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
-test("Bookings QA write workflow is disabled fail-closed before checkout, secrets, or external effects", () => {
-    const blockedWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
+test("Bookings QA write E2E is enabled only for the owner-attested isolated Test Site branch or explicit dispatch", () => {
+    const writeWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
 
-    assert.match(blockedWorkflow, /^  workflow_dispatch:/m);
-    assert.match(blockedWorkflow, /DISABLED fail-closed/);
-    assert.match(blockedWorkflow, /BLOCKED — Wix Bookings write E2E is disabled/);
-    assert.match(blockedWorkflow, /BOOKINGS_WRITE_E2E_DISABLED/);
-    assert.match(blockedWorkflow, /exit 1/);
-    assert.doesNotMatch(blockedWorkflow, /actions\/checkout|secrets\.|PLAYWRIGHT|WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE|wix-booking-preview-runtime-e2e/);
-    assert.match(blockedWorkflow, /No repository checkout was performed/);
-    assert.match(blockedWorkflow, /No booking, CMS, payment, notification, or other external write was attempted/);
+    assert.match(writeWorkflow, /^  workflow_dispatch:/m);
+    assert.match(writeWorkflow, /^  push:/m);
+    assert.match(writeWorkflow, /qa\/booking-e2e-owner-attested-20261229/);
+    assert.match(writeWorkflow, /inputs\.confirm_sandbox_writes == true/);
+    assert.match(writeWorkflow, /inputs\.confirm_notifications_guarded == true/);
+    assert.match(writeWorkflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.match(writeWorkflow, /WIX_BOOKING_TEST_NAME: Nacho Ortega/);
+    assert.match(writeWorkflow, /WIX_BOOKING_STORAGE_STATE_JSON/);
+    assert.match(writeWorkflow, /Remove private QA member state/);
+    assert.match(writeWorkflow, /Upload anonymized booking evidence/);
+    assert.doesNotMatch(writeWorkflow, /DISABLED fail-closed|BOOKINGS_WRITE_E2E_DISABLED/);
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
