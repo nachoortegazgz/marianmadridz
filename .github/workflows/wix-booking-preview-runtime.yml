@@ -27,10 +27,6 @@ on:
         required: true
         type: boolean
         default: false
-  push:
-    branches:
-      - qa/booking-e2e-owner-attested-20261229
-
 permissions:
   contents: read
 
@@ -45,8 +41,9 @@ concurrency:
 jobs:
   booking-preview-sandbox:
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/qa/booking-e2e-owner-attested-20261229') ||
-      (github.event_name == 'workflow_dispatch' && inputs.confirm_sandbox_writes == true && inputs.confirm_notifications_guarded == true)
+      github.event_name == 'workflow_dispatch' &&
+      inputs.confirm_sandbox_writes == true &&
+      inputs.confirm_notifications_guarded == true
     name: Wix Test Site — simple and dual booking with PRUEBA annotations
     runs-on: ubuntu-latest
     timeout-minutes: 35
