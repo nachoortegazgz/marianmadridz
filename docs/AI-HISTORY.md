@@ -185,3 +185,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - CI post-merge: Backend offline quality gates run `52467997428` SUCCESS; Wix platform guards run `52467997421` SUCCESS; Documentation quality run `52467997506` SUCCESS.
 - PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; reader físico separado y fixture corregida.
 - PR #2176 permanece Draft; no habilitar recuperación TPV programada sin autorización explícita y aceptación Runtime.
+
+
+## 2026-12-29 — actualización del baseline tras auditoría de deuda
+- Baseline F0 revalidado: `main@c58b86824b6efbe3657cdbab6ef453ce7237da60`; PR #2174 continúa abierta para consolidación documental.
+- Main incorpora una actualización adicional de AI-HISTORY, STATE-NOW y auditoría de deuda; la rama documental se reconcilia conservando esas evidencias.
+- PR #2176 permanece abierta y separada; no se activan jobs ni writers.

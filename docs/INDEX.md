@@ -2,15 +2,22 @@
 
 ## Entrada única y precedencia documental
 
-- [AGENTE](../AGENTE.md) — misión, autoridad, seguridad y ejecución.
+- [AGENTE](../AGENTE.md) — constitución del agente: misión, autoridad, seguridad y ejecución.
+- [CHAT-HANDOFF](CHAT-HANDOFF.md) — punto de reentrada entre sesiones; no sustituye STATE-NOW.
+- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — autoridad, SSOT, autonomía, autorizaciones y estados de resultado.
+- [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) — único procedimiento F0–F12.
+- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) — antibucle, registro de intentos y autocorrección.
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
 - [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
-- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) — medición de eficacia, autocorrección y cierre por evidencia.
 - [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
 - [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**, SHA, CI, implementación, bloqueos y plan.
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — conservación y precedencia histórica.
+
+## Auditoría de gobierno IA — 2026-12-29
+
+- [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
 ## Estado consolidado actual
 
