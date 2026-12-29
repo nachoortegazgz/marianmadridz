@@ -1,3 +1,35 @@
+# CORTE OPERATIVO VIGENTE — 2026-12-29 (HEAD main revalidado)
+
+> Este bloque es la cabecera vigente del estado. Los cortes fechados posteriores deben añadirse aquí arriba. El contenido histórico inferior se conserva para trazabilidad y no prevalece sobre esta cabecera ni sobre lecturas nuevas.
+
+## GitHub — estado F0
+
+- Repositorio: `nachoortegazgz/marianmadridz`; rama consultada: `main`.
+- HEAD F0 actual: `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763` — `test(wix): add eCommerce billing SDK mocks`.
+- PR #2165 integrada en `314dc6dc99bae28c13e240b06020c9e98c9f815f`; conserva auditoría post-edición y corrección documental del discriminador Ticket Z.
+- PR #2166 integrada en `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; `MovimientosCaja.movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
+- PR #2167 abierta: recuperación programada de ventas TPV pendientes; no se absorben sus cambios funcionales en esta consolidación.
+- PR #2174 abierta: esta consolidación documental. Head de la última lectura: `8a67cece888ef4ae5d56452c5b6226861d4112c3`; rama reconciliada con main, compare sin commits behind.
+- Checks en main HEAD F0: Wix platform guards SUCCESS (run `52467137144`); Backend offline quality gates IN_PROGRESS (run `52467137124`). Documentation quality más reciente SUCCESS en main previo `314dc6dc99bae28c13e240b06020c9e98c9f815f` (run `52466817606`).
+- Checks observados en PR #2174 head `8a67cece888ef4ae5d56452c5b6226861d4112c3`: Markdown local links QUEUED; Backend quality gates IN_PROGRESS. No declarar PASS hasta conclusión terminal del SHA exacto.
+- Issues abiertas relevantes observadas: #1931 (auditoría/actualización selectiva de SDK Wix) y #1640 (backlog de release MVP NO-GO). No es un inventario exhaustivo.
+
+## Estado de aceptación y restricciones
+
+- RELEASE global y reservas: NO-GO; GitHub/CI no acredita sincronización con Wix Editor, Runtime autenticado, checkout/pago E2E ni conciliación completa.
+- Cinco HTML embeds: sincronización manual al Wix Editor clásico y validación visual Runtime pendientes.
+- TPV: la recuperación programada de ventas pendientes sigue en PR #2167, no integrada al corte F0; la operatividad autenticada, roles efectivos, ventas/pagos/devoluciones, arqueo X, segundo recuento, cierre Z, read-back y conciliación requieren batería Runtime.
+- Reservas: checkout, persistencia/read-back y conciliación F1/F2 requieren aceptación Runtime/E2E; no inferirla de los tests offline ni del read-back de configuración.
+- SharePoint/Graph: permisos app-only, upload/read-back desde Wix y conciliación Runtime no acreditados; no activar writers ni cron por este documento.
+- AEAT/Veri*Factu: fuera del MVP; `TEST_EXTERNAL`; producción fiscal bloqueada. No cambiar flags, remisiones ni writers.
+- No se ejecutaron cobros, notificaciones, automatizaciones, jobs, escrituras CMS/SharePoint ni publicación durante esta auditoría documental.
+
+## Próxima acción
+
+Esperar checks terminales de PR #2174 sobre su SHA final, revisar diff y mergeability. Integrar solo si todos los checks requeridos SUCCESS y la rama permanece actualizada con main; después verificar merge SHA y CI post-merge.
+
+---
+
 # CORTE OPERATIVO VIGENTE — 2026-12-29 (revalidado tras PR #2165)
 
 > Este bloque es la cabecera vigente del estado. Los cortes fechados posteriores deben añadirse aquí arriba. El contenido histórico inferior se conserva para trazabilidad y no prevalece sobre esta cabecera ni sobre lecturas nuevas.
