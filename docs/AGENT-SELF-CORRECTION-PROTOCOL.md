@@ -28,7 +28,7 @@ Cada lote debe declarar antes de actuar:
 - Dependencias y autorizaciones necesarias.
 - Pruebas que demostrarán el resultado.
 
-Al terminar, clasificar cada criterio abordado como **PASS**, **FAIL**, **NOT RUN**, **SKIPPED** o **BLOCKED**. No retirar del denominador los criterios fallidos o bloqueados.
+Al terminar, clasificar cada resultado del trabajo como EJECUTADO, VERIFICADO, CORRECTO, PARCIAL, PENDIENTE o BLOQUEADO, según el contrato operativo. Para pruebas y checks conservar PASS, FAIL, NOT RUN, SKIPPED, IN_PROGRESS, CANCELLED o BLOCKED. No retirar del denominador los criterios fallidos o bloqueados.
 
 Métricas obligatorias, siempre con numerador, denominador, alcance y SHA:
 
@@ -58,6 +58,20 @@ Cuando un criterio falle o el resultado sea inferior al esperado:
 9. **Continuar:** ejecutar tareas independientes que no dependan del bloqueo.
 
 Está prohibido obtener PASS cambiando selectores para ocultar ausencia de componentes, relajando aserciones, omitiendo pruebas, introduciendo mocks que sustituyan la lógica real o convirtiendo errores en respuestas exitosas.
+
+### 3.1 Control antibucle obligatorio
+
+Para cada hipótesis que requiera operaciones repetibles, mantener un registro compacto: hipótesis y predicción; operación/fecha/SHA; resultado observable o error; interpretación; cambio de estrategia; siguiente acción.
+
+1. Máximo **dos intentos por la misma hipótesis** sin evidencia nueva ni cambio sustancial de estrategia. El segundo intento solo se permite si modifica una condición concreta y documentada; repetir exactamente la misma llamada/comando no cuenta como estrategia nueva.
+2. Antes de reintentar, comprobar si existe nueva evidencia, un cambio de SHA/configuración/entorno, un ajuste de parámetros justificado o una alternativa técnicamente distinta. Si no existe, no repetir.
+3. Detectar bucles por repetición de respuestas, llamadas, consultas, diagnósticos o propuestas sin reducción de incertidumbre ni cambio de resultado.
+4. Tras dos intentos no concluyentes, cambiar de alternativa: otra fuente, método de lectura, test focalizado, análisis de logs, aislamiento offline o tarea independiente. Si ninguna alternativa existe, documentar BLOQUEADO con evidencia y condición de desbloqueo.
+5. Recuperar el último estado válido (SHA, rama, PR, resultados y artefactos) antes de reanudar; no reiniciar tareas completadas ni repetir verificaciones cuyo objeto y SHA no hayan cambiado.
+6. Cada ciclo debe producir al menos uno de estos resultados: avance verificable, reducción explícita de incertidumbre, descarte de hipótesis con evidencia o decisión útil que cambie el siguiente paso. Si no produce ninguno, detener esa línea y cambiar de estrategia.
+7. Distinguir dificultad, latencia o espera de un bloqueo real. Un bloqueo requiere dependencia/capacidad/decisión ausente demostrada; mientras tanto, continuar trabajo independiente.
+
+No se reinicia el contador por cambiar el texto de la hipótesis si la operación, predicción y causa subyacente son las mismas. Registrar los intentos en la auditoría/handoff del lote; no crear un log global paralelo.
 
 ## 4. Prioridad y economía de ejecución
 
@@ -90,7 +104,7 @@ La autoevaluación debe valorar el resultado, no el esfuerzo declarado. No inven
 
 Este protocolo no amplía autorizaciones ni modifica contratos:
 
-- No modificar `main`, fusionar PR, publicar, desplegar ni cambiar secretos, permisos, ACL o configuración sensible sin autorización expresa.
+- No modificar `main` directamente. La integración Git por PR está autorizada permanentemente por el propietario y se ejecuta sin aprobación humana repetida únicamente al cumplir el gate exacto de [AGENTE](../AGENTE.md) y F9 del [algoritmo](AGENT-EXECUTION-ALGORITHM.md): SHA final probado, checks requeridos SUCCESS, rama actualizada con `main` y `mergeable_state=clean`. Esta autorización no cubre publicación/despliegue, secretos, permisos, ACL, configuración sensible ni efectos productivos.
 - No ejecutar cobros reales, notificaciones, escritores externos, automatizaciones, jobs ni remisiones AEAT sin gates y autorización específicos.
 - Mantener Veri*Factu fuera del MVP salvo `TEST_EXTERNAL`; producción fiscal bloqueada.
 - Wix mantiene autoridad transaccional de sus dominios; SharePoint es custodia documental.
