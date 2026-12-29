@@ -1,6 +1,6 @@
 import { auth } from "@wix/essentials";
 import { orders, orderTransactions, orderBilling, ordersSettings } from "@wix/ecom";
-import { buildTpvNativeOrderPayload } from "backend/tpv/tpvNativeOrderPayload";
+import { buildTpvNativeOrderPayload, assertTpvNativeOrderTaxReadback } from "backend/tpv/tpvNativeOrderPayload";
 import { fromMinorUnits, toMinorUnits } from "backend/tpv/tpvUtils";
 import { SDK_CONFIG } from "backend/internalConfig";
 
@@ -121,7 +121,8 @@ export async function findTpvNativeOrderByExternalId(input = {}) {
     return order ? normalizeOrder(order) : null;
 }
 
-async function verifyCreatedTpvOrder(orderId, externalOrderId, expectedTotalMinor) {
+async function verifyCreatedTpvOrder(orderId, externalOrderId, prepared) {
+    const expectedTotalMinor = toMinorUnits(prepared?.totalVenta, "TPV_ORDER_EXPECTED_TOTAL");
     const order = await readTpvNativeOrder(orderId);
     if (order.externalOrderId !== externalOrderId ||
         order.status !== "APPROVED" ||
@@ -129,6 +130,7 @@ async function verifyCreatedTpvOrder(orderId, externalOrderId, expectedTotalMino
         order.totalMinor !== expectedTotalMinor) {
         fail("TPV_WIX_ORDER_READBACK_MISMATCH");
     }
+    assertTpvNativeOrderTaxReadback(order.raw, prepared);
     return order;
 }
 
@@ -150,7 +152,7 @@ export async function createTpvNativeOrder(prepared, buyer, externalOrderId, sta
             return verifyCreatedTpvOrder(
                 recovered.orderId,
                 externalOrderId,
-                toMinorUnits(prepared.totalVenta, "TPV_ORDER_EXPECTED_TOTAL")
+                prepared
             );
         }
         fail("TPV_WIX_ORDER_CREATE_UNKNOWN", error);
@@ -179,7 +181,7 @@ export async function createTpvNativeOrder(prepared, buyer, externalOrderId, sta
     return verifyCreatedTpvOrder(
         normalized.orderId,
         externalOrderId,
-        toMinorUnits(prepared.totalVenta, "TPV_ORDER_EXPECTED_TOTAL")
+        prepared
     );
 }
 

@@ -206,3 +206,159 @@ export function buildTpvNativeOrderPayload(prepared, buyer = {}, externalOrderId
         }),
     });
 }
+
+function readOrderTaxMoneyMinor(value, field) {
+    const raw = value && typeof value === "object" ? value.amount : value;
+    if (raw === undefined || raw === null || String(raw).trim() === "") {
+        fail("TPV_ORDER_TAX_READBACK_MISSING:" + field);
+    }
+    try {
+        return toMinorUnits(raw, field);
+    } catch {
+        fail("TPV_ORDER_TAX_READBACK_INVALID:" + field);
+    }
+}
+
+function readOrderTaxRateUnits(breakdown) {
+    if (!Array.isArray(breakdown) || breakdown.length !== 1) {
+        fail("TPV_ORDER_TAX_READBACK_BREAKDOWN_INVALID");
+    }
+    const units = decimalToRateUnits(breakdown[0]?.rate);
+    if (units <= 0 || units > RATE_SCALE) {
+        fail("TPV_ORDER_TAX_READBACK_RATE_INVALID");
+    }
+    return units;
+}
+
+function addTaxReadbackGroup(groups, key, values) {
+    const current = groups.get(key);
+    if (!current) {
+        groups.set(key, { ...values });
+        return;
+    }
+    if (current.taxRateUnits !== values.taxRateUnits ||
+        current.taxIncludedInPrice !== values.taxIncludedInPrice) {
+        fail("TPV_ORDER_TAX_READBACK_GROUP_INCONSISTENT");
+    }
+    current.quantity += values.quantity;
+    current.taxableMinor += values.taxableMinor;
+    current.taxMinor += values.taxMinor;
+    current.totalMinor += values.totalMinor;
+}
+
+/**
+ * Verifies that the Wix Order read-back preserved the calculated tax.
+ * Uses current Order.taxInfo, OrderLineItem.taxInfo and priceSummary.tax.
+ */
+export function assertTpvNativeOrderTaxReadback(order, prepared) {
+    if (!order || !prepared || !Array.isArray(prepared.lineas) ||
+        prepared.lineas.length === 0 || !Array.isArray(order.lineItems) ||
+        order.lineItems.length === 0 ||
+        typeof prepared.taxIncludedInPrice !== "boolean" ||
+        order.taxIncludedInPrices !== prepared.taxIncludedInPrice ||
+        String(order.currency || "").toUpperCase() !== SDK_CONFIG.CURRENCY_CODE ||
+        order.taxInfo?.taxExempt === true) {
+        fail("TPV_ORDER_TAX_READBACK_MISMATCH");
+    }
+
+    const expected = new Map();
+    for (const line of prepared.lineas) {
+        const appId = String(line?.appId || "");
+        const itemId = String(line?.itemId || "");
+        if (!GUID.test(appId) || !GUID.test(itemId) ||
+            line.taxIncludedInPrice !== prepared.taxIncludedInPrice) {
+            fail("TPV_ORDER_TAX_READBACK_LINE_INVALID");
+        }
+        const quantity = Number(line.cantidad);
+        if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+            fail("TPV_ORDER_TAX_READBACK_QUANTITY_INVALID");
+        }
+        const taxableMinor = toMinorUnits(line.subtotalNeto, "TPV_EXPECTED_TAXABLE_AMOUNT");
+        const taxMinor = toMinorUnits(line.impuestosImporte, "TPV_EXPECTED_TAX_AMOUNT");
+        const totalMinor = toMinorUnits(line.totalLinea, "TPV_EXPECTED_TOTAL_AFTER_TAX");
+        if (taxableMinor + taxMinor !== totalMinor) {
+            fail("TPV_ORDER_TAX_READBACK_EXPECTED_LINE_MISMATCH");
+        }
+        const taxRateUnits = readOrderTaxRateUnits(line.desgloseImpuestos);
+        addTaxReadbackGroup(expected, appId + ":" + itemId, {
+            quantity,
+            taxableMinor,
+            taxMinor,
+            totalMinor,
+            taxRateUnits,
+            taxIncludedInPrice: line.taxIncludedInPrice,
+        });
+    }
+
+    const actual = new Map();
+    for (const line of order.lineItems) {
+        const appId = String(line?.catalogReference?.appId || "");
+        const itemId = String(line?.catalogReference?.catalogItemId || "");
+        const taxInfo = line?.taxInfo;
+        if (!GUID.test(appId) || !GUID.test(itemId) ||
+            !taxInfo || taxInfo.taxIncludedInPrice !== prepared.taxIncludedInPrice) {
+            fail("TPV_ORDER_TAX_READBACK_LINE_INVALID");
+        }
+        const quantity = Number(line.quantity);
+        if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+            fail("TPV_ORDER_TAX_READBACK_QUANTITY_INVALID");
+        }
+        const taxableMinor = readOrderTaxMoneyMinor(taxInfo.taxableAmount, "ORDER_LINE_TAXABLE_AMOUNT");
+        const taxMinor = readOrderTaxMoneyMinor(taxInfo.taxAmount, "ORDER_LINE_TAX_AMOUNT");
+        const totalMinor = readOrderTaxMoneyMinor(line.totalPriceAfterTax, "ORDER_LINE_TOTAL_AFTER_TAX");
+        const exemptMinor = taxInfo.exemptAmount?.amount == null
+            ? 0
+            : readOrderTaxMoneyMinor(taxInfo.exemptAmount, "ORDER_LINE_EXEMPT_AMOUNT");
+        if (exemptMinor !== 0 || taxableMinor + taxMinor !== totalMinor) {
+            fail("TPV_ORDER_TAX_READBACK_LINE_MISMATCH");
+        }
+        const taxRateUnits = readOrderTaxRateUnits(taxInfo.taxBreakdown);
+        addTaxReadbackGroup(actual, appId + ":" + itemId, {
+            quantity,
+            taxableMinor,
+            taxMinor,
+            totalMinor,
+            taxRateUnits,
+            taxIncludedInPrice: taxInfo.taxIncludedInPrice,
+        });
+    }
+
+    if (expected.size !== actual.size) fail("TPV_ORDER_TAX_READBACK_LINE_SET_MISMATCH");
+    for (const [key, expectedGroup] of expected) {
+        const actualGroup = actual.get(key);
+        if (!actualGroup ||
+            actualGroup.quantity !== expectedGroup.quantity ||
+            actualGroup.taxableMinor !== expectedGroup.taxableMinor ||
+            actualGroup.taxMinor !== expectedGroup.taxMinor ||
+            actualGroup.totalMinor !== expectedGroup.totalMinor ||
+            actualGroup.taxRateUnits !== expectedGroup.taxRateUnits ||
+            actualGroup.taxIncludedInPrice !== expectedGroup.taxIncludedInPrice) {
+            fail("TPV_ORDER_TAX_READBACK_LINE_MISMATCH");
+        }
+    }
+
+    const expectedTaxableMinor = toMinorUnits(prepared.subtotalNeto, "TPV_EXPECTED_TAXABLE_TOTAL");
+    const expectedTaxMinor = toMinorUnits(prepared.impuestosTotal, "TPV_EXPECTED_TAX_TOTAL");
+    const expectedTotalMinor = toMinorUnits(prepared.totalVenta, "TPV_EXPECTED_GROSS_TOTAL");
+    const orderTaxMinor = readOrderTaxMoneyMinor(order.taxInfo?.totalTax, "ORDER_TAX_INFO_TOTAL");
+    const summaryTaxMinor = readOrderTaxMoneyMinor(order.priceSummary?.tax, "ORDER_PRICE_SUMMARY_TAX");
+    const orderTotalMinor = readOrderTaxMoneyMinor(order.priceSummary?.total, "ORDER_PRICE_SUMMARY_TOTAL");
+    const actualTaxableMinor = [...actual.values()].reduce((sum, item) => sum + item.taxableMinor, 0);
+    const actualLineTaxMinor = [...actual.values()].reduce((sum, item) => sum + item.taxMinor, 0);
+    const actualLineTotalMinor = [...actual.values()].reduce((sum, item) => sum + item.totalMinor, 0);
+    if (actualTaxableMinor !== expectedTaxableMinor ||
+        actualLineTaxMinor !== expectedTaxMinor ||
+        actualLineTotalMinor !== expectedTotalMinor ||
+        orderTaxMinor !== expectedTaxMinor ||
+        summaryTaxMinor !== expectedTaxMinor ||
+        orderTotalMinor !== expectedTotalMinor) {
+        fail("TPV_ORDER_TAX_READBACK_SUMMARY_MISMATCH");
+    }
+
+    const totalExemptMinor = order.taxInfo?.totalExempt?.amount == null
+        ? 0
+        : readOrderTaxMoneyMinor(order.taxInfo.totalExempt, "ORDER_TOTAL_EXEMPT");
+    if (totalExemptMinor !== 0) fail("TPV_ORDER_TAX_READBACK_EXEMPTION_UNSUPPORTED");
+    return true;
+}
+

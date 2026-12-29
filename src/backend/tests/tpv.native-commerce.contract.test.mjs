@@ -221,3 +221,11 @@ test("order payment read-back retries a transient pending state and returns PAID
     assert.equal(reads, 2);
     assert.deepEqual(delays, [100]);
 });
+
+test("created Wix Orders must pass native tax read-back before TPV order acceptance", async () => {
+    const source = await readFile(adapterUrl, "utf8");
+    assert.match(source, /assertTpvNativeOrderTaxReadback/);
+    assert.match(source, /assertTpvNativeOrderTaxReadback\(order\.raw,\s*prepared\)/);
+    assert.match(source, /async function verifyCreatedTpvOrder\(orderId,\s*externalOrderId,\s*prepared\)/);
+});
+
