@@ -687,6 +687,14 @@ test("MVP payment channels allow optional CMS fixed deposits and no-deposit full
       expectedDepositAmountMinor: 3450,
     },
     {
+      price: 115,
+      depositType: "FIXED",
+      depositAmount: 34.50,
+      options: { online: true, inPerson: true, deposit: false },
+      expected: { online: false, inPerson: true },
+      expectedDepositAmountMinor: 0,
+    },
+    {
       price: 20,
       options: { online: true, inPerson: true, pricingPlan: true },
       expected: { online: true, inPerson: true },
@@ -705,7 +713,7 @@ test("MVP payment channels allow optional CMS fixed deposits and no-deposit full
       currency: "EUR",
       onlinePayment: false,
       inPersonPayment: false,
-      depositType: scenario.depositType || "FIXED",
+      depositType: scenario.depositType || "FREE",
       depositAmount: scenario.depositAmount ?? 0,
     });
     seedService(row, {
