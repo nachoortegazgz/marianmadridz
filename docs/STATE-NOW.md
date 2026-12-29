@@ -1,48 +1,50 @@
-# CORTE OPERATIVO VIGENTE — 2026-12-29 (revalidado tras PR #2182)
+# CORTE OPERATIVO VIGENTE — 2026-12-29 (main revalidado tras PR #2185 y #2174)
 
-> Este bloque prevalece sobre snapshots inferiores. Revalidar SHA, PR y tenant antes de cada acción.
+> Este bloque prevalece sobre snapshots inferiores. El estado de producción solo se afirma con evidencia de lectura; Runtime y E2E se declaran por separado.
 
 ## GitHub — estado F0
 
-- Repositorio: `nachoortegazgz/marianmadridz`; `main` en `6a09dd011b885b74fd5fa24c4acaae7799429be1`.
-- PR #2180 integrada: botón CSV del libro de facturas en `#htmlAdmin.txt`, allowlist del bridge y descarga CSV real; Backend quality gates y Wix platform guards SUCCESS en el SHA final.
+- Repositorio: `nachoortegazgz/marianmadridz`; `main` en `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- PR #2180 integrada: descarga CSV del libro de facturas en `#htmlAdmin.txt`, allowlist del bridge y descarga CSV real.
 - PR #2173 integrada: lector físico de `MovimientosCaja` y pruebas contractuales.
-- PR #2176 abierta: recuperación programada de ventas TPV; no fusionar/activar hasta autorización explícita del propietario para job/cron y escritor de recuperación.
-- PR #2181 cerrada sin merge, supersedida por #2185. PR #2185 abierta: proyección de cierres Z sin copiar `payloadFiscal` y exclusión laboral por defecto, conservando el gate global de SharePoint; CI pendiente.
-- PR #2182 integrada en `6a09dd011b885b74fd5fa24c4acaae7799429be1`: restaura `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el fail-closed del writer externo; CI SUCCESS.
-- PR #2174 abierta: consolidación de gobierno IA de esta rama. PR #2184 abierta: limpieza documental solapada que elimina 30 archivos históricos; se dejó comentario solicitando retención. PR #2179 está cerrada sin merge. PR #2183 abierta: actualización de auditoría histórica, sin eliminaciones.
-- PR #2185 abierta: exportación de cierre Z con sanitización y exclusión laboral por defecto; no integrar sin revisar sus checks/alcance. PR #2176 sigue Draft para recuperación TPV y no se activa sin autorización específica. PR #2174 y #2184 no sustituyen la lectura de checks del SHA actual. RELEASE sigue NO-GO.
-- Checks de main HEAD F0: Wix platform guards SUCCESS (run `52469610990`); Documentation quality SUCCESS (run `52469611031`); Backend offline quality gates SUCCESS (run `52469611106`).
+- PR #2182 integrada: `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y writer SharePoint fail-closed antes de lock/query/upload/cursor.
+- PR #2185 integrada: cierres Z desde `MovimientosCaja`; `payloadFiscal` se usa solo como selector Wix y se elimina antes de la proyección; `labor` queda fuera de dominios por defecto y falla cerrado si se solicita explícitamente sin allowlist.
+- PR #2174 integrada: gobierno IA, algoritmo de ejecución, política documental, índice canónico, auditoría de gobernanza y prueba automática.
+- PR #2186 cerrada sin merge: intentaba retirar el gate global y habilitar el cron de negocio; contradice el checklist actual.
+- PR #2184 abierta: limpieza documental amplia; no integrar mientras el contrato offline de índice/runbook falle y hasta revisar las eliminaciones de evidencia histórica.
+- PR #2183 abierta: actualización de auditoría histórica de deuda; no modifica código funcional, pendiente de rebase/checks.
+- PR #2176 Draft: recuperación programada de ventas TPV; no fusionar/activar sin autorización específica para job/cron y escrituras de estado financiero.
+- Checks del SHA actual `70fe0d7`: Wix platform guards SUCCESS; Markdown local links SUCCESS; Backend quality gates IN_PROGRESS. No declarar CI completo hasta su conclusión.
 
 ## Wix — lectura y cambios efectivos del tenant
 
 - Sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`: Published; Editor clásico; Velo; EUR; `Europe/Madrid`.
 - Bookings Services V2: 94 servicios nativos; 70 visibles y 24 ocultos.
-- Se actualizaron con revisiones actuales los 63 servicios visibles de hasta 100 EUR: `payment.options.online=false`, `inPerson=true`; siguen reservables online (`onlineBooking.enabled=true`). Se conservó el único pricing plan vinculado de Rayos V y se retiraron dos flags sin IDs de plan.
-- Los 7 servicios visibles superiores a 100 EUR tienen ahora depósito exacto del 30%, `online=true`, `deposit=true`, `fullUpfrontPaymentAllowed=false`, `inPerson=false`. Pack Novia Completo (290 EUR) se actualizó a depósito de 87 EUR.
-- Disponibilidad real read-only (Time Slots V2, 2026-12-29): tres servicios representativos (Barba Perfecta, Pack Novia Completo y Pack Corte + Mechas) devolvieron 10 slots cada uno, `timeZone=Europe/Madrid`, desde 30/12/2026 hasta 12/01/2027. Se consultó hasta 13/01 inclusive; no hubo slot el día 13 para esos tres servicios. No se creó ni retuvo ninguna reserva.
-- Restricción oficial Wix: `deposit=true` requiere `inPerson=false`. No exigir ambos valores true; el saldo pendiente se liquida en TPV. Esta lectura/configuración no acredita checkout Runtime ni cobro E2E.
-- `CajaActual`: consulta Wix Data V2 devuelve 0 elementos. No se inicializó `CAJA_PRINCIPAL` ni se registró fondo 300 EUR: requiere recuento físico y confirmación de caja real.
-- Bookings Staff V2: 3 proveedores con recurso reservable. La cuarta ficha es Nacho Ortega sin recurso de servicio; no debe añadirse al mapa de recursos STAFF. La consulta de roles de cuenta no expone el GUID del rol personalizado de Site Members `ROL MIEMBROS PROPIETARIO`; requiere lectura desde Wix Dashboard/identidad propietaria.
+- Los 63 servicios visibles de hasta 100 EUR están configurados `online=false`, `inPerson=true`; siguen reservables online (`onlineBooking.enabled=true`). Se conservó el único pricing plan realmente vinculado de Rayos V y se retiraron dos flags sin IDs de plan.
+- Los 7 servicios visibles superiores a 100 EUR tienen depósito exacto del 30%, `online=true`, `deposit=true`, `fullUpfrontPaymentAllowed=false`, `inPerson=false`. Pack Novia Completo (290 EUR) tiene depósito de 87 EUR.
+- Restricción oficial Wix: `deposit=true` requiere `inPerson=false`. El saldo pendiente del depósito se liquida en TPV; no exigir ambos valores true.
+- Disponibilidad real read-only (Time Slots V2, 2026-12-29): tres servicios representativos (Barba Perfecta, Pack Novia Completo y Pack Corte + Mechas) devolvieron 10 slots cada uno, `Europe/Madrid`, desde 30/12/2026 hasta 12/01/2027. Se consultó hasta 13/01 inclusive; no hubo slot el día 13 para esos tres servicios. No se creó ni retuvo reserva.
+- `CajaActual`: Wix Data V2 devuelve 0 elementos. No se inicializó `CAJA_PRINCIPAL` ni el fondo de 300 EUR: requiere recuento físico y confirmación de caja real.
+- Bookings Staff V2: tres proveedores con recurso reservable. La cuarta ficha es Nacho Ortega sin recurso de servicio; no debe añadirse al mapa STAFF. El GUID del rol personalizado Site Members `ROL MIEMBROS PROPIETARIO` no está expuesto por la API de roles de cuenta consultada; requiere lectura en Wix Dashboard/identidad propietaria.
 
 ## Código/UI y aceptación
 
-- `#htmlAdmin.txt` tiene ya en Git el botón de descarga CSV del libro de facturas y bridge permitido; aún falta sincronizar el embed en Wix Editor y comprobarlo en Runtime.
-- `#htmlTPV.txt` y `#htmlAdmin.txt` mantienen exportes Z en código; no se ha ejecutado Playwright Runtime.
+- `#htmlAdmin.txt` tiene en Git el botón CSV del libro de facturas y bridge permitido; aún falta sincronizar el embed en Wix Editor y comprobarlo en Runtime.
+- `#htmlTPV.txt` y `#htmlAdmin.txt` tienen exportes Z en código; no se ha ejecutado Playwright Runtime.
 - La Home publicada continúa mostrando el bloque plantilla Members Area / Bobby Fitness Studio / descarga de app (issue #1902).
-- No se ha sincronizado el HTML de GitHub al Wix Editor ni publicado cambios.
+- No se ha sincronizado HTML de GitHub al Wix Editor ni publicado cambios.
 - No se han ejecutado cobros, capturas, reservas, reembolsos, notificaciones ni E2E de caja.
-- PR #2182 ya restauró `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el fail-closed antes de cualquier efecto del writer externo. No se ejecutó writer Graph ni cron; no habilitarlos sin gate y autorización explícita.
-- SharePoint/Graph: sin upload real ni read-back desde Wix en esta intervención. AEAT/Veri*Factu permanece fuera del MVP y producción fiscal bloqueada.
+- SharePoint writer permanece deshabilitado. El cron declarado es no-op bajo el gate global; no se han realizado uploads Graph ni cambios de ACL/secrets.
+- AEAT/Veri*Factu continúa fuera del MVP; escrituras fiscales y fichaje siguen deshabilitados.
 
 ## Bloqueos vitales para GO
 
-1. Sincronizar los cinco HTML embeds al Wix Editor y validar Runtime publicado/autenticado.
+1. Sincronizar los HTML embeds al Wix Editor y validar Runtime publicado/autenticado.
 2. Obtener GUID real de `ROL MIEMBROS PROPIETARIO` y validar permisos con identidad Staff/Propietaria.
 3. Inicializar CajaActual solo tras recuento físico del fondo de apertura.
 4. Retirar el bloque plantilla de Home y revisar apps/cookies en Wix Editor.
 5. Ejecutar baterías Runtime y E2E controladas sin cobros reales.
-6. Mantener el writer SharePoint y la recuperación programada TPV desactivados hasta gates y autorización.
+6. Mantener SharePoint writer y recuperación programada TPV desactivados hasta gates y autorización.
 
 # SNAPSHOT DE AUDITORÍA DOCUMENTAL — 2026-12-29 (baseline actualizado; supersedido por el bloque superior)
 
