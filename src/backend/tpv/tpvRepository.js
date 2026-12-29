@@ -20,7 +20,7 @@ import {
     queryItems,
     wql,
 } from "backend/dataAccess";
-import { QA_RECORD_MARKERS_ENABLED, TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS, SDK_CONFIG } from "backend/internalConfig";
+import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, BUSINESS_COLLECTIONS, SINGLETONS, SDK_CONFIG } from "backend/internalConfig";
 import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
@@ -1765,14 +1765,8 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         record.operationDescription || record.externalReference || record.paymentReference || record.reference ||
         record.payload?.recordMarker || record.payload?.openingReason || record.payload?.externalReference || record.payload?.paymentReference || "";
     const markerCandidate = record.recordMarker || getPruebaMarker(markerSource);
-    const markerOptions = {
-        idempotencyKey: key,
-        sessionId,
-        occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,
-    };
     const recordMarker = resolveQaRecordMarker(
-        record.recordMarker || (isPruebaRecordMarker(markerCandidate) ? markerCandidate : undefined),
-        { enabled: QA_RECORD_MARKERS_ENABLED, ...markerOptions }
+        record.recordMarker || (isPruebaRecordMarker(markerCandidate) ? markerCandidate : undefined)
     );
     if (recordMarker) record.recordMarker = recordMarker;
     else delete record.recordMarker;
@@ -2173,14 +2167,8 @@ export async function appendTpvAudit({
         payload.operationDescription || payload.reason || payload.concept ||
         payload.externalReference || payload.reference || ""
     );
-    const markerOptions = {
-        idempotencyKey: key,
-        sessionId: payload.sessionId,
-        occurredAt: payload.occurredAt || payload.createdAt,
-    };
     const recordMarker = resolveQaRecordMarker(
-        payload.recordMarker || (isPruebaRecordMarker(markerCandidate) ? markerCandidate : undefined),
-        { enabled: QA_RECORD_MARKERS_ENABLED, ...markerOptions }
+        payload.recordMarker || (isPruebaRecordMarker(markerCandidate) ? markerCandidate : undefined)
     );
     const markedPayload = recordMarker ? { ...payload, recordMarker } : { ...payload };
     const recordMetadata = await createTpvRecordMetadata();
