@@ -16,7 +16,7 @@ on:
         description: "Exact Wix Editor Preview URL; native CMS data plane is LIVE. This job is read-only."
         required: true
         type: string
-        default: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
+        default: "https://editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e"
       booking_preview_root_url:
         description: "Test Site root URL; CMS is shared with Published (LIVE). Read-only only; include rc=test-site."
         required: true
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           test "$WIX_TPV_E2E_MODE" = "read-only"
           case "$WIX_PREVIEW_URL" in
-            https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/*) ;;
+            https://editor.wix.com/html/editor/web/renderer/external_preview/document/*) ;;
             *) echo "PREVIEW_RUNTIME_BLOCKED: TPV must use the canonical Wix Editor external_preview host and document route." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
           if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
