@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reserva Marian Madrid</title>
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Montserrat:wght@400;500;600;700&display=swap");
-
 :root{--bg:#fafafa;--panel:#fff;--text:#2d2d2d;--muted:#666;--accent:#b08d57;--accent-hover:#967845;--border:#e5e5e5;--soft:#f4f4f4;--danger:#d9534f;--success:#2e7d32;--radius:12px;--shadow:0 18px 42px rgba(45,38,29,.08)}
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body{margin:0;background:var(--bg);color:var(--text);padding:clamp(12px,3vw,28px);font-size:14px}.widget-container{max-width:1120px;margin:auto}h1{font:500 clamp(30px,4vw,46px)/1.02 Georgia,serif;letter-spacing:-.04em;color:#111;margin:0}
@@ -43,51 +41,48 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
   html, body { width:100%; height:100%; min-height:0; margin:0; }
   body { height:100dvh; overflow:hidden; }
   #root.widget-container { width:100%; max-width:1440px; height:100dvh; max-height:100dvh; overflow:auto; overscroll-behavior:contain; margin:0 auto; padding:clamp(10px,1.4vw,20px); }
-  .booking-hero { display:grid; grid-template-columns:minmax(220px,.72fr) minmax(0,1.28fr); gap:0; overflow:hidden; }
-  .booking-hero-image { width:100%; height:clamp(180px,26vh,280px); min-height:0; object-fit:cover; }
-  .booking-hero-copy { min-width:0; padding:clamp(16px,2vw,28px); }
+  .booking-hero { display:grid; grid-template-columns:minmax(230px,.9fr) minmax(0,2.1fr); gap:clamp(16px,2vw,24px); overflow:hidden; }
+  .booking-hero-image { width:100%; height:clamp(180px,26vh,280px); min-height:220px; object-fit:cover; }
+  .booking-hero-copy { min-width:0; padding:clamp(22px,3vw,34px); }
   .booking-hero-copy h1 { font-size:clamp(26px,3vw,42px); }
   .hero-summary { line-height:1.5; }
   .service-chips { display:flex; flex-wrap:wrap; gap:7px; }
-  .layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr); gap:clamp(10px,1.4vw,18px); align-items:start; }
-  .layout > div:first-child { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:10px; min-width:0; }
-  .layout > div:first-child > .panel:nth-of-type(1) { grid-column:1; }
-  .layout > div:first-child > .calendar-wrap { grid-column:2; grid-row:1 / span 2; min-width:0; }
-  .layout > div:first-child > .panel:nth-of-type(2) { grid-column:1; }
-  .layout > div:first-child > .panel:nth-of-type(3) { grid-column:1 / -1; }
-  .layout > div:first-child > .panel:nth-of-type(4) { grid-column:1 / -1; }
-  .layout > aside { position:sticky; top:10px; min-width:0; }
+  .layout { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(285px,.95fr); gap:clamp(18px,2.2vw,26px); align-items:start; }
+  .layout > div:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-content:start; min-width:0; }
+  .layout > div:first-child > .calendar-wrap { min-width:0; margin:0; gap:12px; }
+  .layout > div:first-child > .panel { margin-bottom:0; }
+  .layout > aside { position:sticky; top:10px; min-width:0; margin:0; padding:clamp(18px,2.2vw,26px); }
   .calendar-grid { gap:2px; }
   .day-cell { min-height:clamp(30px,4vh,40px); padding:4px 0; }
   .slots-grid { max-height:clamp(110px,20vh,210px); }
-  .summary-image { height:clamp(90px,15vh,145px); }
-  .panel { min-width:0; }
+  .summary-image { height:clamp(160px,17vw,205px); }
+  .panel { min-width:0; padding:clamp(18px,2.2vw,26px); }
   @media (max-width:1000px) {
-    .layout { grid-template-columns:minmax(0,1fr) minmax(240px,.72fr); }
+    .layout { grid-template-columns:minmax(0,1.9fr) minmax(240px,.95fr); }
     .layout > div:first-child { grid-template-columns:1fr; }
     .layout > div:first-child > * { grid-column:1 / -1!important; grid-row:auto!important; }
     .layout > aside { position:static; }
   }
-  @media (max-width:760px) {
+  @media (max-width:768px) {
     html, body { height:auto; min-height:100%; }
     body { overflow-y:auto; }
     #root.widget-container { height:auto; max-height:none; overflow:visible; min-height:100dvh; padding:10px; }
     .booking-hero, .layout { grid-template-columns:1fr; }
-    .booking-hero-image { height:clamp(150px,26vh,220px); }
-    .layout > div:first-child { display:flex; flex-direction:column; }
+    .booking-hero-image { height:clamp(180px,42vw,240px); min-height:0; }
+    .layout > div:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
     .layout > div:first-child > * { width:100%; }
-    .layout > aside { width:100%; }
+    .layout > aside { width:100%; position:static; }
     .slots-grid { max-height:240px; }
   }
   @media (max-width:480px) {
-    .booking-hero-copy { padding:16px; }
-    .layout { gap:10px; }
+    .booking-hero-copy { padding:clamp(18px,4vw,24px); }
+    .layout { gap:16px; }
     .row { grid-template-columns:1fr; }
     .service-chips { gap:5px; }
     .calendar-grid { gap:1px; }
     .day-cell { min-height:36px; }
     .slots-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .summary-image { height:130px; }
+    .summary-image { height:180px; }
   }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
 </style>
@@ -103,82 +98,7 @@ body, body * {
   text-transform: uppercase !important;
 }
 </style>
-<style id="mm-booking-layout-proportions">
-/* Ajustes exclusivamente visuales: proporciones, alineación y ritmo de bloques. */
-.booking-hero {
-  grid-template-columns: minmax(230px, .9fr) minmax(0, 2.1fr);
-  gap: clamp(16px, 2vw, 24px);
-  align-items: stretch;
-}
-.booking-hero-image {
-  min-height: 220px;
-}
-.booking-hero-copy {
-  padding: clamp(22px, 3vw, 34px);
-}
-.layout {
-  grid-template-columns: minmax(0, 1.9fr) minmax(285px, .95fr);
-  gap: clamp(18px, 2.2vw, 26px);
-  align-items: start;
-}
-.layout > div:first-child,
-.layout > aside {
-  min-width: 0;
-}
-.layout > div:first-child {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  align-content: start;
-}
-.layout > div:first-child > .panel,
-.layout > div:first-child > .calendar-wrap > .panel {
-  margin-bottom: 0;
-}
-.layout > div:first-child > .calendar-wrap {
-  margin: 0;
-  gap: 12px;
-}
-.layout > aside {
-  margin: 0;
-  padding: clamp(18px, 2.2vw, 26px);
-}
-.panel {
-  padding: clamp(18px, 2.2vw, 26px);
-}
-.summary-image {
-  height: clamp(160px, 17vw, 205px);
-}
-@media (max-width: 768px) {
-  .booking-hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .booking-hero-image {
-    height: clamp(180px, 42vw, 240px);
-    min-height: 0;
-  }
-  .booking-hero-copy {
-    padding: clamp(18px, 4vw, 24px);
-  }
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-}
-@media (max-width: 480px) {
-  .layout > div:first-child {
-    gap: 14px;
-  }
-  .panel,
-  .layout > aside {
-    padding: 16px;
-  }
-  .summary-image {
-    height: 180px;
-  }
-}
-</style>
+
 </head>
 <body>
 <div class="widget-container" id="root">
