@@ -23,6 +23,21 @@ export function validateGovernance(root = process.cwd()) {
   }
   if (errors.length) return errors;
   const docs = Object.fromEntries(required.map((file) => [file, read(file)]));
+  for (const file of required.filter((name) => name.endsWith(".md"))) {
+    let openFence = null;
+    const lines = docs[file].split("\n");
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index];
+      const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
+      if (!openFence && fence) {
+        openFence = { marker: fence[1][0], length: fence[1].length, line: index + 1 };
+      } else if (openFence) {
+        const close = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
+        if (close && close[1][0] === openFence.marker && close[1].length >= openFence.length) openFence = null;
+      }
+    }
+    if (openFence) errors.push(`unclosed Markdown fence in ${file} opened at line ${openFence.line}`);
+  }
   const algorithm = docs["docs/AGENT-EXECUTION-ALGORITHM.md"];
   for (let phase = 0; phase <= 12; phase += 1) {
     if (!new RegExp(`### F${phase} —`).test(algorithm)) errors.push(`algorithm missing F${phase}`);
