@@ -761,7 +761,8 @@ test('CARTV2-15 saga passes the authenticated member and contact IDs and full am
   assert.match(checkoutCall, /memberId:\s*sessionMemberId/);
   assert.match(checkoutCall, /contactId:\s*sessionContactId/);
   assert.match(checkoutCall, /expectedOnlineBookingAmountMinor/);
-  assert.doesNotMatch(checkoutCall, /expectedOnlineDepositAmountMinor/);\n  assert.match(checkoutCall, /onCartCreated/);
+  assert.doesNotMatch(checkoutCall, /expectedOnlineDepositAmountMinor/);
+  assert.match(checkoutCall, /onCartCreated/);
   assert.match(checkoutCall, /onCheckoutReady/);
   assert.match(checkoutCall, /onCleanupRequired/);
 });
