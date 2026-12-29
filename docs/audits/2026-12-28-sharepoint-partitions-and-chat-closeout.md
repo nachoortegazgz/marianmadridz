@@ -1,3 +1,5 @@
+> **EVIDENCIA HISTÓRICA — NO PROVISIONAR:** esta lectura física de particiones es del 28-12. M365/SharePoint Capa Externa está fuera del MVP Fase 1; la presencia de carpetas no autoriza nuevas particiones, ACL, uploads, writers ni jobs. Consultar [Integraciones — alcance y vigencia](../integraciones/README.md) y [STATE-NOW](../STATE-NOW.md).
+
 # Auditoría de cierre — SharePoint, TPV y GitHub (2026-12-28)
 
 **Corte:** 2026-12-28, 15:45 Europe/Madrid.  
