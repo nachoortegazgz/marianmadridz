@@ -24,11 +24,11 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD F0: `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`.
-- PR #2165 integrada: `314dc6dc99bae28c13e240b06020c9e98c9f815f`; PR #2166 integrada: `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`.
-- PR #2167 permanece abierta y funcional; no mezclar su alcance con documentación.
+- `main` HEAD F0: `083f7919167f74efbaf5b3dbdcece676fdc36dec`.
+- PR #2165 integrada: `314dc6dc99bae28c13e240b06020c9e98c9f815f`; PR #2166 integrada: `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; PR #2175 integrada: estado de gate de jobs y recuperación TPV.
+- PR #2171 cerrada sin merge; PR #2176 permanece abierta para recuperación programada TPV. No habilitar job/cron ni escrituras de recuperación sin autorización específica.
 - PR #2174 contiene esta consolidación documental; revalidar head/checks en GitHub antes de continuar.
-- Main F0: Wix platform guards SUCCESS (run `52467137144`); Backend offline quality gates IN_PROGRESS (run `52467137124`). Documentation quality SUCCESS en el SHA anterior `314dc6dc99bae28c13e240b06020c9e98c9f815f` (run `52466817606`).
+- Main F0: Documentation quality SUCCESS (run `52467388991`); Backend offline quality gates IN_PROGRESS (run `52467388975`). Wix platform guards SUCCESS en el SHA previo `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763` (run `52467137144`).
 
 ## Límites de entorno
 
