@@ -1,6 +1,6 @@
 # Archivo histórico
 
-La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEXT.md), [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [INDEX](INDEX.md). AI-CONTEXT es la única entrada consultiva compacta; AI-ENTRYPOINT/AI-INDEX son punteros de compatibilidad. El directorio `docs/archive/2026-11/` conserva decisiones, auditorías, snapshots de CMS, contratos y handoffs fechados que permiten reconstruir por qué se tomaron decisiones y qué se observó en cada momento.
+La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEXT.md) y [INDEX](INDEX.md). El archivo `docs/archive/` conserva evidencia fechada; no es fuente operativa. El directorio `docs/archive/2026-11/` conserva decisiones, auditorías, snapshots de CMS, contratos y handoffs fechados que permiten reconstruir por qué se tomaron decisiones y qué se observó en cada momento.
 
 ## Política
 
@@ -15,7 +15,7 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 ## Consolidación documental — 2026-11-27 y 2026-11-28
 
 - Los documentos operativos se consolidan en `docs/STATE-NOW.md`, `docs/PROJECT-CANON.md`, `docs/TPV-UNIFIED-FLOW.md`, `docs/RELEASE-READINESS.md` y `docs/ESQUEMA_CMS.md`.
-- [AI-ENTRYPOINT](AI-ENTRYPOINT.md) y [AI-INDEX](AI-INDEX.md) son las guías de recuperación consultiva; no duplican contratos ni evidencia.
+- [AI-CONTEXT](AI-CONTEXT.md) es la única guía de recuperación consultiva.
 - La auditoría TPV anterior a PR #640 se conserva marcada como baseline previo a la corrección.
 - El readiness TPV antiguo se conserva en archivo como evidencia histórica, no como procedimiento vigente.
 - El diccionario CMS extenso y ESQUEMA_CMS histórico se conservan en archive como evidencia; el baseline físico vigente es [ESQUEMA_CMS](ESQUEMA_CMS.md), actualizado mediante lectura Wix read-only del 27-11-2026.
