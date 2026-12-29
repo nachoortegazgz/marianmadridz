@@ -5,7 +5,7 @@
 **Fecha de consolidación:** 2026-12-28  
 **Baseline GitHub:** `main@8908a08ae02ce070b55d425f8226ee9d0f0f1393`  
 **Estado:** diseño histórico; PR #2223 retiró el gate global. El cron horario usa dominios por defecto y puede intentar Graph writes si se publica; Runtime/tenant no verificados.  
-**Release:** `NO-GO`. La afirmación histórica de runner/cron habilitados tras PR #2074 quedó supersedida por el gate default-off del 2026-12-29; no hay autorización para activar sincronización.
+**Release:** `NO-GO`. La afirmación de gate default-off del 2026-12-29 quedó supersedida por PR #2223, que retiró el gate global; el cron puede intentar Graph writes si se publica. No hay Runtime/ACL/read-back ni aceptación.
 
 > Este documento incorpora el dossier de Dirección como decisión de diseño. No declara ejecutadas acciones en el tenant. Cuando el dossier nuevo discrepa con la topología física, el código o las ACL ya documentadas, se registra la discrepancia como gate de reconciliación; no se inventan IDs, permisos, campos ni evidencias.
 
