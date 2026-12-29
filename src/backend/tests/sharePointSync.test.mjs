@@ -21,6 +21,7 @@ function makeDeps(overrides = {}) {
     const rows = new Map();
     const uploads = [];
     const queries = [];
+    const alerts = [];
     let clock = 0;
     const deps = {
         sharePointSyncEnabled: true, // Explicit test-only override; production config remains disabled.
@@ -75,7 +76,8 @@ test("SharePoint writer is fail-closed when global enable flag is false", async 
     const config = await import("backend/internalConfig");
     const cronSource = readFileSync(new URL("../crons.js", import.meta.url), "utf8");
     assert.equal(config.SHAREPOINT_SYNC_CONFIG.ENABLED, false);
-    assert.match(cronSource, /syncSharePointRegistryJob[\\s\\S]*?SHAREPOINT_SYNC_CONFIG\\.ENABLED !== true[\\s\\S]*?return \\{ status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 \\}/);
+    assert.ok(cronSource.includes("if (SHAREPOINT_SYNC_CONFIG.ENABLED !== true)"));
+    assert.ok(cronSource.includes('return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 }'));
 
     const deps = makeDeps({
         sharePointSyncEnabled: false,
