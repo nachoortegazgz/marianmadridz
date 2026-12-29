@@ -6,12 +6,12 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Antes de trabajar
 
-1. Lee [AGENTE](AGENTE.md), [STATE-NOW](docs/STATE-NOW.md) y el [dossier único de continuidad](docs/AI-PROJECT-CONTEXT.md).
+1. Lee [AGENTE](AGENTE.md), [STATE-NOW](docs/STATE-NOW.md), [CHAT-HANDOFF](docs/CHAT-HANDOFF.md) y el [dossier único de continuidad](docs/AI-PROJECT-CONTEXT.md).
 2. Revalida el SHA de `main`, PR/issues y checks. El dossier no sustituye la lectura viva.
 3. Lee el [algoritmo maestro F0–F12](docs/AGENT-EXECUTION-ALGORITHM.md) y el [protocolo autocorrector](docs/AGENT-SELF-CORRECTION-PROTOCOL.md).
-4. El algoritmo F0–F12 es el único procedimiento. Recupera contexto progresivamente, compara alternativas antes de editar y abre el contrato/runbook del dominio antes de tocar código o sistemas externos.
+4. El algoritmo F0–F12 es el único procedimiento. Recupera contexto progresivamente, aplica el protocolo antibucle y abre el contrato/runbook del dominio antes de tocar código o sistemas externos.
 
-## Última consolidación Git (2026-12-29)
+## Última consolidación Git (referencia histórica; revalidar STATE-NOW)\n\nEl último corte de código descrito en este README no sustituye la lectura viva de `main`. La cabecera de [STATE-NOW](docs/STATE-NOW.md) y la consulta directa de GitHub prevalecen.
 
 - PR #2154: Bizum en `bizumAmount`, cierres Z desde `MovimientosCaja` y normalización de lectores; squash `c1d81a3e504ad80341993c62c7b8563d7958fc84`.
 - PR #2157: paginación de trazas acotada hasta 10.000 registros y cableado de CSV del libro de facturas en administración/TPV; squash `aded1a04170e674bd324caa369934fb51612c9c0`.
