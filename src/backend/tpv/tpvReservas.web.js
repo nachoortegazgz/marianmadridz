@@ -613,6 +613,7 @@ export const obtenerReservasConSaldoTPV = webMethod(
                             paidAmountMinor: balance.paidAmountMinor,
                             pendingBalanceMinor: 0,
                             status: "PAID_AWAITING_SYNC",
+                            reasonCode: safeText(balance.reconciliationError, 100) || "TPV_BOOKING_BALANCE_SYNC_PENDING",
                         });
                     }
                 } catch (error) {
@@ -688,10 +689,16 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                 let balance = await loadVerifiedBalance(cita);
                 const initialMeta = readObject(cita.meta);
                 const pendingIntents = await getPendingTpvBookingBalanceIntents(sessionId);
-                const pendingIntent = pendingIntents.find((item) =>
-                    safeText(item.bookingId, 80) === bookingId &&
-                    safeText(item.paymentIntentId, 80) === paymentIntentId
-                ) || null;
+                const unresolvedBookingIntents = pendingIntents.filter((item) =>
+                    safeText(item.bookingId, 80) === bookingId
+                );
+                if (unresolvedBookingIntents.length > 1) {
+                    fail("TPV_BOOKING_BALANCE_MULTIPLE_PENDING_INTENTS");
+                }
+                const pendingIntent = unresolvedBookingIntents[0] || null;
+                if (pendingIntent && safeText(pendingIntent.paymentIntentId, 80) !== paymentIntentId) {
+                    fail("TPV_BOOKING_BALANCE_PENDING_INTENT_MISMATCH");
+                }
                 if (pendingIntent && safeText(pendingIntent.actorId, 180) !== operatorId) {
                     fail("TPV_BOOKING_BALANCE_PENDING_INTENT_OTHER_OPERATOR");
                 }
