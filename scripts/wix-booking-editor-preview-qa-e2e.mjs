@@ -359,7 +359,7 @@ try {
         await route.continue();
     });
 
-    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "booking-calendar", "booking-calendar");
+    await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "booking-calendar/balayage-signature-degradado-natural", "booking-calendar");
     await ensureServiceIdInPreviewFrame(page);
     const frame = await findBookingFrame(page);
     await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 20000 });
