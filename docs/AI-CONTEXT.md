@@ -24,12 +24,12 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD F0: `7943a058b0427041620b0690d825c666e03d8e1e`.
+- `main` HEAD F0: `bbbf5ea0d7b1efb96b62668183b941228b20907a`.
 - PR #2165, #2166, #2173, #2175, #2180, #2182, #2185 y #2174 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
 - PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
 - PR #2184, #2186, #2183, #2181, #2179, #2171, #2188, #2189 y #2190 cerradas sin merge. #2186/#2189/#2190 intentaban habilitar el writer SharePoint sin autorización; #2188 añadía una exportación histórica duplicada con campos fiscales. PR #2176 sigue Draft; no habilitar job/cron ni escrituras financieras sin autorización específica.
-- PR #2174 y #2187 están integradas. PR #2192 es la actualización documental post-merge en curso; no contiene cambios funcionales.
-- Main F0: Wix platform guards SUCCESS (run `52471013947`); Documentation quality SUCCESS (run `52471014025`); Backend offline quality gates SUCCESS (run `52471013933`) en el merge SHA `7943a058b0427041620b0690d825c666e03d8e1e`.
+- PR #2174, #2187 y #2192 integradas. No queda PR documental abierta en el alcance; PR #2176 sigue Draft y fuera de alcance funcional.
+- Main F0: Wix platform guards SUCCESS (run `52471013947`); Documentation quality SUCCESS (run `52471014025`); Backend offline quality gates SUCCESS (run `52471013933`) en el merge SHA `bbbf5ea0d7b1efb96b62668183b941228b20907a`.
 
 ## Límites de entorno
 
