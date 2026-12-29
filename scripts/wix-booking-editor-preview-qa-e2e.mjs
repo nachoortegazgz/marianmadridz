@@ -266,11 +266,13 @@ async function findBookingFrame(page) {
     throw new Error("BOOKING_QA_HTML1_FRAME_NOT_FOUND");
 }
 async function waitForSlotPayload(frame) {
-    await frame.waitForFunction(() => {
+    // The HTML widget posts MM_AVAIL to its parent Wix page; the listener is installed in every frame.
+    const receiver = frame.parentFrame() || frame;
+    await receiver.waitForFunction(() => {
         const data = window.__MM_QA_SLOT_DATA__;
         return Array.isArray(data) ? data.length > 0 : Array.isArray(data?.slots) && data.slots.length > 0;
     }, null, { timeout: 20000 });
-    return frame.evaluate(() => {
+    return receiver.evaluate(() => {
         const data = window.__MM_QA_SLOT_DATA__;
         return Array.isArray(data) ? data[0] : data.slots[0];
     });
