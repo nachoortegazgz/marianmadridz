@@ -1,33 +1,34 @@
 # CHAT-HANDOFF — continuidad entre sesiones
 
 **Propósito:** conservar el punto de reentrada de la última sesión sin duplicar el estado global.  
-**Autoridad:** [STATE-NOW](STATE-NOW.md) gobierna el estado del proyecto; [AGENTE](../AGENTE.md), el contrato operativo y el algoritmo gobiernan instrucciones y permisos. Este handoff es una nota de transferencia que debe revalidarse.
+**Autoridad:** [STATE-NOW](STATE-NOW.md) gobierna el estado del proyecto; [AGENTE](../AGENTE.md), el contrato operativo y el algoritmo gobiernan instrucciones y permisos. Este handoff debe revalidarse.
 
 ## Objetivo activo
-Consolidar gobierno IA y documentación maestra, exclusivamente documental.
+Cerrar la actualización post-merge de estado y auditorías, sin extender el alcance a Wix Runtime ni a cambios funcionales.
 
 ## Último SHA
-Baseline F0 revalidado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`. Rama de trabajo: `docs/ai-governance-consolidation-20261229-r2`.
+Baseline F0 revalidado: `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`. PR #2174 integrada mediante squash.
 
 ## Trabajo realizado
-Auditoría de autoridad, fuentes canónicas, algoritmo F0–F12, autocorrección, estado, prompting, navegación y validación automatizada. PR #2182 integrada (SharePoint default-off); PR #2173 integrada (lector TPV); PR #2174 es esta consolidación. PR #2184 propone 30 eliminaciones históricas y tiene comentario de retención; PR #2179 cerrada sin merge; PR #2183 actualiza auditoría.
+PR #2174 integrada: gobierno del agente, contrato operativo, algoritmo F0–F12, antibucle, contexto, prompting, política documental, handoff, índice, validador y test node:test. Se conservaron documentos históricos. PR #2184 y #2186 cerradas sin merge; PR #2183 cerrada y supersedida por #2187.
 
 ## Evidencias
-- Main F0 `6a09dd011b885b74fd5fa24c4acaae7799429be1`: Wix platform guards SUCCESS run `52469610990`; Documentation quality SUCCESS run `52469611031`; Backend offline quality gates SUCCESS run `52469611106`.
-- Los checks de PR #2174 son específicos de su head SHA: consultar GitHub en vivo antes de integrar; los run IDs anteriores no acreditan el SHA más reciente.
-- No se ejecutaron npm local, Wix Runtime, tenant, E2E, CMS, pagos, SharePoint ni AEAT.
+- Main merge SHA `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`: Documentation quality SUCCESS run `52471014025`; Wix platform guards SUCCESS run `52471013947`; Backend offline quality gates SUCCESS run `52471013933`.
+- El diff integrado de PR #2174 fue exclusivamente documental, workflow de calidad, validador y test documental; sin cambios funcionales ni eliminaciones históricas.
+- GET `/branches/main/protection` devuelve 403 desde esta integración; la configuración de branch protection no pudo confirmarse. Los checks observados sí terminaron SUCCESS.
+- No se ejecutó Wix Runtime, E2E, tenant, CMS, pagos, SharePoint, jobs ni publicación como parte de esta consolidación.
 
 ## Tareas pendientes
-Revisar el diff, ejecutar el validador documental, enlaces Markdown y CI sobre el SHA final; actualizar estado y handoff tras integración.
+Completar checks de PR #2187 sobre su head SHA final y fusionar solo si está actualizada con main, mergeable_state=clean y checks requeridos SUCCESS. Mantener PR #2176 Draft hasta autorización financiera específica.
 
 ## Bloqueos
-PR #2184 contiene eliminaciones históricas contrarias a la retención solicitada; no integrar sin corregir. PR #2176 y #2185 son funcionales y quedan fuera de alcance.
+La aceptación comercial Runtime/E2E de reservas, TPV y caja sigue pendiente fuera del alcance documental. El gate de branch protection no es legible desde esta conexión (HTTP 403); solo un propietario/admin puede confirmarlo.
 
 ## Restricciones
 No modificar código funcional, lógica de negocio, Wix, CMS, pagos, reservas, AEAT, SharePoint, secretos, permisos ni configuración externa. No publicar ni desplegar.
 
 ## Siguiente acción
-Crear la PR documental desde el HEAD F0, validar el SHA final y aplicar el gate permanente de merge solo si se cumplen todas sus condiciones.
+Revalidar PR #2187 y el main HEAD en vivo; completar la integración documental post-merge.
 
 ## Plantilla de actualización
 - Fecha/hora y agente/sesión:
@@ -37,14 +38,5 @@ Crear la PR documental desde el HEAD F0, validar el SHA final y aplicar el gate 
 - Trabajo realizado:
 - Evidencias (comando/run, SHA, entorno, resultado):
 - Pendientes (EJECUTADO/VERIFICADO/CORRECTO/PARCIAL/PENDIENTE/BLOQUEADO):
-- Bloqueos demostrados y condición de desbloqueo:
-- Restricciones/gates:
-- Hipótesis e intentos:
-- Siguiente acción ejecutable:
-
-## Reglas
-1. Mantener una sola entrada vigente; no convertir el handoff en diario cronológico.
-2. No copiar el dossier ni la cronología de STATE-NOW.
-3. No incluir secretos, tokens, PII ni payloads sensibles.
-4. Revalidar SHA, PR, checks, permisos y estado externo antes de continuar.
-5. No reiniciar tareas completadas ni repetir intentos sin nueva evidencia o cambio sustancial de estrategia.
+- Bloqueos demostrados:
+- Siguiente acción:

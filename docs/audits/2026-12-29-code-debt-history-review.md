@@ -1,7 +1,7 @@
 # Auditoría histórica de commits y deuda de código — 2026-12-29
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Baseline Git revisada:** `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`; reader físico integrado después en `main@7f06391b44ccbaee51bdba2559a0bac7b7cca41f`  
+**Baseline Git revisada:** `main@c58b86824b6efbe3657cdbab6ef453ce7237da60`; reader físico y limpieza TPV integrados en los commits anteriores de esta línea.  
 **Alcance:** historial reciente de TPV, MovimientosCaja, cierres Z, exportación y trazas; efectos de PR #2154–#2173 y revisión de residuos introducidos por las ediciones.  
 **Método:** lectura de commits/diffs, código y tests actuales, PR abiertas/cerradas y ejecuciones CI. No se ejecutó Wix Runtime ni se modificaron datos externos.
 
@@ -74,3 +74,16 @@
 - No se declara aceptación fiscal, Runtime ni RELEASE.
 
 **Dictamen:** limpieza focalizada integrada en `main@2b93f4938971f636f3d755bd0370ba6b7d182a8b`; los tres controles post-merge (Backend, Wix platform guards y Documentation quality) terminaron SUCCESS. No hay evidencia para una purga más amplia sin riesgo de eliminar controles activos o evidencia probatoria.
+
+
+## Revalidación final — main@c58b86824b6efbe3657cdbab6ef453ce7237da60 (2026-12-29)
+
+- HEAD de `main`: `c58b86824b6efbe3657cdbab6ef453ce7237da60`. Backend offline quality gates SUCCESS (run `52468226599`) y Documentation quality SUCCESS (run `52468226637`). Wix platform guards SUCCESS en los SHA exactos de PR #2173 y #2177.
+- Verificación de consumidores en el HEAD actual: `tpvVentas.web.js` no contiene `reconcilePendingTpvSaleInternal` ni `systemActorId`; `crons.js` no contiene `reconcilePendingTpvSales`; `jobs.config` conserva 18 jobs y no declara el job de recuperación. La limpieza de #2168/#2177 permanece efectiva.
+- PR #2176 está en Draft y no integrada. Añade un job horario (minuto 14) con lotes de tres ventas; al ejecutarse puede escribir `OrderTransactions`, `MovimientosCaja` y `TransaccionesTPV` a partir de confirmaciones de caja previas. No realiza captura externa, pero cambia el estado financiero. No integrar ni publicar sin autorización expresa del propietario para el entorno y los registros permitidos.
+- PR #2176 parte de una base anterior (`ae13d30`) y debe actualizarse a main si se autoriza continuar. No se ha activado ningún job ni realizado cobros reales.
+- PR #2174 (gobierno documental) sigue abierta, sin integración al corte; no altera código funcional.
+- PR #2173 y #2177 están integradas. El reader físico usa el módulo puro `movimientosCajaFields.js`, conserva reexportación desde `data.js` y dispone de pruebas de alias y proyección real; los residuos JSDoc y los mensajes de tests quedaron limpios.
+- No se ha demostrado sincronización de los cinco HTML embeds, Runtime Wix autenticado, checkout/pago E2E, conciliación completa de TPV ni ejecución Graph/SharePoint. RELEASE permanece NO-GO.
+
+**Estado final del lote:** limpieza de código confirmada en Git y CI offline; recuperación automática de ventas TPV permanece bloqueada por autorización del job y aceptación Runtime.

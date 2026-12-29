@@ -1,3 +1,5 @@
+> **Aviso de vigencia:** este documento refleja el corte anterior `main@d4f5a3a4c83a19f2beb59148126ffee7c58b21d1`. La revisión consolidada posterior está en [Auditoría histórica de commits y deuda de código](2026-12-29-code-debt-history-review.md), con baseline `main@c58b86824b6efbe3657cdbab6ef453ce7237da60`. Usar esa auditoría y `docs/STATE-NOW.md` para el estado actual; las observaciones siguientes son una instantánea histórica.
+
 # Auditoría de impacto y deuda posterior a ediciones — 2026-12-29
 
 **Baseline:** `main@d4f5a3a4c83a19f2beb59148126ffee7c58b21d1`  
