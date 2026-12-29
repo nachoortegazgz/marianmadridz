@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-29  
 **Baseline:** `main@416ee33582729568f4aa01e8e8ed55d612a59b8a`  
 **Rama:** `refactor/remove-local-fixture-from-aeat-runtime`  
-**Head de implementación:** `f8c19782d222d0bc7162f0a97af6d8dcd200c55e`
+**Head verificado:** `b40c73bb8641ba129d2b900ed679ea3884785e00`
 
 ## Hallazgo
 
@@ -25,4 +25,9 @@
 
 ## Verificación
 
-Pendiente de CI del head final. Wix Runtime, tenant y sitio publicado: NOT RUN.
+- Backend quality gates: SUCCESS en `b40c73bb8641ba129d2b900ed679ea3884785e00`; Layer 1: 62 suites / 844 PASS; Layer 2: 42 suites / 429 PASS; suite offline completa: 200 suites / 1.717 PASS; 0 fallos; ESLint SUCCESS.
+- Wix platform guards: SUCCESS en el mismo SHA.
+- Markdown local links: SUCCESS en el mismo SHA.
+- AEAT XML validator and gateway tests: SUCCESS en el mismo SHA; 6 XSD oficiales compilados, validación de schemas y gateway sin red externa.
+
+Wix Runtime, tenant y sitio publicado: NOT RUN.
