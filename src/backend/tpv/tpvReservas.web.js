@@ -334,7 +334,8 @@ async function loadVerifiedBalance(cita) {
         payments,
         summary,
         paymentStatus,
-        offlineBooking: orderReference.tpvOfflineBookingOrder === true,
+        offlineBooking: false,
+        tpvOfflineBookingOrder: orderReference.tpvOfflineBookingOrder === true,
         ...verifiedBalance,
     };
 }
