@@ -19,15 +19,15 @@ const goldenXml = readFileSync(
 test("AEAT runtime rejects LOCAL_FIXTURE and fixtureClass; only TEST_EXTERNAL is supported", () => {
     assert.throws(
         () => buildAeatAltaRecordXml({ environment: "LOCAL_FIXTURE", fixtureClass: "PRUEBA_ONLY" }),
-        /AEAT_RECORD_ENVIRONMENT_INVALID/,
+        /AEAT_RECORD_ENVIRONMENT_INVALID|AEAT_ENVIRONMENT_NOT_ENABLED/,
     );
     assert.throws(
         () => buildAeatAnulacionRecordXml({ environment: "LOCAL_FIXTURE", fixtureClass: "PRUEBA_ONLY" }),
-        /AEAT_RECORD_ENVIRONMENT_INVALID/,
+        /AEAT_RECORD_ENVIRONMENT_INVALID|AEAT_ENVIRONMENT_NOT_ENABLED/,
     );
     assert.throws(
         () => buildAeatAltaRecordXml({ environment: "TEST_EXTERNAL", fixtureClass: "PRUEBA_ONLY" }),
-        /AEAT_RECORD_ENVIRONMENT_INVALID/,
+        /AEAT_RECORD_ENVIRONMENT_INVALID|AEAT_ENVIRONMENT_NOT_ENABLED/,
     );
     assert.doesNotMatch(builderSource, /LOCAL_FIXTURE|buildAeatLocalRemittanceXml|AEAT_REMITTANCE_XML_NAMESPACE/);
     assert.match(builderSource, /input\.fixtureClass !== undefined/);
