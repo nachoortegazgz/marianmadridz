@@ -297,11 +297,7 @@ function buildConfirmationWidgetPayload(context, displayData) {
             ? context.service
             : {};
     const safeText = (value, max = 200) => _safeTrim(value, max);
-
-    const bookingIdsArr = Array.isArray(booking.bookingIds)
-        ? booking.bookingIds
-        : [];
-
+    const bookingIdsArr = Array.isArray(booking.bookingIds) ? booking.bookingIds : [];
     const rawBookingIdF1 = safeText(
         booking.bookingIdF1 ||
             booking.bookingId ||
@@ -312,65 +308,10 @@ function buildConfirmationWidgetPayload(context, displayData) {
         120
     );
     const bookingIdF1 = _toPublicBookingReference(rawBookingIdF1);
-    const rawBookingIdF2 = safeText(
-        booking.bookingIdF2 ||
-            (bookingIdsArr.length > 1 ? bookingIdsArr[1] : ""),
-        120
+    const serviceName = safeText(
+        service.title || displayData?.serviceName || "Servicio reservado",
+        160
     );
-    const hasBookingIdF2 = Boolean(rawBookingIdF2);
-    // F2 is internal-only; retain the dual-phase flag, never its native ID.
-    const bookingIdF2 = "";
-
-    let fecha = safeText(booking.fecha || context.fecha || "", 80);
-    let hora = safeText(booking.hora || context.hora || "", 20);
-    let horaF2 = safeText(booking.horaF2 || context.horaF2 || "", 20);
-
-    if (!fecha && booking.slotStart) {
-        const startStr = getMadridLocalStringNoZ(
-            _toDateSafe(booking.slotStart)
-        );
-        if (startStr) {
-            const parts = startStr.split("T");
-            const d = parts[0].split("-");
-            fecha = `${d[2]}/${d[1]}/${d[0]}`;
-            hora = (parts[1] || "").substring(0, 5) || hora;
-        }
-    }
-    if (!horaF2 && booking.slotF2Start) {
-        const startStr = getMadridLocalStringNoZ(
-            _toDateSafe(booking.slotF2Start)
-        );
-        if (startStr) {
-            horaF2 = (startStr.split("T")[1] || "").substring(0, 5);
-        }
-    }
-
-    let extrasText = safeText(
-        booking.extrasText || booking.extras || context.extras || "",
-        300
-    );
-    if (!extrasText && Array.isArray(booking.addOns)) {
-        extrasText = booking.addOns
-            .map((a) => a.name || a.addonId || "")
-            .filter(Boolean)
-            .join(", ");
-    }
-    if (!extrasText) extrasText = "Ninguno";
-
-    const duracion = safeText(
-        booking.duracion ||
-            booking.durationMinutes ||
-            service.totalDuration ||
-            context.duracion ||
-            "",
-        40
-    );
-
-    const amount =
-        booking.total ??
-        booking.totalAmount ??
-        displayData.totalAmount ??
-        0;
     const slotValue = (value) => {
         const raw = safeText(value, 100);
         if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw) &&
@@ -378,41 +319,36 @@ function buildConfirmationWidgetPayload(context, displayData) {
         const parsed = _toDateSafe(value);
         return parsed ? getMadridLocalStringNoZ(parsed) : "";
     };
-
+    const slotStart = slotValue(
+        booking.slotStart ||
+        booking.startDate ||
+        booking.slotF1?.localStartDate ||
+        context.slotStart
+    );
+    const slotEnd = slotValue(
+        booking.slotEnd ||
+        booking.endDate ||
+        booking.slotF1?.localEndDate ||
+        context.slotEnd
+    );
+    let fecha = safeText(booking.fecha || context.fecha || "", 80);
+    let hora = safeText(booking.hora || context.hora || "", 20);
+    if ((!fecha || !hora) && slotStart) {
+        const parts = slotStart.split("T");
+        const dateParts = (parts[0] || "").split("-");
+        if (dateParts.length === 3) {
+            fecha = fecha || `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
+        }
+        hora = hora || (parts[1] || "").slice(0, 5);
+    }
     return {
         bookingIdF1,
-        bookingIdF2,
-        serviceId: safeText(booking.serviceId || service.serviceId, 120),
-        tituloServicio: safeText(
-            service.title || displayData.serviceName || "Servicio reservado",
-            160
-        ),
+        tituloServicio: serviceName,
+        serviceName,
         fecha,
         hora,
-        horaF2,
-        slotStart: slotValue(booking.slotStart || booking.startDate || context.slotStart),
-        slotEnd: slotValue(booking.slotEnd || booking.endDate || context.slotEnd),
-        slotF2Start: slotValue(booking.slotF2Start || context.slotF2Start),
-        slotF2End: slotValue(booking.slotF2End || context.slotF2End),
-        duracion,
-        extras: extrasText,
-        total: Number.isFinite(Number(amount)) ? Number(amount) : 0,
-        appointmentNote: safeText(
-            booking.appointmentNote ||
-                context.appointmentNote ||
-                context.nota,
-            200
-        ),
-        isCombined:
-            booking.isCombined === true ||
-            booking.isDual === true ||
-            hasBookingIdF2,
-        serviceName: safeText(
-            displayData.serviceName || service.title,
-            160
-        ),
-        dateTime: safeText(displayData.dateTime, 100),
-        status: safeText(displayData.status || "CONFIRMED", 40),
+        slotStart,
+        slotEnd,
     };
 }
 
@@ -429,40 +365,23 @@ function mapContextToUI(booking, service) {
 }
 
 function mapBackendResultToUI(data) {
-    /* CONF-10: saneo defensivo. El backend puede no devolver totalAmount. */
-    const safeAmount = Number.isFinite(Number(data && data.totalAmount))
-        ? Number(data.totalAmount)
-        : 0;
     return {
         bookingId: _toPublicBookingReference(data && data.bookingReference),
-        serviceName: "Servicio Confirmado",
+        serviceName: _safeTrim(data && data.serviceName) || "Servicio reservado",
         dateTime: formatDateTime(data && data.slotStart),
-        totalAmount: safeAmount,
+        totalAmount: 0,
         status: (data && data.bookingStatus) || "CONFIRMED",
     };
 }
 
 function renderConfirmation(data) {
     _safeSetText(ELEMENTS.TITLE, "¡Reserva Confirmada!");
-    _safeSetText(
-        ELEMENTS.BOOKING_ID,
-        `Referencia: ${_safeTrim(data && data.bookingId)}`
-    );
+    _safeCollapse(ELEMENTS.BOOKING_ID);
     _safeSetText(ELEMENTS.SERVICE_NAME, data && data.serviceName);
     _safeSetText(ELEMENTS.DATE_TIME, data && data.dateTime);
-    /* La asignación de profesional es información interna: nunca mostrarla. */
     _safeCollapse(ELEMENTS.STAFF_NAME);
-
-    /* CONF-10: formateo de moneda tolerante a undefined/NaN. */
-    const rawAmount = Number(data && data.totalAmount);
-    const safeAmount = Number.isFinite(rawAmount) ? rawAmount : 0;
-    const formatter = new Intl.NumberFormat("es-ES", {
-        style: "currency",
-        currency: "EUR",
-    });
-    _safeSetText(ELEMENTS.TOTAL_AMOUNT, formatter.format(safeAmount));
-    _safeSetText(ELEMENTS.STATUS, "Estado: Confirmado");
-
+    _safeCollapse(ELEMENTS.TOTAL_AMOUNT);
+    _safeCollapse(ELEMENTS.STATUS);
     _safeCollapse(ELEMENTS.ERROR_MSG);
 }
 
