@@ -24,12 +24,12 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD F0: `ebf7b2aead098c819e2ccd3568abf7b89ffedacc` (PR #2195, test-only).
+- `main` HEAD revalidado 2026-12-29: `d2245b9b9e305c946e9818a233304cff414f4db1`; incluye #2204 (QA marker tooling), #2205 (retirada de `__test__`), #2206 (retirada de `LOCAL_FIXTURE` AEAT) y #2211 (ejecución development-first con gates para efectos reales/compartidos). Backend offline y Documentation SUCCESS en PR #2211; Backend post-merge en progreso en última lectura.
 - PR #2165, #2166, #2173, #2175, #2180, #2182, #2185 y #2174 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
 - PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
-- PR #2184, #2186, #2183, #2181, #2179, #2171, #2188, #2189 y #2190 cerradas sin merge. #2186/#2189/#2190 intentaban habilitar el writer SharePoint sin autorización; #2188 añadía una exportación histórica duplicada con campos fiscales. PR #2176 sigue Draft; no habilitar job/cron ni escrituras financieras sin autorización específica.
-- PR #2174, #2187, #2192 y #2193 integradas; PR #2195 añade solo pruebas contractuales y está integrada en `ebf7b2aead098c819e2ccd3568abf7b89ffedacc`. PR #2176 sigue Draft y no autorizada para activar.
-- Main F0 post-#2195: Backend quality gates SUCCESS (run `52473382271`) y Wix platform guards SUCCESS (run `52473382268`) sobre `ebf7b2a`; Documentation quality SUCCESS en el closeout documental previo. El commit #2195 solo añade aserciones contractuales, sin código de producción.
+- PR #2184, #2186, #2183, #2181, #2179, #2171, #2188, #2189 y #2190 cerradas sin merge. #2186/#2189/#2190 intentaban habilitar el writer SharePoint sin autorización; #2188 añadía una exportación histórica duplicada con campos fiscales. PR #2176 sigue OPEN no-Draft, desactualizada y `mergeable_state=dirty`; no integrar job/cron ni escrituras financieras sin autorización específica. PR #2207 y #2210 documentales cerradas sin merge; #2211 integrada.
+- PR #2174, #2187, #2192, #2193, #2195, #2204, #2205, #2206 y #2211 integradas. Main HEAD actual `d2245b9b`; #2211 consolida ejecución autónoma en entornos aislados y mantiene gates para efectos reales/compartidos. PR #2176 no está integrada y requiere autorización específica.
+- Main actual: #2211 post-merge Documentation quality SUCCESS (`52483085255`); Backend offline quality gates (`52483085325`) IN_PROGRESS en última lectura.
 
 Inventario de las 30 issues abiertas: [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md).
 
