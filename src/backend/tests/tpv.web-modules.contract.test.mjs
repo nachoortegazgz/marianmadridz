@@ -1607,17 +1607,19 @@ test("TPV fiscal recipient remains in scope for post-error idempotent recovery",
 
 
 test("Wix deployment files declare ES2021 globals locally for the Velo no-undef pass", async () => {
-    const [money, widget, ubl, marker, fiscalSnapshot] = await Promise.all([
+    const [money, widget, ubl, marker, fiscalSnapshot, qaMarkerGenerator] = await Promise.all([
         readFile(new URL("../../public/mmUtils.js", import.meta.url), "utf8"),
         readFile(new URL("../../public/widgetBridge.js", import.meta.url), "utf8"),
         source("fiscal/ublEn16931Builder.js"),
         source("qaRecordMarker.js"),
         source("aeatFiscalSnapshot.js"),
+        readFile(new URL("../../../scripts/qaRecordMarker.js", import.meta.url), "utf8"),
     ]);
     assert.match(money, /^\/\* global BigInt \*\//);
     assert.match(widget, /^\/\* global globalThis \*\//);
     assert.match(ubl, /^\/\* global BigInt \*\//);
-    assert.match(marker, /^\/\* global BigInt \*\//);
+    assert.doesNotMatch(marker, /BigInt/);
+    assert.match(qaMarkerGenerator, /^\/\* global BigInt \*\//);
     assert.match(fiscalSnapshot, /^\/\* global BigInt \*\//);
 });
 
