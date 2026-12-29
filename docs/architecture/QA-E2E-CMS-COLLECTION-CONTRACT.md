@@ -11,8 +11,10 @@
 
 ## Sustitución vigente
 
-El propietario ordenó preparar anotaciones y simulacros TPV con código operativo, manteniendo AEAT bloqueado y pagos simulados, pero no especificó el alcance de escrituras TPV LIVE. No ejecutar apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z ni devoluciones sin alcance expreso. Los nuevos marcadores serán `PRUEBA-AAAAMMDD-XXXXXXX`; se conserva compatibilidad con `QA-...` histórico y la generación automática permanece deshabilitada.
+El propietario ordenó preparar anotaciones y simulacros TPV con código operativo, manteniendo AEAT bloqueado y pagos simulados. No ejecutar apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z ni devoluciones sin alcance expreso. Los nuevos marcadores serán `PRUEBA-AAAAMMDD-XXXXXXX`; se conserva compatibilidad con `QA-...` histórico y la generación automática permanece deshabilitada.
 
-La evidencia de ejecución y conciliación solo podrá custodiarse en la biblioteca real `MarianMadrid_RegistroFiscal` después de corregir la ACL P0 y verificar el writer app-only Graph desde Wix. No se sincronizan automáticamente anotaciones ni se activa el writer Graph.
+La evidencia sintética de SharePoint puede registrarse mediante el conector delegado de Marian Madrid, autorizado el 2026-12-29 como escritor exclusivo de anotaciones en `MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad`. La primera anotación fue creada y leída de vuelta. Este mecanismo no escribe CMS ni sustituye el writer app-only de Wix para sincronización de datos de negocio.
+
+No existe un writer CMS de anotaciones no transaccionales en el contrato actual. No usar escrituras CMS directas, `ControlOperativo` ad hoc ni writers retirados. No crear `QAE2ESimulaciones`, colecciones QA ni rutas paralelas.
 
 Ver el runbook vigente: [TPV-MANUAL-SIMULATION-RUNBOOK.md](../TPV-MANUAL-SIMULATION-RUNBOOK.md) y la política: [QA-TESTING-POLICY.md](../QA-TESTING-POLICY.md).
