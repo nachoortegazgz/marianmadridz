@@ -1162,14 +1162,14 @@ export const registrarVenta = webMethod(
     async (input = {}) => registrarVentaCore(input)
 );
 
-async function registrarCobroVentaPendienteCore(input = {}, { systemActorId = null } = {}) {
-        const traceId = makeTraceId("tpv-sale-collect");
+async function registrarCobroVentaPendienteCore(input = {}, { systemActorId = null, staffAccess: suppliedStaffAccess = null, traceId: suppliedTraceId = null } = {}) {
+        const traceId = suppliedTraceId || makeTraceId("tpv-sale-collect");
         let paymentIntentPersisted = false;
         let requiresReconciliation = false;
         try {
-            const staffAccess = systemActorId
+            const staffAccess = suppliedStaffAccess || (systemActorId
                 ? { identityType: "SYSTEM", subjectId: String(systemActorId) }
-                : await requireTpvStaffCollaboratorAccess(traceId);
+                : await requireTpvStaffCollaboratorAccess(traceId));
             if (!staffAccess?.identityType || !staffAccess?.subjectId) {
                 throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             }
@@ -1390,7 +1390,30 @@ async function registrarCobroVentaPendienteCore(input = {}, { systemActorId = nu
 
 export const registrarCobroVentaPendiente = webMethod(
     Permissions.Anyone,
-    async (input = {}) => registrarCobroVentaPendienteCore(input)
+    async (input = {}) => {
+        const traceId = makeTraceId("tpv-sale-collect");
+        try {
+            const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
+            return registrarCobroVentaPendienteCore(input, { staffAccess, traceId });
+        } catch (error) {
+            const errorCode = _safeTpvErrorCode(error, "TPV_PENDING_SALE_PAYMENT_FAILED");
+            return tpvError(
+                errorCode,
+                "No se ha podido confirmar el cobro de la venta pendiente.",
+                [
+                    "Comprueba el estado del datáfono externo antes de volver a cobrar.",
+                    "Consulta la venta y su pedido Wix antes de repetir la operación.",
+                ],
+                {
+                    persisted: false,
+                    retryable: false,
+                    traceId,
+                    requiresReconciliation: false,
+                    technicalDetail: errorCode,
+                }
+            );
+        }
+    }
 );
 
 /**
