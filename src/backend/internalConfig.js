@@ -1007,10 +1007,8 @@ export function resolveAeatEnvironment(requestedEnvironment) {
 }
 
 
-// External SharePoint writes remain disabled until the owner explicitly approves
-// tenant identity, ACL/app-only grant, projection privacy and Runtime read-back gates.
+// Operational limits for the SharePoint incremental writer.
 export const SHAREPOINT_SYNC_CONFIG = Object.freeze({
-  ENABLED: false,
   TIME_BUDGET_MS: 120000,
   BATCH_LIMIT: 25,
   LOCK_TTL_MS: 240000,

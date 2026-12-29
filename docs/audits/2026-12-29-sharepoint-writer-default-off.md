@@ -1,3 +1,7 @@
+# HISTÓRICO / SUPERSEDIDO — SharePoint writer gate default-off
+
+> Esta auditoría describe la decisión anterior de mantener un latch global. Queda supersedida por la instrucción explícita del propietario del 2026-12-29 y la PR `refactor/remove-sharepoint-global-sync-gate`. No usar como descripción del código propuesto actual.
+
 # SharePoint writer gate — default off (2026-12-29)
 
 ## Finding
