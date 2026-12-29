@@ -99,3 +99,13 @@ Wix no calcula automáticamente el 30 % a partir de un porcentaje para esta conf
 - No se ejecutaron cobros reales, notificaciones, cancelaciones, escritores externos ni procesos AEAT.
 
 **Estado:** CI offline de los SHA listados es SUCCESS, pero la funcionalidad Runtime y accesibilidad real del widget siguen **NO COMPROBADAS**. RELEASE de reservas permanece **NO-GO** hasta autorizar la configuración de depósitos en Dashboard, sincronizar `#html1` en Wix Editor y ejecutar una verificación Runtime/E2E aislada y autorizada.
+
+## 2026-12-29 — Corrección del contrato nativo de depósitos Wix
+
+- La configuración de los seis servicios con depósito fijo del 30 % quedó guardada en Wix Bookings V2 y se verificó mediante GET individual: `online=true`, `inPerson=false`, `deposit=true`, `pricingPlan=false`, `fullUpfrontPaymentAllowed=false`. Se conservaron los precios y depósitos exactos.
+- Se intentó restaurar `inPerson=true` con Update Service para permitir el saldo presencial. Wix rechazó la mutación con HTTP 400 `INVALID_PAYMENT_OPTIONS`: cuando `deposit=true`, la API exige `online=true` e `inPerson=false` (request ID `1798505593.33019558154211515`). No se aplicó ningún cambio con esa petición.
+- La validación en vivo contradice el texto narrativo del artículo oficial About Service Payments, que recomienda permitir pago presencial para depósitos parciales. Para el tenant actual prevalece el contrato efectivamente validado por el endpoint; el código no debe rechazar la combinación que Wix acepta.
+- RED demostrado en PR #2147, SHA `f15bf1560a18364e07b5a3bc7d62e06a9ad53ab9`: Backend offline quality gates falló en Layer 1 con `case 4 online` (99/100 en `reservas.web.test.mjs`), exactamente porque el mapper exigía `inPerson=true`.
+- El parche cambia el mapper para validar depósitos solo con `online=true` + `inPerson=false`, depósito fijo exacto del 30 % en céntimos, EUR, sin pricing plan y sin pago total anticipado. `inPersonPayment` continúa deshabilitado para estos servicios; el canal online publica la señal y el saldo queda sujeto a la conciliación `payNow`/`payLater` de Cart V2 y al cobro presencial por TPV.
+- La corrección no demuestra checkout real, cobro ni conciliación Runtime. No se creó ninguna reserva ni se ejecutó ningún pago. `#html1` no se considera sincronizado en Wix Editor clásico hasta verificación manual.
+- RELEASE reservas sigue **NO-GO** hasta verificar el flujo en Runtime/E2E autorizado, persistencia/read-back y conciliación F1/F2. AEAT/Veri*Factu permanece intacto y bloqueado en producción.
