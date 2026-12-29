@@ -1,4 +1,4 @@
- >**SNAPSHOT HISTÓRICO / NO OPERATIVO — 2026-12-28:** las afirmaciones de writer default-off quedaron supersedidas por PR #2223, que retiró el gate global. El cron actual puede intentar Graph writes si se publica. No reutilizar inventarios de secretos/ACL como autorización ni ejecutar preflights/uploads. Prevalecen [STATE-NOW](../STATE-NOW.md) y [Integraciones — alcance y vigencia](../integraciones/README.md).
+> **SNAPSHOT HISTÓRICO / NO OPERATIVO — 2026-12-28:** las afirmaciones de writer default-off quedaron supersedidas por PR #2223, que retiró el gate global. El cron actual puede intentar Graph writes si se publica. No reutilizar inventarios de secretos/ACL como autorización ni ejecutar preflights/uploads. Prevalecen [STATE-NOW](../STATE-NOW.md) y [Integraciones — alcance y vigencia](../integraciones/README.md).
 
 # Auditoría — writer app-only Wix y Runtime autenticado (2026-12-28)
 
