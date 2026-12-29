@@ -1046,6 +1046,25 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 });
 
 
+test("TPV clears an open manager-only modal when manager capability is revoked without revoking staff access", async () => {
+    const html = await source("#htmlTPV.txt");
+    const clearStart = html.indexOf("function clearManagerOnlyUiState()");
+    const applyStart = html.indexOf("function applyNativeWixContext(context)");
+    assert.ok(clearStart >= 0 && applyStart > clearStart);
+    const clear = html.slice(clearStart, applyStart);
+    const applyEnd = html.indexOf("window.addEventListener", applyStart);
+    const apply = html.slice(applyStart, applyEnd);
+    assert.match(clear, /modalReturnFocus = null/);
+    assert.match(clear, /closeModal\(\)/);
+    assert.match(clear, /\$\("modalBody"\)\.replaceChildren\(\)/);
+    assert.match(clear, /\$\("modalConfirm"\)\.onclick = closeModal/);
+    assert.match(clear, /\$\("modalCancel"\)\.onclick = closeModal/);
+    assert.match(apply, /const hadManager = state\.access\?\.isManager === true/);
+    assert.match(apply, /else if \(hadManager && !state\.access\.isManager\) clearManagerOnlyUiState\(\)/);
+    assert.match(apply, /renderPaymentSummary\(\)[\s\S]*?updateControlAvailability\(\)/);
+    assert.match(html, /MANAGER_ONLY_CONTROLS/);
+});
+
 test("TPV applies native Wix context before starting bootstrap", async () => {
     const html = await source("#htmlTPV.txt");
     const handlerStart = html.indexOf('window.addEventListener("message", (event)');
