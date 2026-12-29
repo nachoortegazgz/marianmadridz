@@ -65,3 +65,13 @@ No se modificaron backend, datos CMS, catálogo Bookings, TPV, roles, permisos, 
 - Comparación contra main: `body` y scripts inline idénticos en los cinco widgets. Los cambios se limitan a CSS/head y tests.
 - Se añadieron tests para evitar el retorno de las reglas de cuadrícula obsoletas y de descargas de fuentes remotas.
 - Runtime visual, sincronización de HTML Components y publicación siguen pendientes; la PR no cambia Wix Editor ni producción.
+
+
+## Cierre de integración y límite Wix Editor — 2026-12-29
+
+- PR #2152 fusionada por squash en `main`: `b9ad5770adfbc25655a2ac03de0ed4556bdcde52`.
+- CI de la PR sobre el SHA final `4e607e2490354967e941bb9202535b75810eaf9d`: Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, pruebas P0, verificadores SDK y ESLint); Wix platform guards SUCCESS; Documentation quality SUCCESS.
+- CI posterior al merge sobre el SHA exacto `b9ad5770adfbc25655a2ac03de0ed4556bdcde52`: Backend offline quality gates run `52440047515` SUCCESS; Wix platform guards run `52440047452` SUCCESS; Documentation quality run `52440047332` SUCCESS.
+- Read-back Wix `GetSiteContext` posterior: sitio sigue **Published**, Editor Type **Editor** (Wix Editor clásico), Velo Enabled. La última actualización que Wix informa es 2026-12-29 02:37; no se ha modificado el Editor ni se ha publicado una nueva versión en este lote.
+- La documentación oficial de Wix para [Wix Editor: Embedding a Site or a Widget](https://support.wix.com/en/article/wix-editor-embedding-a-site-or-a-widget) indica actualizar un embed seleccionándolo en el Editor, abriendo **Enter Code**, pegando el HTML y pulsando **Apply**. La búsqueda de REST API no identificó un endpoint soportado para reemplazar el código de un iframe HTML ya insertado en una página; el recurso Custom Embeds corresponde a inyecciones HEAD/BODY y no es equivalente a `#html1`.
+- **Bloqueo restante:** sincronización manual de los cinco artefactos en Wix Editor clásico y comprobación visual en Preview/Runtime. No se debe declarar el objetivo visual en producción completado hasta esa verificación. No se publicó ni se alteró configuración productiva.
