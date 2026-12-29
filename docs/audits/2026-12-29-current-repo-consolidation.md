@@ -13,7 +13,7 @@
 - En el SHA funcional anterior `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`). En el HEAD documental actual `f8fd057`, Backend offline SUCCESS (`52485062535`) y Documentation quality SUCCESS (`52485062555`).
 - PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first) y PR #2213 (retirada de depuración local frontend) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
-- Hay dos PR abiertas: #2176 y #2218. #2218 es documental, basada en `783d076`, Documentation quality SUCCESS, pero está un commit detrás de `main@f8fd057` y `mergeable_state=dirty`; esta rama r4 reconstruye su contenido desde el HEAD actual. PR documentales #2207, #2210 y #2212 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación anterior.
+- Hay dos PR abiertas: #2176 y #2220. #2218 documental se cerró sin merge al quedar detrás de main; #2220 reconstruye su alcance desde `f8fd057` y mantiene CI pendiente. PR documentales #2207, #2210 y #2212 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación anterior.
 - La búsqueda devuelve 30 issues abiertas; no se cierran por CI offline ni por código parcial cuando el criterio exige Runtime, tenant, seguridad, conciliación o autorización. #2211 y #2213 se integraron con sus checks exactos SUCCESS.
 
 ## 2. Avances de código ya presentes en main
@@ -117,5 +117,5 @@ La documentación de estado contiene una lectura anterior que afirma depósitos 
 ## 10. Rebase documental al HEAD vigente — 2026-12-29
 
 - Main avanzó de `783d076` a `f8fd057f5f592b2a27b38fe50ebd452c338f97ea` durante la consolidación. En ese SHA: Backend offline SUCCESS (`52485062535`) y Documentation quality SUCCESS (`52485062555`); Wix platform guards SUCCESS en el último SHA con código `b86aa43` (`52483828438`).
-- PR #2218 conserva el trabajo amplio de reconciliación documental, pero su base `783d076` quedó detrás de main y GitHub informa `dirty`. Esta rama copia sus 12 archivos de alcance sobre una rama nueva desde `f8fd057`, para conservar el archivo histórico y la limpieza de canon/directrices sin integrar snapshots obsoletos.
+- PR #2218 se cerró sin merge. PR #2220 copia sus 12 archivos de alcance sobre una rama nueva desde `f8fd057`, conserva el archivo histórico y la limpieza de canon/directrices sin integrar snapshots obsoletos.
 - PR #2176 sigue bloqueada: el import `reconcilePendingTpvSaleInternal` no existe en `tpvVentas.web.js`; el bypass `systemActorId` que la rama vuelve a introducir fue retirado previamente en #2168. No se debe restaurar ese bypass dentro del core interactivo sin un diseño interno separado, revisión de seguridad y pruebas de autorización.
