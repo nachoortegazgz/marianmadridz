@@ -40,7 +40,7 @@
 
 ## Consolidación vigente — 2026-12-29
 
-- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `f8fd057`, #2211/#2213/#2217 integradas, limpiezas de runtime/frontend, cinco embeds HTML, decisiones de negocio y bloqueos Runtime.
+- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `98906b8`, #2211/#2213/#2217 integradas, limpiezas de runtime/frontend, cinco embeds HTML, decisiones de negocio y bloqueos Runtime.
 
 ## Estado consolidado actual
 
