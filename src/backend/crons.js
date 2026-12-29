@@ -1796,9 +1796,6 @@ export async function verifyNightlyZClosing() {
             limit: 1000,
             maxScanRecords: 100000,
         });
-        if (ledger.hasMore) {
-            throw new Error("TPV_Z_LEDGER_SCAN_INCOMPLETE");
-        }
         const existingZ = ledger.records.find((record) =>
             record.payloadFiscal?.logicalCollection === "TPV_LOGICAL_TICKET_Z" &&
             String(record.operationDate || "") === ymd &&
@@ -1812,6 +1809,9 @@ export async function verifyNightlyZClosing() {
                 traceId,
             });
             return result;
+        }
+        if (ledger.hasMore) {
+            throw new Error("TPV_Z_LEDGER_SCAN_INCOMPLETE");
         }
 
         // Observational only: never create/sign Z or mutate CajaActual.
