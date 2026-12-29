@@ -364,7 +364,7 @@ test("PR1: historical terminal ALERT without expiresAt retires from valid CMS da
     }
     assert.throws(() => assertControlOperativoPurgeAllowed(
         C.CONTROL_OPERATIVO, base._id,
-        { ...base, _createdDate: new Date("2026-12-28T00:00:00.000Z") },
+        { ...base, _createdDate: new Date("2026-12-30T00:00:00.000Z") },
         { expectedControlType: T.ALERT, cutoff }
     ), { code: "CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH" }, "recent legacy ALERT must not be purged");
 });
