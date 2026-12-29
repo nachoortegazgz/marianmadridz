@@ -10,19 +10,18 @@ Consolidar gobierno IA y documentación maestra, exclusivamente documental.
 Baseline F0 revalidado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`. Rama de trabajo: `docs/ai-governance-consolidation-20261229-r2`.
 
 ## Trabajo realizado
-Auditoría de autoridad, fuentes canónicas, algoritmo F0–F12, autocorrección, estado y navegación. PR #2166 integrada; PR #2165 y #2167 abiertas al corte F0.
+Auditoría de autoridad, fuentes canónicas, algoritmo F0–F12, autocorrección, estado, prompting, navegación y validación automatizada. PR #2182 integrada (SharePoint default-off); PR #2173 integrada (lector TPV); PR #2174 es esta consolidación. PR #2184 propone 30 eliminaciones históricas y tiene comentario de retención; PR #2179 cerrada sin merge; PR #2183 actualiza auditoría.
 
 ## Evidencias
-- Wix platform guards SUCCESS: run `52466425882`, SHA F0.
-- Backend offline quality gates SUCCESS: run `52466425938`, SHA F0.
-- No se observó Documentation quality para el SHA F0.
+- Main F0 `6a09dd011b885b74fd5fa24c4acaae7799429be1`: Wix platform guards SUCCESS run `52469610990`; Documentation quality SUCCESS run `52469611031`; Backend offline quality gates SUCCESS run `52469611106`.
+- En el último SHA observado de PR #2174 `ef69e67e008fcf7f34046b252fd20432ff251a9f`: Documentation quality SUCCESS run `52470252311`; Wix platform guards SUCCESS run `52470252251`; Backend offline quality gates IN_PROGRESS run `52470252394`.
 - No se ejecutaron npm local, Wix Runtime, tenant, E2E, CMS, pagos, SharePoint ni AEAT.
 
 ## Tareas pendientes
 Revisar el diff, ejecutar el validador documental, enlaces Markdown y CI sobre el SHA final; actualizar estado y handoff tras integración.
 
 ## Bloqueos
-Ninguno demostrado para el trabajo documental. PR #2165 requiere reconciliación de base; PR #2167 es funcional y queda fuera de alcance.
+PR #2184 contiene eliminaciones históricas contrarias a la retención solicitada; no integrar sin corregir. PR #2176 y #2185 son funcionales y quedan fuera de alcance.
 
 ## Restricciones
 No modificar código funcional, lógica de negocio, Wix, CMS, pagos, reservas, AEAT, SharePoint, secretos, permisos ni configuración externa. No publicar ni desplegar.
