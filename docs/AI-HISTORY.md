@@ -214,3 +214,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 ## 2026-12-29 — supersesión de PRs de limpieza documental
 - PR #2179 cerrada sin merge; la propuesta destructiva reaparece como PR #2184 con 30 eliminaciones históricas. Se dejó comentario en #2184 para exigir retención de AI-HISTORY, inventarios, manifiestos, ADRs y snapshots.
 - PR #2183 actualiza auditorías históricas sin purgar documentos. PR #2174 mantiene la consolidación de gobierno IA y conserva el historial.
+
+
+## 2026-12-29 — integración de gobierno IA
+- PR #2174 integrada mediante squash en `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- Post-merge CI SUCCESS: Documentation quality `52471014025`, Wix platform guards `52471013947`, Backend offline quality gates `52471013933`.
+- PR #2187 mantiene la actualización post-merge de STATE-NOW y auditorías; PR #2184/#2186 cerradas sin merge, preservando histórico y writer default-off.
