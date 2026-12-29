@@ -594,7 +594,7 @@ test("booking calendar and Cart V2 enforce full payment without booking deposits
   assert.doesNotMatch(calendarHtml, /onlineDepositBreakdown|sumDeposit|sumBalance|Fianza online/);
   assert.match(bookingSaga, /selectedPaymentOption = isOnline/);
   assert.doesNotMatch(bookingSaga, /depositSelected|expectedOnlineDepositAmountMinor/);
-  assert.match(bookingCore, /payNowMinor === expectedBookingAmountMinor/);
+  assert.match(bookingCore, /payNowMinor === calculatedAmountMinor/);
   assert.match(bookingCore, /payLaterMinor === 0/);
   assert.match(calendarHtml, /Pagar en el salón \(presencial\)/);
   assert.match(calendarHtml, /Pagar ahora online/);
