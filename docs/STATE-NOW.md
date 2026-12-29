@@ -52,11 +52,12 @@
 ## 4. Prioridades abiertas
 
 1. Mantener el writer SharePoint fail-closed (`SHAREPOINT_SYNC_CONFIG.ENABLED=false`). Tras la salida de `Audit-M365Capa3.ps1`, verificar grant/ACL y preparar el canario sintético `QA-CANARY-*` con `conflictBehavior=fail`, read-back SHA-256 y limpieza posterior. No activar el flag ni el cron antes de aceptar esa prueba.
-2. Diagnosticar Backend quality gates FAILURE de PR #2176 sobre `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`; actualizar la rama (3 commits behind) y corregir el import faltante. No restaurar bypass STAFF ni activar escrituras financieras sin autorización específica.
+2. PR #2176 y #2222 quedaron cerradas sin merge; sus fallos/ramas antiguas no son estado operativo. Revalidar cualquier sospecha contra main antes de reabrir trabajo.
 3. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas; después ejecutar Runtime autenticado cuando el entorno y los efectos estén contenidos.
 4. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
 5. Resolver branch protection mediante issue #210.
-6. Obtener una URL de Editor Preview accesible con sesión autenticada o habilitar un Test Site accesible; repetir E2E anotado de reserva dual, lectura CMS/Bookings y vista /my-bookings. No publicar el sitio para sortear el bloqueo HTTP 404.\n7. Resolver issue #2236: si Members Area muestra F2, sustituir la lista por una vista propia F1-only sin alterar el writer F2.
+6. Obtener una URL de Editor Preview accesible con sesión autenticada o habilitar un Test Site accesible; repetir E2E anotado de reserva dual, lectura CMS/Bookings y vista /my-bookings. No publicar el sitio para sortear el bloqueo HTTP 404.
+7. Resolver issue #2236: si Members Area muestra F2, sustituir la lista por una vista propia F1-only sin alterar el writer F2.
 
 ## 5. Invariantes contractuales de referencia
 
