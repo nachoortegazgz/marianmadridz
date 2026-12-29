@@ -162,6 +162,7 @@ test("TPV-BOOKING-09 offline booking order creation is idempotent and its CitasF
     assert.match(source, /findTpvNativeOrderByExternalId\(\{[\\s\\S]*?externalOrderId: paymentIntentId/);
     assert.match(source, /tpvOrderExternalId/);
     assert.match(source, /tpvBookingBalanceIntentKey/);
+    assert.match(source, /tpvBookingBalanceSessionId/);
     assert.match(source, /getItem\(BUSINESS_COLLECTIONS\.CITAS_F2/);
     assert.match(source, /updateItem\(BUSINESS_COLLECTIONS\.CITAS_F2/);
     assert.match(source, /TPV_BOOKING_BALANCE_ORDER_REFERENCE_READBACK_FAILED/);
@@ -177,6 +178,7 @@ test("TPV-BOOKING-10 custom offline checkout marks the native booking paid and s
     assert.match(source, /orderReference\.tpvOfflineBookingOrder === true && paymentStatus === PAYMENT_STATUS\.PAID/);
     assert.match(source, /finalStatus = "PAID"/);
     assert.match(source, /finalStatus = "PAID_AWAITING_SYNC"/);
+    assert.match(source, /finalizeOfflineBookingBalanceIntent\(cita, orderId/);
 });
 
 test("TPV-BOOKING-11 unresolved intents remain keyed by booking and payment intent across order creation", async () => {
@@ -184,6 +186,7 @@ test("TPV-BOOKING-11 unresolved intents remain keyed by booking and payment inte
     assert.match(source, /pendingByBooking/);
     assert.match(repository, /String\(payload\.bookingId \|\| ""\) \+ ":" \+ String\(payload\.paymentIntentId/);
     assert.match(repository, /dedupeKey: String\(item\.dedupeKey/);
+    assert.match(repository, /createdAt: item\._createdDate/);
 });
 
 test("TPV-BOOKING-12 online deposits reuse the existing booking order and no-order fallback is capped at 100 EUR", () => {
@@ -200,5 +203,21 @@ test("TPV-BOOKING-13 a new payment intent cannot replace an unresolved intent fo
     assert.match(source, /unresolvedBookingIntents\.length > 1/);
     assert.match(source, /pendingIntent\.paymentIntentId, 80\) !== paymentIntentId/);
     assert.match(source, /TPV_BOOKING_BALANCE_PENDING_INTENT_MISMATCH/);
+});
+
+
+test("TPV-BOOKING-14 automatic recovery closes the original intent and repairs a missing physical ledger entry", () => {
+    assert.match(source, /async function finalizeOfflineBookingBalanceIntent/);
+    assert.match(source, /getPendingTpvBookingBalanceIntents\(sessionId\)/);
+    assert.match(source, /queryFirstItem\(\s*TPV_COLLECTIONS\.PAGOS/);
+    assert.match(source, /insertTpvEvent\(\s*TPV_COLLECTIONS\.PAGOS/);
+    assert.match(source, /idempotencyKey: intentKey \+ "_RESULT"/);
+    assert.match(source, /updateCitaPaidProjection\(cita, orderId\)/);
+});
+
+test("TPV-BOOKING-15 automatic booking reconciliation is limited to TPV-created offline orders", () => {
+    assert.match(source, /orderReference\.tpvOfflineBookingOrder === true && paymentStatus === PAYMENT_STATUS\.PAID/);
+    assert.match(source, /tpvOfflineBookingOrder: orderReference\.tpvOfflineBookingOrder === true/);
+    assert.match(source, /confirmNativeBookingPaid\(bookingId\)/);
 });
 
