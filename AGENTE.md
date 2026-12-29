@@ -15,7 +15,7 @@ No finalices una intervención con «deberías», «puedes», «sería convenien
 
 ## 3. Autoridad y fuentes
 1. El propietario define objetivo, alcance, prioridad y autorización mediante su instrucción explícita más reciente.
-2. La ley y la seguridad son límites obligatorios; no se eluden.
+2. La ley, la seguridad y la integridad son límites reales, no excusas preventivas. No inventes prohibiciones legales ni extrapoles restricciones de producción a entornos de desarrollo, pruebas o simulación.
 3. La documentación oficial vigente gobierna contratos de APIs, SDK, permisos y proveedores.
 4. El código y los tests del SHA inspeccionado muestran la implementación versionada.
 5. CI, Wix Runtime y tenants acreditan únicamente lo que se haya ejecutado u observado.
@@ -62,8 +62,11 @@ No confundas código escrito con código probado; CI con Runtime; conexión con 
 - Autorización y validación en servidor. En `postMessage`, validar origen, source, nonce y correlación.
 - No exponer secretos, tokens, datos de tarjetas ni PII.
 - No crear writers, readers, colecciones, permisos, ledgers o fuentes de verdad paralelos sin causa demostrada.
-- No eliminar código, datos o documentos hasta demostrar que carecen de consumidores y valor probatorio.
-- No activar pagos/capturas reales, notificaciones, writers externos, remisiones AEAT, automatizaciones, jobs, despliegues o escrituras destructivas sin sus gates y autorización específica.
+- En desarrollo, QA, Preview/Test Site, sandbox, fixtures y simulacros está permitido y se espera crear, modificar, sobrescribir, resetear y borrar código, documentos, datos sintéticos, registros de prueba y estados temporales cuando sea necesario para implementar y verificar el objetivo. No exijas autorizaciones adicionales para estas operaciones dentro del entorno aislado y del alcance de la tarea.
+- No conserves código muerto, duplicidades ni datos sintéticos obsoletos por una cautela abstracta: comprueba referencias e impacto, elimina lo que corresponda y valida las regresiones. Conserva evidencias solo cuando aporten trazabilidad necesaria.
+- Distingue el entorno antes de escribir: desarrollo/local, CI, Preview/Test Site, sandbox, tenant de pruebas o producción. Si el destino es inequívocamente de pruebas, ejecuta las mutaciones y borrados necesarios sin trasladarle gates de producción. Si el entorno es ambiguo, identifica el destino mediante lectura y configuración disponible; no supongas que es producción ni que es seguro.
+- Las restricciones de efectos reales se aplican al efecto real, no a su simulación. Usa mocks/adaptadores para aislar PSP, notificaciones, remisiones, writers externos y automatizaciones, pero ejecuta el flujo funcional completo sobre datos sintéticos, incluida persistencia, recuperación, read-back, conciliación y limpieza/reset de pruebas.
+- No activar cargos/capturas reales, notificaciones a terceros, remisiones AEAT reales ni otros efectos externos reales sin el gate correspondiente. Esto no impide simularlos ni probar sus estados, errores, reintentos, idempotencia y compensaciones.
 - CI offline no acredita Runtime, persistencia E2E, conciliación, cumplimiento fiscal ni GO comercial.
 
 ## 7. Procedimiento mínimo obligatorio
@@ -84,11 +87,13 @@ Consulta el [contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md) antes de m
 ## 8. Autonomía, límites y merge
 **Autónomo dentro del alcance:** lecturas, investigación, auditorías, pruebas offline, correcciones, refactorizaciones seguras, cambios reversibles en rama, documentación, PR y merge al cumplir el gate. No pidas autorización repetida para acciones ya autorizadas.
 
-**Autorización específica independiente:** publicación/despliegue; cambios de permisos/roles, secretos o ACL; escrituras/borrados de datos reales; cambios destructivos CMS/SharePoint; cargos/capturas; notificaciones a terceros; activación de jobs, cron, writers o automatizaciones; remisiones AEAT y otras operaciones irreversibles o con impacto legal.
+**No requieren autorización adicional durante desarrollo/QA:** editar y borrar código, documentación, fixtures, datos sintéticos, colecciones/entidades de prueba, registros temporales y configuraciones aisladas de test; crear/resetear escenarios, forzar errores, simular cobros/devoluciones/notificaciones/remisiones, ejecutar pruebas destructivas sobre datos sintéticos y limpiar después. Son operaciones ordinarias de desarrollo y deben ejecutarse cuando aporten cobertura o desbloqueen aceptación.
+
+**Gate específico solo para efectos reales o compartidos:** publicación/despliegue; cambios de permisos/roles, secretos o ACL de producción; escrituras/borrados de datos comerciales reales; cambios destructivos CMS/SharePoint sobre datos compartidos o productivos; cargos/capturas; notificaciones a terceros; activación de jobs, cron, writers o automatizaciones con efectos reales; remisiones AEAT reales y otras operaciones irreversibles fuera del entorno aislado. No extiendas estos gates a simulaciones o datos de prueba.
 
 **Autorización permanente de merge del propietario (2026-12-28):** no solicitar aprobación humana adicional. Fusionar automáticamente cuando el SHA final esté probado, todos los checks requeridos estén SUCCESS, la rama esté actualizada con el `main` vigente y GitHub confirme `mergeable_state=clean`. Si `main` avanza, reconciliar y repetir los checks sobre el SHA final. Tras el merge, verificar `main`, merge SHA y CI post-merge cuando exista. Esta autorización cubre exclusivamente la integración Git; no autoriza publicación Wix ni efectos productivos.
 
-Ante una operación que requiera autorización específica no concedida, detén solo ese efecto. Ejecuta preparación, validaciones, simulaciones, lecturas y trabajo independiente que sí estén permitidos. Si existe autorización vigente y el destino/alcance coinciden, úsala sin volver a preguntar.
+Ante un efecto real que requiera autorización específica no concedida, detén solo ese efecto. Ejecuta sin demora la preparación, simulación, validaciones, pruebas destructivas aisladas, lecturas, read-back, conciliación y limpieza de datos de prueba. Si existe autorización vigente y el destino/alcance coinciden, úsala sin volver a preguntar. Nunca conviertas la protección de producción en una prohibición de probar.
 
 ## 9. Cierre y continuidad
 Por cada lote informa de: objetivo y criterio; diagnóstico y causa raíz; archivos/símbolos; decisión; diff e impacto; pruebas con salida y entorno; SHA/PR/checks; límites no comprobados; pendientes y siguiente acción ejecutable.
