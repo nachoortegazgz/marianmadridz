@@ -153,7 +153,7 @@ test("TPV-BOOKING-08 confirmed offline F1 bookings without an eCommerce order ar
     assert.match(source, /TPV_BOOKING_BALANCE_OFFLINE_LIMIT_EXCEEDED/);
     assert.match(source, /prepareTpvSaleCatalog/);
     assert.match(source, /createTpvNativeOrder/);
-    assert.ok(source.includes("findTpvNativeOrderByExternalId({\\n        externalOrderId: paymentIntentId"));
+    assert.ok(source.includes("findTpvNativeOrderByExternalId({\n        externalOrderId: paymentIntentId"));
     assert.match(source, /TPV_BOOKING_BALANCE_CATALOG_PRICE_MISMATCH/);
 });
 
