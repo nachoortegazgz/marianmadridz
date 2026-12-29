@@ -1,15 +1,14 @@
 # Canon de arquitectura
 
-> **Addendum operativo vigente 2026-12-24:** no utilizar Wix CLI Preview ni fallback automatizado. El smoke público es anónimo y read-only. El workflow TPV autenticado se ejecuta manualmente contra Test Site `?rc=test-site` y queda fijado a read-only por PR #1655; no ofrece modo de escritura. CMS propio está exclusivamente LIVE y comparte datos con Published; Wix Apps también pueden producir efectos externos. El workflow de escritura de Bookings está deshabilitado fail-closed por PR #1663; no se reactiva hasta demostrar aislamiento/contención y Payments TEST efectivo. Runtime y read-back siguen siendo evidencia obligatoria.
+Este documento define arquitectura y sistemas de registro. El estado de publicación, sincronización, configuración, permisos y aceptación del tenant se mantiene exclusivamente en [STATE-NOW](STATE-NOW.md).
 
-**Vigencia:** 2026-12-06 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
-**Estado:** ACTIVE.  
+## Sitio y plataforma
 
-## Directriz de oro — sitio del proyecto
-
-`https://www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único sitio del proyecto y el destino de operación profesional previsto; el estado efectivo del tenant se registra en STATE-NOW. En la consulta Wix del 2026-12-24 figura `Draft`; el último smoke público anónimo/read-only documentado (2026-12-11, run `48867793483`) devolvió HTTP 404 en `/` sin contenedores Wix. La causa exacta del 404 y la asignación efectiva del dominio al sitio no están verificadas. No afirmar que la URL pública responde hasta disponer de un smoke satisfactorio. El estado `Draft` no demuestra si el sitio fue publicado alguna vez. Wix exige publicar al menos una vez antes de crear un Test Site; `?rc=test-site` queda condicionado a esa precondición. No confundir Test Site con Editor Preview normal. La revisión publicada y Test Site comparten una única base CMS: las escrituras de ambas versiones afectan a los mismos datos. Solo se ejecutan los Scheduled Jobs de la revisión publicada. Antes de la primera publicación hay que aislar los efectos de los crons y eventos backend. La política operativa vigente prohíbe Wix CLI Preview; el workflow TPV Test Site es manual y read-only. El workflow Bookings write está deshabilitado fail-closed. No se habilita E2E write en el Test Site compartido. Cualquier futura escritura requiere un entorno no productivo aislado o contención demostrada de los datos LIVE y efectos Wix App, Payments TEST efectivo, guards de notificaciones/automatizaciones y autorización específica del propietario. El objetivo de negocio es actividad profesional real. Que la última lectura tenant indique Draft no convierte el sitio en un sandbox aislado ni acredita que esté publicado. Las pruebas deben usar la misma lógica de dominio que la operación y aislar únicamente los efectos externos irreversibles o no autorizados; los controles de autenticación, integridad, idempotencia, seguridad y trazabilidad permanecen vigentes.
-
-El estado operativo se consulta en [STATE-NOW](STATE-NOW.md); los gates en [RELEASE-READINESS](RELEASE-READINESS.md); el contrato TPV en [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md). La guía consultiva IA está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+- Sitio del proyecto: https://www.marianmadrid.es/
+- Plataforma: Wix Editor clásico, Velo y JavaScript SDK V2.
+- La revisión de GitHub no demuestra qué código está sincronizado ni desplegado en Wix.
+- Test Site, Preview y Published no se consideran entornos aislados por su nombre. Antes de ejecutar escrituras, comprobar la separación efectiva de CMS, Wix Apps, pagos, jobs, automatizaciones y notificaciones.
+- Las pruebas y la operación usan las mismas reglas de dominio. Solo se aíslan dependencias y efectos externos no autorizados.
 
 ## Fuentes de verdad y autoridad
 
@@ -94,24 +93,13 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 
 ## Custodia documental SharePoint
 
-- La biblioteca documental de cumplimiento es `MarianMadrid_RegistroFiscal` en el sitio `Marian Madrid - Archivo de Cumplimiento`; conservar el histórico y no crear bibliotecas paralelas.
-- El significado del repositorio, integridad, responsabilidades y separación fuente/derivados lo gobierna [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md); el plan operativo está en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
-- La referencia física de estructura, metadatos condicionales y capacidades es [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
-- El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` es antecedente limitado a columnas opcionales/metadatos por tipo; no define la naturaleza del dato ni autoriza transformaciones.
-- La integración documental es unidireccional Wix SSOT → Graph → SharePoint; nunca hay write-back a Wix. Los dominios de negocio no exportan payloads hasta aprobar DTOs específicos; el worker actual emite solo metadatos opacos. QA exporta manualmente únicamente anotaciones sintéticas allowlisted desde `QAE2ESimulaciones`.
-- Ingesta, validadores, creación de carpetas, Purview y DLP no se consideran implementados hasta evidencia de ejecución.
-- SharePoint es custodia documental; no certifica Veri*Factu, no acredita remisión AEAT ni sustituye los sistemas fuente.
+- Wix Apps y Wix CMS son las fuentes de verdad. SharePoint conserva copias documentales derivadas; no modifica ni sustituye los registros fuente.
+- El diseño de negocio y las decisiones de la capa externa están en [Dossier consolidado de Capa Externa](architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md).
+- El contrato técnico y el estado de implementación por dominio están en [Arquitectura Wix → Graph → SharePoint](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
+- La estructura física observada está en [Arquitectura SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- La integración es unidireccional. No hay write-back a Wix. La exportación requiere mapping aprobado, minimización, permisos efectivos, upload, read-back y conciliación.
+- SharePoint no es ledger, no clasifica operaciones ni acredita cumplimiento fiscal. AEAT mantiene aislamiento independiente.
 
 ## Evidencia
 
 Separar validación estática, unitaria, integración simulada, Wix Preview, Wix Runtime y producción. No extrapolar PASS entre niveles. Cada evidencia identifica commit, entorno, alcance y resultado. Ver [STATE-NOW](STATE-NOW.md) y [RELEASE-READINESS](RELEASE-READINESS.md).
-
-
-## Decisión vigente — registro fuente atómico (2026-12-11)
-
-- La biblioteca `MarianMadrid_RegistroFiscal` conserva eventos fuente atómicos y documentos originales, sin interpretación contable/fiscal por la aplicación.
-- El gestor/contable trabaja directamente sobre las fuentes; los libros, asientos, clasificaciones, conciliaciones e informes se guardan como derivados separados.
-- Wix Apps/CMS sigue siendo SSOT de sus dominios. SharePoint es custodia externa, no sistema transaccional ni canal de retorno a Wix.
-- Las correcciones son nuevos eventos/documentos relacionados; nunca se modifica o sustituye el original. Power Automate solo puede validar recepción, avisar y mantener estados auxiliares.
-- Aplicar minimización, lectura de gestor sobre fuentes, escritura solo en derivados y permisos mínimos de la aplicación. SharePoint no se presume inmutable: versionado, retención, auditoría y protección contra borrado requieren verificación tenant.
-- Contrato y gates: [ADR raw-source](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y [Plan de acción](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).

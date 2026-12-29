@@ -196,7 +196,7 @@ No fusionar PR, publicar, desplegar, modificar secretos/permisos/configuración 
 
 ## 12. Referencias canónicas
 
-- [Entrada IA](AI-ENTRYPOINT.md) · [Índice documental](INDEX.md).
+- [Entrada IA](AI-CONTEXT.md) · [Índice documental](INDEX.md).
 - [Estado vivo](STATE-NOW.md) · [Canon de arquitectura](PROJECT-CANON.md).
 - [Algoritmo F0–F12](AGENT-EXECUTION-ALGORITHM.md) · [Contrato operativo](AI-OPERATING-CONTRACT.md).
 - [Trazabilidad de requisitos](REQUIREMENT-TRACEABILITY.md) · [Aceptación por dominio](AI-DOMAIN-ACCEPTANCE.md).
