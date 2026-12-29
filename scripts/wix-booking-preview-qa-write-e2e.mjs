@@ -209,7 +209,7 @@ try {
     await page.route("**/*", async (route) => {
         const request = route.request();
         const url = request.url();
-        if (request.method().toUpperCase() === "POST" && /(?:checkout|payment-intents|payments\/)/i.test(url)) {
+        if (request.method().toUpperCase() === "POST" && /(?:checkout(?:\/|$)|payment-intents|ecom\/v[0-9]+\/checkouts)/i.test(url)) {
             report.externalPaymentRequestsBlocked += 1;
             await route.abort("blockedbyclient");
             return;
