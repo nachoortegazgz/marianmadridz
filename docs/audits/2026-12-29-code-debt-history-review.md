@@ -1,7 +1,7 @@
 # Auditoría histórica de commits y deuda de código — 2026-12-29
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Baseline Git revisada:** `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`  
+**Baseline Git revisada:** `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`; reader físico integrado después en `main@7f06391b44ccbaee51bdba2559a0bac7b7cca41f`  
 **Alcance:** historial reciente de TPV, MovimientosCaja, cierres Z, exportación y trazas; efectos de PR #2154–#2173 y revisión de residuos introducidos por las ediciones.  
 **Método:** lectura de commits/diffs, código y tests actuales, PR abiertas/cerradas y ejecuciones CI. No se ejecutó Wix Runtime ni se modificaron datos externos.
 
@@ -10,8 +10,8 @@
 - Se identificó y retiró un bloque JSDoc huérfano en `tpvVentas.web.js`, residual de la eliminación de la API interna de recuperación en PR #2168.
 - Se corrigió el lenguaje obsoleto de tests que todavía describía el límite eliminado como «entrypoint interno de recuperación» y se añadió una aserción para impedir que vuelva a aparecer una exportación posterior sin revisar el contrato.
 - Se detectó y corrigió en la rama de PR #2173 una fixture que declaraba `recordSource=TPV_LEDGER_V3`, incompatible con el discriminador canónico `TPV_LEDGER`. La prueba devolvía cero registros. La fixture ahora importa y usa `TPV_LEDGER_SOURCE`.
-- PR #2177 contiene la limpieza de residuos; Backend offline quality gates seguía ejecutándose en el corte documentado y Wix platform guards había terminado SUCCESS. No se declara integrada.
-- PR #2173 propone extraer el reader físico a un módulo puro y reducir el acoplamiento de `tpvRepository.js` con `data.js`; su Backend offline quality gates está pendiente de resultado terminal en el corte. No integrar hasta SUCCESS.
+- PR #2177 contiene la limpieza de residuos. Backend offline quality gates y Wix platform guards terminaron SUCCESS sobre el SHA de código `881b622e5df83ca89ab4c09989e5ad4a095498af`; la documentación se actualizó después y debe validarse en el SHA documental final.
+- PR #2173 fue integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`. Backend offline quality gates y Wix platform guards SUCCESS sobre el head probado `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`.
 - No se ha encontrado justificación para borrar hooks CMS, validadores, colecciones históricas, ledgers append-only ni mocks SDK únicamente por similitud de nombre.
 
 ## Historial de commits revisado
@@ -38,25 +38,25 @@
 
 ## PRs pendientes y decisión
 
-### PR #2173 — extracción del reader físico
+### PR #2173 — extracción del reader físico (integrada)
 
 - Extrae `MOVIMIENTOS_CAJA_PHYSICAL_FIELDS` y `readMovementField` a `src/backend/movimientosCajaFields.js`.
 - `data.js` reexporta el reader para no romper consumidores existentes; `tpvRepository.js` importa el módulo puro directamente.
 - Añade test unitario de aliases y test de integración del reader con filas físicas.
-- La primera ejecución detectó la fixture incorrecta `TPV_LEDGER_V3`; se corrigió a `TPV_LEDGER_SOURCE`. Backend offline quality gates del head corregido: pendiente de conclusión terminal al generar este documento; Wix platform guards SUCCESS.
-- Decisión: no fusionar hasta Backend offline quality gates SUCCESS y revalidación del SHA final.
+- La primera ejecución detectó la fixture incorrecta `TPV_LEDGER_V3`; se corrigió a `TPV_LEDGER_SOURCE`.
+- Backend offline quality gates y Wix platform guards SUCCESS en el head probado `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`; squash integrado `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`.
 
 ### PR #2177 — limpieza de residuos de recuperación
 
 - Retira el comentario huérfano que sobrevivió a #2168.
 - Actualiza los mensajes de tests que mencionaban el entrypoint eliminado y afirma que el core es el flujo terminal del módulo.
-- Wix platform guards SUCCESS; Backend offline quality gates en ejecución al corte.
-- Decisión: no fusionar hasta Backend offline quality gates SUCCESS y revalidación del SHA final.
+- Backend offline quality gates y Wix platform guards SUCCESS sobre el SHA de código `881b622e5df83ca89ab4c09989e5ad4a095498af`. La documentación de esta auditoría se añadió después y debe validarse sobre el SHA final antes de integrar.
 
-### PR #2171 — recuperación programada
+### PR #2171 / #2176 — recuperación programada
 
-- Cerrada; no está integrada en `main`.
-- No reintroducir `systemActorId`, cron ni escritura automática de recuperación TPV sin autorización específica y pruebas Runtime. El MVP conserva la ruta de cobro interactiva STAFF.
+- PR #2171 fue cerrada sin merge; la propuesta sucesora #2176 permanece en Draft.
+- #2176 reintroduce `systemActorId`, `reconcilePendingTpvSaleInternal` y un cron horario en `jobs.config`. No está integrada ni ejecutada.
+- No reintroducir identidad SYSTEM, cron ni escritura automática de recuperación TPV sin autorización específica del propietario y aceptación Runtime. El MVP conserva la ruta de cobro interactiva STAFF.
 
 ## Cambios de limpieza de este lote
 
