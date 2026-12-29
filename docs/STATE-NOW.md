@@ -1,10 +1,10 @@
-# CORTE OPERATIVO VIGENTE — 2026-12-29 (main revalidado tras PR #2185 y #2174)
+# CORTE OPERATIVO VIGENTE — 2026-12-29 (main revalidado tras PR #2187)
 
 > Este bloque prevalece sobre snapshots inferiores. El estado de producción solo se afirma con evidencia de lectura; Runtime y E2E se declaran por separado.
 
 ## GitHub — estado F0
 
-- Repositorio: `nachoortegazgz/marianmadridz`; `main` en `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- Repositorio: `nachoortegazgz/marianmadridz`; `main` en `7943a058b0427041620b0690d825c666e03d8e1e` (baseline previo a esta actualización de estado).
 - PR #2180 integrada: descarga CSV del libro de facturas en `#htmlAdmin.txt`, allowlist del bridge y descarga CSV real.
 - PR #2173 integrada: lector físico de `MovimientosCaja` y pruebas contractuales.
 - PR #2182 integrada: `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y writer SharePoint fail-closed antes de lock/query/upload/cursor.
@@ -13,8 +13,9 @@
 - PR #2186 cerrada sin merge: intentaba retirar el gate global y habilitar el cron de negocio; contradice el checklist actual.
 - PR #2184 cerrada sin merge: limpieza documental amplia descartada porque eliminaba 30 documentos históricos y falló el contrato offline de índice/runbook; la evidencia se conserva.
 - PR #2183 cerrada sin merge, supersedida por #2187, que incorpora la auditoría histórica y el estado actual rebasado sobre main.
-- PR #2187 abierta: actualización final de `STATE-NOW` y auditorías fechadas; CI pendiente.
+- PR #2187 integrada en `7943a058b0427041620b0690d825c666e03d8e1e`: estado post-merge y auditorías fechadas.
 - PR #2176 Draft: recuperación programada de ventas TPV; no fusionar/activar sin autorización específica para job/cron y escrituras de estado financiero.
+- PR #2189 abierta: sincronización de cierres Z y activación del business runner SharePoint; no habilitar writer/cron externo sin autorización específica y sin comprobar el gate global.
 - Checks post-merge del SHA `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`: Wix platform guards SUCCESS (`52471013947`), Documentation quality SUCCESS (`52471014025`) y Backend offline quality gates SUCCESS (`52471013933`). CI GitHub verificado; Runtime/E2E siguen pendientes.
 
 ## Wix — lectura y cambios efectivos del tenant
