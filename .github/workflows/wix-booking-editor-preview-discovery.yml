@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      WIX_BOOKING_EDITOR_PREVIEW_URL: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
+      WIX_BOOKING_EDITOR_PREVIEW_URL: "https://editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e"
       WIX_BOOKING_EDITOR_DISCOVERY_REPORT: wix-booking-editor-preview-discovery.json
       PLAYWRIGHT_CHANNEL: msedge
     steps:
