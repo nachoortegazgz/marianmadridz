@@ -986,6 +986,9 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
         assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
         assert.equal(Object.hasOwn(artifact.content, "sourceRecordId"), false);
     }
+    const zClose = deps._uploads.find((artifact) =>
+        artifact.content.sourceCollection === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z);
+    assert.equal(zClose.content.occurredAt, timestamp);
     const tpv = deps._uploads.find((artifact) =>
         artifact.content.sourceCollection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV);
     assert.deepEqual(tpv.content.payload, {
@@ -1105,6 +1108,8 @@ test("default SharePoint sync excludes the labor domain until its field allowlis
     assert.equal(Object.hasOwn(result.domains, "labor"), false);
     assert.equal(queries.some((query) =>
         query.dataCollectionId === BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF), false);
+    assert.equal(queries.some((query) =>
+        query.dataCollectionId === BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z), true);
     assert.equal(deps._uploads.length, 0);
 });
 
