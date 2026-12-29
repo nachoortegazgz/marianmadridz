@@ -1,7 +1,7 @@
 # Auditoría de gobierno y consolidación documental IA — 2026-12-29
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Baseline F0 revalidado:** `main@d4f5a3a4c83a19f2beb59148126ffee7c58b21d1`  
+**Baseline F0 revalidado:** `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`  
 **Rama:** `docs/ai-governance-consolidation-20261229-r2`  
 **Alcance:** gobierno del agente, contratos operativos, F0–F12, autocorrección, contexto, estado, continuidad, navegación y validación documental.  
 **Exclusiones:** código funcional, lógica de negocio, Wix/tenant, CMS, pagos, reservas, AEAT, SharePoint, secretos, permisos y publicación.
@@ -107,3 +107,12 @@ No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoi
 ## 9. Solapamiento con PR #2184 y conservación de evidencia
 
 La PR #2184 propone 30 eliminaciones, incluidas `docs/AI-HISTORY.md`, `docs/ARCHIVE-MANIFEST.md`, `docs/DOCUMENTATION-INVENTORY.md`, snapshots fechados de STATE-NOW, ADRs y dossiers históricos. Estas eliminaciones no se incluyen en esta PR. Se dejó comentario de revisión en #2184 solicitando conservar íntegramente la evidencia histórica o mantenerla en el árbol de archivo con referencias. Esta consolidación conserva AI-HISTORY y los documentos históricos; no integra la limpieza destructiva.
+
+
+## 10. Integración y verificación post-merge — 2026-12-29
+
+- PR #2174 integrada mediante squash; merge SHA `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- Diff integrado: documentación, instrucciones, índice, workflow de calidad, validador y test documental; sin archivos funcionales del sitio ni eliminaciones históricas.
+- Checks post-merge sobre el merge SHA: Documentation quality SUCCESS (`52471014025`), Wix platform guards SUCCESS (`52471013947`), Backend offline quality gates SUCCESS (`52471013933`).
+- No se ejecutó Wix Runtime, E2E, escrituras CMS/SharePoint, pagos, reservas, jobs ni publicación como parte de esta consolidación.
+- PR #2187 actualiza el estado post-merge y auditorías históricas; queda separada y su integración depende de sus propios checks.
