@@ -201,7 +201,7 @@ test("TPV access denial is data-free and never requests transaction reconciliati
 test("TPV authorization guidance does not require MEMBER roles to use Bookings Staff", async () => {
     const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
     assert.match(controller, /miembro con rol TPV Staff\/Propietaria/);
-    assert.ok(controller.includes("Se requiere una identidad Wix autorizada: Desarrollador configurado, miembro TPV Staff/Propietaria o colaborador con rol TPV de Bookings."));
+    assert.ok(controller.includes("Se requiere una identidad Wix autorizada: Desarrollador configurado, miembro con rol TPV Staff/Propietaria o colaborador con rol TPV de Bookings."));
     assert.match(controller, /Tu cuenta no tiene un rol TPV autorizado/);
     assert.doesNotMatch(controller, /cuenta Wix vinculada a Bookings Staff; para funciones de Dirección/);
     assert.doesNotMatch(controller, /Tu cuenta no tiene permisos de colaborador Staff para esta operación/);
