@@ -51,10 +51,10 @@ function setCartV2Mock(namespace) {
 
 const core = await import('../booking/bookingCore.js');
 
-function createCheckout(bookingId, traceId, memberIdentity, expectedBookingAmountMinor, expectedPayNowOrLifecycle = expectedBookingAmountMinor, lifecycleCallbacks = {}) {
-  const expectedPayNowAmountMinor = typeof expectedPayNowOrLifecycle === 'number'
+function createCheckout(bookingId, traceId, memberIdentity, expectedBookingAmountMinor, expectedPayNowOrLifecycle = null, lifecycleCallbacks = {}) {
+  const expectedPayNowAmountMinor = Number.isSafeInteger(expectedPayNowOrLifecycle)
     ? expectedPayNowOrLifecycle
-    : expectedBookingAmountMinor;
+    : null;
   const lifecycle = expectedPayNowOrLifecycle && typeof expectedPayNowOrLifecycle === 'object'
     ? expectedPayNowOrLifecycle
     : lifecycleCallbacks;
