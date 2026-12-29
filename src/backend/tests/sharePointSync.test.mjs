@@ -250,7 +250,7 @@ test("C3 cash source remains independent while closure export strips the classif
     assert.equal(Object.hasOwn(closeArtifacts[0].content.payload, "payloadFiscal"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "cash-30");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_cierres").payload.id, "z-close-2330");
-    assert.equal(queries.length, 3);
+    assert.equal(queries.length, 4);
     assert.equal(queries.filter((query) =>
         query.filter?.$and?.some((part) => part.movementType?.$eq === "TPV_TICKET_Z")).length, 1);
     assert.deepEqual(queries[2].filter.$and.slice(1), [
@@ -464,7 +464,7 @@ test("C3 time-budget exit checkpoints verified records and resumes without loss"
     deps.monotonicNow = () => 0;
     const resumed = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(resumed.status, "SUCCESS", JSON.stringify(resumed));
-    assert.equal(deps._uploads.length, 3);
+    assert.equal(deps._uploads.length, 4);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "resume-3");
 });
 
@@ -899,6 +899,37 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
             paymentMethod: "CASH",
             environment: "CI",
         }],
+        [BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z, {
+            _id: "QA-SSOT-ZCLOSE-001",
+            _updatedDate: timestamp,
+            recordNature: "SYNTHETIC_TEST",
+            workDate: "2026-12-22",
+            closedAt: timestamp,
+            timeZone: "Europe/Madrid",
+            auditedRecordsCount: 1,
+            totalOperations: 1,
+            totalAdjustments: 0,
+            totalRefunds: 0,
+            totalTaxAmount: 1.74,
+            totalTaxBase: 8.26,
+            totalOnline: 0,
+            totalBizum: 0,
+            totalCard: 0,
+            totalCash: 10,
+            consolidatedTotalAmount: 10,
+            grossSalesTotal: 10,
+            netTaxableAmount: 8.26,
+            netTaxAmount: 1.74,
+            startSequence: 1,
+            endSequence: 1,
+            isIntegrityVerified: true,
+            fiscalYear: 2026,
+            closingType: "DAILY",
+            stockQuantity: 0,
+            stockValue: 0,
+            closingStatus: "CLOSED",
+            recordDomain: "QA",
+        }],
         [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE, {
             _id: "QA-SSOT-LEDGER-001",
             _updatedDate: timestamp,
@@ -928,17 +959,18 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
     });
 
     const result = await runSharePointSync({
-        domains: ["tpv", "cash", "invoices"],
+        domains: ["tpv", "cash", "closureSummaries", "invoices"],
         deps,
     });
 
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(result.synced, 3);
+    assert.equal(result.synced, 4);
     assert.equal(queries.length, 3);
     assert.equal(deps._uploads.length, 3);
     assert.deepEqual(
         deps._uploads.map((artifact) => artifact.content.sourceCollection).sort(),
         [
+            BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
             BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
@@ -973,6 +1005,7 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
     });
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "QA-SSOT-TPV-001");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "QA-SSOT-CASH-001");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_closureSummaries").payload.id, "QA-SSOT-ZCLOSE-001");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_invoices").payload.id, "QA-SSOT-LEDGER-001");
 });
 
