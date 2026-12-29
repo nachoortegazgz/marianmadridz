@@ -6,7 +6,7 @@
 - Política actual: fianza 0 EUR en todos los servicios. Un servicio podrá tener fianza positiva en el futuro si su registro CMS indica `depositType=FIXED` y `depositAmount>0`.
 - La fianza no es obligatoria para reservar presencialmente. Se ofrecen pago presencial y pago online cuando ambos estén habilitados por Wix Bookings.
 - Pago presencial es la selección predeterminada en el calendario; el cliente puede elegir online.
-- Sin fianza configurada, el checkout online cobra el total calculado, impuestos incluidos. Con fianza fija positiva, el checkout online cobra el importe fijo y deja el resto como saldo pendiente, siempre que la configuración nativa Wix coincida exactamente con CMS.
+- Sin fianza configurada, el checkout online cobra el total calculado, impuestos incluidos. Con fianza fija positiva, el checkout online cobra el importe fijo y deja el resto como saldo pendiente, siempre que la configuración nativa Wix coincida exactamente con CMS: moneda EUR, importe exacto, `deposit=true` y `fullUpfrontPaymentAllowed!==true`.
 - Si CMS y Wix Bookings discrepan sobre una fianza positiva, el canal online se bloquea de forma segura; no se cobra un importe aproximado ni se ignora la discrepancia.
 - Máximo tres complementos distintos por servicio y reserva. La cantidad de unidades de un complemento no cuenta como selecciones adicionales.
 - El calendario sigue siendo mensual y muestra disponibilidad real dentro de la ventana móvil de 15 días naturales desde mañana, en `Europe/Madrid`.
