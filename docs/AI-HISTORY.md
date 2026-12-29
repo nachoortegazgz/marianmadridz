@@ -232,3 +232,10 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PR #2187 integrada en `main@7943a058b0427041620b0690d825c666e03d8e1e`.
 - Post-merge CI: Documentation quality SUCCESS `52471901542`; Backend offline quality gates SUCCESS `52471901543`; Wix platform guards SUCCESS en el SHA de código anterior `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
 - PR #2174 y #2187 integradas. PR #2188, #2189 y #2190 cerradas sin merge por exportación duplicada o intento no autorizado de retirar el gate SharePoint. PR #2176 permanece Draft y requiere autorización específica para jobs/escrituras TPV.
+
+
+## 2026-12-29 — cierre de baseline y regresión SSOT Z
+- PR #2194 integrada en `main@ff8a9f1e29d5bdb18e518f266b1cad9e344ac24b`: estado Wix read-only, Bookings Services V2, muestra Time Slots V2, CajaActual sin registros y bloqueos de roles/Runtime.
+- PR #2195 integrada en `main@ebf7b2aead098c819e2ccd3568abf7b89ffedacc`: test de regresión que confirma que el sync SharePoint usa `MovimientosCaja` y no consulta `HistoricoCierresZ`; no cambia código de producción.
+- Main post-merge actual: Backend offline quality gates IN_PROGRESS (run `52473382271` al corte); Wix platform guards SUCCESS (run `52473382268`). No declarar CI completo hasta finalizar Backend.
+- PR #2176 continúa Draft y sin integración; recuperación financiera automática no activada.
