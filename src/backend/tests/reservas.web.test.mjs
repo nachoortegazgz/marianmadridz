@@ -2006,7 +2006,53 @@ test('RES-DAYS-01 payload contract + day extraction + DAYS_CACHE persisted', asy
   assert.ok(Array.isArray(payload.emptyDaysYmds));
 });
 
-test('RES-DAYS-02 invalid month -> INVALID_PARAMS', async () => {
+test('RES-DAYS-02 December-to-January calendar query returns only January slots inside the 15-day window', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const RealDate = globalThis.Date;
+  const fixedNow = RealDate.parse('2026-12-29T11:00:00.000Z');
+  class FixedDate extends RealDate {
+    constructor(...args) {
+      super(...(args.length ? args : [fixedNow]));
+    }
+    static now() {
+      return fixedNow;
+    }
+  }
+  globalThis.Date = FixedDate;
+  try {
+    const staffId = guid();
+    const row = baseServiceRow();
+    seedService(row);
+    slotsState.responses.set(row.serviceId, [
+      availSlot('2027-01-02T09:00:00', '2027-01-02T10:00:00', [staffId]),
+      availSlot('2027-01-13T09:00:00', '2027-01-13T10:00:00', [staffId]),
+      availSlot('2027-01-14T09:00:00', '2027-01-14T10:00:00', [staffId]),
+    ]);
+
+    const result = await RW._getAvailableDaysInternal({
+      serviceId: row.serviceId,
+      year: 2027,
+      month: 1,
+    });
+
+    assert.strictEqual(result.status, 'SUCCESS');
+    assert.deepStrictEqual(result.data, ['2027-01-02', '2027-01-13']);
+    const call = slotsState.calls.find((item) => item.serviceId === row.serviceId);
+    assert.ok(call, 'Wix Bookings V2 availability must be queried');
+    assert.strictEqual(call.fromLocalDate, '2027-01-01T00:00:00');
+    assert.strictEqual(call.toLocalDate, '2027-01-13T23:59:59');
+    const cache = (wixDataMock._store.get(CONTROL_COL) || []).find((item) =>
+      item.controlType === 'DAYS_CACHE' && item.serviceId === row.serviceId
+    );
+    assert.ok(cache, 'January availability cache must be persisted');
+    assert.match(cache.dedupeKey, /2027-01__2027-01-01__2027-01-13$/);
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});
+
+test('RES-DAYS-03 invalid month -> INVALID_PARAMS', async () => {
   resetState();
   await invalidateStaffCache();
   const row = baseServiceRow();
