@@ -90,7 +90,7 @@ La actualización de este informe genera un SHA posterior; los checks deben volv
 
 ## 7. Límites y evidencia
 
-Baseline GitHub consultado: `main@c58b86824b6efbe3657cdbab6ef453ce7237da60`. Documentation quality SUCCESS; Backend offline quality gates IN_PROGRESS en el SHA F0. Wix platform guards SUCCESS en el SHA previo.
+Baseline GitHub consultado: `main@f2c025df46e505586ad7a5d1669b305d279b84d1`. Wix platform guards SUCCESS y Backend offline quality gates IN_PROGRESS en el SHA F0. Documentation quality SUCCESS en el SHA previo.
 
 No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoint, automatizaciones ni publicación. La validación final depende del workflow Documentation quality de esta PR.
 
