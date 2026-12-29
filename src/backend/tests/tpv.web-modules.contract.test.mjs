@@ -1453,7 +1453,7 @@ test("TPV partial collection acquires the session lock and shared sale lock befo
     const end = sales.length;
     assert.ok(coreStart >= 0 && end > coreStart, "partial collection writer core boundaries exist");
     assert.equal(sales.indexOf("\nexport ", coreStart + 1), -1, "pending-payment core is the terminal business flow after recovery entrypoint removal");
-    assert.equal(sales.indexOf("\nexport ", coreStart + 1), -1, "pending-payment core is the terminal business flow after recovery entrypoint removal");
+
     const writer = sales.slice(coreStart, end);
     assert.match(writer, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
     assert.doesNotMatch(writer, /withTpvSessionLock\(sessionId, traceId/);
