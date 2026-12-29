@@ -16,9 +16,19 @@
 
 La colección física vigente es `ServiciosCatalogo` (no se crea una colección paralela). `docs/ESQUEMA_CMS.md` declara `depositType:TEXT` y `depositAmount:NUMBER`.
 
-La lectura inicial de Wix Bookings V2 registrada en la auditoría anterior encontró 94 servicios: 70 visibles y de precio FIXED/VARIED, y 24 ocultos, incluidos servicios auxiliares F2. La evidencia histórica de una operación bulk describe 70 actualizaciones y un read-back posterior de 94/94. **Esa operación no se ha repetido ni revalidado en esta intervención**, por lo que no se presenta aquí como estado actual verificado.
+**Read-back live ejecutado el 29-12-2026 (solo lectura):**
 
-La lectura actual de contexto del sitio devuelve el estado **Draft**, Wix Editor clásico, Velo habilitado, zona horaria `Europe/Madrid`, moneda EUR y Wix Bookings + Wix Members Area instalados. No se ha publicado ni desplegado el sitio durante esta intervención. El estado de configuración de los 94 servicios requiere una nueva lectura específica de Bookings V2 antes de afirmar su estado actual.
+- Wix Bookings V2: 94 servicios nativos; 70 visibles y 24 ocultos.
+- Los 70 visibles tienen `payment.options.online=true`, `inPerson=true` y `deposit=false`.
+- Los 24 ocultos F2 son `NO_FEE`, con online=false e inPerson=true; no tienen depósito configurado.
+- Resultado: 0/94 servicios nativos con depósito habilitado.
+- CMS `ServiciosCatalogo`: 95 registros, todos con `depositAmount=0`. Tipos: FIXED=69, FREE=24 y vacío=2.
+- Los dos `depositType` vacíos corresponden a Rayos V (servicio, amount=0) y Rayos V — Plan 5 sesiones (PRICING_PLAN, amount=0); ambos son compatibles con la regla de tipo vacío + importe cero.
+- El registro CMS adicional sin `serviceId` es Rayos V — Plan 5 sesiones (`catalogEntryType=PRICING_PLAN`), no un servicio Bookings huérfano. Los 94 servicios nativos tienen correspondencia CMS.
+
+La evidencia histórica de una operación bulk describe 70 actualizaciones y un read-back posterior; el read-back anterior queda ahora contrastado con esta nueva lectura independiente. La consulta se realizó con los endpoints oficiales `POST /_api/bookings/v2/services/query` y `POST /wix-data/v2/items/query`, sin mutaciones.
+
+La lectura actual de contexto del sitio devuelve el estado **Draft**, Wix Editor clásico, Velo habilitado, zona horaria `Europe/Madrid`, moneda EUR y Wix Bookings + Wix Members Area instalados. No se ha publicado ni desplegado el sitio durante esta intervención.
 
 ## Código de la PR
 
