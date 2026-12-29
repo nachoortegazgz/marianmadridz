@@ -12,7 +12,7 @@
 ## PR2 — Bizum y cierres Z
 
 - `CajaActual.bizumAmount` recibe importes BIZUM de forma independiente.
-- SharePoint domain `closures` usa `MovimientosCaja` y filtra simultáneamente `movementType=CIERRE` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
+- SharePoint domain `closures` usa `MovimientosCaja` y filtra simultáneamente `movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
 - Se retiró la rama inalcanzable de inserción en `HistoricoCierresZ`; el histórico permanece de solo lectura.
 - `readMovementField` preserva null fiscal explícito cuando `taxValuesNotApplicable=true`; TPV export y SharePoint sync consumen el lector común y se cubren los alias físicos declarados NIF/IRPF.
 - Test añadido: `MOVIMIENTOS-READ-01` en `src/backend/tests/data.hooks.test.mjs`.
@@ -37,3 +37,8 @@
 **[No comprobado]** No se ejecutaron Wix Runtime, Test Site, E2E autenticado, persistencia/read-back real, conciliación TPV, aceptación fiscal, Graph ni sincronización de HTML en Editor clásico. RELEASE continúa NO-GO.
 
 **Post-merge:** los primeros workflows de push para el SHA final de main (runs 52464195320 y 52464195344) fueron cancelados; se pidió reejecución de jobs. No afirmar CI post-merge verde hasta comprobar sus conclusiones.
+
+
+## Corrección posterior — PR #2162
+
+La auditoría inicial usó el valor lógico genérico `CIERRE` en la descripción del filtro. La inspección del ledger físico confirmó que el valor persistido de `MovimientosCaja.movementType` para el cierre es `TPV_TICKET_Z`. PR #2162 corrigió el filtro y las fixtures contractuales para exigir `movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`. Head probado `faae80aee0d174154f1312b2fade9e6a18214c6f`; Backend run 52465219954 SUCCESS; Wix platform guards run 52465219938 SUCCESS; squash `a88502ba765b48c37c55c794fa00cac7f3218acc`.

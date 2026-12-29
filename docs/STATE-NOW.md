@@ -2028,7 +2028,7 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 
 ### PR2 — TPV, cierres Z y lectores
 - `CajaActual.bizumAmount` es el acumulador de Bizum; no se mezcla con `otherAmount`.
-- La fuente de cierres Z para la exportación documental es `MovimientosCaja`, filtrada por `movementType=CIERRE` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`. `HistoricoCierresZ` permanece histórico de solo lectura.
+- La fuente de cierres Z para la exportación documental es `MovimientosCaja`, filtrada por `movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`. `HistoricoCierresZ` permanece histórico de solo lectura.
 - `readMovementField` conserva la semántica de null cuando `taxValuesNotApplicable=true` y resuelve los campos físicos declarados NIF/IRPF. TPV export y SharePoint sync consumen el helper canónico.
 - Eliminada la rama de inserción inalcanzable de `HistoricoCierresZ`; la política de escritura continúa denegando esa colección.
 - PR #2154, head final `87ec28b723f4414a71fe44d5fa9cf91dc8ee588e`; Backend offline quality gates run 52463666585 SUCCESS; Wix platform guards run 52463666492 SUCCESS. Squash `c1d81a3e504ad80341993c62c7b8563d7958fc84`.
@@ -2045,3 +2045,13 @@ La consulta GitHub del cierre devolvió 32 issues abiertos. No se cerraron incid
 - **RELEASE: NO-GO** hasta completar aceptación Runtime/E2E, persistencia/read-back, conciliación y validación de interfaces en Wix Editor clásico.
 
 Detalle y evidencias: [auditoría de integración PR2/PR3](audits/2026-12-29-pr2-pr3-integration.md).
+
+
+## 2026-12-29 — Corrección del discriminador físico de cierres Z
+
+- PR #2162 integrada por squash: `a88502ba765b48c37c55c794fa00cac7f3218acc`. Head probado: `faae80aee0d174154f1312b2fade9e6a18214c6f`.
+- Corrección: el filtro de `MovimientosCaja.movementType` usa el discriminador físico `TPV_TICKET_Z`, junto con `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`. El valor `CIERRE` no es el discriminador persistido de ese ledger; la prueba contractual se alinea con el esquema físico real.
+- Backend offline quality gates run 52465219954 SUCCESS; Wix platform guards run 52465219938 SUCCESS en el SHA exacto de PR.
+- La sincronización SharePoint sigue deshabilitada; el cambio corrige el filtro en código y tests, no ejecuta uploads ni valida Graph/ACL Runtime.
+- PR #2159 (recuperación interna de cobro pendiente) y PR #2165 (auditoría documental) continúan abiertas en la última lectura; no forman parte del merge PR #2162.
+- RELEASE continúa **NO-GO** por aceptación Runtime/E2E pendiente.
