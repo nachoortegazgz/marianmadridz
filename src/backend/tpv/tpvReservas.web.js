@@ -327,6 +327,19 @@ async function loadVerifiedBalance(cita) {
         summary,
         paymentStatuses: PAYMENT_STATUS,
     });
+    let finalStatus = verifiedBalance.status;
+    let reconciledCita = cita;
+    let reconciliationError = null;
+    if (orderReference.tpvOfflineBookingOrder === true && paymentStatus === PAYMENT_STATUS.PAID) {
+        try {
+            await confirmNativeBookingPaid(bookingId);
+            reconciledCita = await updateCitaPaidProjection(cita, orderId);
+            finalStatus = "PAID";
+        } catch (error) {
+            reconciliationError = errorCode(error);
+            finalStatus = "PAID_AWAITING_SYNC";
+        }
+    }
     return {
         bookingId,
         orderId,
@@ -336,7 +349,10 @@ async function loadVerifiedBalance(cita) {
         paymentStatus,
         offlineBooking: false,
         tpvOfflineBookingOrder: orderReference.tpvOfflineBookingOrder === true,
+        cita: reconciledCita,
+        reconciliationError,
         ...verifiedBalance,
+        status: finalStatus,
     };
 }
 
@@ -559,12 +575,15 @@ export const obtenerReservasConSaldoTPV = webMethod(
                 pendingByBooking.set(bookingKey, current);
             }
             const seenBookings = new Set();
+            const seenOrders = new Set();
             const items = [];
             for (const cita of rows) {
                 if (isF2(cita)) continue;
                 const bookingId = bookingIdOf(cita);
-                if (bookingId && seenBookings.has(bookingId)) continue;
+                const orderId = orderIdOf(cita);
+                if ((bookingId && seenBookings.has(bookingId)) || (orderId && seenOrders.has(orderId))) continue;
                 if (bookingId) seenBookings.add(bookingId);
+                if (orderId) seenOrders.add(orderId);
                 try {
                     const balance = await loadVerifiedBalance(cita);
                     if (balance.status === "READY" && balance.pendingBalanceMinor > 0) {
@@ -744,7 +763,8 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                     balance.status !== "PAID_AWAITING_SYNC") {
                     fail("TPV_BOOKING_BALANCE_PROJECTION_MISMATCH");
                 }
-                if (citaPaymentStatus === PAYMENT_STATUS.PAID && balance.status !== "PAID_AWAITING_SYNC") {
+                if (citaPaymentStatus === PAYMENT_STATUS.PAID &&
+                    balance.status !== "PAID_AWAITING_SYNC" && balance.status !== "PAID") {
                     fail("TPV_BOOKING_BALANCE_PROJECTION_MISMATCH");
                 }
 
@@ -757,7 +777,7 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                 );
                 if (matching.length > 1) fail("TPV_BOOKING_BALANCE_DUPLICATE_INTENT_PAYMENT");
                 const currentPayment = matching[0] || null;
-                if (balance.status === "PAID_AWAITING_SYNC" && !currentPayment) {
+                if ((balance.status === "PAID_AWAITING_SYNC" || balance.status === "PAID") && !currentPayment) {
                     if (intent.replayed) fail("TPV_BOOKING_BALANCE_PAYMENT_READBACK_MISMATCH");
                     await appendTpvAudit({
                         idempotencyKey: intentKey + "_RESULT",
