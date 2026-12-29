@@ -166,7 +166,7 @@ Antes de cualquier modificación:
 
 Por lote, registrar: ID/prioridad, objetivo, autoridad, baseline SHA, causa raíz/certeza, archivos afectados, criterios, pruebas y resultados, Runtime/tenant/E2E no ejecutados, SHA/PR, riesgos, bloqueos y siguiente acción.
 
-No fusionar PR, publicar, desplegar, modificar secretos/permisos/configuración sensible ni ejecutar escrituras/cobros reales sin autorización expresa y gates satisfechos. La autorización para desarrollar no equivale a autorización para producir efectos externos.
+La integración Git por PR está autorizada permanentemente por el propietario: no pedir aprobación humana adicional cuando se cumpla íntegramente el gate de [AGENTE](../AGENTE.md) y F9 del [algoritmo](AGENT-EXECUTION-ALGORITHM.md) (SHA final probado, checks requeridos SUCCESS, rama actualizada con `main` y `mergeable_state=clean`). Esta autorización se limita al merge Git. Publicar/desplegar, cambiar secretos/permisos/ACL/configuración sensible, escribir o borrar datos reales, cobrar, notificar, activar jobs/writers/automatizaciones o remitir AEAT requieren sus gates y autorizaciones específicos.
 
 ## 11. Preparación de una sesión/proyecto nuevo
 
@@ -174,7 +174,7 @@ No fusionar PR, publicar, desplegar, modificar secretos/permisos/configuración 
 1. Clonar `nachoortegazgz/marianmadridz` y confirmar `git status`, rama y SHA; no empezar desde un ZIP o un dossier antiguo.
 2. Usar Node.js 24.22.1 y ejecutar `npm ci` para respetar `package-lock.json`.
 3. Inspeccionar `package.json` antes de ejecutar scripts. Comandos disponibles: `npm test`, `npm run lint`, `npm run test:layer1`, `npm run test:layer2`, `npm run verify:wix-ecom-cart-v2`, `npm run verify:wix-ecom-order-transactions` y `npm run verify:wix-tpv-native-sdk`.
-4. Leer `AGENTE.md`, `docs/STATE-NOW.md`, este dossier, `docs/AGENT-EXECUTION-ALGORITHM.md` y `docs/AGENT-SELF-CORRECTION-PROTOCOL.md`.
+4. Leer `AGENTE.md`, `docs/STATE-NOW.md`, `docs/CHAT-HANDOFF.md`, este dossier, `docs/AGENT-EXECUTION-ALGORITHM.md` y `docs/AGENT-SELF-CORRECTION-PROTOCOL.md`.
 5. Antes de cambiar Wix, revisar `docs/WIX-DEVELOPMENT-CONTRACT.md`, el paquete/versión instalada y documentación oficial del método concreto.
 6. Trabajar en rama aislada; no editar `main`. Crear PR pequeña, describir criterio PASS/FAIL, causa raíz, SHA, pruebas, límites y rollback.
 7. Para Runtime, verificar primero el entorno y los efectos externos. Test Site no aísla CMS LIVE. No ejecutar `wix publish` ni workflows de escritura sin autorización.
@@ -188,7 +188,7 @@ No fusionar PR, publicar, desplegar, modificar secretos/permisos/configuración 
 - `src/backend/tests/`, `tests/unit/`, `scripts/` y `.github/workflows/`: contratos, pruebas, verificadores y gates CI.
 
 ### Reglas para no repetir trabajo
-- Reutilizar `STATE-NOW`, `REALITY.md`, `FAILURES.md`, PR/issues y evidencias exactas; comparar siempre contra el SHA previo.
+- Reutilizar `STATE-NOW`, `REALITY.md`, `FAILURES.md`, PR/issues y evidencias exactas; comparar siempre contra el SHA previo. `REALITY.md` y `FAILURES.md` son snapshots fechados, no estado vivo; comprobar su fecha antes de usarlos.
 - No volver a auditar dominios no afectados si no existe cambio de SHA, tenant, requisito o evidencia.
 - No repetir un test fallido sin nueva hipótesis o cambio de condición; conservar el test original como criterio de aceptación.
 - No crear una colección, writer, ledger, permiso o documento de estado paralelo para evitar un bloqueo del contrato canónico.
