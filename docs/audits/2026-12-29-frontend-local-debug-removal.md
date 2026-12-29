@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-29  
 **Baseline funcional:** `main@714e19046977fadd0ba890093c333f9500c48b03`  
 **Rama:** `refactor/remove-frontend-local-debug-paths`  
-**Head de implementación:** `d08990192387ee1a22d020a18c24670f0acae939`
+**Head verificado:** `010d7d2d52b6a43e0ef61d520bec04bfbb9a3e3d`
 
 ## Hallazgo
 
@@ -25,4 +25,7 @@ No se modifican el protocolo de bridge, CSPRNG nonce, origen exacto, navegación
 
 ## Verificación
 
-Pendiente de CI del head final. Wix Runtime, tenant y sitio publicado: NOT RUN.
+- Backend quality gates: SUCCESS en `010d7d2d52b6a43e0ef61d520bec04bfbb9a3e3d`; Layer 1: 62 suites / 844 PASS; Layer 2: 42 suites / 429 PASS; suite offline completa y P0 tests: SUCCESS; ESLint SUCCESS.
+- Wix platform guards: SUCCESS en el mismo SHA.
+- Markdown local links: SUCCESS en el mismo SHA.
+- El primer intento falló por un `else` huérfano al retirar el log del calendario y por un contrato que esperaba `MM_CONTEXT_RECEIVED`; ambos se corrigieron y el SHA final pasó todas las comprobaciones.
