@@ -6,12 +6,12 @@
 Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reales no autorizados. RELEASE permanece NO-GO.
 
 ## Último SHA
-- Rama: `main`; HEAD: `6b437d2d0c5936efe6e6ceecda9630f7833032a4`.
+- Baseline funcional verificado: `6b437d2d0c5936efe6e6ceecda9630f7833032a4` (PR #2221). El seguimiento documental PR #2224 se integró en `d14dbdfdf6fecd722e106292db689f89e790c8ce` sin modificar código.
 - PR #2211 integrada: ejecución development-first; efectos reales/compartidos mantienen sus gates.
 - PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada: actualización documental post-#2213.
 - PR #2221 integrada por squash en `main@6b437d`; solo documentación, sin cambios funcionales.
-- CI main HEAD: Backend quality gates SUCCESS (run `52488991358`); Markdown local links SUCCESS (run `52488991541`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
+- CI main HEAD: Backend quality gates SUCCESS (run `52489730763`); Markdown local links SUCCESS (run `52489730805`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 
 ## Trabajo realizado
