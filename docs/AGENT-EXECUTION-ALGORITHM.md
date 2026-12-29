@@ -31,7 +31,7 @@ El ciclo es iterativo, no una lista ceremonial. Aplicar todas las fases pertinen
 ### F0 — Sincronizar la realidad y recuperar contexto
 
 1. Consultar repositorio, rama, HEAD/SHA, estado de cambios, PR, issues, workflows y checks.
-2. Leer AGENTE, AI-CONTEXT, STATE-NOW y este algoritmo; consultar el contrato del dominio afectado.
+2. Leer AGENTE, AI-CONTEXT, STATE-NOW, CHAT-HANDOFF y este algoritmo; consultar el contrato del dominio afectado. El handoff es un punto de reentrada, no autoridad de estado: validar sus SHA, PR y pendientes contra GitHub y STATE-NOW.
 3. Verificar cambios concurrentes y preservar trabajo ajeno. No asumir que una rama, SHA, PR o permiso recordado sigue vigente.
 4. Consultar Wix, Microsoft o proveedor solo cuando la tarea dependa de configuración, identidad, permisos, datos o comportamiento externo.
 5. Separar hechos actuales, código versionado, pruebas ejecutadas, lecturas de tenant, Runtime y snapshots históricos.
@@ -229,7 +229,7 @@ Si un paso secundario puede recuperarse sin comprometer el resultado principal, 
 5. No repetir auditorías de dominios no afectados si no existe cambio de SHA, requisito, tenant o evidencia.
 6. Continuar hasta satisfacer los criterios o documentar un bloqueo concreto cuya resolución dependa de una autorización, dato o capacidad no disponible.
 
-**Salida:** siguiente acción prioritaria, condición de desbloqueo y punto de reentrada.
+**Salida:** siguiente acción prioritaria, condición de desbloqueo y punto de reentrada. Actualizar [CHAT-HANDOFF](CHAT-HANDOFF.md) con el último SHA comprobado, resultado, evidencias, pendientes y acción ejecutable; no copiar el estado completo de STATE-NOW.
 
 ## 3. Economía de contexto, tokens y trabajo
 

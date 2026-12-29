@@ -1,10 +1,13 @@
 # AI-CONTEXT — punto de entrada compacto
 
-**Orden de inicio obligatorio:** [AGENTE](../AGENTE.md) → [STATE-NOW](STATE-NOW.md) → [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) → [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) → contrato del dominio afectado.
+**Orden de inicio obligatorio:** [AGENTE](../AGENTE.md) → [STATE-NOW](STATE-NOW.md) → [CHAT-HANDOFF](CHAT-HANDOFF.md) → [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) → [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) → contrato del dominio afectado.
 
-- [STATE-NOW](STATE-NOW.md) es la única fuente del estado vivo. Revalidar rama, HEAD, PR, checks, issues y sistemas externos antes de actuar.
-- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) es el dossier transversal de continuidad: objetivo, arquitectura, sistemas propietarios, invariantes, preparación local y mapa de código. No sustituye estado ni contratos.
-- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) define medición de eficacia, autocorrección y cierre por evidencia.
+- [STATE-NOW](STATE-NOW.md) es la única fuente del estado operativo global. Revalidar rama, HEAD, PR, checks, issues y sistemas externos antes de actuar.
+- [CHAT-HANDOFF](CHAT-HANDOFF.md) conserva el punto de reentrada de la última sesión; no sustituye STATE-NOW ni constituye evidencia viva.
+- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) contiene arquitectura, sistemas propietarios e invariantes estables.
+- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) es la fuente canónica del control antibucle y la corrección de desviaciones.
+- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) es la fuente canónica de autoridad, SSOT, autonomía, autorizaciones, evidencia y estados de resultado.
+- [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) es el único procedimiento F0–F12.
 - [INDEX](INDEX.md) es el catálogo de contratos, runbooks, auditorías y mapas de código.
 
 ## Precedencia y SSOT
@@ -19,16 +22,15 @@
 
 Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyecciones; GitHub, código versionado; SharePoint, custodia documental. GitHub no demuestra sincronización con Wix Editor.
 
-## Último corte Git — 2026-12-29
+## Baseline de auditoría — 2026-12-29
 
-- `main` confirmado tras PR #2157: `aded1a04170e674bd324caa369934fb51612c9c0`.
-- PR #2154 y #2157 fusionadas por squash; no quedan PR abiertas en el corte documentado.
-- Cierres Z documentales leen `MovimientosCaja` filtrando `movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`; `CajaActual.bizumAmount` recibe Bizum.
-- CSV de Libro Registro de Facturas Expedidas está cableado a las acciones de administración y al bridge TPV; el generador sigue en `fiscalAggregator.web.js`.
-- Trazas de ejecución: paginación acotada a 100 páginas de 100 registros. El límite es deliberado y falla cerrado.
-- CI de PR2/PR3 SUCCESS. No implica Runtime, E2E, Wix Editor sincronizado ni aceptación comercial. RELEASE continúa NO-GO.
+- `main` HEAD F0: `f2c025df46e505586ad7a5d1669b305d279b84d1`.
+- PR #2165 integrada: `314dc6dc99bae28c13e240b06020c9e98c9f815f`; PR #2166 integrada: `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; PR #2175 integrada: gate de jobs; PR #2173 integrada: lector físico TPV y tests.
+- PR #2171 cerrada sin merge; PR #2176 permanece abierta para recuperación programada TPV. No habilitar job/cron ni escrituras de recuperación sin autorización específica.
+- PR #2174 contiene esta consolidación documental; revalidar head/checks en GitHub antes de continuar.
+- Main F0: Wix platform guards SUCCESS (run `52469197431`); Backend offline quality gates IN_PROGRESS (run `52469197347`). Documentation quality SUCCESS en el SHA previo `c58b86824b6efbe3657cdbab6ef453ce7237da60` (run `52468226637`).
 
-## Corrección de cierre Z (2026-12-29)\n\n- El filtro de cierres en `MovimientosCaja` debe usar `movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`; PR #2162 corrige el discriminador físico y sus fixtures.\n\n## Lectores TPV — estado 2026-12-29\n\n- Los lectores `tpvRepository.js`, `tpvExport.web.js`, `cajas.web.js` y `sharePointSync.js` consumen `readMovementField`; el helper conserva null fiscal cuando `taxValuesNotApplicable=true`. Cierres físicos: `movementType=TPV_TICKET_Z` + `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.\n\n## Límites de entorno
+## Límites de entorno
 
 - Wix Editor clásico + Velo + JavaScript SDK V2; no migrar a Wix Studio ni introducir APIs legacy.
 - Test Site `?rc=test-site` comparte CMS LIVE; no es sandbox de escrituras.
@@ -48,4 +50,4 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Disciplina
 
-Aplicar siempre el algoritmo canónico F0–F12 de [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). Recuperar contexto progresivamente y no duplicar instrucciones; investigar y comparar alternativas antes de editar. Definir PASS/FAIL antes de editar; medir criterios con numerador/denominador; ante fallo conservar evidencia, localizar causa raíz, corregir sin debilitar gates y repetir prueba original. Distinguir estático, offline, CI, Runtime, tenant, E2E, aceptación y despliegue. No repetir auditorías sin baseline nuevo ni presentar NOT RUN/BLOCKED como PASS.
+Aplicar siempre el algoritmo canónico F0–F12. Recuperar contexto progresivamente, comparar alternativas y definir PASS/FAIL antes de editar. Ante fallo, conservar evidencia, registrar hipótesis/intentos, localizar causa raíz, cambiar de estrategia tras dos intentos no concluyentes y repetir la prueba original solo con cambio de condiciones o evidencia. Distinguir EJECUTADO, VERIFICADO, CORRECTO, PARCIAL, PENDIENTE y BLOQUEADO; para pruebas conservar PASS/FAIL/NOT RUN/SKIPPED/IN_PROGRESS/CANCELLED. No repetir auditorías sin baseline nuevo ni presentar NOT RUN/BLOCKED como PASS.
