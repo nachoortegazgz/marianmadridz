@@ -737,11 +737,6 @@ function handleIncomingMessage(event) {
       return;
     }
 
-    console.debug("[service-widget] MM_CONTEXT_RECEIVED", {
-      version: Number(message.version) || 0,
-      hasBridgeId: Boolean(clean(message.bridgeId))
-    });
-
     // Al recibir un MM_CONTEXT, se detienen los timers de handshake y
     // contexto: ya no tiene sentido seguir esperando ni mostrar el
     // mensaje genérico de timeout.
