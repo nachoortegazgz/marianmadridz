@@ -115,7 +115,7 @@ try {
 } finally {
     if (browser) await browser.close().catch(() => null);
     report.timestamp = new Date().toISOString();
-    await writeFile(reportPath, JSON.stringify(report, null, 2) + "\\n", { mode: 0o600 });
+    await writeFile(reportPath, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
 }
 if (report.result !== "PASS_DISCOVERY") process.exitCode = 1;
 console.log("WIX_BOOKING_EDITOR_PREVIEW_DISCOVERY=" + JSON.stringify(report));
