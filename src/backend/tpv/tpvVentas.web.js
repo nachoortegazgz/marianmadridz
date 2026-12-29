@@ -6,7 +6,7 @@ import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/t
 import { prepareTpvSaleCatalog } from "backend/tpv/tpvSalePreparation";
 import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparationCore";
 import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
-import { BUSINESS_COLLECTIONS, QA_RECORD_MARKERS_ENABLED, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, latestTpvSession, withTpvSaleLock, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
@@ -864,13 +864,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 impuestosTotal: prepared.impuestosTotal,
                 totalVenta: prepared.totalVenta,
             });
-            const operationTimestamp = new Date();
-            const recordMarker = resolveQaRecordMarker(input?.recordMarker, {
-                enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED,
-                idempotencyKey,
-                sessionId,
-                occurredAt: operationTimestamp,
-            });
+            const recordMarker = resolveQaRecordMarker(input?.recordMarker);
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
                 concepto: withPruebaPrefix(line.concepto, recordMarker, "VENTA TPV"),
@@ -1691,50 +1685,3 @@ async function registrarCobroVentaPendienteCore(input = {}, { systemActorId = nu
         }
 }
 
-/**
- * Trusted scheduled recovery for an already-confirmed cashier payment intent.
- * This only records/read-backs an offline payment in Wix eCommerce; it never
- * captures money or creates a new external payment authorization.
- */
-export async function reconcilePendingTpvSaleInternal({ saleId, sessionId } = {}) {
-    const normalizedSaleId = String(saleId || "").trim();
-    const normalizedSessionId = String(sessionId || "").trim();
-    if (!UUID_V4.test(normalizedSaleId) || !isValidTpvSessionId(normalizedSessionId)) {
-        return { status: "SKIPPED", reason: "TPV_RECOVERY_IDENTITY_INVALID", requiresReconciliation: true };
-    }
-
-    const record = await readExisting(normalizedSaleId);
-    if (!record || record.sessionId !== normalizedSessionId) {
-        return { status: "SKIPPED", reason: "TPV_RECOVERY_SALE_NOT_FOUND", requiresReconciliation: true };
-    }
-    if (record.requiresReconciliation !== true) {
-        return { status: "SKIPPED", reason: "TPV_RECOVERY_NOT_REQUIRED", requiresReconciliation: false };
-    }
-
-    const selections = Array.isArray(record.paymentSelection) ? record.paymentSelection : [];
-    if (!selections.length) {
-        return { status: "PENDING", reason: "TPV_PAYMENT_SELECTION_MISSING", requiresReconciliation: true };
-    }
-
-    const payment = selections.find((entry) =>
-        entry.confirmed !== true || !entry.ledgerMovementId
-    ) || selections[selections.length - 1];
-    const method = String(payment?.medioPago || "").trim().toUpperCase();
-    if (method === TPV_PAYMENT_METHOD.EFECTIVO && payment.cashReceivedConfirmed !== true) {
-        return { status: "PENDING", reason: "TPV_CASH_PAYMENT_CONFIRMATION_REQUIRED", requiresReconciliation: true };
-    }
-    if (method !== TPV_PAYMENT_METHOD.EFECTIVO && payment.externalPaymentConfirmed !== true) {
-        return { status: "PENDING", reason: "TPV_EXTERNAL_PAYMENT_CONFIRMATION_REQUIRED", requiresReconciliation: true };
-    }
-
-    return registrarCobroVentaPendienteCore({
-        saleId: normalizedSaleId,
-        sessionId: normalizedSessionId,
-        method,
-        externalReference: payment.externalReference || "",
-        amount: payment.importe ?? payment.importeAplicado,
-        paymentIntentId: payment.paymentIntentId || normalizedSaleId,
-        externalPaymentConfirmed: payment.externalPaymentConfirmed === true,
-        cashReceivedConfirmed: payment.cashReceivedConfirmed === true,
-    }, { systemActorId: "TPV_RECONCILER" });
-}

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createQaRecordMarker, ensureQaRecordMarker, getPruebaMarker, hasPruebaMarker, isPruebaRecordMarker, isQaMarker, withPruebaPrefix } from "../qaRecordMarker.js";
+import { getPruebaMarker, hasPruebaMarker, isPruebaRecordMarker, isQaMarker, withPruebaPrefix } from "../qaRecordMarker.js";
+import { createQaRecordMarker, ensureQaRecordMarker } from "../../../scripts/qaRecordMarker.js";
 
 const marker = "PRUEBA-20261204-00A1B2C";
 const qaMarker = "QA-20261204-00A1B2C";

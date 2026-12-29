@@ -42,8 +42,8 @@ const DOMAIN_SOURCES = Object.freeze({
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
     executionTraces: [EXECUTION_TRACE_COLLECTION],
 });
-const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "closures", "invoices", "labor", "inventory"]);
-const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "executionTraces"]);
+const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "closures", "invoices", "inventory"]);
+const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "labor", "executionTraces"]);
 const WIX_SOURCE_APIS = Object.freeze({
     WIX_BOOKINGS_V2: "@wix/bookings.extendedBookings.queryExtendedBookings",
     WIX_ECOM_ORDER: "@wix/ecom.orders.searchOrders",
@@ -393,6 +393,8 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
             if (timestamp < window.start || timestamp > window.end ||
                 timestamp < cursor.timestamp || (timestamp === cursor.timestamp && entry.id <= cursor.id)) continue;
             const sourceRecord = { ...entry.record, __sharePointSourceCollection: collection };
+            // payloadFiscal is only a Wix-side selector for Z tickets; never export the fiscal envelope.
+            if (domain === "closures") delete sourceRecord.payloadFiscal;
             const item = await processRecord(deps, domain, sourceRecord, timestamp, state);
             if (item.skipped) state.skipped = (state.skipped || 0) + 1;
             else if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
@@ -595,6 +597,10 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
+    if (dryRun !== true &&
+        (deps.sharePointSyncEnabled ?? SHAREPOINT_SYNC_CONFIG.ENABLED) !== true) {
+        return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
+    }
     const includesExecutionTraces = Array.isArray(domains) && domains.includes("executionTraces");
     if (includesExecutionTraces &&
         (deps.executionTracesSyncEnabled ?? EXECUTION_TRACES_SYNC_ENABLED) !== true &&
@@ -664,7 +670,14 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                     break;
                 }
             }
-            if (!complete) break;
+            if (!complete) {
+                const failedDomain = result.domains[domain];
+                if (failedDomain?.status === "FAILED_CLOSED" &&
+                    failedDomain.code === "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED") {
+                    continue;
+                }
+                break;
+            }
             result.synced += domainState.synced;
             result.domains[domain] = dryRun
                 ? { status: "READ_ONLY", read: domainState.read, payloadsPreflighted: domainState.preflighted, skipped: domainState.skipped, routesVerified: [...domainState.routes.keys()] }

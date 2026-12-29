@@ -159,3 +159,76 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - La auditoría consolidada revisa los cambios recientes de widgets, reservas, CMS, TPV, trazas y exportación. Se mantienen los hooks/validadores y registros históricos que conservan consumidores o valor probatorio; no se purgan ledgers append-only.
 - PR #2161 corrige la comprobación de Z para buscar primero entre los registros recuperados y aplicar el error por paginación incompleta solo cuando no se encuentra. Test de regresión con 1.001 registros. Checks exactos de PR SUCCESS; CI post-merge de `main@dc2fcaceed0c07bfe870cb01c9dd6a48ae8f5423`: Backend offline SUCCESS y Wix platform guards SUCCESS.
 - La sincronización Wix Editor, Runtime autenticado, E2E reservas/TPV y Graph/SharePoint no se declaran aceptados. RELEASE NO-GO.
+
+
+## 2026-12-29 — recuperación de cobros pendientes y gate de jobs
+- PR #2159 añadió un punto de entrada interno de recuperación de cobro pendiente; PR #2168 retiró ese entrypoint al comprobar que no tenía consumidor, manteniendo el core interactivo autenticado.
+- PR #2171 fue cerrada sin merge; su propuesta sucesora #2176 está en Draft. No integrar ni activar sin autorización expresa para jobs y escrituras de recuperación TPV.
+- No se ejecutaron cobros reales ni capturas externas. La recuperación automática queda pendiente de autorización y aceptación Runtime.
+
+
+## 2026-12-29 — revisión histórica de commits y limpieza de residuos TPV
+- Revisados diffs recientes #2154, #2157, #2161, #2162, #2164, #2168 y #2169; se distinguieron ramas muertas de inserción de hooks CMS todavía activos y límites independientes de lectura/cleanup.
+- PR #2177 elimina el comentario JSDoc huérfano tras retirar `reconcilePendingTpvSaleInternal` y corrige el lenguaje obsoleto de los tests. PR #2173 extrae el lector físico; se corrigió una fixture que usaba `TPV_LEDGER_V3` en vez del `TPV_LEDGER_SOURCE` canónico.
+- PR #2171 está cerrada/no integrada; no se habilitan jobs de recuperación de cobros sin autorización específica.
+- Se preservan ledgers append-only, hooks, validadores y evidencia histórica. Ver [auditoría de commits y deuda](audits/2026-12-29-code-debt-history-review.md). CI de los dos PRs de limpieza pendiente de conclusión terminal al corte; no declarar merge ni RELEASE.
+
+
+## 2026-12-29 — actualización del corte de código y automatización TPV
+- PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; Backend offline quality gates y Wix platform guards SUCCESS en su head probado `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`.
+- PR #2177: limpieza de JSDoc huérfano y lenguaje de tests; Backend offline quality gates y Wix platform guards SUCCESS sobre el SHA de código `881b622e5df83ca89ab4c09989e5ad4a095498af`. Documentación adicional actualizada después; verificar SHA final.
+- PR #2171 cerrada; #2176 en Draft por introducir job horario y bypass de identidad SYSTEM no autorizados. No se integran jobs ni writers automáticos TPV.
+
+
+## 2026-12-29 — cierre post-merge de limpieza de deuda TPV
+- PR #2177 integrada por squash `2b93f4938971f636f3d755bd0370ba6b7d182a8b`; retira el comentario JSDoc huérfano, corrige lenguaje de tests y añade auditoría histórica.
+- CI post-merge: Backend offline quality gates run `52467997428` SUCCESS; Wix platform guards run `52467997421` SUCCESS; Documentation quality run `52467997506` SUCCESS.
+- PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; reader físico separado y fixture corregida.
+- PR #2176 permanece Draft; no habilitar recuperación TPV programada sin autorización explícita y aceptación Runtime.
+
+
+## 2026-12-29 — actualización del baseline tras auditoría de deuda
+- Baseline F0 revalidado: `main@c58b86824b6efbe3657cdbab6ef453ce7237da60`; PR #2174 continúa abierta para consolidación documental.
+- Main incorpora una actualización adicional de AI-HISTORY, STATE-NOW y auditoría de deuda; la rama documental se reconcilia conservando esas evidencias.
+- PR #2176 permanece abierta y separada; no se activan jobs ni writers.
+
+
+## 2026-12-29 — actualización del baseline tras descarga fiscal CSV
+- Baseline F0 revalidado: `main@f2c025df46e505586ad7a5d1669b305d279b84d1`; PR #2174 continúa abierta para consolidación documental.
+- La rama se reconcilia con el último main, que incluye un cambio funcional fiscal ya integrado. Esta PR no modifica ni duplica ese código; su diff continúa limitado a documentación, workflow de calidad y tests documentales.
+- No se realizan efectos sobre registros fiscales, cobros, jobs ni writers.
+
+
+## 2026-12-29 — actualización del baseline tras PR #2182
+- Baseline F0 revalidado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`; PR #2182 integrada y CI main SUCCESS.
+- El gate SharePoint default-off queda restaurado. PR #2176 y #2181 permanecen abiertas y no se activan jobs ni writers por esta consolidación.
+- PR #2179 propone 30 eliminaciones históricas; se dejó comentario para conservar evidencia. Esta PR no elimina documentación histórica.
+
+
+## 2026-12-29 — actualización de continuidad y PRs documentales
+- Main F0 revalidado: `6a09dd011b885b74fd5fa24c4acaae7799429be1`; PR #2182 integrada con SharePoint default-off.
+- PR #2174 es la consolidación de gobierno IA. PR #2179 cerrada sin merge. PR #2184 activa repite 30 eliminaciones históricas y recibió comentario de retención; PR #2183 actualiza auditorías sin purga.
+- PR #2176 sigue Draft y #2185 está abierta; no se activan jobs ni writers por esta consolidación.
+
+
+## 2026-12-29 — supersesión de PRs de limpieza documental
+- PR #2179 cerrada sin merge; la propuesta destructiva reaparece como PR #2184 con 30 eliminaciones históricas. Se dejó comentario en #2184 para exigir retención de AI-HISTORY, inventarios, manifiestos, ADRs y snapshots.
+- PR #2183 actualiza auditorías históricas sin purgar documentos. PR #2174 mantiene la consolidación de gobierno IA y conserva el historial.
+
+
+## 2026-12-29 — integración de gobierno IA
+- PR #2174 integrada mediante squash en `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- Post-merge CI SUCCESS: Documentation quality `52471014025`, Wix platform guards `52471013947`, Backend offline quality gates `52471013933`.
+- PR #2187 mantiene la actualización post-merge de STATE-NOW y auditorías; PR #2184/#2186 cerradas sin merge, preservando histórico y writer default-off.
+
+
+## 2026-12-29 — cierre post-merge del gobierno IA
+- PR #2174 integrada mediante squash en `main@70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- Post-merge CI SUCCESS: Documentation quality `52471014025`, Wix platform guards `52471013947`, Backend offline quality gates `52471013933`.
+- PR #2187 actualiza STATE-NOW y auditorías post-merge; PR #2184/#2186 cerradas sin merge, preservando evidencia histórica y writer default-off.
+
+
+## 2026-12-29 — integración de la actualización post-merge
+- PR #2187 integrada en `main@7943a058b0427041620b0690d825c666e03d8e1e`.
+- Post-merge CI: Documentation quality SUCCESS `52471901542`; Backend offline quality gates SUCCESS `52471901543`; Wix platform guards SUCCESS en el SHA de código anterior `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
+- PR #2174 y #2187 integradas. PR #2188, #2189 y #2190 cerradas sin merge por exportación duplicada o intento no autorizado de retirar el gate SharePoint. PR #2176 permanece Draft y requiere autorización específica para jobs/escrituras TPV.

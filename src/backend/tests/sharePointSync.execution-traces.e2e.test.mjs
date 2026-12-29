@@ -16,7 +16,8 @@ function makeEndToEndDeps(sourceRecord, options = {}) {
     const storedArtifacts = new Map();
     const calls = { queries: [], uploads: [], readbacks: 0 };
     return {
-        executionTracesSyncEnabled: true, // Test-only override; production config stays false.
+        sharePointSyncEnabled: true, // Test-only override; production writer config stays disabled.
+        executionTracesSyncEnabled: true, // Test-only override; execution-trace export stays disabled in production.
         now: () => new Date(Date.now() + 60_000),
         monotonicNow: () => 0,
         getItem: async (_collection, id) => controls.get(id) || null,
@@ -73,10 +74,14 @@ function makeEndToEndDeps(sourceRecord, options = {}) {
     };
 }
 
-test("execution trace SharePoint writer remains fail-closed by default", async () => {
+test("execution trace SharePoint writer remains fail-closed when general sync is explicitly enabled", async () => {
     const result = await runSharePointSync({
         domains: ["executionTraces"],
-        deps: { now: () => new Date("2026-12-22T12:00:00.000Z") },
+        deps: {
+            sharePointSyncEnabled: true,
+            executionTracesSyncEnabled: false,
+            now: () => new Date("2026-12-22T12:00:00.000Z"),
+        },
     });
     assert.deepEqual(result, {
         status: "SKIPPED",

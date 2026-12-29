@@ -2,17 +2,38 @@
 
 ## Entrada única y precedencia documental
 
-- [AGENTE](../AGENTE.md) — misión, autoridad, seguridad y ejecución.
+- [AGENTE](../AGENTE.md) — constitución del agente: misión, autoridad, seguridad y ejecución.
+- [CHAT-HANDOFF](CHAT-HANDOFF.md) — punto de reentrada entre sesiones; no sustituye STATE-NOW.
+- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — autoridad, SSOT, autonomía, autorizaciones y estados de resultado.
+- [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) — único procedimiento F0–F12.
+- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) — antibucle, registro de intentos y autocorrección.
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
 - [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
-- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) — medición de eficacia, autocorrección y cierre por evidencia.
 - [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
 - [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**, SHA, CI, implementación, bloqueos y plan.
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — conservación y precedencia histórica.
 
+## Auditoría de gobierno IA — 2026-12-29
+
+- [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
+
+## Auditorías vigentes — 2026-12-29
+
+- [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad, merge, F0–F12, antibucle, evidencia y continuidad.
+- [Paridad producción/QA: retirada de generación de marcadores del runtime](audits/2026-12-29-production-parity-qa-marker-runtime.md) — generación aislada en scripts; backend operativo sin flag ni modo de generación.
+- [Retirada de test hooks del runtime](audits/2026-12-29-runtime-test-hook-removal.md) — exportaciones de helpers sin objetos `__test__` en módulos desplegables.
+- [Retirada de LOCAL_FIXTURE del runtime AEAT](audits/2026-12-29-aeat-local-fixture-runtime-removal.md) — builder backend limitado a `TEST_EXTERNAL`; fixture XML estático validado por XSD.
+- [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — restauración del bloqueo por defecto del writer externo.
+
+## Cierre e inventario — 2026-12-29
+
+- [Auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md) — estado GitHub, PR #2195, PR #2176, 30 issues abiertas, limpieza de código y límites de aceptación.
+
 ## Estado consolidado actual
+
+- [Auditoría histórica de commits y deuda de código (2026-12-29)](audits/2026-12-29-code-debt-history-review.md) — diffs #2154–#2173, residuos de #2168, fixture TPV y decisiones de conservación.
 
 - [Auditoría de impacto y deuda posterior a ediciones (2026-12-29)](audits/2026-12-29-post-edit-debt-audit.md) — PR #2146–#2169, limpieza segura, cierres Z, lectores canónicos y pendientes Runtime/tenant.
 

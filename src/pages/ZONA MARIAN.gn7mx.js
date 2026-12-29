@@ -183,6 +183,7 @@ $w.onReady(async () => {
             "Z_EXPORT_MONTH",
             "FISCAL_SUMMARY",
             "FISCAL_BOOK",
+            "FISCAL_BOOK_CSV",
             "EXTERNAL_PREPARE",
             "EXTERNAL_EVENTS",
             "EXTERNAL_DELIVER",

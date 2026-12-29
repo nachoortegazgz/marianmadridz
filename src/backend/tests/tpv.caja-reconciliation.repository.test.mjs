@@ -400,7 +400,7 @@ test("TPV reconciliation and synthetic migration share the explicit ledger class
 test("TPV-REPOSITORY-READERS-01 delegates physical movement field reads to the canonical reader", async () => {
     const { readFile } = await import("node:fs/promises");
     const source = await readFile(new URL("../tpv/tpvRepository.js", import.meta.url), "utf8");
-    assert.match(source, /import \{ readMovementField \} from "backend\/data"/);
+    assert.match(source, /import \{ readMovementField \} from "backend\/movimientosCajaFields"/);
     assert.match(source, /cmsMovementType: readMovementField\(item, "movementType"\)/);
     assert.match(source, /irpfWithholdingRate: taxValuesNotApplicable \? null/);
     assert.match(source, /nifEmisor: readMovementField\(record, "nifEmisor"\)/);

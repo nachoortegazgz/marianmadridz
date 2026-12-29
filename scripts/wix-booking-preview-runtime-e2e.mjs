@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
-import { createQaRecordMarker } from "../src/backend/qaRecordMarker.js";
+import { createQaRecordMarker } from "./qaRecordMarker.js";
 
 const reportPath = process.env.WIX_BOOKING_E2E_REPORT || "wix-booking-preview-runtime-report.json";
 const runtimeTarget = String(process.env.WIX_BOOKING_TARGET || "").trim();

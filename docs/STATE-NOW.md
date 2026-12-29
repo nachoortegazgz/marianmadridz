@@ -1,3 +1,155 @@
+# ESTADO OPERATIVO VIGENTE — 2026-12-29
+
+> Baseline funcional `main`: `714e19046977fadd0ba890093c333f9500c48b03` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo; PR #2205 retira objetos `__test__`; PR #2206 retira `LOCAL_FIXTURE` del builder AEAT runtime. Las tres integradas con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
+
+## 1. GitHub y CI
+
+PRs integradas relevantes:
+- #2151: retención `expiresAt`, fallback legado y validación DATETIME de CitasF2.
+- #2154: corrección de proyección Bizum heredada y fuente de cierres Z.
+- #2155: paginación de `readExecutionTraces` más allá de 100 registros.
+- #2173: lector físico de campos de `MovimientosCaja`.
+- #2180: descarga CSV real del libro de facturas desde `#htmlAdmin.txt` y allowlist del bridge.
+- #2182: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; writer externo fail-closed antes de lock/query/upload/cursor.
+- #2185: cierres Z desde `MovimientosCaja`; `payloadFiscal` se usa solo como selector y se elimina antes de proyectar; `labor` fuera de dominios por defecto.
+- #2174: gobierno IA, algoritmo F0–F11, índice y contrato documental.
+- #2187, #2193 y #2192: cierre documental, auditorías y continuidad.
+- #2204: generación de marcadores QA aislada en `scripts/`; el runtime TPV valida únicamente marcadores explícitos. CI exacto del head `d7ec794bf487fd1462e867bc08fe8a073899b26d`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
+- #2205: eliminados los objetos `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; helpers internos disponibles por exportación de módulo. CI exacto del head `d97c4c27a4c5c35f2d67c56061c948e3f97b1cc8`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
+- #2206: backend AEAT limitado a `TEST_EXTERNAL`; retirado `LOCAL_FIXTURE`, `fixtureClass` como input y `buildAeatLocalRemittanceXml`. El fixture XML se conserva estático para XSD. CI exacto del head `188685648ecfc3368bb559b1ce947ce80954f082`: Backend quality gates, Wix platform guards, Markdown local links y validator/gateway tests SUCCESS.
+
+PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
+- #2183 y #2184: supersedidas por consolidación documental.
+- #2186, #2189 y #2190: intentaban retirar el gate global y habilitar el writer horario sin autorización vigente.
+- #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
+- #2191: duplicada y supersedida por #2192.
+- #2207: consolidación documental supersedida y cerrada sin merge al avanzar `main` hasta `714e190`; no se integró su snapshot obsoleto.
+
+PRs abiertas:
+- #2176 (no Draft): recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero.
+No hay otras PR abiertas.
+
+Checks:
+- Backend quality gates: SUCCESS en los heads exactos de #2204 (`d7ec794`), #2205 (`d97c4c`) y #2206 (`1886856`). En #2206: Layer 1 844 PASS, Layer 2 429 PASS, suite offline 1.717 PASS, cero fallos.
+- Wix platform guards y Markdown local links: SUCCESS en el head exacto de #2206.
+- AEAT XML validator/gateway: SUCCESS en el head exacto de #2206; 6 XSD oficiales compilados, sin resolución de red y con DTD/entidades desactivadas.
+- Branch Protection no verificada: GET `/branches/main/protection` devolvió HTTP 403 `Resource not accessible by integration`. Issue #210 abierto para configuración por propietario/admin.
+
+## 2. Wix — cambios y lecturas reales
+
+Sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`: Published, Editor clásico, Velo, EUR, `Europe/Madrid`.
+
+Bookings Services V2:
+- 94 servicios nativos: 70 visibles y 24 ocultos.
+- 63 servicios visibles de hasta 100 EUR: `online=false`, `inPerson=true`; siguen reservables online (`onlineBooking.enabled=true`). Se conservó el único pricing plan realmente vinculado de Rayos V y se retiraron dos flags sin IDs.
+- 7 servicios visibles superiores a 100 EUR: depósito exacto 30%, `online=true`, `deposit=true`, `fullUpfrontPaymentAllowed=false`, `inPerson=false`. Pack Novia Completo (290 EUR) tiene depósito de 87 EUR.
+- Restricción oficial Wix: `deposit=true` requiere `inPerson=false`. El saldo restante se liquida en TPV.
+- Disponibilidad Time Slots V2, read-only (2026-12-29): tres servicios representativos devolvieron 10 slots cada uno, del 30/12/2026 al 12/01/2027 en `Europe/Madrid`; se consultó hasta 13/01 inclusive y no hubo slot ese día para esos tres servicios. No se creó ni retuvo reserva.
+
+Caja:
+- Wix Data V2 devuelve 0 elementos en `CajaActual`.
+- No se inicializó `CAJA_PRINCIPAL` ni el fondo de 300 EUR: requiere recuento físico y confirmación de caja real.
+- Issue #525 sigue abierto para concurrencia/CAS Runtime, read-back y bootstrap con efectivo contado.
+
+Roles:
+- Bookings Staff V2: tres proveedores con recurso reservable; la cuarta ficha es Nacho Ortega sin recurso de servicio.
+- El GUID del rol personalizado `ROL MIEMBROS PROPIETARIO` no está expuesto por la API de roles de cuenta consultada; requiere lectura en Wix Dashboard/identidad propietaria.
+
+## 3. Código, deuda y módulos diferidos
+
+- `#htmlAdmin.txt` tiene en Git el botón CSV del libro de facturas y bridge permitido; aún falta sincronizar el embed en Wix Editor y comprobarlo en Runtime.
+- `#htmlTPV.txt` y `#htmlAdmin.txt` tienen exportes Z en código; no se ha ejecutado Playwright Runtime.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. El cron horario puede invocar el runner, pero el gate lo convierte en no-op. No se han ejecutado uploads Graph, ACL/secrets ni canarios. `HistoricoCierresZ` permanece histórico/read-only y no se exporta por defecto.
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; Veri*Factu fuera del MVP. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- No se retiraron `isCajero`/`LEGACY_CASHIER_ROLES`: el repositorio actual no muestra consumo en la página activa, pero el código publicado del Editor no es legible desde esta conexión; no se puede demostrar cero callers Runtime. `requireAdmin` sí tiene callers en `aeatGatewayBridge.web.js` y `horario.web.js`.
+- `MovimientosCaja_beforeUpdate` es un hook CMS; la protección de escritura de `HistoricoCierresZ` preserva su condición read-only. No se clasifican como código muerto.
+- La rama de pricing plans se conserva porque Rayos V mantiene un plan real vinculado.
+
+## 4. Bloqueos vitales para GO
+
+1. **Branch Protection:** propietario/admin debe exigir PR, Backend offline quality gates, Wix platform guards y Documentation quality; la integración actual devuelve 403.
+2. **Wix Editor:** sincronizar HTML embeds, retirar el bloque plantilla de Home (Bobby Fitness Studio / descarga de app), revisar Twipla/Chaty/BestChat, WhatsApp y ACL de `/tpv` y `/zona-marian`. La conexión no ofrece edición/desinstalación ni lectura completa de apps de terceros.
+3. Obtener GUID real de `ROL MIEMBROS PROPIETARIO` y probar Staff/Propietaria en Runtime.
+4. Inicializar CajaActual solo tras recuento físico del fondo de apertura.
+5. Ejecutar baterías Runtime y E2E controladas sin cobros reales; validar datáfono, impresora 80 mm y cajón.
+6. Mantener SharePoint writer y recuperación TPV programada desactivados hasta autorización y gates.
+
+**RELEASE: NO-GO.** CI offline está verde; no hay aceptación Runtime, E2E comercial ni verificación física.
+
+## 5. Revisión de cierre e inventario vivo
+
+- Main HEAD actual al corte: `ebf7b2aead098c819e2ccd3568abf7b89ffedacc`; PR #2195 integrada como prueba contractual, sin cambios de producción. Wix platform guards post-merge SUCCESS (`52473382268`) y Backend offline quality gates SUCCESS (`52473382271`).
+- PR #2176 sigue siendo la única PR abierta: Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua, `mergeable=false`; no integrar cron ni escrituras TPV sin autorización específica. PR #2197 y #2200 cerradas sin merge por supersedidas; PR #2202 integrada.
+- Issues abiertas: 30. Inventario y dictamen individual en [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md). No cerrar issues con criterios Runtime/tenant/seguridad/conciliación no demostrados.
+- Branch API confirma `protected=false` / `protection.enabled=false`; issue #210 abierta.
+
+
+# SNAPSHOT DE AUDITORÍA DOCUMENTAL — 2026-12-29 (baseline actualizado; supersedido por el bloque superior)
+
+> Este bloque es la cabecera vigente del estado. Los cortes fechados posteriores deben añadirse aquí arriba. El contenido histórico inferior se conserva para trazabilidad y no prevalece sobre esta cabecera ni sobre lecturas nuevas.
+
+## GitHub — estado F0
+
+- Repositorio: `nachoortegazgz/marianmadridz`; rama consultada: `main`.
+- HEAD F0 actual: `6a09dd011b885b74fd5fa24c4acaae7799429be1` — `fix(admin): expose fiscal invoice register CSV download`.
+- PR #2165 integrada en `314dc6dc99bae28c13e240b06020c9e98c9f815f`; conserva auditoría post-edición y corrección documental del discriminador Ticket Z.
+- PR #2166 integrada en `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; `MovimientosCaja.movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
+- PR #2175 integrada en `083f7919167f74efbaf5b3dbdcece676fdc36dec`; documenta el gate de autorización para jobs y recuperación de cobros pendientes.
+- PR #2173 integrada en `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; normaliza el lector físico `MovimientosCaja` y sus pruebas contractuales.
+- PR #2171 cerrada sin merge. PR #2176 abierta para recuperación programada de ventas TPV; añadir jobs/cron y escrituras de recuperación exige autorización específica del propietario. No forma parte de esta consolidación.
+- PR #2174 abierta: esta consolidación documental en la rama `docs/ai-governance-consolidation-20261229-r2`; consultar GitHub para su head SHA vigente.
+- Checks en main HEAD F0: Wix platform guards SUCCESS (run `52469610990`); Documentation quality SUCCESS (run `52469611031`); Backend offline quality gates SUCCESS (run `52469611106`).
+- Issues abiertas relevantes observadas: #1931 (auditoría/actualización selectiva de SDK Wix) y #1640 (backlog de release MVP NO-GO). No es un inventario exhaustivo.
+
+## Estado de aceptación y restricciones
+
+- RELEASE global y reservas: NO-GO; GitHub/CI no acredita sincronización con Wix Editor, Runtime autenticado, checkout/pago E2E ni conciliación completa.
+- Cinco HTML embeds: sincronización manual al Wix Editor clásico y validación visual Runtime pendientes.
+- TPV: no hay recuperación automática programada integrada/activada al corte F0. PR #2176 sigue abierta y requiere autorización específica para job/cron y escrituras de recuperación. La operatividad autenticada, roles efectivos, ventas/pagos/devoluciones, arqueo X, segundo recuento, cierre Z, read-back y conciliación requieren batería Runtime.
+- Reservas: checkout, persistencia/read-back y conciliación F1/F2 requieren aceptación Runtime/E2E; no inferirla de los tests offline ni del read-back de configuración.
+- SharePoint/Graph: permisos app-only, upload/read-back desde Wix y conciliación Runtime no acreditados; no activar writers ni cron por este documento.
+- AEAT/Veri*Factu: fuera del MVP; `TEST_EXTERNAL`; producción fiscal bloqueada. No cambiar flags, remisiones ni writers.
+- No se ejecutaron cobros, notificaciones, automatizaciones, jobs, escrituras CMS/SharePoint ni publicación durante esta auditoría documental.
+
+## Próxima acción
+
+Completar los checks de PR #2174 sobre su SHA final, revisar diff y mergeability. Integrar solo si todos los checks requeridos SUCCESS y la rama permanece actualizada con main; después verificar merge SHA y CI post-merge.
+
+---
+
+# CORTE OPERATIVO VIGENTE — 2026-12-29 (HEAD main revalidado)
+
+> Este bloque es la cabecera vigente del estado. Los cortes fechados posteriores deben añadirse aquí arriba. El contenido histórico inferior se conserva para trazabilidad y no prevalece sobre esta cabecera ni sobre lecturas nuevas.
+
+## GitHub — estado F0
+
+- Repositorio: `nachoortegazgz/marianmadridz`; rama consultada: `main`.
+- HEAD F0 actual: `c58b86824b6efbe3657cdbab6ef453ce7237da60`; corte documental revalidado después de las últimas actualizaciones de estado y auditoría.
+- PR #2165 integrada en `314dc6dc99bae28c13e240b06020c9e98c9f815f`; conserva auditoría post-edición y corrección documental del discriminador Ticket Z.
+- PR #2166 integrada en `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; `MovimientosCaja.movementType=TPV_TICKET_Z` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
+- PR #2175 integrada en `083f7919167f74efbaf5b3dbdcece676fdc36dec`; documenta el gate de autorización para jobs y recuperación de cobros pendientes.
+- PR #2173 integrada en `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; normaliza el lector físico `MovimientosCaja` y sus pruebas contractuales.
+- PR #2171 cerrada sin merge. PR #2176 abierta para recuperación programada de ventas TPV; añadir jobs/cron y escrituras de recuperación exige autorización específica del propietario. No forma parte de esta consolidación.
+- PR #2174 abierta: esta consolidación documental en la rama `docs/ai-governance-consolidation-20261229-r2`; consultar GitHub para su head SHA vigente.
+- Checks en main HEAD F0: Documentation quality SUCCESS (run `52468226637`); Backend offline quality gates IN_PROGRESS (run `52468226599`). Wix platform guards SUCCESS en main previo `7f06391b44ccbaee51bdba2559a0bac7b7cca41f` (run `52467759884`); no se observó run para el HEAD actual.
+- Issues abiertas relevantes observadas: #1931 (auditoría/actualización selectiva de SDK Wix) y #1640 (backlog de release MVP NO-GO). No es un inventario exhaustivo.
+
+## Estado de aceptación y restricciones
+
+- RELEASE global y reservas: NO-GO; GitHub/CI no acredita sincronización con Wix Editor, Runtime autenticado, checkout/pago E2E ni conciliación completa.
+- Cinco HTML embeds: sincronización manual al Wix Editor clásico y validación visual Runtime pendientes.
+- TPV: no hay recuperación automática programada integrada/activada al corte F0. PR #2176 sigue abierta y requiere autorización específica para job/cron y escrituras de recuperación. La operatividad autenticada, roles efectivos, ventas/pagos/devoluciones, arqueo X, segundo recuento, cierre Z, read-back y conciliación requieren batería Runtime.
+- Reservas: checkout, persistencia/read-back y conciliación F1/F2 requieren aceptación Runtime/E2E; no inferirla de los tests offline ni del read-back de configuración.
+- SharePoint/Graph: permisos app-only, upload/read-back desde Wix y conciliación Runtime no acreditados; no activar writers ni cron por este documento.
+- AEAT/Veri*Factu: fuera del MVP; `TEST_EXTERNAL`; producción fiscal bloqueada. No cambiar flags, remisiones ni writers.
+- No se ejecutaron cobros, notificaciones, automatizaciones, jobs, escrituras CMS/SharePoint ni publicación durante esta auditoría documental.
+
+## Próxima acción
+
+Completar los checks de PR #2174 sobre su SHA final, revisar diff y mergeability. Integrar solo si todos los checks requeridos SUCCESS y la rama permanece actualizada con main; después verificar merge SHA y CI post-merge.
+
+---
+
 # Corte de consolidación GitHub — 2026-12-28 (post-merge)
 
 # Estado de código actualizado — 2026-12-28
@@ -2063,5 +2215,38 @@ Detalle y evidencias: [auditoría de integración PR2/PR3](audits/2026-12-29-pr2
 - PR #2169 integrada por squash `14b2b7b5397ac81046f7f82abe73c1bfd6527815`; head probado `0f4f9cc5f431d7ce71a0d39c029040bb09ada350`. Backend offline quality gates run 52466199951 SUCCESS; Wix platform guards run 52466199940 SUCCESS.
 - `tpvRepository.js` ahora consume `readMovementField` para el discriminador físico, timestamp, hash, NIF e IRPF; preserva null fiscal si `taxValuesNotApplicable=true`. La prueba contractual `TPV-REPOSITORY-READERS-01` cubre el cableado.
 - Con PR #2169 quedan cubiertos los cuatro lectores objetivo: `tpvRepository.js`, `tpvExport.web.js`, `cajas.web.js` y `sharePointSync.js`. El filtro documental de cierre usa `TPV_TICKET_Z` + `TPV_LOGICAL_TICKET_Z` (PR #2162).
-- PR #2167 (recuperación programada de cobros pendientes) permanece abierta y separada de esta consolidación; no se declara integrada ni aceptada.
+- PR #2171 fue cerrada sin merge. La propuesta sucesora #2176 permanece en Draft; no se integra ni activa: `jobs.config`/cron y la recuperación automática requieren autorización explícita del propietario.
 - No se ejecutó Runtime Wix, E2E autenticado, checkout/cobro real, SharePoint Graph ni remisión AEAT. **RELEASE: NO-GO.**
+
+
+## 2026-12-29 — Estado de recuperación de cobros pendientes
+
+- PR #2168 integrada por squash `5ad3e0b4c88a94b89847590b6f4abb8741bed851`: elimina el punto de entrada interno no consumido que PR #2159 había añadido. El core interactivo y el WebMethod STAFF permanecen; no se introduce recuperación automática.
+- PR #2171 fue cerrada sin merge. La propuesta sucesora #2176 está en Draft y sigue sin autorización para habilitar jobs y escrituras de recuperación sobre dominios TPV. No se ha ejecutado ningún job nuevo.
+- El estado de producción sigue sin cambios: no se realizan capturas/pagos externos, SharePoint sync ni remisiones AEAT. **RELEASE: NO-GO.**
+
+
+## 2026-12-29 — Revisión histórica de commits y deuda de código
+
+- Baseline inicial auditada: `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`; PR #2173 se integró después en `main` mediante squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`.
+- PR #2173: Backend offline quality gates SUCCESS y Wix platform guards SUCCESS sobre head `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`; reader físico extraído a módulo puro y reexportado por `data.js`.
+- PR #2177 integrada por squash `2b93f4938971f636f3d755bd0370ba6b7d182a8b`. CI post-merge: Backend offline quality gates run `52467997428` SUCCESS; Wix platform guards run `52467997421` SUCCESS; Documentation quality run `52467997506` SUCCESS.
+- PR #2171 está cerrada. La propuesta sucesora #2176 permanece en Draft y no se autoriza `systemActorId`, cron ni recuperación TPV automática.
+- Se conservan `assertHistoricoCierresZ`/hook CMS, `latestTpvSession` (consumido por `latestOpenTpvSession`), histórico append-only y el límite de cleanup de trazas independiente del lector.
+- Detalle: [auditoría histórica de commits y deuda](audits/2026-12-29-code-debt-history-review.md). RELEASE continúa **NO-GO**; no hubo escrituras externas ni aceptación Runtime.
+
+
+## 2026-12-29 — actualización tras integración del reader físico
+
+- PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; Backend offline quality gates y Wix platform guards SUCCESS en el head probado.
+- PR #2177 mantiene la limpieza JSDoc/tests; checks de código SUCCESS en `881b622e5df83ca89ab4c09989e5ad4a095498af`. El commit documental posterior requiere validar su SHA final antes de merge.
+- PR #2176 se mantiene Draft: job horario de recuperación TPV y bypass SYSTEM requieren autorización explícita; no integrado ni ejecutado.
+
+
+## 2026-12-29 — Cierre de limpieza histórica y CI post-merge
+
+- HEAD de `main`: `2b93f4938971f636f3d755bd0370ba6b7d182a8b`.
+- PR #2173 integrada (`7f06391b44ccbaee51bdba2559a0bac7b7cca41f`): extracción del reader físico `readMovementField`; Backend offline y Wix platform guards SUCCESS sobre el head probado.
+- PR #2177 integrada (`2b93f4938971f636f3d755bd0370ba6b7d182a8b`): eliminación del JSDoc huérfano, corrección de mensajes de tests y auditoría histórica de deuda.
+- CI post-merge del HEAD integrado: Backend offline quality gates `52467997428` SUCCESS; Wix platform guards `52467997421` SUCCESS; Documentation quality `52467997506` SUCCESS.
+- PR #2176 permanece Draft y no integrada; recuperación TPV programada, identidad SYSTEM y cron requieren autorización específica. **RELEASE: NO-GO** por aceptación Runtime/tenant/fiscal pendiente.

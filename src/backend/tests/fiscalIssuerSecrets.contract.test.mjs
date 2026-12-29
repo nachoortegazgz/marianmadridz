@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createFiscalIssuerConfigReader } from "../secretAccess.js";
-import { __test__ as eventLogTest } from "../eventLog.js";
+import * as eventLogTest from "../eventLog.js";
 
 const validConfig = {
     nifEmisor: "B12345674",

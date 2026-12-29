@@ -479,7 +479,7 @@ function getWebMethodSource(source, methodName) {
         const coreStart = source.indexOf("async function registrarCobroVentaPendienteCore(");
         const coreEnd = source.length;
         assert.notEqual(coreStart, -1, "registrarCobroVentaPendienteCore must exist");
-        assert.ok(coreEnd > coreStart, "pending-payment core must close before the internal recovery entry point");
+        assert.ok(coreEnd > coreStart, "pending-payment core must remain present after removal of the unused recovery entry point");
         return wrapper + "\n" + source.slice(coreStart, coreEnd);
     }
     return wrapper;

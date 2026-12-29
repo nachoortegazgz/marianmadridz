@@ -229,6 +229,7 @@ test("admin widget actions are explicitly allowlisted and match implemented page
     "Z_EXPORT_MONTH",
     "FISCAL_SUMMARY",
     "FISCAL_BOOK",
+    "FISCAL_BOOK_CSV",
     "EXTERNAL_PREPARE",
     "EXTERNAL_EVENTS",
     "EXTERNAL_DELIVER",
@@ -238,6 +239,10 @@ test("admin widget actions are explicitly allowlisted and match implemented page
     assert.ok(adminHtml.includes(type+":"+ "'"+type+"'") || adminHtml.includes(type+": '"+type+"'"),
       type+" must be emitted by the admin HTML component");
   }
+  assert.match(adminHtml, /id="btnFiscalBookCsv"/);
+  assert.match(adminHtml, /case 'FISCAL_BOOK_CSV_RES'/);
+  assert.match(adminHtml, /downloadTextFile\(data\.filename/);
+  assert.match(adminPage, /getLibroRegistroFacturasExpedidasCsv\(payload\?\.year, payload\?\.quarter, \{ traceId \}\)/);
 });
 
 test("admin widget requires its negotiated bridge ID and session nonce after READY", () => {

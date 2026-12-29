@@ -1068,16 +1068,16 @@ export async function reconciliarProyecciones() {
 }
 
 // ============================================================================
-// EXPORTS
+// MODULE EXPORTS
 // ============================================================================
 
-export const __test__ = {
+export {
     normalizeAccountingAmount,
     normalizeLinkedBookingIds,
     isCancellationRectification,
-    buildFiscalSystemConfig: _buildFiscalSystemConfig,
-    projectMovementAndMarkComplete: _projectMovementAndMarkComplete,
-    reconcilePendingEvents: _reconcilePendingEvents,
+    _buildFiscalSystemConfig as buildFiscalSystemConfig,
+    _projectMovementAndMarkComplete as projectMovementAndMarkComplete,
+    _reconcilePendingEvents as reconcilePendingEvents,
 };
 
 export default {

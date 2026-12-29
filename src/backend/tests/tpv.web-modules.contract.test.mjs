@@ -1,6 +1,7 @@
 import test from "node:test";
 import { buildQuarterlyRegistryPackage, classifyExportRows, classifyFiscalSourceMovement, selectBusinessArchiveMovements, C3_EXPORT_SCHEMA_VERSION } from "../exports/exportContract.js";
-import { ensureQaRecordMarker, withPruebaPrefix } from "../qaRecordMarker.js";
+import { withPruebaPrefix } from "../qaRecordMarker.js";
+import { ensureQaRecordMarker } from "../../../scripts/qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -906,7 +907,7 @@ test("marker prefix helper accepts canonical PRUEBA and historical QA classifica
 });
 
 
-test("TPV business writers preserve explicit PRUEBA markers and keep automatic generation disabled", async () => {
+test("TPV business writers preserve explicit PRUEBA markers without runtime generation", async () => {
     const [sales, repository, marker, cierres] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
@@ -914,7 +915,8 @@ test("TPV business writers preserve explicit PRUEBA markers and keep automatic g
         source("tpv/tpvCierres.web.js"),
     ]);
     assert.ok(sales.includes("const recordMarker = resolveQaRecordMarker(input?.recordMarker"));
-    assert.ok(sales.includes("enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED"));
+    assert.ok(sales.includes("resolveQaRecordMarker(input?.recordMarker)"));
+    assert.ok(!sales.includes("qaRecordMarkersEnabled"));
     assert.ok(sales.includes("concepto: withPruebaPrefix(line.concepto, recordMarker"));
     for (const auditWriter of ["appendSaleAudit", "appendSaleOrderAudit", "appendSalePaymentAudit", "appendSaleCancellationAudit"]) {
         const writerStart = sales.indexOf("async function " + auditWriter + "(");
@@ -926,7 +928,7 @@ test("TPV business writers preserve explicit PRUEBA markers and keep automatic g
     assert.ok(repository.includes("resolveQaRecordMarker("));
     assert.ok(repository.includes("isPruebaRecordMarker(markerCandidate)"));
     assert.ok(marker.includes("export function isPruebaRecordMarker("));
-    assert.ok(repository.includes("enabled: QA_RECORD_MARKERS_ENABLED"));
+    assert.ok(!repository.includes("QA_RECORD_MARKERS_ENABLED"));
     assert.ok(repository.includes("if (recordMarker) record.recordMarker = recordMarker;"));
     assert.ok(repository.includes("else delete record.recordMarker;"));
     assert.match(repository, /const VOLATILE_FIELDS = new Set\(\[[\s\S]*?"recordMarker"/);
@@ -935,11 +937,13 @@ test("TPV business writers preserve explicit PRUEBA markers and keep automatic g
     assert.ok(!repository.includes("createQaRecordMarker("));
     assert.ok(!repository.includes("ensureQaRecordMarker("));
     assert.ok(cierres.includes("resolveQaRecordMarker(input?.recordMarker"));
-    assert.ok(cierres.includes("enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED"));
+    assert.ok(cierres.includes("resolveQaRecordMarker(input?.recordMarker)"));
+    assert.ok(!cierres.includes("qaRecordMarkersEnabled"));
     assert.ok(cierres.includes("recordMarker,"));
-    assert.ok(marker.includes("export function createQaRecordMarker"));
-    assert.ok(marker.includes("export function ensureQaRecordMarker"));
+    assert.ok(!marker.includes("export function createQaRecordMarker"));
+    assert.ok(!marker.includes("export function ensureQaRecordMarker"));
     assert.ok(marker.includes("export function resolveQaRecordMarker"));
+    assert.ok(!marker.includes("createHash"));
     assert.ok(marker.includes('"recordMarker"'));
     assert.ok(marker.includes("value.lineas"));
 });
@@ -1452,6 +1456,8 @@ test("TPV partial collection acquires the session lock and shared sale lock befo
     const coreStart = sales.indexOf("async function registrarCobroVentaPendienteCore(");
     const end = sales.length;
     assert.ok(coreStart >= 0 && end > coreStart, "partial collection writer core boundaries exist");
+    assert.equal(sales.indexOf("\nexport ", coreStart + 1), -1, "pending-payment core is the terminal business flow after recovery entrypoint removal");
+
     const writer = sales.slice(coreStart, end);
     assert.match(writer, /withTpvSaleLock\(saleId, traceId, async \(\) => \{[\s\S]*?\}, sessionId\)/);
     assert.doesNotMatch(writer, /withTpvSessionLock\(sessionId, traceId/);
@@ -1601,17 +1607,19 @@ test("TPV fiscal recipient remains in scope for post-error idempotent recovery",
 
 
 test("Wix deployment files declare ES2021 globals locally for the Velo no-undef pass", async () => {
-    const [money, widget, ubl, marker, fiscalSnapshot] = await Promise.all([
+    const [money, widget, ubl, marker, fiscalSnapshot, qaMarkerGenerator] = await Promise.all([
         readFile(new URL("../../public/mmUtils.js", import.meta.url), "utf8"),
         readFile(new URL("../../public/widgetBridge.js", import.meta.url), "utf8"),
         source("fiscal/ublEn16931Builder.js"),
         source("qaRecordMarker.js"),
         source("aeatFiscalSnapshot.js"),
+        readFile(new URL("../../../scripts/qaRecordMarker.js", import.meta.url), "utf8"),
     ]);
     assert.match(money, /^\/\* global BigInt \*\//);
     assert.match(widget, /^\/\* global globalThis \*\//);
     assert.match(ubl, /^\/\* global BigInt \*\//);
-    assert.match(marker, /^\/\* global BigInt \*\//);
+    assert.doesNotMatch(marker, /BigInt/);
+    assert.match(qaMarkerGenerator, /^\/\* global BigInt \*\//);
     assert.match(fiscalSnapshot, /^\/\* global BigInt \*\//);
 });
 

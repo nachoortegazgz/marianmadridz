@@ -719,7 +719,6 @@ export async function getTpvIdentityContext(traceId = null) {
     });
 }
 
-// Test harness resets the mocked ControlOperativo store directly.
 /**
  * TPV-only authorization context. This is intentionally separate from the
  * legacy member-only staff guard used by non-TPV WebMethods.
