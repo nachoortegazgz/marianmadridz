@@ -2063,5 +2063,12 @@ Detalle y evidencias: [auditoría de integración PR2/PR3](audits/2026-12-29-pr2
 - PR #2169 integrada por squash `14b2b7b5397ac81046f7f82abe73c1bfd6527815`; head probado `0f4f9cc5f431d7ce71a0d39c029040bb09ada350`. Backend offline quality gates run 52466199951 SUCCESS; Wix platform guards run 52466199940 SUCCESS.
 - `tpvRepository.js` ahora consume `readMovementField` para el discriminador físico, timestamp, hash, NIF e IRPF; preserva null fiscal si `taxValuesNotApplicable=true`. La prueba contractual `TPV-REPOSITORY-READERS-01` cubre el cableado.
 - Con PR #2169 quedan cubiertos los cuatro lectores objetivo: `tpvRepository.js`, `tpvExport.web.js`, `cajas.web.js` y `sharePointSync.js`. El filtro documental de cierre usa `TPV_TICKET_Z` + `TPV_LOGICAL_TICKET_Z` (PR #2162).
-- PR #2167 (recuperación programada de cobros pendientes) permanece abierta y separada de esta consolidación; no se declara integrada ni aceptada.
+- PR #2171 propone un job horario de recuperación de cobros pendientes y permanece abierta. No se integra ni se activa: `jobs.config`/cron y la recuperación automática requieren autorización explícita, conforme al gate de jobs del propietario.
 - No se ejecutó Runtime Wix, E2E autenticado, checkout/cobro real, SharePoint Graph ni remisión AEAT. **RELEASE: NO-GO.**
+
+
+## 2026-12-29 — Estado de recuperación de cobros pendientes
+
+- PR #2168 integrada por squash `5ad3e0b4c88a94b89847590b6f4abb8741bed851`: elimina el punto de entrada interno no consumido que PR #2159 había añadido. El core interactivo y el WebMethod STAFF permanecen; no se introduce recuperación automática.
+- PR #2171 permanece abierta y propone añadir un job horario en `jobs.config` y `crons.js`. **No fusionar ni activar** sin autorización específica del propietario para habilitar jobs y escrituras de recuperación sobre dominios TPV. No se ha ejecutado ningún job nuevo.
+- El estado de producción sigue sin cambios: no se realizan capturas/pagos externos, SharePoint sync ni remisiones AEAT. **RELEASE: NO-GO.**
