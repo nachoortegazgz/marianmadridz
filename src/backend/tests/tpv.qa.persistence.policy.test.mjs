@@ -324,7 +324,12 @@ test("every TPV WebMethod uses USER MEMBER transport and connected staff authori
                 assert.match(core, /operatorResourceId = staffAccess\?\.operatorResourceId/, methodName + " core must preserve the collaborator resource attribution");
                 assert.match(core, /operatorId:\s*operator(?:\?\.|\.)operatorId/, methodName + " core must preserve the operator ID field");
                 assert.doesNotMatch(core, /getTpvIdentityContext\(/, methodName + " core must not resolve identity a second time");
-            } else if ((fileName === "tpvVentas.web.js" && ["validarVentaBorrador", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "obtenerEstadoVentaTPV"].includes(methodName)) ||
+            } else if (fileName === "tpvVentas.web.js" && methodName === "registrarCobroVentaPendiente") {
+                assert.match(block, /systemActorId\s*\?/);
+                assert.match(block, /await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " must authenticate the interactive staff path");
+                assert.match(block, /staffAccess\.identityType/);
+                assert.match(block, /staffAccess\.subjectId/);
+            } else if ((fileName === "tpvVentas.web.js" && ["validarVentaBorrador", "cancelarVentaPendienteTPV", "obtenerEstadoVentaTPV"].includes(methodName)) ||
                 (fileName === "tpvCierres.web.js" && methodName === "obtenerResumenCaja")) {
                 assert.match(block, /const staffAccess = await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " must reuse the authenticated staff context");
                 assert.match(block, /staffAccess\.identityType/, methodName + " must use the authenticated identity type");
@@ -467,6 +472,13 @@ function getWebMethodSource(source, methodName) {
         const coreEnd = source.indexOf("\nexport const registrarVenta =", coreStart);
         assert.notEqual(coreStart, -1, "registrarVentaCore must exist");
         assert.ok(coreEnd > coreStart, "registrarVentaCore must close before its WebMethod wrapper");
+        return source.slice(coreStart, coreEnd) + "\n" + wrapper;
+    }
+    if (methodName === "registrarCobroVentaPendiente") {
+        const coreStart = source.indexOf("async function registrarCobroVentaPendienteCore(");
+        const coreEnd = source.indexOf("\nexport const registrarCobroVentaPendiente =", coreStart);
+        assert.notEqual(coreStart, -1, "registrarCobroVentaPendienteCore must exist");
+        assert.ok(coreEnd > coreStart, "pending-payment core must close before its WebMethod wrapper");
         return source.slice(coreStart, coreEnd) + "\n" + wrapper;
     }
     return wrapper;
