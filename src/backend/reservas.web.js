@@ -3053,7 +3053,7 @@ export const getConfirmedBookingForDisplay = webMethod(
                 bookingStatus: "CONFIRMED",
                 serviceName: _safeTrim(rec.meta?.serviceName || rec.serviceName || "Servicio reservado"),
             };
-            for (const key of ["slotStart", "slotEnd", "totalAmount"]) {
+            for (const key of ["slotStart", "slotEnd"]) {
                 if (rec[key] !== undefined && rec[key] !== null) data[key] = rec[key];
             }
             return { ok: true, data, error: null };
