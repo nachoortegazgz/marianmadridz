@@ -153,3 +153,9 @@ El inventario completo de valores PRUEBA y de datos reales a recopilar está en 
 - Se añade `summarize_submission_response()`: valida la respuesta antes de extraer estado global, espera, CSV y estados/códigos/descripciones por línea. Si el número de líneas no coincide con el esperado, devuelve `RESPONSE_RECORD_COUNT_MISMATCH`.
 - Se incorpora un fixture sintético de respuesta y test del parser. El estado `ACCEPTED` del fixture es un ejemplo local de contrato, no una respuesta real ni aceptación de AEAT.
 - No se cambia `aeatSoap.js` para enviar HTTP ni se persisten respuestas en Wix. El relay y el ledger de remisión siguen pendientes.
+
+## Corrección de paridad de runtime — 2026-12-29
+
+- Se retira `LOCAL_FIXTURE/PRUEBA_ONLY` de `src/backend/aeatRecordBuilder.js`. El builder operativo solo admite `TEST_EXTERNAL` y exige snapshot fiscal canónico reconciliado, identidad fiscal y SIF válidos.
+- Se elimina `buildAeatLocalRemittanceXml` del backend. El XML golden de PRUEBA permanece como fixture estático de CI y sigue sujeto a validación XSD; no se genera ni se transmite desde el runtime.
+- La capacidad de remisión externa sigue fuera del MVP: no se habilita relay, firma, job, envío AEAT ni producción fiscal. Esta corrección elimina únicamente la rama local de desarrollo del código desplegable.
