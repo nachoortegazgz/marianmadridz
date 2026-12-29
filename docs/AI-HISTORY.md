@@ -152,3 +152,10 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Revisión estructural inicial: fases F0–F12 presentes; referencias operativas F0–F11 retiradas de los documentos activos actualizados. Se detectaron y corrigieron descripciones duplicadas en INDEX y redundancia de instrucciones en AGENTE.
 - Checks, verificación automatizada de enlaces y revisión final del diff: pendientes; no declarar PASS hasta observar resultados terminales del SHA final.
 - Revisión adicional de no redundancia: la prioridad P0–P4 queda definida solo en F2 del algoritmo; AI-OPERATING-CONTRACT y AGENT-SELF-CORRECTION-PROTOCOL la referencian en lugar de repetirla. AGENTE remite a F2 y conserva únicamente la regla de paralelismo/serialización.
+
+
+## 2026-12-29 — auditoría de impacto y seguimiento de escala del cierre Z
+- Baseline viva actualizada tras PR #2158: `main@7fc9954ebeab7f4a6232333e2cceed4aad466f01`. La PR documental anterior #2160 quedó desfasada por cambios concurrentes y se reemplaza con una rama basada en este HEAD.
+- Se incorpora la matriz de impacto y deuda de PR #2146–#2158. Se conserva el validador histórico y su hook CMS por consumidor activo; no se eliminan ledgers ni evidencias append-only.
+- La revisión detecta el orden incorrecto de comprobación `hasMore` frente al cierre Z ya recuperado. PR #2161 añade parche mínimo y test de 1.001 cierres; CI pendiente al corte.
+- La auditoría distingue CI de PR, CI post-merge, Runtime, tenant y E2E; no declara aceptación funcional. RELEASE permanece NO-GO.
