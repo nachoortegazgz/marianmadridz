@@ -1,14 +1,14 @@
 # Release readiness — evidencias históricas y gates
 
-> **Lectura obligatoria:** este documento conserva gates y evidencias de cortes anteriores; sus tablas de configuración/estado no son lectura live. Para estado actual, SHA, CI y bloqueadores consulta [STATE-NOW](STATE-NOW.md). La decisión vigente es NO-GO hasta evidencia Runtime/E2E y aceptación. Revalidar cada flag y recurso en código/tenant antes de actuar. Los addenda están fechados y no convierten una observación histórica en estado actual.
+> **Lectura obligatoria:** este documento conserva gates y evidencias de cortes anteriores; sus tablas de configuración/estado no son lectura live. Para estado actual, SHA, CI y bloqueadores consulta [STATE-NOW](STATE-NOW.md). La decisión vigente es NO-GO hasta evidencia Runtime/E2E y aceptación. Revalidar cada flag y recurso en código/tenant antes de actuar. Los addenda están fechados y no convierten una observación histórica en estado actual. Los bloques de configuración/estado del cuerpo son snapshots antiguos (2026-12-18 a 2026-12-24); sus títulos originales con la palabra “vigente” se refieren solo a aquella fecha. No ejecutar sus checklists ni reutilizar estados Wix Draft, HTTP 404, configuración CMS, QA marker, PR o workflows sin revalidación. El estado actual y el siguiente paso están únicamente en STATE-NOW.
 
 **Base histórica:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`. Para el corte vigente consulta [STATE-NOW](STATE-NOW.md); el último baseline de código/runner verificado tras PR #1668 es `339e61a9b422064d74da5c0d28b55df3d9bf01c6`; el último corte documental tras PR #1669 es `17d2a53f5025de84b95c83cc362797c9944ed2b1`.  
 **Veredicto:** **NO-GO**. No autoriza publicación Wix, producción, pagos reales, notificaciones, escritores fiscales ni activación automática de Power Automate.
 
 
-## Directiva vigente de entorno Wix — 2026-12-24
+## Snapshot histórico de entorno Wix — 2026-12-24 (no operativo)
 
-El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, CMS propio exclusivamente LIVE (Sandbox eliminado) y Payments simulado en TEST. El Test Site comparte las colecciones CMS con Published y no constituye aislamiento. PR #1655 alinea el workflow TPV a read-only manual y elimina su modo de escritura; no se ha despachado. Los runners de Bookings read-only también apuntan a `rc=test-site`; el workflow `wix-booking-preview-runtime.yml` de escritura está deshabilitado fail-closed por PR #1663 y no carga secretos ni ejecuta el runner. La falta de evidencia de Payments TEST/contención de notificaciones impide reactivarlo. GetSiteContext muestra Draft; no está verificado que el sitio se haya publicado alguna vez, precondición Wix para backend events del Test Site. Payments TEST, automatizaciones, notificaciones y read-back LIVE requieren evidencia Runtime. Release continúa **NO-GO**.
+El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, CMS propio exclusivamente LIVE (Sandbox eliminado) y Payments simulado en TEST. El Test Site comparte las colecciones CMS con Published y no constituye aislamiento. PR #1655 alinea el workflow TPV a read-only manual y elimina su modo de escritura; no se ha despachado. Los runners de Bookings read-only también apuntan a `rc=test-site`; el workflow `wix-booking-preview-runtime.yml` de escritura está deshabilitado fail-closed por PR #1663 y no carga secretos ni ejecuta el runner. La falta de evidencia de Payments TEST/contención de notificaciones impide reactivarlo. GetSiteContext del 2026-12-24 registró Draft; la lectura posterior del 2026-12-28 registró Published. Ninguna lectura demuestra sincronización Git→Wix ni aceptación Runtime. Payments TEST, automatizaciones, notificaciones y read-back LIVE requieren evidencia Runtime. Release continúa **NO-GO**.
 
 ## Gates de código y configuración
 
@@ -33,14 +33,14 @@ El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, C
 - Hardening pendiente: `Wix_AppendOnly_SinBorrado`, retirada de `write` a Integrantes en raíz/01–04/06, versionado 500, NoCrawl, MFA y Break Glass.
 - Los flujos PA-01..PA-05 deben construirse/revisarse dentro de Solución y mantenerse OFF. PA-02 requiere Premium para HTTP; en Business Standard + Power Automate Free queda en `SHAREPOINT_OBSERVATION_ONLY` y la paridad se realiza con `verifyRawSourceParity` desde Zona Marian a 0 €.
 
-## Evidencia Wix
+## Evidencia Wix — snapshot histórico 2026-12-24 (no operativo)
 
-- Cinco HTML `#html*.txt` actualizados manualmente en Editor Draft.
+- El snapshot de 2026-12-24 afirmaba que cinco HTML `#html*.txt` estaban actualizados manualmente en Editor Draft. Esa afirmación no es evidencia de sincronización actual; consultar STATE-NOW.
 - 24/24 servicios duales verificados en `ServiciosCatalogo`.
 - Seis secretos `MM_GRAPH_*` presentes por nombre.
 - Pendiente cargar `MM_FISCAL_ISSUER_CONFIG` (12 claves). PA-02 sigue sin endpoint/token operativo verificable; no provisionar `MM_RAW_RECONCILE_API_TOKEN` sin código consumidor y pruebas.
 - Pendiente verificar `/confirmacion-reserva` si se configura como retorno directo Cart V2.
-- Pendiente ejecutar el workflow autenticado TPV read-only contra Test Site y verificar su disponibilidad; el sitio figura Draft y no se ha acreditado publicación previa. No tratar `?rc=test-site` como Sandbox aislado: Test Site comparte CMS con Published. E2E write permanece bloqueado; requiere entorno no productivo aislado o contención demostrada de efectos externos y proveedor de pagos TEST.
+- El snapshot de 2026-12-24 indicaba pendiente ejecutar el workflow TPV read-only y registraba el sitio Draft. El estado posterior es Published, pero Runtime autenticado y sincronización siguen pendientes según STATE-NOW. No tratar `?rc=test-site` como Sandbox aislado: Test Site comparte CMS con Published. E2E write permanece bloqueado; requiere entorno no productivo aislado o contención demostrada de efectos externos y proveedor de pagos TEST.
 
 ## GitHub
 
@@ -54,8 +54,8 @@ No cambiar a GO hasta verificar Test Site E2E, read-back de Runtime/CMS, permiso
 ## TPV — closeout técnico verificado (2026-12-18)
 
 - Código actual verificado: WebMethods TPV usan `Permissions.Anyone` como permiso de transporte y guard server-side `requireTpvStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext()`); Cierre Z/migraciones requieren además `requireTpvMarianManager()`. La prueba Member/no-Staff sigue **NOT RUN**.
-- Cada nuevo write sintético debe usar `QA-AAAAMMDD-XXXXXXX`; `PRUEBA-` solo se conserva para lectura histórica. `TransaccionesTPV` carece de campos QA observados en otras colecciones; propagación no acreditada.
-- Wix Site Context confirma Draft, Editor clásico y Velo. No acredita URL Preview ni Sandbox por colección.
+- Regla histórica del 2026-12-18: `QA-AAAAMMDD-XXXXXXX`. Está supersedida por el marcador vigente `PRUEBA-AAAAMMDD-XXXXXXX` definido en PROJECT-DIRECTIVES/QA-TESTING-POLICY. `TransaccionesTPV` carece de campos QA observados en otras colecciones; propagación no acreditada.
+- Wix Site Context del 2026-12-24 registró Draft, Editor clásico y Velo; quedó supersedido en estado de publicación por la lectura del 2026-12-28 que registró Published. Ninguna lectura acredita sincronización ni Runtime.
 - **Editor Preview** puede usar Sandbox opcional; ejecuta como Admin. **Test Site** (`?rc=test-site`) comparte CMS con Published. No confundirlos ni declarar aislamiento por la URL.
 - Wix Payments está instalado y existen 8 transacciones históricas, incluida una tarjeta aprobada. Estado actual del proveedor no verificado; no autorizar escrituras E2E.
 - Inspección CMS read-only: 45 colecciones; `CajaActual` 1, `TransaccionesTPV` 1, `MovimientosCaja` 1, `AeatFiscalLedger` 0, `AeatFiscalOutbox` 0. No existe `ProcessedEvents` en el inventario; no crear colección paralela.
@@ -76,6 +76,6 @@ No cambiar a GO hasta verificar Test Site E2E, read-back de Runtime/CMS, permiso
 
 La base actual inspeccionada es `main` en `70eaf572a201e3e935a381328b3a8003cb0c1db1`. El workflow Backend offline quality gates del HEAD actual terminó SUCCESS ([run 50504183607](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50504183607)). No se ha acreditado un run Documentation quality para este HEAD en la consulta de ejecuciones recientes. El workflow dedicado de Gitleaks fue retirado por PR #1497; no hay secret scanning vigente que pueda etiquetarse PASS.
 
-La verificación Wix permanece incompleta: el run Test Site 50434428940 terminó FAILURE; la evidencia de PR #1495 describe sitio Draft y HTTP 404. PR #1496 integró navegación autenticada por menú en Wix External Preview, pero su descripción deja el dispatch autenticado pendiente. No existe Runtime PASS ni base para cambiar NO-GO.
+En el corte histórico del 2026-12-21, el run Test Site 50434428940 terminó FAILURE y la evidencia de PR #1495 describía sitio Draft/HTTP 404. La lectura posterior del 2026-12-28 registró Published; ninguno de esos estados acredita sincronización Git→Wix ni aceptación Runtime. PR #1496 integró navegación autenticada por menú en Wix External Preview, pero su descripción deja el dispatch autenticado pendiente. No existe Runtime PASS ni base para cambiar NO-GO.
 
 No se autoriza publicación, escrituras CMS, cobros, reservas, notificaciones, escritores fiscales ni activación de automatizaciones como consecuencia de CI offline.

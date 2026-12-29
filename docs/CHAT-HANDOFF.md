@@ -1,18 +1,19 @@
 # CHAT-HANDOFF — continuidad Marian Madrid
 
-**Corte:** 2026-12-29. STATE-NOW es la única fuente del estado operativo global.
+**Corte verificado:** 2026-12-29. [STATE-NOW](STATE-NOW.md) es la única fuente del estado global; este archivo conserva solo el punto de reentrada.
 
 ## Objetivo activo
-Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos externos no autorizados. RELEASE sigue NO-GO.
+Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reales no autorizados. RELEASE permanece NO-GO.
 
 ## Último SHA
-- Repo: `nachoortegazgz/marianmadridz`, rama `main`.
-- HEAD: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`.
-- Post-merge main: Backend offline SUCCESS (`52483828257`), Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`).
-- PR #2213 integrada: head `fdeaf60dec20812cba748e39707106bb5bce5a8b`; Backend SUCCESS (`52483581750`), Wix guards SUCCESS (`52483581746`), Documentation SUCCESS (`52483581755`).
+- Rama: `main`; HEAD documental: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`; baseline funcional: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`.
+- PR #2211 integrada: ejecución development-first; efectos reales/compartidos mantienen sus gates.
+- PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
+- PR #2217 integrada: consolidación documental posterior a #2213.
+- CI main HEAD: Documentation quality IN_PROGRESS (`52485062555`); Backend offline QUEUED (`52485062535`). Wix platform guards SUCCESS en `b86aa43` (`52483828438`).
 - Branch protection: `main.protected=false`; issue #210 abierta.
-- PR #2176: OPEN no-Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. No integrar job/cron ni writer TPV sin autorización específica.
-- PR #2214 consolidación documental y #2213 cleanup frontend integradas; #2207, #2210 y #2212 cerradas sin merge por supersedidas.
+- PR #2176: OPEN; head `acbc70593b5b685b86483206b084a1a966d35689`; Backend quality gates FAILURE (`52483452690`), Wix guards SUCCESS (`52483452860`). Causa: `reconcilePendingTpvSaleInternal` se importa desde `tpvVentas.web` sin export. No integrar ni activar job/cron financiero sin corregir, actualizar y autorizar.
+- PR #2218: consolidación documental en revisión; corrige la compresión de STATE-NOW y archiva la versión anterior. #2219 cerrada por duplicidad; #2216 cerrada sin merge.
 
 ## Trabajo realizado
 - TPV: Bizum, fuente canónica de cierres Z, reader físico de `MovimientosCaja`, paginación de trazas y CSV administrativo/libro de facturas.
@@ -20,39 +21,40 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos exter
 - #2204: generación de marcadores QA aislada en scripts; runtime acepta solo marcadores explícitos.
 - #2205: retirados objetos `__test__` de `eventLog.js` y `fiscalAggregator.web.js`.
 - #2206: eliminado `LOCAL_FIXTURE/PRUEBA_ONLY` del builder AEAT runtime; solo `TEST_EXTERNAL`, XML golden estático de CI.
-- #2211: AGENTE actualizado a ejecución development-first; mutaciones solo en entornos realmente aislados; Test Site sigue compartiendo CMS LIVE.
-- #2213: retirado bypass standalone local, helper query-param huérfano y logs de depuración frontend; handshake nonce/bridge obligatorio.
-- Cinco embeds Avenir Light/mayúsculas presentes en main; #html1 mantiene estilo con ajustes de simetría/proporción.
-- Auditoría: [consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
+- #2211: AGENTE development-first; mutaciones sintéticas solo en entornos realmente aislados.
+- #2213: retirado bypass standalone y logs debug; handshake nonce/bridge permanece obligatorio.
+- Cinco embeds Avenir Light/mayúsculas presentes en main; sincronización en Wix Editor y validación visual Runtime pendientes.
+- Reconciliación documental: STATE-NOW reducido a un único corte y archivo histórico preservado; se actualizan AI-CONTEXT, PROJECT-CANON, PROJECT-DIRECTIVES, AI-OPERATING-CONTRACT, algoritmo, RELEASE-READINESS e INDEX.
 
 ## Evidencias
-- Main HEAD y workflows post-merge descritos arriba.
-- PR #2213 checks SUCCESS sobre SHA exacto; diff limitado a tres widgets, una página Velo, tests contractuales y auditoría.
-- 30 issues abiertas reconsultadas; inventario en la auditoría vigente.
-- PR #2176: checks SUCCESS sobre head antiguo; no es mergeable con main.
+- 30 issues abiertas reconsultadas; inventario en STATE-NOW.
+- PR #2213 checks SUCCESS sobre SHA exacto y main post-merge CI SUCCESS en b86aa43.
+- PR #2176 failure reproducible: import de `reconcilePendingTpvSaleInternal` inexistente; suite se detiene en Layer 1, resto SKIPPED.
+- PR #2218 primer CI documental falla por falta de headings `Último SHA`, `Trabajo realizado`, `Evidencias`, `Tareas pendientes`, `Restricciones` y SHA main de 40 caracteres; corregir y repetir.
 - No se ejecutó Wix Runtime/E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación en esta intervención.
 
 ## Tareas pendientes
-- Resolver incidencias P0 de integridad TPV/automatizaciones mediante cambios offline focalizados y PRs, sin activar jobs.
+- Corregir el contrato/import de #2176, actualizar con main y repetir Backend quality gates; no fusionar el job/writer sin autorización específica.
+- Finalizar #2218 y comprobar CI sobre su SHA final y base actualizada.
+- Resolver P0/P1 de integridad TPV/automatizaciones mediante cambios offline focalizados, sin activar jobs.
 - Preparar batería Runtime autenticada cuando los efectos externos estén contenidos y el tenant/gates autorizados.
 - Revalidar read-only la configuración Bookings de depósitos antes de afirmar que el 30% está aplicado.
 - Sincronizar los cinco embeds al Wix Editor clásico y verificar visualmente en Runtime.
-- Mantener #2176 sin merge hasta autorización específica, actualización con main y CI sobre SHA final.
 
 ## Bloqueos
 - RELEASE NO-GO: Runtime/E2E, roles efectivos, caja tras recuento físico, F1/F2/Cart V2, conciliación TPV y hardware no aceptados.
-- Branch protection no configurada.
+- Configuración efectiva de depósitos Bookings no revalidada.
 - No se ha demostrado sincronización Git→Wix Editor ni lectura autenticada completa del tenant.
-- Configuración efectiva de depósitos Bookings no revalidada; existe contradicción documental histórica, registrada en STATE-NOW.
+- Branch protection no configurada.
 
 ## Restricciones
-- #2211 no convierte Test Site en sandbox: `?rc=test-site` comparte CMS LIVE; las mutaciones sobre datos compartidos siguen sujetas a gates/autorización.
+- #2211 no convierte Test Site en sandbox: `?rc=test-site` comparte CMS LIVE; mutaciones de datos compartidos mantienen gates/autorización.
 - No activar pagos/capturas reales, notificaciones, automatizaciones, jobs, Graph writers, cambios ACL/secrets, remisiones AEAT ni publicación.
 - AEAT/Veri*Factu fuera del MVP; mantener TEST_EXTERNAL y producción fiscal bloqueada.
 - No purgar hooks, validadores, helpers con consumidores ni evidencia histórica por similitud de nombre.
 - Caja 300 EUR es referencia; no inicializar sin recuento físico.
 
 ## Siguiente acción
-1. Continuar desde main actual y los issues abiertos; no repetir auditorías de código ya demostradas.
-2. Mantener #2176 sin merge hasta autorización específica para job/cron y writer TPV.
-3. Preparar aceptación Runtime cuando los gates y efectos externos estén controlados.
+1. Corregir y revalidar #2218 sobre main actual; solo fusionar con checks SUCCESS y mergeable_state clean.
+2. Corregir #2176 en rama aislada; no integrar job/cron ni writer TPV sin autorización específica.
+3. Continuar desde el estado canónico y los 30 issues; no repetir auditorías sin evidencia nueva.
