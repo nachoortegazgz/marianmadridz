@@ -2,6 +2,9 @@ name: Wix Bookings authenticated Editor Preview QA E2E — PRUEBA only
 run-name: "Wix Bookings Editor Preview QA E2E — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
+  push:
+    branches:
+      - qa/booking-editor-preview-e2e-20261229
   pull_request:
     branches:
       - main
