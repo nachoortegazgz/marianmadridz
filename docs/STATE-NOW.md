@@ -1,52 +1,45 @@
-# CORTE OPERATIVO VIGENTE — 2026-12-29 (main revalidado tras PR #2187)
+# ESTADO OPERATIVO — 2026-12-29
 
-> Este bloque prevalece sobre snapshots inferiores. El estado de producción solo se afirma con evidencia de lectura; Runtime y E2E se declaran por separado.
+> Fuente única del estado vigente. Los bloques históricos inferiores son evidencia fechada, no instrucciones ni estado actual. Revalidar GitHub y los sistemas externos antes de cada cambio.
 
-## GitHub — estado F0
+## Repositorio
 
-- Repositorio: `nachoortegazgz/marianmadridz`; `main` en `7943a058b0427041620b0690d825c666e03d8e1e` (baseline previo a esta actualización de estado).
-- PR #2180 integrada: descarga CSV del libro de facturas en `#htmlAdmin.txt`, allowlist del bridge y descarga CSV real.
-- PR #2173 integrada: lector físico de `MovimientosCaja` y pruebas contractuales.
-- PR #2182 integrada: `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y writer SharePoint fail-closed antes de lock/query/upload/cursor.
-- PR #2185 integrada: cierres Z desde `MovimientosCaja`; `payloadFiscal` se usa solo como selector Wix y se elimina antes de la proyección; `labor` queda fuera de dominios por defecto y falla cerrado si se solicita explícitamente sin allowlist.
-- PR #2174 integrada: gobierno IA, algoritmo de ejecución, política documental, índice canónico, auditoría de gobernanza y prueba automática.
-- PR #2186 cerrada sin merge: intentaba retirar el gate global y habilitar el cron de negocio; contradice el checklist actual.
-- PR #2184 cerrada sin merge: limpieza documental amplia descartada porque eliminaba 30 documentos históricos y falló el contrato offline de índice/runbook; la evidencia se conserva.
-- PR #2183 cerrada sin merge, supersedida por #2187, que incorpora la auditoría histórica y el estado actual rebasado sobre main.
-- PR #2187 integrada en `7943a058b0427041620b0690d825c666e03d8e1e`: estado post-merge y auditorías fechadas.
-- PR #2176 Draft: recuperación programada de ventas TPV; no fusionar/activar sin autorización específica para job/cron y escrituras de estado financiero.
-- PR #2188, #2189 y #2190 cerradas sin merge: añadían una exportación histórica duplicada o retiraban el gate global SharePoint sin autorización. Writer permanece deshabilitado. PR #2192 es la única actualización documental post-merge abierta en este corte.
-- Checks post-merge de PR #2187 en `main@7943a058b0427041620b0690d825c666e03d8e1e`: Documentation quality SUCCESS (`52471901542`) y Backend offline quality gates SUCCESS (`52471901543`). Wix platform guards SUCCESS en el SHA de código `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7` (`52471013947`). CI GitHub verificado; Runtime/E2E siguen pendientes.
+- Repo: `nachoortegazgz/marianmadridz`; rama `main`; HEAD: `bbbf5ea0d7b1efb96b62668183b941228b20907a`.
+- PR #2192 integrada en ese SHA. Su cambio fue documental: STATE-NOW, AI-CONTEXT, CHAT-HANDOFF, AI-HISTORY y auditoría de gobernanza.
+- Única PR abierta observada: #2176, Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base obsoleta `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable_state=dirty`. Añade recuperación TPV programada y bypass interno SYSTEM; no integrar ni activar cron/escrituras hasta revisión funcional, rebase y autorización específica.
+- Issues abiertas observadas: 30. No se cierran incidencias cuyo criterio exige Runtime, tenant, seguridad, conciliación o evidencia fiscal. Prioridad inmediata: #210 (protección de main), #525 (CAS CajaActual), #522 (canales de pago), #1640 (índice NO-GO), #173 (Graph/SharePoint), #441/#416 (webhooks y conciliación), #1204/#1210/#1212 (checkout y ciclo F2), #520 (automatizaciones).
+- CI del SHA actual: Documentation quality SUCCESS (run `52472982359`); Backend offline quality gates IN_PROGRESS (run `52472982326`). No se ha observado Wix platform guards para este SHA. No declarar CI completo hasta finalizar todos los checks aplicables.
+- Branch protection: lectura `GET /branches/main/protection` devuelve 403 desde la conexión. Consulta de rulesets devuelve lista vacía. La protección efectiva de main no está acreditada; requiere comprobación/configuración por propietario con permisos adecuados.
 
-## Wix — lectura y cambios efectivos del tenant
+## Wix y aceptación
 
-- Sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`: Published; Editor clásico; Velo; EUR; `Europe/Madrid`.
-- Bookings Services V2: 94 servicios nativos; 70 visibles y 24 ocultos.
-- Los 63 servicios visibles de hasta 100 EUR están configurados `online=false`, `inPerson=true`; siguen reservables online (`onlineBooking.enabled=true`). Se conservó el único pricing plan realmente vinculado de Rayos V y se retiraron dos flags sin IDs de plan.
-- Los 7 servicios visibles superiores a 100 EUR tienen depósito exacto del 30%, `online=true`, `deposit=true`, `fullUpfrontPaymentAllowed=false`, `inPerson=false`. Pack Novia Completo (290 EUR) tiene depósito de 87 EUR.
-- Restricción oficial Wix: `deposit=true` requiere `inPerson=false`. El saldo pendiente del depósito se liquida en TPV; no exigir ambos valores true.
-- Disponibilidad real read-only (Time Slots V2, 2026-12-29): tres servicios representativos (Barba Perfecta, Pack Novia Completo y Pack Corte + Mechas) devolvieron 10 slots cada uno, `Europe/Madrid`, desde 30/12/2026 hasta 12/01/2027. Se consultó hasta 13/01 inclusive; no hubo slot el día 13 para esos tres servicios. No se creó ni retuvo reserva.
-- `CajaActual`: Wix Data V2 devuelve 0 elementos. No se inicializó `CAJA_PRINCIPAL` ni el fondo de 300 EUR: requiere recuento físico y confirmación de caja real.
-- Bookings Staff V2: tres proveedores con recurso reservable. La cuarta ficha es Nacho Ortega sin recurso de servicio; no debe añadirse al mapa STAFF. El GUID del rol personalizado Site Members `ROL MIEMBROS PROPIETARIO` no está expuesto por la API de roles de cuenta consultada; requiere lectura en Wix Dashboard/identidad propietaria.
+- Sitio publicado en Wix Editor clásico + Velo. La publicación no demuestra que el código de Git esté sincronizado en el Editor.
+- `?rc=test-site` comparte CMS LIVE; no es aislamiento para escrituras. No ejecutar pagos, reservas, reembolsos, notificaciones ni escritores de negocio como pruebas.
+- CajaActual devolvió 0 elementos en la última lectura documentada; no inicializar ni declarar fondo de 300 EUR sin recuento físico y autorización operativa.
+- Runtime/E2E, identidad y roles efectivos, persistencia/read-back, conciliación, sincronización manual de los cinco HTML embeds y aceptación visual siguen pendientes.
+- RELEASE: **NO-GO**. CI offline y configuración leída no equivalen a aceptación Runtime.
 
-## Código/UI y aceptación
+## SharePoint / M365
 
-- `#htmlAdmin.txt` tiene en Git el botón CSV del libro de facturas y bridge permitido; aún falta sincronizar el embed en Wix Editor y comprobarlo en Runtime.
-- `#htmlTPV.txt` y `#htmlAdmin.txt` tienen exportes Z en código; no se ha ejecutado Playwright Runtime.
-- La Home publicada continúa mostrando el bloque plantilla Members Area / Bobby Fitness Studio / descarga de app (issue #1902).
-- No se ha sincronizado HTML de GitHub al Wix Editor ni publicado cambios.
-- No se han ejecutado cobros, capturas, reservas, reembolsos, notificaciones ni E2E de caja.
-- SharePoint writer permanece deshabilitado. El cron declarado es no-op bajo el gate global; no se han realizado uploads Graph ni cambios de ACL/secrets.
-- AEAT/Veri*Factu continúa fuera del MVP; escrituras fiscales y fichaje siguen deshabilitados.
+- El runner está implementado en `src/backend/exports/sharePointSync.js`; la subida canónica usa `uploadAndVerifyCanonicalArtifact`.
+- En el SHA actual, `runSharePointSync` todavía tiene un gate global `SHAREPOINT_SYNC_CONFIG.ENABLED`; el writer manual `executionTraces` conserva `EXECUTION_TRACES_SYNC_ENABLED`. No afirmar flujo continuo ni uploads operativos.
+- Faltan evidencias Runtime de identidad app-only, grant Sites.Selected efectivo, ACL, upload/read-back y SHA-256 desde Wix. No se ha verificado aquí ningún cambio de permisos ni escritura Graph.
+- Mantener la biblioteca canónica `MarianMadrid_RegistroFiscal`; no crear bibliotecas/carpetas/colecciones alternativas para QA ni `09_Eventos_Operativos_Raw`. Los registros sintéticos se identifican con metadatos QA sobre las SSOT existentes.
 
-## Bloqueos vitales para GO
+## Seguridad y límites invariantes
 
-1. **Branch Protection:** GET `/branches/main/protection` devuelve HTTP 403 `Resource not accessible by integration`; no se puede confirmar ni cambiar desde esta conexión. Issue #210: un propietario/admin debe exigir PR, Backend offline quality gates, Wix platform guards y Documentation quality.
-2. **Wix Editor:** sincronizar los HTML embeds de GitHub, retirar el bloque plantilla de Home y revisar Twipla/Chaty/BestChat, WhatsApp y ACL de `/tpv` y `/zona-marian`. La conexión disponible no expone operaciones de edición/desinstalación ni lectura completa de apps de terceros.
-3. Obtener GUID real de `ROL MIEMBROS PROPIETARIO` desde Wix Dashboard/identidad propietaria y validar permisos con identidad Staff/Propietaria.
-4. Inicializar CajaActual solo tras recuento físico del fondo de apertura; la lectura actual devuelve 0 elementos.
-5. Ejecutar baterías Runtime y E2E controladas sin cobros reales y validar hardware físico (datáfono, impresora 80 mm y cajón).
-6. Mantener SharePoint writer y recuperación programada TPV desactivados hasta gates y autorización.
+- AEAT permanece aislada en `TEST_EXTERNAL`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y producción fiscal no aprobada. No modificar código/servicios AEAT ni remitir, firmar o emitir.
+- No activar pagos/capturas reales, jobs financieros, notificaciones, automatizaciones, writers externos o purgas CMS sin gates y autorización específica.
+- Sin secretos ni PII en logs, commits o artefactos.
+
+## Siguiente secuencia
+
+1. Finalizar y verificar CI post-merge de `main@bbbf5ea0d7b1efb96b62668183b941228b20907a`; exigir también Wix platform guards.
+2. Revisar #2176 contra el main actual, validar contrato, idempotencia, autorización SYSTEM, cron y pruebas; no integrar por estar en Draft/dirty.
+3. Resolver gobernanza GitHub (#210) con permisos de propietario.
+4. Priorizar correcciones de código verificables; mantener issues Runtime abiertas hasta evidencia real.
+5. Completar SharePoint con verificación de permisos y upload/read-back en Wix Runtime, sin mezclarlo con AEAT.
+6. Cerrar RELEASE solo cuando los gates de aceptación correspondientes estén demostrados.
 
 # SNAPSHOT DE AUDITORÍA DOCUMENTAL — 2026-12-29 (baseline actualizado; supersedido por el bloque superior)
 
