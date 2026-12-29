@@ -185,3 +185,32 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - CI post-merge: Backend offline quality gates run `52467997428` SUCCESS; Wix platform guards run `52467997421` SUCCESS; Documentation quality run `52467997506` SUCCESS.
 - PR #2173 integrada por squash `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; reader físico separado y fixture corregida.
 - PR #2176 permanece Draft; no habilitar recuperación TPV programada sin autorización explícita y aceptación Runtime.
+
+
+## 2026-12-29 — actualización del baseline tras auditoría de deuda
+- Baseline F0 revalidado: `main@c58b86824b6efbe3657cdbab6ef453ce7237da60`; PR #2174 continúa abierta para consolidación documental.
+- Main incorpora una actualización adicional de AI-HISTORY, STATE-NOW y auditoría de deuda; la rama documental se reconcilia conservando esas evidencias.
+- PR #2176 permanece abierta y separada; no se activan jobs ni writers.
+
+
+## 2026-12-29 — actualización del baseline tras descarga fiscal CSV
+- Baseline F0 revalidado: `main@f2c025df46e505586ad7a5d1669b305d279b84d1`; PR #2174 continúa abierta para consolidación documental.
+- La rama se reconcilia con el último main, que incluye un cambio funcional fiscal ya integrado. Esta PR no modifica ni duplica ese código; su diff continúa limitado a documentación, workflow de calidad y tests documentales.
+- No se realizan efectos sobre registros fiscales, cobros, jobs ni writers.
+
+
+## 2026-12-29 — actualización del baseline tras PR #2182
+- Baseline F0 revalidado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`; PR #2182 integrada y CI main SUCCESS.
+- El gate SharePoint default-off queda restaurado. PR #2176 y #2181 permanecen abiertas y no se activan jobs ni writers por esta consolidación.
+- PR #2179 propone 30 eliminaciones históricas; se dejó comentario para conservar evidencia. Esta PR no elimina documentación histórica.
+
+
+## 2026-12-29 — actualización de continuidad y PRs documentales
+- Main F0 revalidado: `6a09dd011b885b74fd5fa24c4acaae7799429be1`; PR #2182 integrada con SharePoint default-off.
+- PR #2174 es la consolidación de gobierno IA. PR #2179 cerrada sin merge. PR #2184 activa repite 30 eliminaciones históricas y recibió comentario de retención; PR #2183 actualiza auditorías sin purga.
+- PR #2176 sigue Draft y #2185 está abierta; no se activan jobs ni writers por esta consolidación.
+
+
+## 2026-12-29 — supersesión de PRs de limpieza documental
+- PR #2179 cerrada sin merge; la propuesta destructiva reaparece como PR #2184 con 30 eliminaciones históricas. Se dejó comentario en #2184 para exigir retención de AI-HISTORY, inventarios, manifiestos, ADRs y snapshots.
+- PR #2183 actualiza auditorías históricas sin purgar documentos. PR #2174 mantiene la consolidación de gobierno IA y conserva el historial.

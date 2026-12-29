@@ -42,8 +42,9 @@ Actúa como [especialidad relevante para el problema].
 
 CONTEXTO
 Sincroniza primero rama, HEAD/SHA, PR, issues y checks.
-Lee AGENTE.md, docs/AI-CONTEXT.md, docs/STATE-NOW.md,
-docs/AGENT-EXECUTION-ALGORITHM.md y el contrato del dominio.
+Lee AGENTE.md, docs/AI-CONTEXT.md, docs/STATE-NOW.md y
+ docs/CHAT-HANDOFF.md; después abre docs/AGENT-EXECUTION-ALGORITHM.md
+y el contrato del dominio.
 Consulta documentación oficial vigente si afecta APIs,
 permisos, configuración o normativa.
 
@@ -120,7 +121,7 @@ casos positivos, negativos, límites, duplicados y recuperación
 según el riesgo.
 Ejecuta los gates reales del repositorio y revisa el diff completo.
 Actualiza documentación canónica si cambia el contrato o el
-procedimiento. Prepara PR y ejecuta el merge automáticamente cuando el SHA final esté probado, los checks requeridos estén SUCCESS, la rama esté actualizada con `main` y GitHub indique `mergeable_state=clean`; no solicites validación humana adicional. Esta autorización no incluye publicar ni desplegar.
+procedimiento. Prepara la PR y aplica exclusivamente el gate de merge de [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) §8. Esta guía no replica ni amplía autorizaciones.
 Entrega SHA, PR, archivos, comandos, resultados y pendientes.
 ```
 
@@ -143,8 +144,7 @@ Verifica cada criterio por la capa que corresponda:
 - E2E: recorrido y read-back correlacionados.
 - Despliegue: revisión activa confirmada.
 
-Clasifica cada criterio PASS / FAIL / NOT RUN / BLOCKED
-e incluye evidencia y alcance. No extrapoles un nivel a otro.
+Clasifica los resultados de trabajo y los resultados de pruebas conforme a [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) §7. Incluye SHA, entorno, alcance y evidencia; no extrapoles un nivel a otro.
 Emite dictamen de aceptación y bloqueos restantes.
 ```
 
@@ -225,22 +225,7 @@ Estas reglas son restricciones del proyecto, no sugerencias intercambiables:
 
 ## 7. Evidencia y lenguaje de aceptación
 
-Usa etiquetas precisas y no intercambiables:
-
-| Etiqueta | Qué demuestra |
-|---|---|
-| VERIFICADO EN CÓDIGO | El contenido existe en el SHA inspeccionado. |
-| EJECUTADO OFFLINE | El comando/prueba se ejecutó en entorno local y se observó su resultado. |
-| CI | El check terminó sobre un SHA concreto. |
-| WIX RUNTIME | Se ejecutó la operación indicada en Wix Runtime; detallar entorno e identidad. |
-| TENANT | Se leyó la configuración, permiso o dato efectivo del tenant; indicar alcance y momento. |
-| E2E / READ-BACK | Se siguió el flujo completo y se leyó posteriormente el estado persistido, con correlación. |
-| DESPLEGADO | La versión activa se verificó en el destino. |
-| NOT RUN | No se ejecutó. |
-| BLOCKED | No pudo ejecutarse; indicar causa y evidencia del bloqueo. |
-| FAIL | Se ejecutó y no cumplió el criterio. |
-
-Un resultado PASS debe incluir: criterio, evidencia, SHA o identificador de ejecución, entorno, comando/operación y alcance. «CI verde» no demuestra Runtime; «Runtime ejecutado» no demuestra read-back; una lectura de tenant no demuestra que la aplicación esté desplegada; una PR abierta no es una integración.
+Las etiquetas de evidencia, los estados de resultado y los estados de pruebas/CI se definen exclusivamente en [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) §7. Esta guía aporta ejemplos de prompts, no una taxonomía paralela. «CI verde» no demuestra Runtime; «Runtime ejecutado» no demuestra read-back; una lectura de tenant no demuestra despliegue; una PR abierta no es una integración.
 
 ## 8. Dirección humana y autonomía del agente
 
@@ -248,7 +233,7 @@ El propietario define objetivos, requisitos, prioridad, alcance, aceptación de 
 
 **Autonomía ordinaria:** lecturas, auditorías, investigación, pruebas offline, cambios reversibles en rama, documentación y preparación de PR.
 
-**Merge:** autorizado permanentemente tras pruebas y checks SUCCESS del SHA final, rama actualizada con `main` y `mergeable_state=clean`; fusionar sin pedir aprobación adicional. **Autorización específica independiente:** publicación/despliegue, cambios de permisos o secretos, operaciones sobre datos productivos, escrituras CMS/SharePoint destructivas, cobros, notificaciones, activación de automatizaciones/jobs/writers y remisiones AEAT.
+**Autorizaciones:** aplica el contrato único [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) §8. Esta guía no define ni duplica gates de merge o efectos externos.
 
 Una autorización genérica para desarrollar no autoriza automáticamente efectos externos. Si una acción está bloqueada, documenta causa y alternativa segura y continúa las tareas independientes.
 
@@ -283,7 +268,7 @@ Al finalizar, comparar resultado y objetivo. Si el trabajo no produjo el resulta
 ## 11. Cómo mantener esta guía
 
 - Esta guía contiene método reusable, no estado actual, SHA operativo, inventario de PR ni diagnóstico vivo.
-- El estado vigente se consulta exclusivamente en [STATE-NOW](STATE-NOW.md); la entrada documental está en [AI-CONTEXT](AI-CONTEXT.md).
+- El estado vigente se consulta exclusivamente en [STATE-NOW](STATE-NOW.md); la entrada documental está en [AI-CONTEXT](AI-CONTEXT.md) y el punto de reentrada en [CHAT-HANDOFF](CHAT-HANDOFF.md).
 - Las decisiones y reglas rectoras permanecen en [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) y contratos de dominio.
 - Añadir aprendizajes solo cuando sean generalizables, verificables y no dupliquen una regla existente.
 - Si una regla queda superada, actualizar esta guía y enlazar la fuente vigente; no acumular instrucciones incompatibles.
@@ -294,6 +279,7 @@ Al finalizar, comparar resultado y objetivo. Si el trabajo no produjo el resulta
 - [AGENTE](../AGENTE.md)
 - [AI-CONTEXT](AI-CONTEXT.md)
 - [STATE-NOW](STATE-NOW.md)
+- [CHAT-HANDOFF](CHAT-HANDOFF.md)
 - [Algoritmo F0–F12](AGENT-EXECUTION-ALGORITHM.md)
 - [Contrato operativo IA](AI-OPERATING-CONTRACT.md)
 - [Contrato técnico Wix](WIX-DEVELOPMENT-CONTRACT.md)
