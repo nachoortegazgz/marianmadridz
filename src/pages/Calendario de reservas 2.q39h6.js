@@ -102,7 +102,7 @@ let activeBookingMessageId = "";
 let bookingInFlight = false;
 
 const MAX_ADDONS_PER_BOOKING =
-    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 21;
+    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 3;
 
 async function ensureBookingMemberSession() {
     return ensureBookingMemberSessionShared({
