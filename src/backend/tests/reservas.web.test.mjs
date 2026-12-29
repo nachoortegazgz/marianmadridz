@@ -291,6 +291,8 @@ function baseServiceRow(over = {}) {
     addOnOptions: [],
     onlinePayment: true,
     inPersonPayment: true,
+    depositType: "FIXED",
+    depositAmount: 0,
     ...over,
   };
   if (row.allowCombine === true && !Object.prototype.hasOwnProperty.call(over, 'phase2Duration')) {
@@ -648,7 +650,7 @@ test('RES-MAP-11 payment eligibility is sourced from native Wix Bookings, not st
 });
 
 
-test("MVP payment channels offer full payment without deposits at every fixed EUR price", async () => {
+test("MVP payment channels allow optional CMS fixed deposits and no-deposit full payment", async () => {
   resetState();
   await invalidateStaffCache();
 
@@ -665,12 +667,15 @@ test("MVP payment channels offer full payment without deposits at every fixed EU
     },
     {
       price: 115,
+      depositType: "FIXED",
+      depositAmount: 34.50,
       options: { online: true, inPerson: true, deposit: true },
       fixed: {
         deposit: { value: "34.50", currency: "EUR" },
         fullUpfrontPaymentAllowed: false,
       },
       expected: { online: true, inPerson: true },
+      expectedDepositAmountMinor: 3450,
     },
     {
       price: 20,
@@ -691,6 +696,8 @@ test("MVP payment channels offer full payment without deposits at every fixed EU
       currency: "EUR",
       onlinePayment: false,
       inPersonPayment: false,
+      depositType: scenario.depositType || "FIXED",
+      depositAmount: scenario.depositAmount ?? 0,
     });
     seedService(row, {
       payment: {
@@ -708,7 +715,7 @@ test("MVP payment channels offer full payment without deposits at every fixed EU
     const mapped = await RW._mapServiceImport2ToUX(row);
     assert.strictEqual(mapped.onlinePayment, scenario.expected.online, "case " + index + " online");
     assert.strictEqual(mapped.inPersonPayment, scenario.expected.inPerson, "case " + index + " in-person");
-    assert.strictEqual(mapped.onlineDepositAmountMinor ?? null, null, "case " + index + " no booking deposit");
+    assert.strictEqual(mapped.onlineDepositAmountMinor ?? 0, scenario.expectedDepositAmountMinor || 0, "case " + index + " fixed CMS deposit");
   }
 });
 
