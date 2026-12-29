@@ -6,7 +6,7 @@ import {
     bulkPatchItems, getItem, insertItem, queryItems, CONSISTENCY, wql,
 } from "backend/dataAccess";
 import {
-    BUSINESS_COLLECTIONS, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, SHAREPOINT_SYNC_CONFIG,
+    BUSINESS_COLLECTIONS, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, SHAREPOINT_SYNC_CONFIG, TPV_COLLECTIONS,
 } from "backend/internalConfig";
 import { uploadAndVerifyCanonicalArtifact } from "backend/exports/sharePointGraph";
 import { notifyOperationalAlert } from "backend/audit";
@@ -36,7 +36,7 @@ const listTransactionsElevated = auth.elevate(orderTransactions.listTransactions
 const DOMAIN_SOURCES = Object.freeze({
     tpv: [BUSINESS_COLLECTIONS.TRANSACCIONES_TPV],
     cash: [BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA],
-    closures: [BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z],
+    closures: [BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA],
     invoices: [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE],
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
     executionTraces: [EXECUTION_TRACE_COLLECTION],
@@ -372,9 +372,14 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
     let offset = 0;
     while (true) {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        const domainFilter = domain === "closures"
+            ? wql.and(sourceFilter(window.start, window.end),
+                wql.eq("movementType", "CIERRE"),
+                wql.eq("payloadFiscal.logicalCollection", TPV_COLLECTIONS.TICKET_Z))
+            : sourceFilter(window.start, window.end);
         const page = await read({
             dataCollectionId: collection,
-            filter: sourceFilter(window.start, window.end),
+            filter: domainFilter,
             sort: [{ fieldName: "_updatedDate", order: "ASC" }, { fieldName: "_id", order: "ASC" }],
             limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT,
             offset,
