@@ -36,8 +36,8 @@ test("published TPV target rejects Preview routes and unsafe URL forms", () => {
 });
 
 test("Preview target accepts the exact Wix External Preview document and explicitly marked Test Site routes", () => {
-    const preview = validateWixPreviewUrl("https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview");
-    assert.equal(preview.origin, "https://nachoortegazgz-marianmadrid.editor.wix.com");
+    const preview = validateWixPreviewUrl("https://editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e");
+    assert.equal(preview.origin, "https://editor.wix.com");
     assert.equal(preview.pathname, "/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53");
     assert.equal(preview.searchParams.get("metaSiteId"), "188bed94-177c-4bc9-a9f0-35080d874f3e");
     assert.equal(preview.searchParams.get("dsOrigin"), "externalPreview");
@@ -53,15 +53,15 @@ test("Preview target rejects changed Wix identity, query, origin and unsafe URL 
     const rejected = [
         "",
 
-        "https://nachoortegazgz-marianmadrid.editor.wix.com/",
-        "https://nachoortegazgz-marianmadrid.editor.wix.com/tpv",
-        "https://evil.example/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
-        "http://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
-        "https://nachoortegazgz-marianmadrid.editor.wix.com:8443/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
-        "https://user:pass@nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
-        "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=wrong&dsOrigin=externalPreview&configName=externalPreview",
-        "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview&extra=1",
-        "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview#fragment",
+        "https://editor.wix.com/",
+        "https://editor.wix.com/tpv",
+        "https://evil.example/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e",
+        "http://editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e",
+        "https://editor.wix.com:8443/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e",
+        "https://user:pass@editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e",
+        "https://editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=wrong&dsOrigin=externalPreview&configName=externalPreview",
+        "https://editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&extra=1",
+        "https://editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e#fragment",
     ];
     for (const value of rejected) {
         assert.throws(() => validateWixPreviewUrl(value), undefined, "must reject " + value);
