@@ -1,5 +1,7 @@
 # Auditoría de disponibilidad y fianzas de reservas — 2026-12-29
 
+> **Estado histórico / supersedido (29-12-2026):** la regla anterior de fianza del 30 % y su descripción de siete servicios ya no rigen. La política vigente es fianza 0 EUR y pago íntegro online o presencial; 70 servicios visibles se actualizaron y verificaron en Wix. Véase [auditoría vigente](2026-12-29-bookings-zero-deposit-and-addon-limit.md).
+
 ## Baseline e integración
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
