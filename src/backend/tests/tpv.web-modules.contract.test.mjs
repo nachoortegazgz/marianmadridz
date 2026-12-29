@@ -1675,3 +1675,26 @@ test("Cierre Z blocks the session while a booking balance payment intent has no 
     assert.match(repository, /requiresReconciliation: true/);
     assert.match(repository, /return pendingSales\.concat\(pendingBookingBalances\)/);
 });
+
+
+test("TPV-RECOVERY-01 internal recovery is confirmation-gated and reuses the idempotent offline payment writer", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    const start = sales.indexOf("export async function reconcilePendingTpvSaleInternal");
+    const end = sales.indexOf("export const cancelarVentaPendienteTPV", start);
+    assert.ok(start >= 0 && end > start, "internal TPV pending-sale recovery must be exported");
+    const recovery = sales.slice(start, end);
+    assert.match(recovery, /record\.requiresReconciliation !== true/);
+    assert.match(recovery, /paymentSelection/);
+    assert.match(recovery, /cashReceivedConfirmed !== true/);
+    assert.match(recovery, /externalPaymentConfirmed !== true/);
+    assert.match(recovery, /systemActorId: "TPV_RECONCILER"/);
+    assert.match(recovery, /registrarCobroVentaPendienteCore/);
+    assert.doesNotMatch(recovery, /createTpvNativeOrder|capture|authorizePayment|charge/);
+
+    const paymentWriter = sales.slice(
+        sales.indexOf("async function persistSaleOfflinePayment"),
+        sales.indexOf("async function resumeExistingSale")
+    );
+    assert.match(paymentWriter, /allowCreate: writeStatus === "NOT_STARTED"/);
+    assert.match(paymentWriter, /addTpvNativeOfflinePayment/);
+});
