@@ -486,7 +486,7 @@ export async function registrarEventoEconomico(input) {
             taxBase: _readRequiredFiscalNumber(input.taxBase, "taxBase"),
             taxAmount: _readRequiredFiscalNumber(input.taxAmount, "taxAmount"),
             tipoImpositivo: _readRequiredFiscalNumber(
-                input.tipoImpositivo ?? catalog?.tipoImpositivo,
+                input.tipoImpositivo,
                 "tipoImpositivo",
                 { min: 0, max: 1 }
             ),
