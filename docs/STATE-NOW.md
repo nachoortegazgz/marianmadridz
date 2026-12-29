@@ -40,11 +40,11 @@
 
 ## Bloqueos vitales para GO
 
-1. Sincronizar los HTML embeds al Wix Editor y validar Runtime publicado/autenticado.
-2. Obtener GUID real de `ROL MIEMBROS PROPIETARIO` y validar permisos con identidad Staff/Propietaria.
-3. Inicializar CajaActual solo tras recuento físico del fondo de apertura.
-4. Retirar el bloque plantilla de Home y revisar apps/cookies en Wix Editor.
-5. Ejecutar baterías Runtime y E2E controladas sin cobros reales.
+1. **Branch Protection:** GET `/branches/main/protection` devuelve HTTP 403 `Resource not accessible by integration`; no se puede confirmar ni cambiar desde esta conexión. Issue #210: un propietario/admin debe exigir PR, Backend offline quality gates, Wix platform guards y Documentation quality.
+2. **Wix Editor:** sincronizar los HTML embeds de GitHub, retirar el bloque plantilla de Home y revisar Twipla/Chaty/BestChat, WhatsApp y ACL de `/tpv` y `/zona-marian`. La conexión disponible no expone operaciones de edición/desinstalación ni lectura completa de apps de terceros.
+3. Obtener GUID real de `ROL MIEMBROS PROPIETARIO` desde Wix Dashboard/identidad propietaria y validar permisos con identidad Staff/Propietaria.
+4. Inicializar CajaActual solo tras recuento físico del fondo de apertura; la lectura actual devuelve 0 elementos.
+5. Ejecutar baterías Runtime y E2E controladas sin cobros reales y validar hardware físico (datáfono, impresora 80 mm y cajón).
 6. Mantener SharePoint writer y recuperación programada TPV desactivados hasta gates y autorización.
 
 # SNAPSHOT DE AUDITORÍA DOCUMENTAL — 2026-12-29 (baseline actualizado; supersedido por el bloque superior)
