@@ -10,7 +10,7 @@
 - **PR #2213:** integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; elimina el bypass local standalone de confirmación, helper query-param huérfano y logs de depuración de widgets; conserva handshake nonce/bridge y warnings operativos.
 - **CI de main HEAD:** Backend quality gates SUCCESS (run [52485062535](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52485062535)); Markdown local links SUCCESS (run [52485062555](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52485062555)). Wix platform guards SUCCESS en el SHA funcional inmediatamente anterior `b86aa43` (run `52483828438`). No atribuir el check en curso a PASS.
 - **PR #2176:** OPEN, no Draft; head `acbc70593b5b685b86483206b084a1a966d35689`, base `d2245b9b9e305c946e9818a233304cff414f4db1`; GitHub informa `mergeable=true`, `mergeable_state=unstable`. En el head: Backend quality gates FAILURE (run [52483452690](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52483452690)); platform-guards SUCCESS (run [52483452860](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52483452860)). No integrar: actualizar con main, diagnosticar el fallo y repetir CI; la activación del job/cron y sus escrituras financieras requiere autorización específica.
-- **PR #2216:** OPEN, documental, basada en `b86aa43`; su alcance incluye STATE-NOW, AI-CONTEXT y CHAT-HANDOFF. Fue cerrada sin merge; su snapshot quedó supersedido por esta consolidación. No reutilizarlo como estado operativo.
+- **PR #2216:** cerrada sin merge; su snapshot documental quedó supersedido por esta consolidación. No reutilizarlo como estado operativo.
 - **Branch protection:** `main.protected=false`; issue #210 abierta.
 - Consultar GitHub para el inventario vivo de issues y PRs; no reutilizar recuentos históricos.
 
@@ -48,7 +48,6 @@
 
 1. Diagnosticar Backend quality gates FAILURE de PR #2176 sobre `acbc70593b5b685b86483206b084a1a966d35689`; actualizar con main y repetir checks. No fusionar ni activar el cron/escrituras financieras sin autorización específica.
 2. Continuar con el siguiente criterio P0/P1 independiente y pruebas offline focalizadas.
-3. Continuar con el siguiente criterio P0/P1 independiente y pruebas focalizadas.
 4. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas y después Runtime autenticado cuando el entorno y los efectos estén contenidos.
 5. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
 6. Resolver branch protection mediante issue #210.
@@ -58,9 +57,9 @@
 
 - **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Es una referencia histórica contractual requerida por los tests de workflow; no es HEAD actual ni evidencia de publicación/runtime.
 - TPV y lectores operan sobre la **misma colección física `MovimientosCaja`**. **No hay dos colecciones físicas ni una caja unificada**; distinguir ledger físico, proyecciones y fuentes nativas por contrato.
-- **Release comercial permanece **NO-GO**** hasta completar aceptación Runtime/E2E, conciliación y criterios del propietario.
+- Release comercial permanece **NO-GO**. hasta completar aceptación Runtime/E2E, conciliación y criterios del propietario.
 
-## 5. Fuentes canónicas
+## 6. Fuentes canónicas
 
 - Gobierno del agente: [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md).
 - Procedimiento único: [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).
