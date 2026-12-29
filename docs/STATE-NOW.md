@@ -1,24 +1,32 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional y documental actual `main`: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79` (2026-12-29). #2204 aísla generación QA en scripts; #2205 retira objetos `__test__`; #2206 retira `LOCAL_FIXTURE` del runtime AEAT; #2211 consolida ejecución autónoma development-first con gates limitados a efectos reales/compartidos; #2213 retira el bypass debug local y logs de desarrollo de widgets publicados. Todas integradas con CI SUCCESS en sus SHAs exactos. Los checks post-merge de #2211 también concluyeron SUCCESS. No se ha sincronizado ni publicado en Wix.
+> Baseline Git y documental revalidado: `main@783d076337edede9201803ebc714362f46f33cc4` (2026-12-29). Último cambio de código: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79` (#2213, retirada de depuración local frontend); HEAD `783d076` añade solo actualización documental de estado. En `783d076`: Backend offline quality gates SUCCESS (run `52484281149`) y Documentation quality SUCCESS (`52484281172`). En el SHA de código `b86aa43`: Backend offline SUCCESS (`52483828257`), Documentation quality SUCCESS (`52483828265`) y Wix platform guards SUCCESS (`52483828438`). No se ha sincronizado ni publicado en Wix.
 
 
 
 ## ADDENDUM VIGENTE — revalidación GitHub y decisiones (2026-12-29)
 
-- HEAD `main`: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`. PR #2211 integrada: AVANZAR POR DEFECTO, decisión técnica autónoma y mutaciones de código/documentos/datos sintéticos solo en entornos realmente aislados; los efectos reales o compartidos conservan sus gates. Checks de PR #2211: Backend offline SUCCESS y Documentation quality SUCCESS; checks post-merge `52483085325` y `52483085255`: SUCCESS.
+- HEAD `main`: `783d076337edede9201803ebc714362f46f33cc4`; último cambio de código `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`. PR #2211 integrada: AVANZAR POR DEFECTO, decisión técnica autónoma y mutaciones de código/documentos/datos sintéticos solo en entornos realmente aislados; los efectos reales o compartidos conservan sus gates. Checks de PR #2211: Backend offline SUCCESS y Documentation quality SUCCESS; checks post-merge `52483085325` y `52483085255`: SUCCESS.
 - **Aclaración de entorno:** Wix Test Site `?rc=test-site` comparte CMS LIVE y no es un entorno aislado para mutaciones de datos. La autorización de desarrollo/QA de #2211 no convierte ese destino en sandbox ni permite alterar datos comerciales compartidos sin el gate correspondiente.
 - PR #2205 integrada: retirada de objetos agregados `__test__` en `eventLog.js` y `fiscalAggregator.web.js`; pruebas por namespace y comentario huérfano retirado de `security.js`.
 - PR #2206 integrada: builder AEAT runtime ya no admite `LOCAL_FIXTURE/PRUEBA_ONLY`; solo `TEST_EXTERNAL`. XML golden queda como fixture estático XSD de CI. No habilita producción fiscal, firma, relay, jobs ni remisiones.
 - #2204: generación de marcadores QA aislada en scripts; runtime TPV acepta solo marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`.
 - Cinco embeds presentes en main: `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt`, `#htmlWidgetCustomService.txt`; los cinco contienen Avenir Light, mayúsculas y capa `mm-avenir-light-presentation`. `#html1` conserva su estilo y cambia simetría/proporciones. Editor Wix/Runtime visual: NOT RUN.
-- PR #2176: OPEN no-Draft; head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. Checks de PR SUCCESS, pero añade cron horario y writer de recuperación financiera. Mantener sin merge conforme a restricción específica; requiere autorización específica, actualización y CI sobre SHA final.
-- PR #2207, #2210 y #2212 documentales se cerraron sin merge por avance de main antes de su integración. #2211 y #2213 están integradas. En este corte, #2176 es la única PR abierta. Issues abiertas: 30; lista completa y criterio en [auditoría de consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
+- PR #2176: OPEN no-Draft; head actual `acbc70593b5b685b86483206b084a1a966d35689`, base `d2245b9b9e305c946e9818a233304cff414f4db1`, `mergeable=true`, `mergeable_state=unstable`. Wix platform guards SUCCESS (`52483452860`), pero Backend offline quality gates FAILURE (`52483452690`): Layer 1 falla porque `crons.js` importa `reconcilePendingTpvSaleInternal` que no está exportado por `tpvVentas.web.js`. No fusionar: además añade cron horario y writer de recuperación financiera, pendiente de autorización específica. Requiere corregir el contrato, rebase/actualización y CI completo sobre SHA final.
+- PR #2207, #2210, #2212 y #2216 documentales se cerraron sin merge por avance de main antes de su integración. #2211 y #2213 están integradas. En este corte, #2176 es la única PR abierta. Issues abiertas: 30; lista completa y criterio en [auditoría de consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 - Política comercial: hasta 100 EUR inclusive, pago presencial por defecto; por encima de 100 EUR, depósito online 30% y saldo en TPV. Configuración efectiva Bookings no revalidada en esta intervención: no cambiar ni afirmar estado activo hasta lectura read-only actual.
 - Caja: 300 EUR es referencia, no orden de inicialización. No crear/actualizar CajaActual sin recuento físico confirmado.
 - F1/F2, cierre Z, roles TPV, Test Site/CMS LIVE, SharePoint default-off y AEAT TEST_EXTERNAL/producción bloqueada conservan las decisiones descritas en el dossier de consolidación.
 - RELEASE permanece NO-GO. No se ejecutaron Runtime/E2E, cobros, notificaciones, jobs, writers externos, escrituras CMS/SharePoint ni publicación.
+
+### Addendum F0 — 2026-12-29, HEAD 783d076
+- #2213 integrada en `b86aa43`: `#html2.txt` ya no admite `__debug_standalone`/`__debug`; el handshake nonce/bridgeId es obligatorio. Se eliminaron logs `console.info`/`console.debug` de `#html2`, `#html1` y `#htmlWidgetCustomService`; se conservaron `console.warn` operativos.
+- CI de #2213 en su SHA `fdeaf60dec20812cba748e39707106bb5bce5a8b`: Backend quality gates SUCCESS (Layer 1: 844 PASS; Layer 2: 429 PASS; suite offline y P0 SUCCESS), Wix platform guards SUCCESS y Markdown local links SUCCESS. Merge SHA `b86aa43` tiene los tres workflows SUCCESS.
+- HEAD documental `783d076` tiene Backend offline y Documentation quality SUCCESS; el workflow Wix platform guards no se volvió a ejecutar en este commit documental. No presentar esto como tres checks en el SHA `783d076`.
+- PR #2176 ha avanzado a head `acbc705`; CI actual del head: Wix platform guards SUCCESS y Backend offline FAILURE. Causa raíz reproducida por log: import de export inexistente `reconcilePendingTpvSaleInternal` en `backend/tpv/tpvVentas.web`. La ejecución falla al cargar módulos, antes de tests; Layer 1 reporta 826 PASS y dos suites fallidas por error de import.
+- PR #2216 documental se cerró sin merge al quedar detrás de main. Esta nueva actualización parte exactamente de `783d076`.
+
 
 ## 1. GitHub y CI
 
