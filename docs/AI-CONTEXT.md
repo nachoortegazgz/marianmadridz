@@ -31,6 +31,7 @@
 - TPV: efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones efectivo; `MovimientosCaja` fuente de movimientos; `tpvCierres.web.js` único cierre Z.
 - Caja 300 EUR es referencia, no inicialización; última lectura `CajaActual=0`, requiere recuento físico.
 - SharePoint writer default-off. AEAT/Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`, producción bloqueada.
+- M365/SharePoint Capa Externa fuera del MVP Fase 1: no ejecutar provisión, ACL, Graph, Power Automate, uploads ni jobs; writer default-off/job no-op. AEAT/Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`, producción bloqueada.
 
 ## Disciplina
 Aplicar el único algoritmo F0–F12, recuperar contexto progresivamente, trazar productores/consumidores, definir PASS/FAIL, probar primero el caso focalizado y después regresiones. Máximo dos intentos por hipótesis sin evidencia nueva; cambiar estrategia. No repetir auditorías sin cambio de SHA, requisito, tenant o evidencia. Distinguir EJECUTADO/VERIFICADO/CORRECTO/PARCIAL/PENDIENTE/BLOQUEADO y PASS/FAIL/NOT RUN/SKIPPED/IN_PROGRESS/CANCELLED. No afirmar lo no comprobado.
