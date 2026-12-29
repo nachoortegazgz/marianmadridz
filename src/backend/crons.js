@@ -92,7 +92,8 @@ import {
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
 import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
 import { runSharePointSync } from "backend/exports/sharePointSync";
-import { queryTpvOperationalLedgerRecords } from "backend/tpv/tpvRepository";
+import { getPendingTpvSales, latestTpvSession, queryTpvOperationalLedgerRecords } from "backend/tpv/tpvRepository";
+import { reconcilePendingTpvSaleInternal } from "backend/tpv/tpvVentas.web";
 
 const log = logger;
 const API_TIMEOUT_MS =
@@ -1780,6 +1781,70 @@ return result;
  * closing is missing, it records a deduplicated ALERT for manual intervention.
  * It does not create/sign Z closings or modify CajaActual.
  */
+export async function reconcilePendingTpvSales() {
+    const traceId = makeTraceId("cron-tpv-sale-recovery");
+    const result = {
+        sessionId: null,
+        scanned: 0,
+        reconciled: 0,
+        pending: 0,
+        failed: 0,
+        deferred: 0,
+        errors: [],
+    };
+
+    try {
+        const session = await latestTpvSession();
+        if (session?.status !== "ABIERTA" || !session?.sessionId) {
+            result.deferred = 1;
+            return result;
+        }
+        result.sessionId = session.sessionId;
+
+        const pending = await getPendingTpvSales(session.sessionId);
+        const candidates = pending.filter((sale) =>
+            sale?.sourceType === "TPV" &&
+            sale?.requiresReconciliation === true
+        );
+        const batch = candidates.slice(0, 25);
+        result.scanned = batch.length;
+        result.deferred = Math.max(0, candidates.length - batch.length);
+
+        for (const sale of batch) {
+            try {
+                const outcome = await reconcilePendingTpvSaleInternal({
+                    saleId: sale._id || sale.saleId,
+                    sessionId: session.sessionId,
+                });
+                if (outcome?.requiresReconciliation === false && outcome?.persisted === true) {
+                    result.reconciled += 1;
+                } else {
+                    result.pending += 1;
+                }
+            } catch (_error) {
+                result.failed += 1;
+                result.errors.push({ code: "TPV_SALE_RECOVERY_FAILED" });
+            }
+        }
+
+        log.info("reconcilePendingTpvSales completed", {
+            sessionId: result.sessionId,
+            scanned: result.scanned,
+            reconciled: result.reconciled,
+            pending: result.pending,
+            failed: result.failed,
+            deferred: result.deferred,
+            traceId,
+        });
+    } catch (_error) {
+        result.failed += 1;
+        result.errors.push({ code: "TPV_SALE_RECOVERY_SCAN_FAILED" });
+        log.error("reconcilePendingTpvSales failed", { traceId });
+    }
+
+    return result;
+}
+
 export async function verifyNightlyZClosing() {
     const traceId = makeTraceId("cron-nightly-z");
     const result = { checkedDate: null, closed: false, alerted: false, errors: [] };
