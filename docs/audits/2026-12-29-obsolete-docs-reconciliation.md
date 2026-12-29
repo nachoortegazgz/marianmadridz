@@ -33,7 +33,7 @@ Se consolidó el conjunto de entrada y gobierno para que cada tipo de informaci�
 - `main`: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
 - PR #2211 integrada en `d2245b9b9e305c946e9818a233304cff414f4db1`.
 - PR #2213 integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; retiró el bypass local standalone y logs debug de widgets, conservando el handshake nonce/bridge.
-- CI main HEAD: Backend quality gates IN_PROGRESS (run `52487463241`); Markdown local links SUCCESS (run `52487463227`). Wix platform guards SUCCESS en el SHA funcional `b86aa43` (run `52483828438`).
+- CI main HEAD: Backend quality gates SUCCESS (run `52487463241`); Markdown local links SUCCESS (run `52487463227`). Wix platform guards SUCCESS en el SHA funcional `b86aa43` (run `52483828438`).
 - PR #2176 sigue abierta; Backend quality gates FAILURE (run `52483452690`) y platform-guards SUCCESS (run `52483452860`) en head `acbc70593b5b685b86483206b084a1a966d35689`. Causa: import inexistente `reconcilePendingTpvSaleInternal` desde `tpvVentas.web`. Requiere corrección, actualización con main y CI nuevo; no integrar el job/cron financiero sin autorización específica.
 - PR #2216 se cerró sin merge; su snapshot de estado/contexto/handoff quedó supersedido por esta consolidación.
 - GitHub devolvió 30 issues abiertas. PR #2176 es la única PR funcional abierta; #2218 es la PR documental en revisión.
