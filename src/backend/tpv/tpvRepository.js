@@ -9,6 +9,7 @@ import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { getPruebaMarker, hasPruebaMarker, isPruebaRecordMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
+import { readMovementField } from "backend/data";
 import {
     CONSISTENCY,
     insertItem,
@@ -383,14 +384,15 @@ function _isTpvLedgerItem(item) {
 }
 
 function _virtualRecord(item) {
-    const envelope = item?.payloadFiscal && typeof item.payloadFiscal === "object"
-        ? item.payloadFiscal
-        : {};
+    const payloadFiscal = readMovementField(item, "payloadFiscal");
+    const envelope = payloadFiscal && typeof payloadFiscal === "object" ? payloadFiscal : {};
     const record = envelope.ledgerRecord && typeof envelope.ledgerRecord === "object"
         ? envelope.ledgerRecord
         : envelope.sandboxRecord && typeof envelope.sandboxRecord === "object"
             ? envelope.sandboxRecord
             : {};
+    const taxValuesNotApplicable = record.taxValuesNotApplicable === true ||
+        item.taxValuesNotApplicable === true;
     return {
         ...record,
         _id: item._id,
@@ -399,10 +401,18 @@ function _virtualRecord(item) {
         idempotencyKey: envelope.idempotencyKey,
         payload: { ...(record.payload && typeof record.payload === "object" ? record.payload : {}), requestFingerprint: envelope.requestFingerprint },
         payloadFiscal: envelope,
-        recordSource: item.recordSource,
-        cmsMovementType: item.movementType,
-        traceId: record.traceId || item.traceId,
-        cmsTraceId: item.traceId,
+        recordSource: readMovementField(item, "recordSource"),
+        cmsMovementType: readMovementField(item, "movementType"),
+        traceId: readMovementField(record, "traceId") || readMovementField(item, "traceId"),
+        cmsTraceId: readMovementField(item, "traceId"),
+        recordTimestamp: readMovementField(record, "recordTimestamp") ?? readMovementField(item, "recordTimestamp"),
+        hash: readMovementField(record, "hash") ?? readMovementField(item, "hash"),
+        nifEmisor: readMovementField(record, "nifEmisor") ?? readMovementField(item, "nifEmisor"),
+        nifDestinatario: readMovementField(record, "nifDestinatario") ?? readMovementField(item, "nifDestinatario"),
+        irpfWithholdingRate: taxValuesNotApplicable ? null :
+            (readMovementField(record, "irpfWithholdingRate") ?? readMovementField(item, "irpfWithholdingRate")),
+        irpfWithholdingAmount: taxValuesNotApplicable ? null :
+            (readMovementField(record, "irpfWithholdingAmount") ?? readMovementField(item, "irpfWithholdingAmount")),
         persisted: true,
     };
 }
