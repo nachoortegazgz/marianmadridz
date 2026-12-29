@@ -2580,6 +2580,57 @@ async function _queryAvailableDaysFromSlots(resolvedServiceId, resourceIds, from
     return Array.from(dateSet).sort();
 }
 
+async function _queryCustomerAvailableDays(
+    resolvedServiceId,
+    service,
+    resourceIds,
+    fromLocal,
+    toLocal,
+    nativeAddonIds,
+    requestedAddonIds
+) {
+    if (service?.allowCombine !== true) {
+        return _queryAvailableDaysFromSlots(
+            resolvedServiceId,
+            resourceIds,
+            fromLocal,
+            toLocal,
+            nativeAddonIds
+        );
+    }
+
+    const dates = [];
+    let cursor = fromLocal;
+    while (cursor <= toLocal) {
+        dates.push(cursor);
+        cursor = _addDaysYMD(cursor, 1);
+    }
+    const availableDays = [];
+    const selectedResourceId = resourceIds.length ? resourceIds[0] : null;
+    // A dual day is offered only when the exact F1 + gap + same-resource F2
+    // pair used by the slots endpoint exists. Bound concurrency to protect
+    // Wix Bookings and the webMethod execution budget.
+    for (let index = 0; index < dates.length; index += 3) {
+        const batch = dates.slice(index, index + 3);
+        const results = await Promise.all(batch.map(async (dateYmd) => ({
+            dateYmd,
+            result: await _getCertifiedDualSlotsInternal(
+                resolvedServiceId,
+                selectedResourceId,
+                dateYmd,
+                requestedAddonIds
+            ),
+        })));
+        for (const item of results) {
+            if (item.result?.status !== "SUCCESS" || !Array.isArray(item.result.data)) {
+                throw new Error(item.result?.error?.code || "DUAL_AVAILABILITY_DAY_FAILED");
+            }
+            if (item.result.data.length > 0) availableDays.push(item.dateYmd);
+        }
+    }
+    return availableDays.sort();
+}
+
 async function _readDaysCacheWindow(daysCacheKey) {
     try {
         const page = await withTimeout(
@@ -2693,7 +2744,15 @@ export async function _getAvailableDaysInternal({ serviceId, resourceId, year, m
         }
         return { status: "SUCCESS", data: _filterDaysByLimit(rebuilt.sort()), error: null };
     }
-    const slotDays = await _queryAvailableDaysFromSlots(resolved, resourceIds, fromLocal, toLocal, addonContext.nativeAddonIds);
+    const slotDays = await _queryCustomerAvailableDays(
+        resolved,
+        service,
+        resourceIds,
+        fromLocal,
+        toLocal,
+        addonContext.nativeAddonIds,
+        addonIds
+    );
     const slotSet = new Set(slotDays);
     const emptyDaysYmds = [];
     let walk = fromLocal;
