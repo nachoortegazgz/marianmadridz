@@ -80,7 +80,13 @@ El cierre F0–F12 exige revisar diff, impacto, código/documentación obsoletos
 
 `scripts/check-ai-governance.mjs` verifica presencia de documentos rectores, fases F0–F12, gate de merge, ausencia de prohibiciones contradictorias, límite antibucle, vocabulario de estados, secciones del handoff y SHA base en STATE-NOW.
 
-El workflow Documentation quality ejecuta el validador, su prueba node:test y el verificador de enlaces locales. No sustituye revisión semántica, CI de código ni aceptación Runtime.
+El workflow Documentation quality ejecuta el validador, su prueba node:test y el verificador de enlaces locales. En el SHA `8bac3f62ee8cdeea565c7f8b31bafbe5363b4b17` los resultados fueron:
+- Documentation quality SUCCESS, run `52468822799`.
+- Wix platform guards SUCCESS, run `52468822832`.
+- Backend offline quality gates SUCCESS, run `52468822838`.
+- El validador `node scripts/check-ai-governance.mjs`, la prueba `node --test tests/audit/documentation-governance.test.mjs` y la comprobación de enlaces terminaron correctamente en ese SHA.
+
+La actualización de este informe genera un SHA posterior; los checks deben volver a confirmarse sobre el nuevo SHA final de la PR. Estos resultados no sustituyen revisión semántica ni aceptación Runtime.
 
 ## 7. Límites y evidencia
 
@@ -90,9 +96,9 @@ No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoi
 
 ## 8. Resultado por criterio
 
-- Arquitectura canónica: PARCIAL hasta validar el diff completo y enlaces.
-- Contradicción merge: EJECUTADO documentalmente; VERIFICADO al pasar el validador.
-- Antibucle: EJECUTADO documentalmente; VERIFICADO al pasar el validador.
-- Continuidad: EJECUTADO documentalmente; VERIFICADO al pasar el validador.
-- Estado operativo: baseline F0 revalidado; revalidación final post-merge pendiente.
+- Arquitectura canónica: VERIFICADO en la revisión documental y en los checks del SHA indicado.
+- Contradicción merge: VERIFICADO por validador, test node:test y revisión del diff.
+- Antibucle: VERIFICADO por validador y test node:test.
+- Continuidad: VERIFICADO por validador, test node:test y enlaces internos.
+- Estado operativo: baseline F0 revalidado en main; la comprobación post-merge queda pendiente hasta integrar la PR.
 - Código funcional y sistemas externos: fuera de alcance, no modificados.
