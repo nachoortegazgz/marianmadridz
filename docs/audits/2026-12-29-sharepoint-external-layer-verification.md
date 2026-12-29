@@ -36,6 +36,8 @@ No hay campos de negocio live sin mapear ni campos del mapa que falten en Wix. L
 - La raíz del drive canónico contiene las ocho carpetas previstas. También aparece una carpeta preexistente `2026/T4` fuera de esas ocho raíces; no se ha creado, movido ni eliminado, para preservar evidencia histórica hasta determinar su procedencia.
 - La lectura independiente de permisos en las ocho raíces confirma el rol `read` para el invitado de Gestoría en 8/8. Esta lectura confirma ACL Graph configurada, no autenticación interactiva ni descarga real con la sesión invitada.
 
+- Se elimina el latch global `SHAREPOINT_SYNC_CONFIG.ENABLED` por instrucción expresa de la propietaria para permitir la ejecución continua de los dominios de negocio. `EXECUTION_TRACES_SYNC_ENABLED=false` y los gates AEAT/laborales permanecen separados.
+
 ## Ejecución y despliegue
 
 - `syncSharePointRegistryJob` está declarado en `jobs.config` con ejecución horaria y llama a `runSharePointSync()`.
