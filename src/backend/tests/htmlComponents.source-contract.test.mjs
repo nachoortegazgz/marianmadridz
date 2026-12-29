@@ -598,6 +598,11 @@ test("booking calendar and Cart V2 enforce full payment without booking deposits
   assert.match(bookingCore, /payLaterMinor === 0/);
   assert.match(calendarHtml, /Pagar en el salón \(presencial\)/);
   assert.match(calendarHtml, /Pagar ahora online/);
+  assert.match(calendarHtml, /value="PRESENCIAL" checked/);
+  assert.match(calendarHtml, /if \(inPersonAllowed\) inPersonInput\.checked = true/);
+  assert.match(calendarHtml, /selectedAddons\(\)\.length>=3/);
+  assert.match(servicePage, /MAX_ADDONS_PER_BOOKING/);
+  assert.match(bookingSaga, /MAX_ADDONS_PER_BOOKING = Number\(BOOKINGS_ADDON_CONFIG\?\.MAX_POR_RESERVA\) \|\| 3/);
 });
 
 
