@@ -30,6 +30,10 @@
 
 - [Auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md) — estado GitHub, PR #2195, PR #2176, 30 issues abiertas, limpieza de código y límites de aceptación.
 
+## Consolidación vigente — 2026-12-29
+
+- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `416ee335`, CI completo SUCCESS, limpiezas integradas, cinco embeds HTML, decisiones de negocio, PR #2176 y 30 issues.
+
 ## Estado consolidado actual
 
 - [Auditoría histórica de commits y deuda de código (2026-12-29)](audits/2026-12-29-code-debt-history-review.md) — diffs #2154–#2173, residuos de #2168, fixture TPV y decisiones de conservación.
