@@ -1,6 +1,21 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional `main`: `bd9bc48038a30125d74dae6f798ebda7a72e947b` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo y la mueve a `scripts/qaRecordMarker.js`; se integró con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
+> Baseline funcional y documental actual `main`: `416ee33582729568f4aa01e8e8ed55d612a59b8a` (2026-12-29). Además de #2204, HEAD retira objetos `__test__` del runtime. Backend offline quality gates SUCCESS (run `52480965646`), Wix platform guards SUCCESS (`52480965609`) y Documentation quality SUCCESS (`52480965615`). No se ha sincronizado ni publicado en Wix.
+
+
+
+## ADDENDUM VIGENTE — revalidación GitHub y decisiones (2026-12-29)
+
+- HEAD `main`: `416ee33582729568f4aa01e8e8ed55d612a59b8a`; tres workflows sobre ese SHA SUCCESS: Backend offline `52480965646`, Wix platform guards `52480965609`, Documentation quality `52480965615`.
+- Último cambio de código: retirada de objetos agregados `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; imports offline migrados a namespace; comentario huérfano retirado de `security.js`. Lectura directa en main confirma ausencia de `__test__` en los cinco archivos implicados.
+- Cinco embeds presentes en main: `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt`, `#htmlWidgetCustomService.txt`; los cinco contienen Avenir Light, mayúsculas y capa `mm-avenir-light-presentation`. `#html1` conserva su estilo y cambia simetría/proporciones. Editor Wix/Runtime visual: NOT RUN.
+- PR #2176: OPEN no-Draft; head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. Sus dos checks de PR son SUCCESS, pero añade cron horario y writer de recuperación financiera. Mantener sin merge conforme a la restricción específica vigente; requiere autorización específica, actualización de rama y CI sobre SHA final.
+- Única PR abierta observada: #2176. Issues abiertas: 30; lista completa y criterio en [auditoría de consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
+- Branch protection: `main.protected=false`; issue #210 abierta.
+- Política comercial: hasta 100 EUR inclusive, pago presencial por defecto; por encima de 100 EUR, depósito online 30% y saldo en TPV. Configuración efectiva Bookings no revalidada en esta intervención: no cambiar ni afirmar estado activo hasta lectura read-only actual.
+- Caja: 300 EUR es referencia, no orden de inicialización. No crear/actualizar CajaActual sin recuento físico confirmado.
+- F1/F2, cierre Z, roles TPV, Test Site/CMS LIVE, SharePoint default-off y AEAT TEST_EXTERNAL/producción bloqueada conservan las decisiones descritas en el dossier de consolidación.
+- RELEASE permanece NO-GO. No se ejecutaron Runtime/E2E, cobros, notificaciones, jobs, writers externos, escrituras CMS/SharePoint ni publicación.
 
 ## 1. GitHub y CI
 
@@ -22,7 +37,7 @@ PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 - #2191: duplicada y supersedida por #2192.
 
-Única PR funcional abierta: #2176 (no Draft), recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero. No hay otras PR funcionales abiertas.
+Única PR abierta: #2176 (OPEN, no Draft), head antiguo y mergeable_state=dirty; sus checks de PR son SUCCESS, pero añade cron horario y writer de recuperación TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero. No hay otras PR abiertas en la consulta del corte.
 
 Checks:
 - Backend quality gates: SUCCESS en el baseline funcional y en el merge documental #7943.
@@ -73,8 +88,8 @@ Roles:
 
 ## 5. Revisión de cierre e inventario vivo
 
-- Main HEAD actual al corte: `ebf7b2aead098c819e2ccd3568abf7b89ffedacc`; PR #2195 integrada como prueba contractual, sin cambios de producción. Wix platform guards post-merge SUCCESS (`52473382268`) y Backend offline quality gates SUCCESS (`52473382271`).
-- PR #2176 sigue siendo la única PR abierta: Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua, `mergeable=false`; no integrar cron ni escrituras TPV sin autorización específica. PR #2197 y #2200 cerradas sin merge por supersedidas; PR #2202 integrada.
+- Main HEAD actual al corte: `416ee33582729568f4aa01e8e8ed55d612a59b8a`; workflows Backend offline (`52480965646`), Wix platform guards (`52480965609`) y Documentation quality (`52480965615`) SUCCESS.
+- PR #2176 sigue siendo la única PR abierta: OPEN no-Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`; no integrar cron ni escrituras TPV sin autorización específica. PR #2197 y #2200 cerradas sin merge por supersedidas; PR #2202 integrada.
 - Issues abiertas: 30. Inventario y dictamen individual en [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md). No cerrar issues con criterios Runtime/tenant/seguridad/conciliación no demostrados.
 - Branch API confirma `protected=false` / `protection.enabled=false`; issue #210 abierta.
 
