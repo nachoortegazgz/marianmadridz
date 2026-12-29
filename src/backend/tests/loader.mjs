@@ -785,6 +785,33 @@ const _currentAbandonedCheckoutsMock = (name) => {
   if (typeof sdkNamespaceState[directKey] === "function") return sdkNamespaceState[directKey];
   return null;
 };
+const _ecomNamespaceMethods = new Map();
+const _currentEcomNamespaceMock = (namespaceName, methodName) => {
+  const namespace = sdkNamespaceState["@wix/ecom::" + namespaceName] ||
+    sdkNamespaceState[namespaceName] || null;
+  return namespace && typeof namespace[methodName] === "function" ? namespace[methodName] : null;
+};
+const createEcomNamespaceMock = (namespaceName) => new Proxy({}, {
+  get: (_target, property) => {
+    if (property === "then") return undefined;
+    const methodName = String(property);
+    const key = namespaceName + "::" + methodName;
+    if (!_ecomNamespaceMethods.has(key)) {
+      _ecomNamespaceMethods.set(key, (...args) => {
+        const method = _currentEcomNamespaceMock(namespaceName, methodName);
+        if (typeof method !== "function") {
+          const error = new Error("Missing @wix/ecom " + namespaceName + " mock: " + methodName);
+          error.code = "MISSING_ECOM_NAMESPACE_MOCK";
+          throw error;
+        }
+        return method(...args);
+      });
+    }
+    return _ecomNamespaceMethods.get(key);
+  },
+});
+export const taxCalculation = createEcomNamespaceMock("taxCalculation");
+export const taxSettings = createEcomNamespaceMock("taxSettings");
 export const abandonedCheckouts = new Proxy({}, {
   get: (_target, property) => {
     if (property === "then") return undefined;
