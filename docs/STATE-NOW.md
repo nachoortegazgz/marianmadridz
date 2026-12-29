@@ -11,10 +11,11 @@
 - PR #2185 integrada: cierres Z desde `MovimientosCaja`; `payloadFiscal` se usa solo como selector Wix y se elimina antes de la proyección; `labor` queda fuera de dominios por defecto y falla cerrado si se solicita explícitamente sin allowlist.
 - PR #2174 integrada: gobierno IA, algoritmo de ejecución, política documental, índice canónico, auditoría de gobernanza y prueba automática.
 - PR #2186 cerrada sin merge: intentaba retirar el gate global y habilitar el cron de negocio; contradice el checklist actual.
-- PR #2184 abierta: limpieza documental amplia; no integrar mientras el contrato offline de índice/runbook falle y hasta revisar las eliminaciones de evidencia histórica.
-- PR #2183 abierta: actualización de auditoría histórica de deuda; no modifica código funcional, pendiente de rebase/checks.
+- PR #2184 cerrada sin merge: limpieza documental amplia descartada porque eliminaba 30 documentos históricos y falló el contrato offline de índice/runbook; la evidencia se conserva.
+- PR #2183 cerrada sin merge, supersedida por #2187, que incorpora la auditoría histórica y el estado actual rebasado sobre main.
+- PR #2187 abierta: actualización final de `STATE-NOW` y auditorías fechadas; CI pendiente.
 - PR #2176 Draft: recuperación programada de ventas TPV; no fusionar/activar sin autorización específica para job/cron y escrituras de estado financiero.
-- Checks del SHA actual `70fe0d7`: Wix platform guards SUCCESS; Markdown local links SUCCESS; Backend quality gates IN_PROGRESS. No declarar CI completo hasta su conclusión.
+- Checks del SHA actual `70fe0d7`: Wix platform guards SUCCESS; Markdown local links SUCCESS; Backend quality gates SUCCESS. No declarar CI completo hasta su conclusión.
 
 ## Wix — lectura y cambios efectivos del tenant
 
