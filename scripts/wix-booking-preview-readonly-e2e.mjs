@@ -237,15 +237,11 @@ async function collectBookingComponentDiagnostics(page, responseStatus) {
 }
 async function findBookingFrame(page, timeoutMs = 60000) {
     const deadline = Date.now() + timeoutMs;
-    const html1Host = page.locator("#html1");
     while (Date.now() < deadline) {
-        const html1HostCount = await html1Host.count().catch(() => 0);
-        if (html1HostCount > 0) {
-            for (const candidate of page.frames()) {
-                if (candidate === page.mainFrame()) continue;
-                const found = await candidate.locator("#btnConfirm").count().catch(() => 0);
-                if (found) return candidate;
-            }
+        for (const candidate of page.frames()) {
+            if (candidate === page.mainFrame()) continue;
+            const found = await candidate.locator("#btnConfirm").count().catch(() => 0);
+            if (found) return candidate;
         }
         await page.waitForTimeout(250);
     }
