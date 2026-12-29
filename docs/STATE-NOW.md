@@ -47,7 +47,7 @@
 ## 4. Prioridades abiertas
 
 1. Diagnosticar Backend quality gates FAILURE de PR #2176 sobre `acbc70593b5b685b86483206b084a1a966d35689`; actualizar con main y repetir checks. No fusionar ni activar el cron/escrituras financieras sin autorización específica.
-2. Esperar resultado terminal de Backend quality gates del main HEAD `783d076`; no declarar el SHA validado en todas las capas hasta entonces.
+2. Continuar con el siguiente criterio P0/P1 independiente y pruebas offline focalizadas.
 3. Continuar con el siguiente criterio P0/P1 independiente y pruebas focalizadas.
 4. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas y después Runtime autenticado cuando el entorno y los efectos estén contenidos.
 5. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
