@@ -2649,7 +2649,7 @@ export async function _getAvailableDaysInternal({ serviceId, resourceId, year, m
         `DAYSCACHE_${DAYS_CACHE_VERSION}__${String(resolved)}__` +
         `${locationKey}__` +
         `${_hashKey(resourceIds.slice().sort().join(","))}__` +
-        `${_hashKey(addonKey)}__${yearMonth}`;
+        `${_hashKey(addonKey)}__${yearMonth}__${fromLocal}__${toLocal}`;
 
     const cachedWindow = await _readDaysCacheWindow(daysCacheKey);
     if (cachedWindow) {
