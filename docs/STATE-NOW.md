@@ -1,6 +1,23 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional `main`: `416ee33582729568f4aa01e8e8ed55d612a59b8a` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo; PR #2205 retira los objetos `__test__` de módulos desplegables. Ambas integradas con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
+> Baseline funcional y documental actual `main`: `714e19046977fadd0ba890093c333f9500c48b03` (2026-12-29). #2204 aísla generación QA en scripts; #2205 retira objetos `__test__`; #2206 retira `LOCAL_FIXTURE` del runtime AEAT. Las tres integradas. CI post-merge: Wix guards SUCCESS, Documentation SUCCESS y AEAT XML validator SUCCESS; Backend offline estaba IN_PROGRESS en última consulta. No se ha sincronizado ni publicado en Wix.
+
+
+
+## ADDENDUM VIGENTE — revalidación GitHub y decisiones (2026-12-29)
+
+- HEAD `main`: `714e19046977fadd0ba890093c333f9500c48b03`. Post-merge: Wix platform guards SUCCESS (`52481940658`), Documentation quality SUCCESS (`52481940742`), AEAT XML validator/gateway SUCCESS (`52481940780`); Backend offline (`52481940712`) IN_PROGRESS en la última lectura.
+- PR #2205 integrada: retirada de objetos agregados `__test__` en `eventLog.js` y `fiscalAggregator.web.js`; pruebas por namespace y comentario huérfano retirado de `security.js`.
+- PR #2206 integrada en el commit actual: builder AEAT runtime ya no admite `LOCAL_FIXTURE/PRUEBA_ONLY`; solo `TEST_EXTERNAL`. XML golden queda como fixture estático XSD de CI. No habilita producción fiscal, firma, relay, jobs ni remisiones.
+- #2204: generación de marcadores QA aislada en scripts; runtime TPV acepta solo marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`.
+- Cinco embeds presentes en main: `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt`, `#htmlWidgetCustomService.txt`; los cinco contienen Avenir Light, mayúsculas y capa `mm-avenir-light-presentation`. `#html1` conserva su estilo y cambia simetría/proporciones. Editor Wix/Runtime visual: NOT RUN.
+- PR #2176: OPEN no-Draft; head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. Checks de PR SUCCESS, pero añade cron horario y writer de recuperación financiera. Mantener sin merge conforme a restricción específica; requiere autorización específica, actualización y CI sobre SHA final.
+- En el corte tras integrar #2206, PR #2176 es la única PR de código abierta; la PR documental #2207 se cerró sin merge por quedar desfasada al avanzar main. Issues abiertas: 30; lista completa y criterio en [auditoría de consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
+- Branch protection: `main.protected=false`; issue #210 abierta.
+- Política comercial: hasta 100 EUR inclusive, pago presencial por defecto; por encima de 100 EUR, depósito online 30% y saldo en TPV. Configuración efectiva Bookings no revalidada en esta intervención: no cambiar ni afirmar estado activo hasta lectura read-only actual.
+- Caja: 300 EUR es referencia, no orden de inicialización. No crear/actualizar CajaActual sin recuento físico confirmado.
+- F1/F2, cierre Z, roles TPV, Test Site/CMS LIVE, SharePoint default-off y AEAT TEST_EXTERNAL/producción bloqueada conservan las decisiones descritas en el dossier de consolidación.
+- RELEASE permanece NO-GO. No se ejecutaron Runtime/E2E, cobros, notificaciones, jobs, writers externos, escrituras CMS/SharePoint ni publicación.
 
 ## 1. GitHub y CI
 
@@ -25,8 +42,7 @@ PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 
 PRs de código abiertas:
 - #2176 (no Draft): recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero.
-- #2206: retirar `LOCAL_FIXTURE` del builder AEAT runtime; no habilita producción fiscal ni remisiones.
-No hay otras PR de código abiertas.
+- #2206: MERGED en `714e19046977fadd0ba890093c333f9500c48b03`; retira `LOCAL_FIXTURE` del builder AEAT runtime. No hay otras PR de código abiertas aparte de #2176.
 
 Checks:
 - Backend quality gates: SUCCESS en el baseline funcional y en el merge documental #7943.
