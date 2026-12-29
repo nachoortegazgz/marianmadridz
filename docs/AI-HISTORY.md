@@ -171,3 +171,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Baseline F0 revalidado: `main@083f7919167f74efbaf5b3dbdcece676fdc36dec`; PR #2174 continúa abierta para consolidación documental.
 - PR #2175 integrada; PR #2171 cerrada sin merge y PR #2176 abierta para job de recuperación TPV. El job/cron y sus escrituras requieren autorización específica; esta PR documental no concede ni ejecuta esa autorización.
 - La rama de consolidación se reconcilia con el HEAD vigente; no se modifican archivos funcionales ni efectos externos.
+
+
+## 2026-12-29 — actualización del baseline tras PR #2173
+- Baseline F0 revalidado: `main@7f06391b44ccbaee51bdba2559a0bac7b7cca41f`; PR #2173 integrada con normalización del lector físico TPV.
+- PR #2174 continúa abierta para consolidación documental; la rama se reconcilia con el HEAD vigente.
+- No se modifican jobs ni writers: PR #2176 sigue separada y requiere autorización específica para recuperación programada.
