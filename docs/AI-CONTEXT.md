@@ -13,12 +13,12 @@
 - [STATE-NOW](STATE-NOW.md) es la única fuente de estado vivo. [CHAT-HANDOFF](CHAT-HANDOFF.md) solo facilita reentrada. [AI-HISTORY](AI-HISTORY.md), auditorías y archive son históricos, no instrucciones vigentes.
 
 ## Baseline GitHub — 2026-12-29
-- Baseline funcional verificado en `main`: `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c` (PR #2223).
+- HEAD actual de `main` verificado el 2026-12-29: `5db085fa662738d236b1aa91a3626bd422ede7bf`.
 - PR #2211 integrada: ejecución development-first; mutaciones de código/documentación/datos sintéticos solo en entornos realmente aislados.
 - PR #2213 integrada: retirado el bypass local standalone y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada en main: consolidación documental post-#2213.
 - CI main HEAD: Backend quality gates SUCCESS en main docs-only HEAD `340a28e` (run `52493054214`); Markdown local links SUCCESS (run `52493054218`); platform-guards SUCCESS en baseline funcional `7073ab7` (run `52490134091`).
-- PR #2176 abierta: head `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`, base `d14dbdfdf6fecd722e106292db689f89e790c8ce`, 8 ahead/3 behind. Backend quality gates FAILURE (`52490116973`), platform-guards SUCCESS (`52490116997`). Layer 1 falla al cargar `crons.js:96`: importa `reconcilePendingTpvSaleInternal`, que `tpvVentas.web` no exporta; dos suites de cron fallan antes de ejecutar tests. Actualizar con main y corregir el contrato; no restaurar el bypass `systemActorId` del core STAFF.
+- PR #2176 sigue abierta (head `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`, base antigua `d14dbdfdf6fecd722e106292db689f89e790c8ce`); último CI consultado registró Backend quality gates FAILURE por import `reconcilePendingTpvSaleInternal` no exportado en `tpvVentas.web`. Revalidar antes de continuar; no restaurar el bypass `systemActorId` del core STAFF.\n- PR #2222 sigue abierta como PR documental con base anterior; no confundir con cambios integrados.\n- PR #2235 abierta contra `main@5db085f`: corrige fianza fija opcional, máximo tres complementos, disponibilidad mensual de 15 días y confirmación F1-only. CI de su SHA final aún pendiente; no está integrada ni desplegada. Issue #2236 registra la sustitución/validación de la página nativa /my-bookings.
 - PR #2216, #2218, #2219 y #2220 cerradas sin merge; sus snapshots documentales quedaron supersedidos. PR #2221 integrada por squash en `main@6b437d`.
 - Branch protection desactivada; issue #210 abierta. RELEASE NO-GO: Runtime/E2E, conciliación comercial y sincronización Git→Wix no aceptadas.
 
@@ -28,7 +28,7 @@
 - En desarrollo/CI/fixtures realmente aislados se permite crear, editar, sobrescribir, resetear y borrar código, documentos y datos sintéticos necesarios. No extrapolar gates de producción a esas operaciones.
 - Los efectos reales/compartidos mantienen sus gates: CMS LIVE, datos comerciales, cobros/capturas, notificaciones, automatizaciones, jobs, writers externos, ACL/secrets, publicación y remisiones AEAT.
 - Reservas: F1 visible/pagada; F2 auxiliar no reservable, mismo recurso, inicio `F1.end + exposiciónDuracion`.
-- Política comercial: depósito 30% para importes >100 EUR; configuración efectiva Bookings no revalidada.
+- Política comercial vigente: fianza fija opcional por servicio en `ServiciosCatalogo.depositType/depositAmount`; valor actual 0 EUR en todos los registros, pago presencial por defecto y online como alternativa. Máximo tres complementos por servicio. El calendario se abre en el mes en curso y ofrece solo slots reales dentro de 15 días móviles. F1 es la reserva comercial; F2 es interna y no debe mostrarse al cliente.\n- Read-back Wix/CMS del 2026-12-29 (solo lectura): 94 servicios Bookings (70 visibles con online=true, inPerson=true, deposit=false; 24 F2 ocultos NO_FEE, online=false), 95 registros CMS y todos depositAmount=0. El registro CMS extra es un pricing plan sin serviceId.\n- GetSiteContext del 2026-12-29 devuelve Wix Draft, en contradicción con Published observado el 2026-12-28; no publicar/desplegar sin autorización.
 - TPV: efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones efectivo; `MovimientosCaja` fuente de movimientos; `tpvCierres.web.js` único cierre Z.
 - Caja 300 EUR es referencia, no inicialización; última lectura `CajaActual=0`, requiere recuento físico.
 - PR #2223 integrada: eliminó el gate global SharePoint. El cron `syncSharePointRegistryJob` está programado cada hora y llama al runner con dominios por defecto y `dryRun=false`; no es default-off/no-op. No Runtime/Graph/ACL/upload/read-back verificado; no publicar ni despachar sin aceptación. AEAT/Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`, producción bloqueada.
