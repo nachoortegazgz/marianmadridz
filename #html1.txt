@@ -571,8 +571,7 @@ function init(){
     return;
   }
   parentOrigin=resolveParentOrigin();
-  if(parentOrigin)console.info("[calendario] SEC: origen del padre =",parentOrigin);
-  else console.warn("[calendario] SEC: no se pudo determinar un origen padre HTTPS permitido; los envíos se rechazarán");
+  if(!parentOrigin)console.warn("[calendario] SEC: no se pudo determinar un origen padre HTTPS permitido; los envíos se rechazarán");
   el("btnBack").onclick=()=>nav("SERVICIOS");
   el("btnPrivacy").onclick=()=>nav("PRIVACY");
   el("btnPrevMonth").onclick=()=>{state.month--;if(state.month<1){state.month=12;state.year--}state.selectedDay="";clearSlots();renderCalendar();requestDays()};
