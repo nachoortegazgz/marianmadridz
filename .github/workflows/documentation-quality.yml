@@ -8,6 +8,7 @@ on:
       - "**/*.mdx"
       - "scripts/check-markdown-links.mjs"
       - "scripts/check-ai-governance.mjs"
+      - "scripts/check-ai-governance.mjs"
       - ".github/workflows/documentation-quality.yml"
   push:
     branches: [main, "docs/**"]
