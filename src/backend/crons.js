@@ -1806,7 +1806,7 @@ export async function reconcilePendingTpvSales() {
             sale?.sourceType === "TPV" &&
             sale?.requiresReconciliation === true
         );
-        const batch = candidates.slice(0, 25);
+        const batch = candidates.slice(0, 3);
         result.scanned = batch.length;
         result.deferred = Math.max(0, candidates.length - batch.length);
 
