@@ -1,54 +1,40 @@
-# AI-CONTEXT — punto de entrada compacto
+# AI-CONTEXT — punto de entrada
 
-**Orden de inicio obligatorio:** [AGENTE](../AGENTE.md) → [STATE-NOW](STATE-NOW.md) → [CHAT-HANDOFF](CHAT-HANDOFF.md) → [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) → [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) → contrato del dominio afectado.
+**Inicio:** [AGENTE](../AGENTE.md) → [STATE-NOW](STATE-NOW.md) → [CHAT-HANDOFF](CHAT-HANDOFF.md) → [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) → [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) → contrato del dominio.
 
-- [STATE-NOW](STATE-NOW.md) es la única fuente del estado operativo global. Revalidar rama, HEAD, PR, checks, issues y sistemas externos antes de actuar.
-- [CHAT-HANDOFF](CHAT-HANDOFF.md) conserva el punto de reentrada de la última sesión; no sustituye STATE-NOW ni constituye evidencia viva.
-- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) contiene arquitectura, sistemas propietarios e invariantes estables.
-- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) es la fuente canónica del control antibucle y la corrección de desviaciones.
-- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) es la fuente canónica de autoridad, SSOT, autonomía, autorizaciones, evidencia y estados de resultado.
-- [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) es el único procedimiento F0–F12.
-- [INDEX](INDEX.md) es el catálogo de contratos, runbooks, auditorías y mapas de código.
+## Autoridad
 
-## Precedencia y SSOT
+- [STATE-NOW](STATE-NOW.md): estado operativo único; revalidar HEAD, PR, CI, issues y sistemas externos.
+- [CHAT-HANDOFF](CHAT-HANDOFF.md): siguiente acción, sin duplicar el estado.
+- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md): arquitectura e invariantes estables.
+- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): autoridad, SSOT, permisos y evidencia.
+- [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): procedimiento F0–F12.
+- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md): control antibucle.
+- [INDEX](INDEX.md): catálogo documental.
 
-1. Propietario: objetivos, requisitos, alcance, prioridades y autorizaciones.
-2. Documentación oficial del proveedor y normativa BOE/AEAT: contratos técnicos y legales.
-3. Contratos canónicos y ADR aprobados del repositorio.
-4. Código y tests del SHA inspeccionado: implementación versionada.
-5. Lecturas actuales de Wix/Microsoft/proveedores: configuración, permisos y datos efectivos.
-6. CI, Runtime, E2E y despliegue: cada nivel acredita solo lo ejecutado.
-7. Documentación histórica, handoffs y conversaciones: contexto, nunca prueba del estado actual.
+## Baseline Git — 2026-12-29
 
-Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyecciones; GitHub, código versionado; SharePoint, custodia documental. GitHub no demuestra sincronización con Wix Editor.
+- `main@bbbf5ea0d7b1efb96b62668183b941228b20907a`; PR #2192 integrada.
+- PR #2176 sigue Draft/dirty y no debe integrarse sin revisión y autorización específica para el job TPV.
+- 30 issues abiertas; RELEASE NO-GO por aceptación Runtime/tenant pendiente.
+- Documentation quality SUCCESS; Backend offline quality gates IN_PROGRESS al último corte; Wix platform guards aún no observados en el SHA.
+- Branch protection no acreditada desde esta conexión.
 
-## Baseline de auditoría — 2026-12-29
+## Invariantes
 
-- `main` HEAD F0: `7943a058b0427041620b0690d825c666e03d8e1e`.
-- PR #2165, #2166, #2173, #2175, #2180, #2182, #2185 y #2174 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
-- PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
-- PR #2184, #2186, #2183, #2181, #2179, #2171, #2188, #2189 y #2190 cerradas sin merge. #2186/#2189/#2190 intentaban habilitar el writer SharePoint sin autorización; #2188 añadía una exportación histórica duplicada con campos fiscales. PR #2176 sigue Draft; no habilitar job/cron ni escrituras financieras sin autorización específica.
-- PR #2174 y #2187 están integradas. PR #2192 es la actualización documental post-merge en curso; no contiene cambios funcionales.
-- Main F0: Wix platform guards SUCCESS (run `52471013947`); Documentation quality SUCCESS (run `52471014025`); Backend offline quality gates SUCCESS (run `52471013933`) en el merge SHA `7943a058b0427041620b0690d825c666e03d8e1e`.
+- Wix Editor clásico + Velo + SDK V2; no migrar a Wix Studio ni introducir APIs legacy.
+- `?rc=test-site` no aísla CMS LIVE.
+- No cobros/capturas reales, reservas de prueba en sitio compartido, notificaciones, jobs financieros, uploads Graph, purgas CMS ni publicación sin gates.
+- AEAT en `TEST_EXTERNAL`; writers fiscales deshabilitados y producción no aprobada.
+- Wix Apps gobierna sus dominios nativos; Wix CMS las entidades propias; GitHub el código; SharePoint la custodia documental. CI no demuestra Runtime ni sincronización del Editor.
 
-## Límites de entorno
+## Mapa de dominio
 
-- Wix Editor clásico + Velo + JavaScript SDK V2; no migrar a Wix Studio ni introducir APIs legacy.
-- Test Site `?rc=test-site` comparte CMS LIVE; no es sandbox de escrituras.
-- No activar pagos/capturas reales, notificaciones, automatizaciones, jobs, writers externos, uploads Graph ni remisiones AEAT sin gates y autorización específica.
-- Veri*Factu/producción fiscal fuera del MVP; mantener `TEST_EXTERNAL` y writers/comunicaciones deshabilitados.
-- No asumir transacciones multi-documento Wix Data; usar locks, idempotencia, correlación, read-back y conciliación conforme a contratos.
+- Reservas: contratos Bookings/F1-F2, [matriz E2E](E2E-RESERVAS-MATRIZ.md) y [plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
+- TPV: [flujo único](TPV-UNIFIED-FLOW.md), [guía](TPV-DEVELOPMENT-GUIDE.md) y [mapa backend](../src/backend/tpv/README.md).
+- Wix/Velo: [contrato](WIX-DEVELOPMENT-CONTRACT.md) y [mapa backend](../src/backend/README.md).
+- QA/CMS: [política QA](QA-TESTING-POLICY.md) y [matriz Runtime](../tests/runtime/QA-EXECUTION-MATRIX.md).
+- Fiscal: [snapshot AEAT](architecture/AEAT-CANONICAL-FISCAL-SNAPSHOT.md); consultar normativa oficial antes de cambios.
+- M365: arquitecturas Wix→Graph/SharePoint enlazadas desde [INDEX](INDEX.md).
+- Release: [RELEASE-READINESS](RELEASE-READINESS.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md).
 
-## Mapa de lectura por dominio
-
-- Reservas: contratos de Bookings/F1-F2, [matriz E2E](E2E-RESERVAS-MATRIZ.md), [plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
-- TPV: [flujo único](TPV-UNIFIED-FLOW.md), [guía](TPV-DEVELOPMENT-GUIDE.md), [mapa backend](../src/backend/tpv/README.md).
-- Wix/Velo: [contrato de desarrollo](WIX-DEVELOPMENT-CONTRACT.md), [mapa backend](../src/backend/README.md).
-- QA/CMS: [política QA](QA-TESTING-POLICY.md), contratos de colección y [matriz Runtime](../tests/runtime/QA-EXECUTION-MATRIX.md).
-- Fiscal: [snapshot AEAT](architecture/AEAT-CANONICAL-FISCAL-SNAPSHOT.md) y dossier Veri*Factu/QR; consultar BOE/AEAT antes de cambiar código.
-- M365: arquitecturas Wix→Graph/SharePoint y backlog de integración enlazados desde [INDEX](INDEX.md).
-- Aceptación: [RELEASE-READINESS](RELEASE-READINESS.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md).
-
-## Disciplina
-
-Aplicar siempre el algoritmo canónico F0–F12. Recuperar contexto progresivamente, comparar alternativas y definir PASS/FAIL antes de editar. Ante fallo, conservar evidencia, registrar hipótesis/intentos, localizar causa raíz, cambiar de estrategia tras dos intentos no concluyentes y repetir la prueba original solo con cambio de condiciones o evidencia. Distinguir EJECUTADO, VERIFICADO, CORRECTO, PARCIAL, PENDIENTE y BLOQUEADO; para pruebas conservar PASS/FAIL/NOT RUN/SKIPPED/IN_PROGRESS/CANCELLED. No repetir auditorías sin baseline nuevo ni presentar NOT RUN/BLOCKED como PASS.
