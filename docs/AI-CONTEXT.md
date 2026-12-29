@@ -3,9 +3,9 @@
 **Orden de inicio obligatorio:** [AGENTE](../AGENTE.md) → [STATE-NOW](STATE-NOW.md) → [CHAT-HANDOFF](CHAT-HANDOFF.md) → [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) → [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) → contrato del dominio afectado.
 
 - [STATE-NOW](STATE-NOW.md) es la única fuente del estado operativo global. Revalidar rama, HEAD, PR, checks, issues y sistemas externos antes de actuar.
-- [CHAT-HANDOFF](CHAT-HANDOFF.md) conserva el punto de reentrada de la última sesión: objetivo, SHA, trabajo, evidencias, pendientes, bloqueos y siguiente acción. No sustituye STATE-NOW ni constituye evidencia viva.
-- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) es el dossier transversal de arquitectura, sistemas propietarios, invariantes y mapa de código; no sustituye estado ni contratos.
-- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) es la fuente canónica del control antibucle, registro de intentos y corrección de desviaciones.
+- [CHAT-HANDOFF](CHAT-HANDOFF.md) conserva el punto de reentrada de la última sesión; no sustituye STATE-NOW ni constituye evidencia viva.
+- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) contiene arquitectura, sistemas propietarios e invariantes estables.
+- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) es la fuente canónica del control antibucle y la corrección de desviaciones.
 - [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) es la fuente canónica de autoridad, SSOT, autonomía, autorizaciones y estados de resultado.
 - [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) es el único procedimiento F0–F12.
 - [INDEX](INDEX.md) es el catálogo de contratos, runbooks, auditorías y mapas de código.
@@ -24,13 +24,11 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- Rama consultada: `main`.
-- HEAD F0 revalidado: `314dc6dc99bae28c13e240b06020c9e98c9f815f` (merge PR #2165: auditoría de impacto y lectores TPV).
-- PR #2165 integrada por squash: merge SHA `314dc6dc99bae28c13e240b06020c9e98c9f815f`. Conserva la auditoría post-edición y sus límites de Runtime.
-- PR #2166 integrada: merge SHA `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`. El valor físico de cierre Z es `movementType=TPV_TICKET_Z`, con `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`.
-- PR #2167 (recuperación programada de ventas TPV pendientes) abierta en la consulta: base `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`, head `e7aaaeda421790f19546eb2f2e4646b181ef2055`. No forma parte de esta consolidación documental.
-- Checks sobre HEAD F0: Documentation quality SUCCESS (run `52466817606`) y Backend offline quality gates SUCCESS (run `52466817672`). No se observó Wix platform guards para este SHA; último SUCCESS observado en main previo `d4f5a3a4c83a19f2beb59148126ffee7c58b21d1`, run `52466425882`.
-- Issues abiertas relevantes observadas: #1931 (auditoría/actualización selectiva de SDK Wix) y #1640 (backlog de release MVP NO-GO). Esta lista no es un recuento exhaustivo.
+- `main` HEAD F0: `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`.
+- PR #2165 integrada: `314dc6dc99bae28c13e240b06020c9e98c9f815f`; PR #2166 integrada: `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`.
+- PR #2167 permanece abierta y funcional; no mezclar su alcance con documentación.
+- PR #2174 contiene esta consolidación documental; revalidar head/checks en GitHub antes de continuar.
+- Main F0: Wix platform guards SUCCESS (run `52467137144`); Backend offline quality gates IN_PROGRESS (run `52467137124`). Documentation quality SUCCESS en el SHA anterior `314dc6dc99bae28c13e240b06020c9e98c9f815f` (run `52466817606`).
 
 ## Límites de entorno
 
