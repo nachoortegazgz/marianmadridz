@@ -201,7 +201,11 @@ test("reconciles native Wix Order taxInfo, priceSummary.tax and every catalog li
 test("reconciles tax-included Wix Order read-back without calculating IVA twice", () => {
     const value = prepared();
     value.taxIncludedInPrice = true;
-    value.lineas = value.lineas.map((line) => ({ ...line, taxIncludedInPrice: true }));
+    value.lineas = value.lineas.map((line) => ({
+        ...line,
+        taxIncludedInPrice: true,
+        precioUnitario: line.tipoLinea === "PRODUCTO" ? "24.20" : "12.10",
+    }));
     assert.equal(assertTpvNativeOrderTaxReadback(orderReadback(value), value), true);
 });
 
