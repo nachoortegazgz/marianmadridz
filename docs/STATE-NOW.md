@@ -34,7 +34,7 @@
 - Wix Test Site `?rc=test-site` comparte CMS LIVE con Published; no es sandbox de datos. No ejecutar borrados/escrituras de registros compartidos como si fueran datos aislados.
 - PR #2211 permite crear, modificar, resetear y borrar código/documentación/datos sintéticos en entornos realmente aislados. No extiende esa autorización a CMS LIVE compartido ni a efectos reales.
 - Nuevos registros sintéticos requieren marcador explícito `PRUEBA-AAAAMMDD-XXXXXXX`; no inferir clasificación QA por fecha, importe, entorno o estado.
-- SharePoint/Graph writer deshabilitado por defecto; no activar ACL, secrets, uploads ni writers por inferencia.
+- **M365/SharePoint Capa Externa está fuera del alcance del MVP Fase 1.** Los dossiers, runbooks y diseños M365/Graph/Power Automate se conservan como referencia histórica/futura, no como órdenes activas. No provisionar particiones, cambiar ACL/secrets, crear flujos, ejecutar jobs, subir archivos ni activar writers. El writer permanece default-off y el job horario es no-op.
 - AEAT/Veri*Factu fuera del MVP; runtime limitado a `TEST_EXTERNAL`; producción fiscal y remisiones permanecen bloqueadas.
 - No activar cobros/capturas reales, notificaciones a terceros, automatizaciones, jobs, writers externos, remisiones AEAT ni publicación/despliegue sin gates y autorización específicos.
 
