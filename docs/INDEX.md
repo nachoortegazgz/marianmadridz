@@ -14,6 +14,8 @@
 
 ## Estado consolidado actual
 
+- [Auditoría histórica de commits y deuda de código (2026-12-29)](audits/2026-12-29-code-debt-history-review.md) — diffs #2154–#2173, residuos de #2168, fixture TPV y decisiones de conservación.
+
 - [Auditoría de impacto y deuda posterior a ediciones (2026-12-29)](audits/2026-12-29-post-edit-debt-audit.md) — PR #2146–#2169, limpieza segura, cierres Z, lectores canónicos y pendientes Runtime/tenant.
 
 
