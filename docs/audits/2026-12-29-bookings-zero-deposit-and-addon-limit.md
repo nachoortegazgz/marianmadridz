@@ -60,7 +60,7 @@ La auditoría anterior registró una consulta real read-only de Wix Bookings V2 
 ## Validación y límites
 
 - Checks de plataforma y calidad documental: se consultan por SHA final de la PR.
-- Pruebas offline/CI: en curso; no se declararán PASS hasta revisar el resultado del SHA final.
+- PR #2235 integrada por squash en `main@c7f1cb26` (head probado `e47622b1cc5be136e3c909874ea7a2256d46dbda`). CI de PR PASS: Layer 1 853/853, Layer 2 430/430, suite offline 1.738/1.738, ESLint PASS, Wix platform guards PASS y Documentation quality PASS. CI de push sobre el merge SHA `c7f1cb26` queda pendiente de confirmación.
 - Runtime Wix autenticado, E2E de reserva/checkout, E2E de Members Area y publicación: no ejecutados en esta intervención.
 - No se han iniciado reservas, checkouts, cobros ni notificaciones reales.
 - No se han modificado TPV, AEAT/Veri*Factu, automatizaciones, secretos, permisos ni publicación.
