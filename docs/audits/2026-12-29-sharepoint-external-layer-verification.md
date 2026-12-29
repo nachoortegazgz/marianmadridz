@@ -5,7 +5,7 @@
 - PR #2146 está fusionada. Esta iteración conecta `HistoricoCierresZ` como dominio independiente `closureSummaries`; las pruebas integradas cubren ahora las cuatro colecciones CMS exportables y mantienen `RegistrosHorariosStaff` bloqueada por privacidad.
 - El dominio `closures` sigue leyendo movimientos Z desde `MovimientosCaja`: `payloadFiscal.logicalCollection` se usa solo como selector Wix y el sobre fiscal se elimina antes de proyectar. El nuevo dominio `closureSummaries` lee `HistoricoCierresZ` y comparte la ruta canónica `03_Cierres_Z_Diarios`, con cursor independiente.
 - El dominio `labor` se conserva como dominio soportado y explícitamente invocable, pero se retira de la lista por defecto del cron mientras `CMS_ALLOWED_FIELDS.RegistrosHorariosStaff` permanezca vacío. Una ejecución explícita sigue fallando cerrada, sin upload ni avance de cursor.
-- No se cambia AEAT ni se habilitan escrituras fiscales/laborales o modificaciones CMS. El runner lee Wix SSOT y está configurado para escribir artefactos proyectados en SharePoint cuando se active y ejecute en Runtime.
+- No se cambia AEAT ni se habilitan escrituras fiscales/laborales o modificaciones CMS. El runner de negocio no tiene latch global y el cron horario lo invoca en el código; esta iteración no sincronizó el código al Editor Wix ni ejecutó el cron/Graph, por lo que no se afirma ningún upload Runtime.
 
 ## Wix — comprobación en vivo de solo lectura
 
@@ -38,7 +38,7 @@ No hay campos de negocio live sin mapear ni campos del mapa que falten en Wix. L
 
 ## Ejecución y despliegue
 
-- `syncSharePointRegistryJob` está declarado en `jobs.config` con ejecución horaria y llama a `runSharePointSync()`. El latch global `SHAREPOINT_SYNC_CONFIG.ENABLED=false` sigue activo en el corte actual; el cron queda en no-op hasta autorización/gates Runtime.
+- `syncSharePointRegistryJob` está declarado en `jobs.config` con ejecución horaria y llama a `runSharePointSync()`. Se elimina `SHAREPOINT_SYNC_CONFIG.ENABLED` por instrucción expresa de la propietaria; los controles por dominio, Graph canónico, read-back y cursor permanecen. La ejecución efectiva queda pendiente de sincronizar/publicar el código Wix y validar app-only Runtime.
 - `labor` está fuera de los dominios por defecto; la invocación explícita falla cerrada sin upload ni cursor. Los fallos de privacidad por dominio no bloquean los dominios independientes aprobados.
 - CI de PR #2146: Wix platform guards SUCCESS y Backend offline quality gates SUCCESS. Las nuevas pruebas usan adaptadores/mocks; no equivalen a ejecución en el tenant.
 - El conector permite leer contexto y datos de Wix, pero no ofrece invocación de WebMethods Velo ni publicación/sincronización de fuentes del Editor clásico. Por tanto, este commit no acredita que el código del repositorio esté desplegado en Wix.
