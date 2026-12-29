@@ -291,6 +291,7 @@ try {
         ? "PASS_F1_ONLY"
         : "FAIL_F1_F2_PRESENTATION";
     assert.equal(report.myBookingsResult, "PASS_F1_ONLY", "MY_BOOKINGS_MUST_SHOW_F1_NAME_AND_START_ONLY");
+    assert.equal(report.externalPaymentRequestsBlocked, 0, "UNEXPECTED_EXTERNAL_PAYMENT_REQUEST_BLOCKED");
 
     report.result = "PASS_E2E_BOOKING_CREATED_PENDING_RECONCILIATION_AND_CLEANUP";
     report.cleanupRequired = true;
