@@ -1,6 +1,6 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional `main`: `bd9bc48038a30125d74dae6f798ebda7a72e947b` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo y la mueve a `scripts/qaRecordMarker.js`; se integró con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
+> Baseline funcional `main`: `416ee33582729568f4aa01e8e8ed55d612a59b8a` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo; PR #2205 retira los objetos `__test__` de módulos desplegables. Ambas integradas con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
 
 ## 1. GitHub y CI
 
@@ -15,6 +15,7 @@ PRs integradas relevantes:
 - #2174: gobierno IA, algoritmo F0–F11, índice y contrato documental.
 - #2187, #2193 y #2192: cierre documental, auditorías y continuidad.
 - #2204: generación de marcadores QA aislada en `scripts/`; el runtime TPV valida únicamente marcadores explícitos. CI exacto del head `d7ec794bf487fd1462e867bc08fe8a073899b26d`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
+- #2205: eliminados los objetos `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; helpers internos disponibles por exportación de módulo. CI exacto del head `d97c4c27a4c5c35f2d67c56061c948e3f97b1cc8`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS.
 
 PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2183 y #2184: supersedidas por consolidación documental.
