@@ -17,8 +17,8 @@
 - PR #2211 integrada: ejecución development-first; mutaciones de código/documentación/datos sintéticos solo en entornos realmente aislados.
 - PR #2213 integrada: retirado el bypass local standalone y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada en main: consolidación documental post-#2213.
-- CI main HEAD: Backend quality gates SUCCESS (run `52490134134`); Markdown local links SUCCESS (run `52490134072`); platform-guards SUCCESS (run `52490134091`).
-- PR #2176 abierta: Backend quality gates FAILURE (run `52483452690`), platform-guards SUCCESS (run `52483452860`) en head `acbc70593b5b685b86483206b084a1a966d35689`. Causa conocida: `crons.js` importa `reconcilePendingTpvSaleInternal`, retirado del módulo por #2168; no restaurar el bypass `systemActorId` del core STAFF. Corregir el contrato/import en la rama, actualizar con main y repetir CI; la activación del job/efecto financiero requiere autorización específica.
+- CI main HEAD: Backend quality gates SUCCESS en main docs-only HEAD `340a28e` (run `52493054214`); Markdown local links SUCCESS (run `52493054218`); platform-guards SUCCESS en baseline funcional `7073ab7` (run `52490134091`).
+- PR #2176 abierta: head `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`, base `d14dbdfdf6fecd722e106292db689f89e790c8ce`, 8 ahead/3 behind. Backend quality gates FAILURE (`52490116973`), platform-guards SUCCESS (`52490116997`). Layer 1 falla al cargar `crons.js:96`: importa `reconcilePendingTpvSaleInternal`, que `tpvVentas.web` no exporta; dos suites de cron fallan antes de ejecutar tests. Actualizar con main y corregir el contrato; no restaurar el bypass `systemActorId` del core STAFF.
 - PR #2216, #2218, #2219 y #2220 cerradas sin merge; sus snapshots documentales quedaron supersedidos. PR #2221 integrada por squash en `main@6b437d`.
 - Branch protection desactivada; issue #210 abierta. RELEASE NO-GO: Runtime/E2E, conciliación comercial y sincronización Git→Wix no aceptadas.
 
