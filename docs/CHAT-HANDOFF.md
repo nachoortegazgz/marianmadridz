@@ -6,10 +6,12 @@
 Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reales no autorizados. RELEASE permanece NO-GO.
 
 ## Último SHA
-- Rama: `main`; HEAD: `783d076337edede9201803ebc714362f46f33cc4`.
+- Rama: `main`; HEAD: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
 - PR #2211 integrada: ejecución development-first; efectos reales/compartidos mantienen sus gates.
 - PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
-- CI main HEAD: Backend quality gates IN_PROGRESS (run `52484281149`); Markdown local links SUCCESS (run `52484281172`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
+- CI main HEAD: Backend offline SUCCESS (`52485062535`) y Documentation quality SUCCESS (`52485062555`). Wix platform guards SUCCESS en el SHA de código `b86aa43` (`52483828438`).
+- PR #2176: Backend offline FAILURE por import no exportado `reconcilePendingTpvSaleInternal`; Wix platform guards SUCCESS. No fusionar por fallo y por job/writer financiero pendiente de autorización.
+- PR #2218 documental: Documentation quality SUCCESS, pero base antigua `783d076`, un commit detrás de main y `mergeable_state=dirty`; se reemplaza por consolidación r4.
 - Branch protection: `main.protected=false`; issue #210 abierta.
 
 ## Trabajo realizado
@@ -23,13 +25,13 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 ## Evidencias
 - Main HEAD y checks del corte registrados en STATE-NOW.
 - PR #2213 superó Backend, Wix platform guards y Documentation quality sobre su SHA final.
-- PR #2176: head `acbc70593b5b685b86483206b084a1a966d35689`; Backend quality gates FAILURE (`52483452690`), platform-guards SUCCESS (`52483452860`).
+- PR #2176: head `acbc70593b5b685b86483206b084a1a966d35689`; Backend quality gates FAILURE (`52483452690`), platform-guards SUCCESS (`52483452860`). Dos suites abortan en import antes de ejecutar tests.
 - No se ejecutó Wix Runtime/E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación en esta intervención.
 
 ## Tareas pendientes
 - Diagnosticar Backend quality gates FAILURE de PR #2176; actualizar su rama con main y repetir CI sobre el SHA final.
-- Esperar resultado terminal de Backend quality gates de main HEAD `783d076`.
-- Reconciliar/retirar PR #2216 documental desactualizada después de integrar la consolidación actual.
+- Backend offline y Documentation quality están SUCCESS en main `f8fd057`; Wix platform guards están SUCCESS en el último SHA con código `b86aa43`.
+- Reemplazar PR #2218 documental desactualizada con la consolidación r4 y cerrar la rama anterior.
 - Continuar con el siguiente criterio P0/P1 independiente y pruebas offline focalizadas.
 - Preparar Runtime autenticado cuando el entorno y los efectos externos estén contenidos.
 
