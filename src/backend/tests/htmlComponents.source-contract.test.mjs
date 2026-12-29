@@ -617,9 +617,37 @@ test("all HTML components use the Avenir Light uppercase presentation layer", ()
   }
 });
 
-test("booking calendar layout uses balanced desktop proportions and responsive stacking", () => {
-  assert.match(calendarHtml, /id="mm-booking-layout-proportions"/);
-  assert.match(calendarHtml, /grid-template-columns:\s*minmax\(230px,\s*\.9fr\)\s+minmax\(0,\s*2\.1fr\)/);
-  assert.match(calendarHtml, /grid-template-columns:\s*minmax\(0,\s*1\.9fr\)\s+minmax\(285px,\s*\.95fr\)/);
-  assert.match(calendarHtml, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.layout\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+test("booking calendar layout is consolidated and has no stale two-column child placement", () => {
+  const viewportStart = calendarHtml.indexOf('<style id="mm-viewport-layout">');
+  const viewportEnd = calendarHtml.indexOf("</style>", viewportStart);
+  const viewportStyle = viewportStart >= 0 && viewportEnd > viewportStart
+    ? calendarHtml.slice(viewportStart, viewportEnd)
+    : "";
+  assert.ok(viewportStyle.length > 0, "calendar viewport layout stylesheet must exist");
+  assert.doesNotMatch(calendarHtml, /id="mm-booking-layout-proportions"/,
+    "the separate layout override must not return");
+  assert.match(viewportStyle, /grid-template-columns:minmax\(230px,\.9fr\) minmax\(0,2\.1fr\)/);
+  assert.match(viewportStyle, /grid-template-columns:minmax\(0,1\.9fr\) minmax\(285px,\.95fr\)/);
+  assert.match(viewportStyle, /grid-template-columns:minmax\(0,1fr\); gap:16px; align-content:start/);
+  assert.doesNotMatch(viewportStyle, /grid-column:2|grid-row:1\s*\/\s*span 2/,
+    "old two-column calendar placement would create an implicit grid column");
+  assert.equal((viewportStyle.match(/display:grid; grid-template-columns:minmax\(0,1fr\); gap:16px;/g) || []).length, 1,
+    "the one-column grid must be defined once, not repeated at breakpoints");
+  assert.doesNotMatch(viewportStyle, /\.layout > div:first-child > \*/,
+    "obsolete child placement overrides must be removed");
+  assert.match(viewportStyle, /@media \(max-width:768px\)/);
+  assert.match(viewportStyle, /\.panel, \.layout > aside \{ padding:16px; \}/);
+});
+
+test("HTML widgets do not download remote font families superseded by the Avenir presentation layer", () => {
+  for (const [label, html] of [
+    ["booking calendar", calendarHtml],
+    ["booking confirmation", confirmationHtml],
+    ["TPV cashier", tpvHtml],
+    ["admin", adminHtml],
+    ["service widget", serviceHtml],
+  ]) {
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i,
+      label + " must not fetch unused font assets");
+  }
 });
