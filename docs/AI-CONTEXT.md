@@ -24,12 +24,12 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Baseline de auditoría — 2026-12-29
 
-- `main` HEAD revalidado 2026-12-29: `d2245b9b9e305c946e9818a233304cff414f4db1`; incluye #2204 (QA marker tooling), #2205 (retirada de `__test__`), #2206 (retirada de `LOCAL_FIXTURE` AEAT) y #2211 (ejecución development-first con gates para efectos reales/compartidos). Backend offline y Documentation SUCCESS en PR #2211; Backend post-merge en progreso en última lectura.
+- `main` HEAD revalidado 2026-12-29: `783d076337edede9201803ebc714362f46f33cc4`; último cambio de código `b86aa43` integra #2213 (retirada del bypass de depuración local frontend). En `783d076`: Backend offline y Documentation quality SUCCESS; Wix platform guards SUCCESS en el SHA de código `b86aa43`.
 - PR #2165, #2166, #2173, #2175, #2180, #2182, #2185 y #2174 integradas; ver detalles y SHA en [STATE-NOW](STATE-NOW.md).
 - PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
 - PR #2184, #2186, #2183, #2181, #2179, #2171, #2188, #2189 y #2190 cerradas sin merge. #2186/#2189/#2190 intentaban habilitar el writer SharePoint sin autorización; #2188 añadía una exportación histórica duplicada con campos fiscales. PR #2176 sigue OPEN no-Draft, desactualizada y `mergeable_state=dirty`; no integrar job/cron ni escrituras financieras sin autorización específica. PR #2207 y #2210 documentales cerradas sin merge; #2211 integrada.
-- PR #2174, #2187, #2192, #2193, #2195, #2204, #2205, #2206 y #2211 integradas. Main HEAD actual `d2245b9b`; #2211 consolida ejecución autónoma en entornos aislados y mantiene gates para efectos reales/compartidos. PR #2176 no está integrada y requiere autorización específica.
-- Main actual: #2211 post-merge Documentation quality SUCCESS (`52483085255`); Backend offline quality gates (`52483085325`) IN_PROGRESS en última lectura.
+- PR #2174, #2187, #2192, #2193, #2195, #2204, #2205, #2206, #2211 y #2213 integradas. Main HEAD actual `783d076337edede9201803ebc714362f46f33cc4`; #2213 elimina el bypass debug local y logs de desarrollo de widgets. PR #2176 no está integrada y requiere corrección del fallo CI y autorización específica.
+- Main HEAD `783d076`: Backend offline quality gates SUCCESS (`52484281149`) y Documentation quality SUCCESS (`52484281172`). En SHA de código `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline SUCCESS (`52483828257`).
 
 Inventario de las 30 issues abiertas: [auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md).
 
