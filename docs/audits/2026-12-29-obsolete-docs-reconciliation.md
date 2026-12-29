@@ -1,7 +1,7 @@
 # Auditoría y reconciliación de documentación obsoleta — 2026-12-29
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Base inspeccionada:** `main@98906b8c702324fc777a9ff34b8fb3aa97c8114a`; baseline funcional #2213 `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`  
+**Base inspeccionada:** `main@6b437d2d0c5936efe6e6ceecda9630f7833032a4`; baseline funcional #2213 `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`  
 **Alcance:** documentación operativa, gobierno IA, estado, continuidad, canon y navegación.  
 **Fuera de alcance:** código funcional, Wix Runtime/tenant, CMS, reservas, TPV, AEAT, SharePoint, permisos y publicación.
 
@@ -33,9 +33,9 @@ Se consolidó el conjunto de entrada y gobierno para que cada tipo de informaci�
 - `main`: `f8fd057f5f592b2a27b38fe50ebd452c338f97ea`.
 - PR #2211 integrada en `d2245b9b9e305c946e9818a233304cff414f4db1`.
 - PR #2213 integrada en `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`; retiró el bypass local standalone y logs debug de widgets, conservando el handshake nonce/bridge.
-- CI main HEAD: Backend quality gates SUCCESS (run `52487463241`); Markdown local links SUCCESS (run `52487463227`). Wix platform guards SUCCESS en el SHA funcional `b86aa43` (run `52483828438`).
+- CI main HEAD: Backend quality gates SUCCESS (run `52488991358`); Markdown local links SUCCESS (run `52488991541`). Wix platform guards SUCCESS en el SHA funcional `b86aa43` (run `52483828438`).
 - PR #2176 sigue abierta; Backend quality gates FAILURE (run `52483452690`) y platform-guards SUCCESS (run `52483452860`) en head `acbc70593b5b685b86483206b084a1a966d35689`. Causa: import inexistente `reconcilePendingTpvSaleInternal` desde `tpvVentas.web`. Requiere corrección, actualización con main y CI nuevo; no integrar el job/cron financiero sin autorización específica.
-- PR #2216 se cerró sin merge; su snapshot de estado/contexto/handoff quedó supersedido por esta consolidación.
+- PR #2216 se cerró sin merge; su snapshot de estado/contexto/handoff quedó supersedido. PR #2221 se integró por squash en `main@6b437d`.
 - GitHub devolvió 30 issues abiertas. PR #2176 es la única PR funcional abierta; #2218 es la PR documental en revisión.
 - Wix GetSiteContext del 28-12 registra Published, pero no demuestra sincronización Git→Wix. Test Site `?rc=test-site` comparte CMS LIVE.
 - RELEASE permanece NO-GO por aceptación Runtime/E2E pendiente.
