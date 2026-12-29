@@ -21,6 +21,7 @@
 - Wix Bookings V2 es autoridad de reservas nativas.
 - Reserva dual: F1 visible, comercializable y pagada; F2 auxiliar, no reservable por clientes, creada por backend tras F1, mismo recurso e inicio `F1.end + exposiciónDuracion`.
 - Política comercial vigente: fianza fija opcional por servicio desde `ServiciosCatalogo.depositType/depositAmount`; importe actual 0 EUR, pago presencial por defecto y online como alternativa. Máximo tres complementos distintos por reserva/servicio.
+- Read-back Wix 2026-12-29: 34 prompts de grupos con tres opciones corregidos de «hasta 2» a «hasta 3»; inventario posterior de 94 servicios/68 grupos confirma cero límites superiores a tres y cero textos «hasta 2».
 - Read-back live 2026-12-29: Wix Bookings V2 94 servicios (70 visibles con online=true, inPerson=true, deposit=false; 24 F2 ocultos NO_FEE, online=false, inPerson=true). CMS ServiciosCatalogo 95 registros, todos depositAmount=0; 69 FIXED, 24 FREE y 2 con tipo vacío. El registro adicional sin serviceId es un PRICING_PLAN; los 94 servicios nativos tienen correspondencia CMS.
 - El código de fianza opcional, pago presencial por defecto, máximo tres complementos, ventana móvil de 15 días y confirmación F1-only está integrado en main por PR #2235; CI de PR y merge PASS. La vista nativa `/my-bookings` sigue sin E2E: issue #2236 abierta. El intento autenticado de 29-12-2026 se detuvo antes de escribir porque la ruta Test Site devolvió HTTP 404 mientras Wix estaba Draft.
 
