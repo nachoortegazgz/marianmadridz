@@ -1,7 +1,7 @@
 import nodeTest from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
 import { runSharePointSync } from "backend/exports/sharePointSync";
 import fs from "node:fs";
 import path from "node:path";
