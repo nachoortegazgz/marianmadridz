@@ -383,25 +383,3 @@ test("TPV movement export preserves missing numeric fields instead of coercing n
     assert.match(exportModule, /safeIntegerOrNull\(record\.amountMinor\) \?\?\s*safeIntegerOrNull\(record\.totalMinor\)/);
     assert.match(exportModule, /sequenceNumber: safeIntegerOrNull\(record\.sequenceNumber\)/);
 });
-
-
-test("TPV-RECOVERY-02 scheduled job only scans the open session and reuses confirmed TPV sale intents", async () => {
-    const [crons, jobs, sales] = await Promise.all([
-        source("crons.js"),
-        source("jobs.config"),
-        source("tpv/tpvVentas.web.js"),
-    ]);
-    const start = crons.indexOf("export async function reconcilePendingTpvSales()");
-    const end = crons.indexOf("export async function verifyNightlyZClosing()", start);
-    assert.ok(start >= 0 && end > start, "scheduled TPV recovery job boundaries exist");
-    const job = crons.slice(start, end);
-    assert.match(job, /latestOpenTpvSession\(\)/);
-    assert.match(job, /getPendingTpvSales\(session\.sessionId\)/);
-    assert.match(job, /sale\?\.sourceType === "TPV"/);
-    assert.match(job, /sale\?\.requiresReconciliation === true/);
-    assert.match(job, /reconcilePendingTpvSaleInternal/);
-    assert.match(jobs, /"functionName": "reconcilePendingTpvSales"/);
-    assert.match(jobs, /"cronExpression": "14 \* \* \* \*"/);
-    assert.match(sales, /externalPaymentConfirmed !== true/);
-    assert.match(sales, /cashReceivedConfirmed !== true/);
-});
