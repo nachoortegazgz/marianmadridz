@@ -41,6 +41,7 @@ function safeLink(value) {
 const report = {
     result: "FAIL",
     runtimeTarget: "WIX_EDITOR_EXTERNAL_PREVIEW_READ_ONLY",
+    codeCommitSha: process.env.GITHUB_SHA || null,
     dataEnvironment: "OWNER_ATTESTED_CMS_AND_LIBRARY_ISOLATION; NO_WRITES",
     previewHost: target.hostname,
     pageHttpStatus: null,
