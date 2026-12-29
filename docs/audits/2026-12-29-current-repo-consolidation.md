@@ -3,7 +3,7 @@
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama base verificada:** `main`  
 **HEAD inspeccionado:** `98906b8c702324fc777a9ff34b8fb3aa97c8114a`  
-**Commit:** `docs(state): record frontend cleanup and current main baseline`  
+**Commit:** `revert: remove audit accidentally committed to main` (árbol idéntico a `f8fd057`).  
 **Alcance:** revalidación GitHub, código integrado, componentes HTML, decisiones de negocio, PR/issues y deuda demostrable.  
 **No ejecutado:** Wix Runtime/E2E, publicación, escrituras CMS, pagos, SharePoint/Graph, jobs ni cambios de permisos.
 
