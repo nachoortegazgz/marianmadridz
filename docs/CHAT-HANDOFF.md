@@ -8,7 +8,7 @@ Consolidar el código y las decisiones de negocio aprobadas, resolver bloqueos P
 ## Último SHA
 - Repo: `nachoortegazgz/marianmadridz`, rama `main`.
 - HEAD: `714e19046977fadd0ba890093c333f9500c48b03`.
-- Wix platform guards SUCCESS (`52481940658`); Documentation quality SUCCESS (`52481940742`); AEAT XML validator/gateway SUCCESS (`52481940780`); Backend offline (`52481940712`) IN_PROGRESS en última consulta.
+- Wix platform guards SUCCESS (`52481940658`); Documentation quality SUCCESS (`52481940742`); AEAT XML validator/gateway SUCCESS (`52481940780`); Backend offline (`52481940712`) SUCCESS.
 - Branch protection: `main.protected=false`; issue #210 abierta.
 - PR #2176: OPEN no-Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. No integrar job/cron ni writer TPV sin autorización específica.
 
