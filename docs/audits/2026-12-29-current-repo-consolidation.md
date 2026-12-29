@@ -2,19 +2,19 @@
 
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama base verificada:** `main`  
-**HEAD inspeccionado:** `d2245b9b9e305c946e9818a233304cff414f4db1`  
-**Commit:** `refactor(aeat): remove LOCAL_FIXTURE from runtime builder`  
+**HEAD inspeccionado:** `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`  
+**Commit:** `refactor(frontend): remove local standalone debug path`  
 **Alcance:** revalidación GitHub, código integrado, componentes HTML, decisiones de negocio, PR/issues y deuda demostrable.  
 **No ejecutado:** Wix Runtime/E2E, publicación, escrituras CMS, pagos, SharePoint/Graph, jobs ni cambios de permisos.
 
 ## 1. Baseline Git y CI comprobado
 
-- `main` apunta a `d2245b9b9e305c946e9818a233304cff414f4db1`.
-- En ese SHA: Wix platform guards SUCCESS (run `52481940658`), Documentation quality SUCCESS (`52481940742`) y AEAT XML validator/gateway tests SUCCESS (`52481940780`). Backend offline quality gates SUCCESS (`52481940712`).
-- PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT) y PR #2211 (gobierno development-first del agente) están integradas en main.
+- `main` apunta a `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`.
+- En ese SHA: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`).
+- PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first) y PR #2213 (retirada de depuración local frontend) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
-- Hay una sola PR funcional abierta: #2176. Durante esta consolidación, PR documental #2207 se cerró sin merge porque main avanzó antes de integrarla; esta actualización se reabre sobre el HEAD actual.
-- La búsqueda devuelve 30 issues abiertas; no se cierran por CI offline ni por código parcial cuando el criterio exige Runtime, tenant, seguridad, conciliación o autorización. PR #2207 y #2210 se cerraron sin merge al avanzar main; #2211 se integró con CI Backend offline y Documentation SUCCESS.
+- Hay una sola PR abierta: #2176. PR documentales #2207, #2210 y #2212 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación documental.
+- La búsqueda devuelve 30 issues abiertas; no se cierran por CI offline ni por código parcial cuando el criterio exige Runtime, tenant, seguridad, conciliación o autorización. #2211 y #2213 se integraron con sus checks exactos SUCCESS.
 
 ## 2. Avances de código ya presentes en main
 
@@ -28,6 +28,7 @@
 | Marcadores QA | #2204: generación de marcadores aislada en `scripts/qaRecordMarker.js`; runtime solo acepta marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`. |
 | Superficie de test Runtime | #2205: retirados objetos agregados `__test__` de `eventLog.js` y `fiscalAggregator.web.js`; pruebas importan helpers por namespace; comentario huérfano retirado de `security.js`. Lectura directa de los módulos fuente/tests afectados confirma que no quedan objetos `__test__`. |
 | Runtime fiscal | #2206: retirado `LOCAL_FIXTURE/PRUEBA_ONLY` del builder backend `aeatRecordBuilder.js`; solo admite `TEST_EXTERNAL`. El XML golden PRUEBA se conserva como fixture estático de CI, no como generador runtime. No habilita producción fiscal, firma, relay, jobs ni remisiones AEAT. |
+| Widgets frontend | #2213: eliminado modo standalone de depuración local de `#html2.txt`, helper `getQueryParam` sin otros consumidores y logs `console.info/debug` de `#html1`, `#html2` y `#htmlWidgetCustomService`; se conserva el handshake nonce/bridge obligatorio y warnings operativos. Tests de contrato actualizados. |
 | Widgets HTML | Los cinco archivos `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt` y `#htmlWidgetCustomService.txt` están en main y contienen la capa CSS `mm-avenir-light-presentation`, Avenir Light y transformación a mayúsculas. En `#html1` se ajustaron simetría/proporciones y responsive conservando su estilo y lógica. |
 
 ### Limpieza de deuda demostrada
@@ -37,6 +38,7 @@
 - Retirados JSDoc y mensajes de tests huérfanos asociados a una ruta de recuperación TPV retirada en #2168.
 - Normalizado el lector físico de movimientos y su fixture.
 - Retirado el modo de fixture local del builder AEAT runtime; fixture XML estático validado por XSD.
+- Retirado bypass standalone de confirmación que omitía handshake y logs de depuración con posible exposición de datos de reserva; warnings de fallos operativos se conservan.
 - Se preservan hooks CMS, validadores, ledger append-only, controles de autorización, historial y helpers con consumidores. No hay evidencia suficiente para purga adicional por similitud de nombre.
 - Esta PR de consolidación no elimina más código funcional: solo se borraría código adicional tras demostrar ausencia de callers, consumidores, referencias en Wix Editor y valor probatorio.
 
@@ -44,7 +46,7 @@
 
 Los cinco ficheros están presentes en GitHub main y la lectura directa confirma Avenir Light, mayúsculas y el identificador de presentación común. El trabajo visual de `#html1` mantiene el estilo y se limita a proporciones/simetría y responsive.
 
-**Pendiente:** sincronización manual de los cinco embeds con Wix Editor clásico y comprobación visual en Runtime/Preview. El contenido en Git no demuestra que Wix esté usando esos bytes.
+**Pendiente:** sincronización manual de los cinco embeds con Wix Editor clásico y comprobación visual en Runtime/Preview. La retirada del bypass local en #2213 no acredita sincronización ni validación visual. El contenido en Git no demuestra que Wix esté usando esos bytes.
 
 ## 4. Decisiones de negocio vigentes
 
