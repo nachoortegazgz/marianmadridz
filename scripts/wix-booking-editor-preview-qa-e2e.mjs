@@ -85,7 +85,7 @@ function safeError(error) {
             .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[REDACTED_PHONE]")
             .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
             .replace(/https?:\/\/\S+/gi, "[REDACTED_URL]")
-            .slice(0, 400),
+            .slice(0, 1000),
     };
 }
 async function persistReport() {
@@ -150,7 +150,27 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
         }
         await page.waitForTimeout(250);
     }
-    throw Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND:" + label), {
+    const diagnostics = await Promise.all(page.frames().map(async (candidate) => {
+        let host = "unknown";
+        let path = "unknown";
+        try {
+            const url = new URL(candidate.url());
+            host = url.hostname;
+            path = url.pathname;
+        } catch {
+            // about:blank and detached frames are represented without URLs.
+        }
+        let title = "";
+        let body = "";
+        try {
+            title = await candidate.title();
+            body = normalizeText(await candidate.locator("body").innerText({ timeout: 1500 })).slice(0, 180);
+        } catch {
+            // Opaque/detached frames may not expose content.
+        }
+        return { host, path, title: String(title).slice(0, 100), body };
+    }));
+    throw Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND:" + label + ":" + JSON.stringify(diagnostics).slice(0, 1200)), {
         code: "WIX_PREVIEW_MENU_ITEM_NOT_FOUND",
         label,
     });
