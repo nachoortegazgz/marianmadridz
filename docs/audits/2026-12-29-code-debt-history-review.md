@@ -36,7 +36,7 @@
 - `cleanupSyntheticExecutionTraces` conserva su paginación de 20 páginas; la lectura de trazas tiene su máximo independiente de 100.
 - `MovimientosCaja`, `TransaccionesTPV`, cierres y libros conservan las políticas append-only y evidencia histórica.
 
-## PRs pendientes y decisión
+## PRs revisadas y decisión
 
 ### PR #2173 — extracción del reader físico (integrada)
 
@@ -46,11 +46,12 @@
 - La primera ejecución detectó la fixture incorrecta `TPV_LEDGER_V3`; se corrigió a `TPV_LEDGER_SOURCE`.
 - Backend offline quality gates y Wix platform guards SUCCESS en el head probado `e5e97d6a9bc4cae0155e35db06a6d439c4fba874`; squash integrado `7f06391b44ccbaee51bdba2559a0bac7b7cca41f`.
 
-### PR #2177 — limpieza de residuos de recuperación
+### PR #2177 — limpieza de residuos de recuperación (integrada)
 
 - Retira el comentario huérfano que sobrevivió a #2168.
-- Actualiza los mensajes de tests que mencionaban el entrypoint eliminado y afirma que el core es el flujo terminal del módulo.
-- Backend offline quality gates y Wix platform guards SUCCESS sobre el SHA de código `881b622e5df83ca89ab4c09989e5ad4a095498af`. La documentación de esta auditoría se añadió después y debe validarse sobre el SHA final antes de integrar.
+- Actualiza los mensajes de tests que mencionaban el entrypoint eliminado y añade la aserción de que el core STAFF sigue siendo el flujo terminal.
+- Integrada por squash `2b93f4938971f636f3d755bd0370ba6b7d182a8b`.
+- CI post-merge sobre el SHA integrado: Backend offline quality gates run `52467997428` SUCCESS; Wix platform guards run `52467997421` SUCCESS; Documentation quality run `52467997506` SUCCESS.
 
 ### PR #2171 / #2176 — recuperación programada
 
@@ -72,4 +73,4 @@
 - No se hizo limpieza masiva de archivos o imports sin una búsqueda de referencias completa.
 - No se declara aceptación fiscal, Runtime ni RELEASE.
 
-**Dictamen:** limpieza focalizada ejecutada en ramas PR; la integración depende de CI terminal. No hay evidencia para una purga más amplia sin riesgo de eliminar controles activos o evidencia probatoria.
+**Dictamen:** limpieza focalizada integrada en `main@2b93f4938971f636f3d755bd0370ba6b7d182a8b`; los tres controles post-merge (Backend, Wix platform guards y Documentation quality) terminaron SUCCESS. No hay evidencia para una purga más amplia sin riesgo de eliminar controles activos o evidencia probatoria.
