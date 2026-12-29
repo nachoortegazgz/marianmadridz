@@ -14,7 +14,7 @@ Auditoría de autoridad, fuentes canónicas, algoritmo F0–F12, autocorrección
 
 ## Evidencias
 - Main F0 `6a09dd011b885b74fd5fa24c4acaae7799429be1`: Wix platform guards SUCCESS run `52469610990`; Documentation quality SUCCESS run `52469611031`; Backend offline quality gates SUCCESS run `52469611106`.
-- En el último SHA observado de PR #2174 `ef69e67e008fcf7f34046b252fd20432ff251a9f`: Documentation quality SUCCESS run `52470252311`; Wix platform guards SUCCESS run `52470252251`; Backend offline quality gates IN_PROGRESS run `52470252394`.
+- Los checks de PR #2174 son específicos de su head SHA: consultar GitHub en vivo antes de integrar; los run IDs anteriores no acreditan el SHA más reciente.
 - No se ejecutaron npm local, Wix Runtime, tenant, E2E, CMS, pagos, SharePoint ni AEAT.
 
 ## Tareas pendientes
