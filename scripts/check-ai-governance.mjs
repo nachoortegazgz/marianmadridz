@@ -27,6 +27,6 @@ for (const file of ["docs/AGENT-SELF-CORRECTION-PROTOCOL.md", "docs/AI-PROJECT-C
 if (!/m[aá]ximo.{0,30}dos intentos/i.test(docs["docs/AGENT-SELF-CORRECTION-PROTOCOL.md"])) errors.push("self-correction protocol must cap repeated attempts at two");
 for (const state of ["EJECUTADO", "VERIFICADO", "CORRECTO", "PARCIAL", "PENDIENTE", "BLOQUEADO"]) if (!docs["docs/AI-OPERATING-CONTRACT.md"].includes(state)) errors.push(`missing outcome state: ${state}`);
 for (const heading of ["## Objetivo activo", "## Último SHA", "## Trabajo realizado", "## Evidencias", "## Tareas pendientes", "## Bloqueos", "## Restricciones", "## Siguiente acción"]) if (!docs["docs/CHAT-HANDOFF.md"].includes(heading)) errors.push(`handoff missing section: ${heading}`);
-if (!docs["docs/STATE-NOW.md"].includes("7f06391b44ccbaee51bdba2559a0bac7b7cca41f")) errors.push("STATE-NOW does not record verified F0 baseline SHA");
+if (!docs["docs/STATE-NOW.md"].includes("2b93f4938971f636f3d755bd0370ba6b7d182a8b")) errors.push("STATE-NOW does not record verified F0 baseline SHA");
 if (errors.length) { console.error("AI governance validation FAILED:\n" + errors.map((e) => "- " + e).join("\n")); process.exit(1); }
 console.log(`AI governance validation PASS: ${required.length} canonical files, F0–F12, merge gate, antibucle, outcome states and handoff.`);
