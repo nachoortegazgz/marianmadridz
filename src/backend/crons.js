@@ -74,6 +74,7 @@ CONCURRENCY,
 SDK_CONFIG,
 normalizeBookingType,
 BOOKING_TYPE,
+SHAREPOINT_SYNC_CONFIG,
 } from "backend/internalConfig";
 import { makeTraceId, _safeTrim, _looksLikeGuid, withTimeout, getUtcDateFromMadridLocal } from "public/mmUtils";
 import { readControlPayload } from "backend/data";
@@ -3189,6 +3190,9 @@ export async function reconcileAbandonedBookingCheckouts() {
 
 
 export async function syncSharePointRegistryJob() {
-    // runSharePointSync owns the single authoritative enable/disable gate.
+    // Scheduler entry point is fail-closed; disabled runs do not touch Wix or Graph.
+    if (SHAREPOINT_SYNC_CONFIG.ENABLED !== true) {
+        return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
+    }
     return runSharePointSync();
 }
