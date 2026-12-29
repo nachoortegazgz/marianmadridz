@@ -10,6 +10,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 - PR #2211 integrada: ejecución development-first; efectos reales/compartidos mantienen sus gates.
 - PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
 - PR #2217 integrada: actualización documental post-#2213.
+- PR #2221 abierta: consolidación documental basada en `main@f8fd057`; solo documentación, a la espera de CI final.
 - CI main HEAD: Backend quality gates SUCCESS (run `52485062535`); Markdown local links SUCCESS (run `52485062555`). Wix platform guards SUCCESS en `b86aa43` (run `52483828438`).
 - Branch protection: `main.protected=false`; issue #210 abierta.
 
@@ -25,6 +26,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 - Main HEAD y checks del corte registrados en STATE-NOW.
 - PR #2213 superó Backend, Wix platform guards y Documentation quality sobre su SHA final.
 - PR #2176: head `acbc70593b5b685b86483206b084a1a966d35689`; Backend quality gates FAILURE (`52483452690`), platform-guards SUCCESS (`52483452860`). El import `reconcilePendingTpvSaleInternal` no existe; #2168 retiró expresamente ese helper y el bypass `systemActorId` del core STAFF. No restaurar el bypass en el core interactivo; recuperación requiere capacidad backend separada y limitada a intenciones persistidas confirmadas.
+- La PR #2221 no modifica código funcional ni configuración Wix.
 - No se ejecutó Wix Runtime/E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación en esta intervención.
 
 ## Tareas pendientes
