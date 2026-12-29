@@ -10,7 +10,7 @@
 ## 1. Baseline Git y CI comprobado
 
 - `main` apunta a `714e19046977fadd0ba890093c333f9500c48b03`.
-- En ese SHA: Wix platform guards SUCCESS (run `52481940658`), Documentation quality SUCCESS (`52481940742`) y AEAT XML validator/gateway tests SUCCESS (`52481940780`). Backend offline quality gates (`52481940712`) estaba IN_PROGRESS en la última consulta de este corte; no declarar verde hasta resultado terminal.
+- En ese SHA: Wix platform guards SUCCESS (run `52481940658`), Documentation quality SUCCESS (`52481940742`) y AEAT XML validator/gateway tests SUCCESS (`52481940780`). Backend offline quality gates SUCCESS (`52481940712`).
 - PR #2205 (retirada de objetos `__test__`) y PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
 - Hay una sola PR funcional abierta: #2176. Durante esta consolidación, PR documental #2207 se cerró sin merge porque main avanzó antes de integrarla; esta actualización se reabre sobre el HEAD actual.
