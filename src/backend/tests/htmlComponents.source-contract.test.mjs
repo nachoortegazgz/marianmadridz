@@ -30,6 +30,7 @@ const confirmationPage = read("src/pages/ConfirmacionReserva.q5vps.js");
 const bookingDisplayBackend = read("src/backend/reservas.web.js");
 const bookingSaga = read("src/backend/booking/bookingSaga.js");
 const bookingCore = read("src/backend/booking/bookingCore.js");
+const bookingUtils = read("src/backend/booking/bookingUtils.js");
 const servicePage = read("src/pages/Pagina de servicio 2.xnfr4.js");
 const cashierBackend = read("src/backend/tpv/tpvCaja.web.js");
 
@@ -588,23 +589,38 @@ test("TPV modal content uses an allowlisted DOM builder and no HTML parsing sink
 });
 
 
-test("booking calendar and Cart V2 enforce full payment without booking deposits", () => {
-  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor:\s*null/);
-  assert.doesNotMatch(bookingDisplayBackend, /validThirtyPercentDeposit|expectedDepositMinor/);
-  assert.doesNotMatch(calendarHtml, /onlineDepositBreakdown|sumDeposit|sumBalance|Fianza online/);
-  assert.match(bookingSaga, /selectedPaymentOption = isOnline/);
-  assert.doesNotMatch(bookingSaga, /depositSelected|expectedOnlineDepositAmountMinor/);
-  assert.match(bookingCore, /payNowMinor === calculatedAmountMinor/);
-  assert.match(bookingCore, /payLaterMinor === 0/);
+test("booking payments use optional fixed CMS deposits and default to in-person", () => {
+  assert.match(bookingDisplayBackend, /depositType/);
+  assert.match(bookingDisplayBackend, /depositAmount/);
+  assert.match(bookingDisplayBackend, /nativeDepositMatches/);
+  assert.match(bookingDisplayBackend, /onlineDepositAmountMinor/);
+  assert.match(bookingSaga, /expectedOnlineDepositAmountMinor/);
+  assert.match(bookingSaga, /if \(isOnline && expectedOnlineDepositAmountMinor > 0\)/);
+  assert.match(bookingSaga, /expectedOnlinePayNowAmountMinor/);
+  assert.match(bookingCore, /payNowMinor === expectedOnlinePayNowAmountMinor/);
+  assert.match(bookingCore, /payLaterMinor === expectedOnlinePayLaterAmountMinor/);
   assert.match(calendarHtml, /Pagar en el salón \(presencial\)/);
   assert.match(calendarHtml, /Pagar ahora online/);
   assert.match(calendarHtml, /value="PRESENCIAL" checked/);
-  assert.match(calendarHtml, /if \(inPersonAllowed\) inPersonInput\.checked = true/);
-  assert.match(calendarHtml, /selectedAddons\(\)\.length>=3/);
+  assert.match(calendarHtml, /onlineDepositBreakdown/);
+  assert.match(calendarHtml, /maxAddOns:3/);
+  assert.match(calendarHtml, /selectedAddons\(\)\.length>=CONFIG\.maxAddOns/);
   assert.match(servicePage, /MAX_ADDONS_PER_BOOKING/);
   assert.match(bookingSaga, /MAX_ADDONS_PER_BOOKING = Number\(BOOKINGS_ADDON_CONFIG\?\.MAX_POR_RESERVA\) \|\| 3/);
+  assert.match(bookingUtils, /maxPerBooking = 3/);
+  assert.match(bookingUtils, /: 3;/);
 });
 
+test("customer confirmation and reservation display expose F1 only", () => {
+  assert.match(confirmationHtml, /Servicio F1:/);
+  assert.match(confirmationHtml, /Inicio F1:/);
+  assert.doesNotMatch(confirmationHtml, /Fase 2|F2|horaF2|bookingIdF2|slotF2Start|slotF2End/);
+  assert.match(confirmationPage, /slotF1\?\.localStartDate/);
+  assert.doesNotMatch(confirmationPage, /horaF2|bookingIdF2|slotF2Start|slotF2End|isCombined/);
+  assert.match(bookingSaga, /serviceName: _safeTrim\(serviceConfig\.title/);
+  assert.match(bookingDisplayBackend, /DUAL_F1/);
+  assert.match(bookingDisplayBackend, /customerBookingType/);
+});
 
 test("all HTML components use the Avenir Light uppercase presentation layer", () => {
   for (const [label, html] of [
