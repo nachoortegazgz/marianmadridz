@@ -413,9 +413,10 @@ export async function createBookingCartCheckout(
     }
 
     if (!Number.isSafeInteger(expectedBookingAmountMinor) || expectedBookingAmountMinor <= 0 ||
-        !Number.isSafeInteger(expectedOnlinePayNowAmountMinor) ||
-        expectedOnlinePayNowAmountMinor <= 0 ||
-        expectedOnlinePayNowAmountMinor > expectedBookingAmountMinor) {
+        (expectedOnlinePayNowAmountMinor !== null &&
+            (!Number.isSafeInteger(expectedOnlinePayNowAmountMinor) ||
+                expectedOnlinePayNowAmountMinor <= 0 ||
+                expectedOnlinePayNowAmountMinor > expectedBookingAmountMinor))) {
         throw createBookingError(
             ERROR_CODES.CHECKOUT_FAILED,
             "Validated full booking and online pay-now amounts in EUR minor units are required for Cart V2 checkout.",
