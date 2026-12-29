@@ -705,35 +705,13 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         ? nativeService.payment.pricingPlanIds
         : [];
     const hasPricingPlan = nativePaymentOptions.pricingPlan === true || nativePricingPlanIds.length > 0;
-    const depositAmount = Number(nativeDeposit.value);
-    const depositMinor = Number.isFinite(depositAmount) ? Math.round(depositAmount * 100) : null;
-    const expectedDepositMinor = price !== null && price > 100 ? Math.round(price * 30) : null;
-    const validThirtyPercentDeposit = price !== null &&
-        price > 100 &&
-        currency === "EUR" &&
-        nativePaymentOptions.deposit === true &&
-        nativePaymentOptions.online === true &&
-        // Wix Bookings V2 runtime validation requires inPerson=false when deposit=true.
-        // The docs article describes the opposite for partial deposits; the live API
-        // rejects inPerson=true with INVALID_PAYMENT_OPTIONS (request 1798505593...).
-        nativePaymentOptions.inPerson === false &&
-        !hasPricingPlan &&
-        depositMinor !== null &&
-        depositMinor > 0 &&
-        depositMinor === expectedDepositMinor &&
-        _safeTrim(nativeDeposit.currency).toUpperCase() === currency &&
-        nativeFixedPayment.fullUpfrontPaymentAllowed !== true;
-    const onlinePayment = price !== null && price > 100
-        ? validThirtyPercentDeposit
-        : false;
+    // MVP: no booking deposit. Both channels are full-price payment options;
+    // eligibility still follows the native Wix service capabilities.
+    const validFixedPrice = price !== null && price > 0 && currency === "EUR" && !hasPricingPlan;
+    const onlinePayment = validFixedPrice && nativePaymentOptions.online === true;
     const inPersonPayment = nativeService?.payment?.rateType === "NO_FEE"
         ? nativePaymentOptions.inPerson === true
-        : price !== null &&
-            price <= 100 &&
-            currency === "EUR" &&
-            nativePaymentOptions.inPerson === true &&
-            nativePaymentOptions.deposit !== true &&
-            !hasPricingPlan;
+        : validFixedPrice && nativePaymentOptions.inPerson === true;
     const title = _safeTrim(nativeService.name) || "Servicio";
     const slug = _safeTrim(nativeService.mainSlug?.name || _readField(service, "slug")) || null;
     const mainMedia = _extractMediaUrl(nativeService.media?.mainMedia || _readField(service, "mainMedia"));
@@ -770,7 +748,7 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
         clientHidden: clientHidden || nativeService.hidden === true,
         onlinePayment,
         inPersonPayment,
-        onlineDepositAmountMinor: validThirtyPercentDeposit ? depositMinor : null,
+        onlineDepositAmountMinor: null,
         nativeOnlineBookingEnabled: nativeService.onlineBooking?.enabled === true,
         // Wix Bookings service.staffMemberIds are RESOURCE IDs, not staffMember IDs.
         // Keep this internal-only field for resource fallback and revalidation.
