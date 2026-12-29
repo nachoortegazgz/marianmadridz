@@ -618,17 +618,21 @@ test("all HTML components use the Avenir Light uppercase presentation layer", ()
 });
 
 test("booking calendar layout is consolidated and has no stale two-column child placement", () => {
-  const viewportStyle = calendarHtml.match(/<style id="mm-viewport-layout">([\\s\\S]*?)<\\/style>/)?.[1] || "";
+  const viewportStart = calendarHtml.indexOf('<style id="mm-viewport-layout">');
+  const viewportEnd = calendarHtml.indexOf("</style>", viewportStart);
+  const viewportStyle = viewportStart >= 0 && viewportEnd > viewportStart
+    ? calendarHtml.slice(viewportStart, viewportEnd)
+    : "";
   assert.ok(viewportStyle.length > 0, "calendar viewport layout stylesheet must exist");
   assert.doesNotMatch(calendarHtml, /id="mm-booking-layout-proportions"/,
     "the separate layout override must not return");
-  assert.match(viewportStyle, /grid-template-columns:minmax\\(230px,\\.9fr\\) minmax\\(0,2\\.1fr\\)/);
-  assert.match(viewportStyle, /grid-template-columns:minmax\\(0,1\\.9fr\\) minmax\\(285px,\\.95fr\\)/);
-  assert.match(viewportStyle, /grid-template-columns:minmax\\(0,1fr\\); gap:16px; align-content:start/);
-  assert.doesNotMatch(viewportStyle, /grid-column:2|grid-row:1\\s*\\/\\s*span 2/,
+  assert.match(viewportStyle, /grid-template-columns:minmax\(230px,\.9fr\) minmax\(0,2\.1fr\)/);
+  assert.match(viewportStyle, /grid-template-columns:minmax\(0,1\.9fr\) minmax\(285px,\.95fr\)/);
+  assert.match(viewportStyle, /grid-template-columns:minmax\(0,1fr\); gap:16px; align-content:start/);
+  assert.doesNotMatch(viewportStyle, /grid-column:2|grid-row:1\s*\/\s*span 2/,
     "old two-column calendar placement would create an implicit grid column");
-  assert.match(viewportStyle, /@media \\(max-width:768px\\)/);
-  assert.match(viewportStyle, /\.panel, \.layout > aside \\{ padding:16px; \\}/);
+  assert.match(viewportStyle, /@media \(max-width:768px\)/);
+  assert.match(viewportStyle, /\.panel, \.layout > aside \{ padding:16px; \}/);
 });
 
 test("HTML widgets do not download remote font families superseded by the Avenir presentation layer", () => {
@@ -639,7 +643,7 @@ test("HTML widgets do not download remote font families superseded by the Avenir
     ["admin", adminHtml],
     ["service widget", serviceHtml],
   ]) {
-    assert.doesNotMatch(html, /fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/i,
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i,
       label + " must not fetch unused font assets");
   }
 });
