@@ -3,45 +3,56 @@
 **Corte:** 2026-12-29. STATE-NOW es la única fuente del estado operativo global.
 
 ## Objetivo activo
-Mantener la integración Git consolidada y preparar la aceptación Runtime/tenant sin activar efectos externos no autorizados. RELEASE sigue NO-GO.
+Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos externos no autorizados. RELEASE sigue NO-GO.
 
 ## Último SHA
-- Repo: nachoortegazgz/marianmadridz, rama main.
-- SHA observado tras integrar PR #2202: dffaa55dfae2d7a8ae7cfb3b1f431bd8af31737f. Revalidar main live antes de actuar.
-- Baseline funcional: 70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7; commits posteriores documentales y prueba contractual #2195.
-- PR #2202 integrada: Backend offline SUCCESS (52474082124) y Documentation quality SUCCESS (52474082251) en head 253e4a1ccfa94b8c725033f5da79362db2e864f3; Wix guards no aplican a cambios Markdown.
-- Main post-merge #2202: Documentation quality SUCCESS (52474297389); Backend offline quality gates (52474297369) SUCCESS.
-- Única PR abierta: #2176 Draft, head 60e05042e12c06a80344d42d669a009b608e2d54, base SHA antigua ae13d30033ad1a02d01d34c7ac7cef2b3ae27763, mergeable=false. No fusionar ni activar: job horario y writer de recuperación TPV requieren autorización específica.
-- PR #2197 y #2200 cerradas sin merge por quedar supersedidas.
+- Repo: `nachoortegazgz/marianmadridz`, rama `main`.
+- HEAD: `b86aa43c5a5e6f79770e44df2a4942943b8e6b79`.
+- Post-merge main: Backend offline SUCCESS (`52483828257`), Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`).
+- PR #2213 integrada: head `fdeaf60dec20812cba748e39707106bb5bce5a8b`; Backend SUCCESS (`52483581750`), Wix guards SUCCESS (`52483581746`), Documentation SUCCESS (`52483581755`).
+- Branch protection: `main.protected=false`; issue #210 abierta.
+- PR #2176: OPEN no-Draft, head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. No integrar job/cron ni writer TPV sin autorización específica.
+- PR #2214 consolidación documental y #2213 cleanup frontend integradas; #2207, #2210 y #2212 cerradas sin merge por supersedidas.
 
 ## Trabajo realizado
-- PR2/PR3, Bizum, cierres Z, reader físico, CSV y paginación integrados; ver auditorías desde INDEX.md.
-- #2177 retiró JSDoc huérfano y lenguaje de tests residual; #2173 corrigió reader físico/fixture.
-- #2182 mantiene SharePoint default-off/fail-closed. #2195 añade aserciones de origen de cierres Z y exclusión de HistoricoCierresZ sin activar Graph.
-- #2202 integra inventario de las 30 issues y actualiza STATE-NOW, AI-CONTEXT, handoff e índice.
+- TPV: Bizum, fuente canónica de cierres Z, reader físico de `MovimientosCaja`, paginación de trazas y CSV administrativo/libro de facturas.
+- #2182: SharePoint writer default-off y fail-closed; #2195 añade contratos de origen de cierres Z y exclusión del histórico.
+- #2204: generación de marcadores QA aislada en scripts; runtime acepta solo marcadores explícitos.
+- #2205: retirados objetos `__test__` de `eventLog.js` y `fiscalAggregator.web.js`.
+- #2206: eliminado `LOCAL_FIXTURE/PRUEBA_ONLY` del builder AEAT runtime; solo `TEST_EXTERNAL`, XML golden estático de CI.
+- #2211: AGENTE actualizado a ejecución development-first; mutaciones solo en entornos realmente aislados; Test Site sigue compartiendo CMS LIVE.
+- #2213: retirado bypass standalone local, helper query-param huérfano y logs de depuración frontend; handshake nonce/bridge obligatorio.
+- Cinco embeds Avenir Light/mayúsculas presentes en main; #html1 mantiene estilo con ajustes de simetría/proporción.
+- Auditoría: [consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
 
 ## Evidencias
-- PR #2202 checks SUCCESS en SHA final 253e4a1ccfa94b8c725033f5da79362db2e864f3.
-- Main post-merge #2202: Documentation SUCCESS; Backend run 52474297369 IN_PROGRESS en última lectura.
-- Branch API devuelve protected=false; issue #210 abierta.
-- No se ejecutó Wix Runtime, E2E, tenant, CMS, pagos, SharePoint, jobs ni publicación en esta intervención.
+- Main HEAD y workflows post-merge descritos arriba.
+- PR #2213 checks SUCCESS sobre SHA exacto; diff limitado a tres widgets, una página Velo, tests contractuales y auditoría.
+- 30 issues abiertas reconsultadas; inventario en la auditoría vigente.
+- PR #2176: checks SUCCESS sobre head antiguo; no es mergeable con main.
+- No se ejecutó Wix Runtime/E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación en esta intervención.
 
 ## Tareas pendientes
-- Resolver los 30 issues abiertos según su criterio; inventario completo en audits/2026-12-29-project-closeout-review.md.
-- Confirmar el resultado post-merge Backend quality gates en main SHA dffaa55.
-- Mantener #2176 Draft hasta autorización específica para job/cron y escrituras TPV.
+- Resolver incidencias P0 de integridad TPV/automatizaciones mediante cambios offline focalizados y PRs, sin activar jobs.
+- Preparar batería Runtime autenticada cuando los efectos externos estén contenidos y el tenant/gates autorizados.
+- Revalidar read-only la configuración Bookings de depósitos antes de afirmar que el 30% está aplicado.
+- Sincronizar los cinco embeds al Wix Editor clásico y verificar visualmente en Runtime.
+- Mantener #2176 sin merge hasta autorización específica, actualización con main y CI sobre SHA final.
 
 ## Bloqueos
-- RELEASE NO-GO: Runtime/E2E, Wix Editor, roles efectivos, caja tras recuento físico, F1/F2/Cart V2, conciliación TPV y hardware no aceptados.
-- No se ha aplicado protección de rama; requiere intervención del propietario/admin.
+- RELEASE NO-GO: Runtime/E2E, roles efectivos, caja tras recuento físico, F1/F2/Cart V2, conciliación TPV y hardware no aceptados.
+- Branch protection no configurada.
 - No se ha demostrado sincronización Git→Wix Editor ni lectura autenticada completa del tenant.
+- Configuración efectiva de depósitos Bookings no revalidada; existe contradicción documental histórica, registrada en STATE-NOW.
 
 ## Restricciones
-- No activar pagos/capturas, notificaciones, automatizaciones, jobs, Graph writers, cambios ACL/secrets, remisiones AEAT ni publicación.
+- #2211 no convierte Test Site en sandbox: `?rc=test-site` comparte CMS LIVE; las mutaciones sobre datos compartidos siguen sujetas a gates/autorización.
+- No activar pagos/capturas reales, notificaciones, automatizaciones, jobs, Graph writers, cambios ACL/secrets, remisiones AEAT ni publicación.
 - AEAT/Veri*Factu fuera del MVP; mantener TEST_EXTERNAL y producción fiscal bloqueada.
 - No purgar hooks, validadores, helpers con consumidores ni evidencia histórica por similitud de nombre.
+- Caja 300 EUR es referencia; no inicializar sin recuento físico.
 
 ## Siguiente acción
-1. Confirmar Backend offline quality gates post-merge sobre main@dffaa55.
-2. Mantener #2176 Draft hasta autorización expresa.
-3. Continuar aceptación Runtime/tenant solo con gates autorizados; no cerrar issues sin evidencia del criterio.
+1. Continuar desde main actual y los issues abiertos; no repetir auditorías de código ya demostradas.
+2. Mantener #2176 sin merge hasta autorización específica para job/cron y writer TPV.
+3. Preparar aceptación Runtime cuando los gates y efectos externos estén controlados.

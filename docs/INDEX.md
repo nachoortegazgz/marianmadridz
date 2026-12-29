@@ -25,11 +25,16 @@
 - [Paridad producción/QA: retirada de generación de marcadores del runtime](audits/2026-12-29-production-parity-qa-marker-runtime.md) — generación aislada en scripts; backend operativo sin flag ni modo de generación.
 - [Retirada de test hooks del runtime](audits/2026-12-29-runtime-test-hook-removal.md) — exportaciones de helpers sin objetos `__test__` en módulos desplegables.
 - [Retirada de LOCAL_FIXTURE del runtime AEAT](audits/2026-12-29-aeat-local-fixture-runtime-removal.md) — builder backend limitado a `TEST_EXTERNAL`; fixture XML estático validado por XSD.
+- [Retirada de depuración local del frontend](audits/2026-12-29-frontend-local-debug-removal.md) — sin bypass standalone de handshake ni logs de desarrollo en widgets publicados.
 - [Gate SharePoint default-off](audits/2026-12-29-sharepoint-writer-default-off.md) — restauración del bloqueo por defecto del writer externo.
 
 ## Cierre e inventario — 2026-12-29
 
 - [Auditoría de cierre e inventario vivo](audits/2026-12-29-project-closeout-review.md) — estado GitHub, PR #2195, PR #2176, 30 issues abiertas, limpieza de código y límites de aceptación.
+
+## Consolidación vigente — 2026-12-29
+
+- [Consolidación vigente de código, decisiones y backlog](audits/2026-12-29-current-repo-consolidation.md) — HEAD `d2245b9b`, #2211 integrada, limpiezas de runtime, cinco embeds HTML, decisiones de negocio, PR #2176 y 30 issues.
 
 ## Estado consolidado actual
 

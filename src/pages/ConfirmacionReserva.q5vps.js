@@ -12,8 +12,6 @@ CORRECCIONES v1.5:
   - CONF-12 (P0): createWidgetBridge comparte el protocolo version 1,
     bridgeId del peer y nonce CSPRNG de 64 hex. El iframe valida origen
     exacto, bridgeId, nonce y correlación antes de aceptar contexto.
-  - CONF-13 (P1): __debug_standalone requiere localhost y doble opt-in;
-    no existe bypass de handshake en Preview publicado o producción.
   - CONF-11 (P0): navegación desde el HTML vía MM_NAV. El HTML envía
     { target: "MIS_RESERVAS" | "HOME" | "RESERVA_ONLINE" } y Velo traduce
     el destino lógico a URL real usando URLS.* de mmUtils.

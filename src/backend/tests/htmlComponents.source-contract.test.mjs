@@ -396,7 +396,7 @@ test("service widget diagnostics never log raw service DTOs, message payloads or
   assert.doesNotMatch(serviceHtml, /console\.(?:warn|error)\([\s\S]{0,160},\s*(?:error|ctxError|message\.payload)\s*\)/);
   assert.doesNotMatch(serviceHtml, /renderService input/);
   assert.match(serviceHtml, /const safeDiagnosticCode =/);
-  assert.match(serviceHtml, /MM_CONTEXT_RECEIVED/);
+  assert.doesNotMatch(serviceHtml, /MM_CONTEXT_RECEIVED|console\.debug\s*\(/);
   assert.match(serviceHtml, /MM_BOOK_ERROR/);
 });
 

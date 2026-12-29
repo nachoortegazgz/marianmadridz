@@ -13,6 +13,8 @@ test("confirmation widget uses version 1 peer bridge with CSPRNG nonce and exact
   const html = read("#html2.txt");
   const velo = read("src/pages/ConfirmacionReserva.q5vps.js");
   const bridge = read("src/public/widgetBridge.js");
+  const calendar = read("#html1.txt");
+  const serviceWidget = read("#htmlWidgetCustomService.txt");
 
   assert.match(html, /var BRIDGE_PROTOCOL_VERSION = 1/);
   assert.match(html, /var HANDSHAKE_NONCE = randomHex\(32\)/);
@@ -23,8 +25,9 @@ test("confirmation widget uses version 1 peer bridge with CSPRNG nonce and exact
   assert.match(html, /msg\.bridgeId !== BRIDGE_ID/);
   assert.match(html, /msg\.payload\.nonce !== HANDSHAKE_NONCE/);
   assert.doesNotMatch(html, /version:\s*"1\.0"/);
-  assert.match(html, /localDebugHost && getQueryParam\("__debug"\) === "1"/);
-  assert.doesNotMatch(html, /getQueryParam\("__debug_standalone"\) === "1"\s*\)\s*\{\s*renderConfirmation/);
+  assert.doesNotMatch(html, /__debug_standalone|localDebugHost|getQueryParam/);
+  assert.match(html, /if \(!HANDSHAKE_NONCE \|\| !BRIDGE_ID\)/);
+  assert.doesNotMatch(html, /console\.info/);
 
   assert.match(velo, /createWidgetBridge\(htmlWidget/);
   assert.match(velo, /usePeerBridgeId:\s*true/);
@@ -34,6 +37,8 @@ test("confirmation widget uses version 1 peer bridge with CSPRNG nonce and exact
   assert.doesNotMatch(velo, /MM_CONFIRMATION_READY|version:\s*"1\.0"/);
   assert.match(bridge, /usePeerBridgeId/);
   assert.match(bridge, /requireNonce/);
+  assert.doesNotMatch(calendar, /console\.info/);
+  assert.doesNotMatch(serviceWidget, /console\.debug/);
 });
 
 test("TPV modal renderer constrains inline CSS and avoids HTML injection sinks", () => {
