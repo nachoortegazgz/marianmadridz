@@ -323,13 +323,15 @@ function buildConfirmationWidgetPayload(context, displayData) {
         booking.slotStart ||
         booking.startDate ||
         booking.slotF1?.localStartDate ||
-        context.slotStart
+        context.slotStart ||
+        displayData?.slotStart
     );
     const slotEnd = slotValue(
         booking.slotEnd ||
         booking.endDate ||
         booking.slotF1?.localEndDate ||
-        context.slotEnd
+        context.slotEnd ||
+        displayData?.slotEnd
     );
     let fecha = safeText(booking.fecha || context.fecha || "", 80);
     let hora = safeText(booking.hora || context.hora || "", 20);
@@ -369,6 +371,8 @@ function mapBackendResultToUI(data) {
         bookingId: _toPublicBookingReference(data && data.bookingReference),
         serviceName: _safeTrim(data && data.serviceName) || "Servicio reservado",
         dateTime: formatDateTime(data && data.slotStart),
+        slotStart: data && data.slotStart,
+        slotEnd: data && data.slotEnd,
         totalAmount: 0,
         status: (data && data.bookingStatus) || "CONFIRMED",
     };
