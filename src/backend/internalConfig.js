@@ -1007,10 +1007,6 @@ export function resolveAeatEnvironment(requestedEnvironment) {
 }
 
 
-// Automatic QA markers are opt-in; explicit caller markers remain supported.
-export const QA_RECORD_MARKERS_ENABLED = false;
-
-
 // External SharePoint writes remain disabled until the owner explicitly approves
 // tenant identity, ACL/app-only grant, projection privacy and Runtime read-back gates.
 export const SHAREPOINT_SYNC_CONFIG = Object.freeze({
