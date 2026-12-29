@@ -90,7 +90,7 @@ La actualización de este informe genera un SHA posterior; los checks deben volv
 
 ## 7. Límites y evidencia
 
-Baseline GitHub consultado: `main@f2c025df46e505586ad7a5d1669b305d279b84d1`. Wix platform guards SUCCESS y Backend offline quality gates IN_PROGRESS en el SHA F0. Documentation quality SUCCESS en el SHA previo.
+Baseline GitHub consultado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`. Wix platform guards SUCCESS y Backend offline quality gates IN_PROGRESS en el SHA F0. Documentation quality SUCCESS en el SHA previo.
 
 No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoint, automatizaciones ni publicación. La validación final depende del workflow Documentation quality de esta PR.
 
@@ -102,3 +102,8 @@ No se ejecutó npm local ni Runtime Wix, tenant, E2E, CMS, pagos, Graph/SharePoi
 - Continuidad: VERIFICADO por validador, test node:test y enlaces internos.
 - Estado operativo: baseline F0 revalidado en main; la comprobación post-merge queda pendiente hasta integrar la PR.
 - Código funcional y sistemas externos: fuera de alcance, no modificados.
+
+
+## 9. Solapamiento con PR #2179 y conservación de evidencia
+
+La PR #2179 propone 30 eliminaciones, incluidas `docs/AI-HISTORY.md`, `docs/ARCHIVE-MANIFEST.md`, `docs/DOCUMENTATION-INVENTORY.md`, snapshots fechados de STATE-NOW, ADRs y dossiers históricos. Estas eliminaciones no se incluyen en esta PR. Se dejó comentario de revisión en #2179 solicitando conservar íntegramente la evidencia histórica o mantenerla en el árbol de archivo con referencias. Esta consolidación conserva AI-HISTORY y los documentos históricos; no integra la limpieza destructiva.
