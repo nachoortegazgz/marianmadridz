@@ -10,7 +10,7 @@
 ## 1. Baseline Git y CI comprobado
 
 - `main` apunta a `98906b8c702324fc777a9ff34b8fb3aa97c8114a`. Es un revert de un commit accidental; el árbol Git coincide con `f8fd057`.
-- En `main@98906b8`: Backend quality gates IN_PROGRESS (`52487463241`) y Markdown local links SUCCESS (`52487463227`). En `main@f8fd057` ambos checks habían terminado SUCCESS. En el SHA funcional `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`).
+- En `main@98906b8`: Backend quality gates SUCCESS (`52487463241`) y Markdown local links SUCCESS (`52487463227`). En `main@f8fd057` ambos checks habían terminado SUCCESS. En el SHA funcional `b86aa43`: Wix platform guards SUCCESS (`52483828438`), Documentation quality SUCCESS (`52483828265`) y Backend offline quality gates SUCCESS (`52483828257`).
 - PR #2205 (retirada de objetos `__test__`), PR #2206 (retirada de `LOCAL_FIXTURE` runtime AEAT), PR #2211 (gobierno development-first), PR #2213 (retirada de depuración local frontend) y PR #2217 (continuidad documental post-#2213) están integradas en main.
 - API de ramas: `main.protected=false`; no se ha cambiado protección ni reglas de rama.
 - PR #2176 permanece abierta. PR #2216 se cerró sin merge; su snapshot documental quedó supersedido por esta consolidación. PR documentales #2207, #2210, #2212, #2216, #2218, #2219 y #2220 se cerraron sin merge por quedar supersedidas; #2214 integró la consolidación anterior.
