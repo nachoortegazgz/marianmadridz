@@ -8,7 +8,7 @@ on:
         description: "Exact Test Site root URL; rc=test-site is a route marker and owner has attested isolated CMS/library"
         required: true
         type: string
-        default: "https://www.marianmadrid.es/?rc=test-site"
+        default: "https://www.marianmadrid.es/reserva-online?rc=test-site"
       simple_booking_url:
         description: "Optional exact simple-booking service URL; leave blank for discovery"
         required: false
@@ -55,8 +55,8 @@ jobs:
       WIX_BOOKING_E2E_MODE: sandbox-write
       WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}
-      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url || 'https://www.marianmadrid.es/booking-calendar/corte-de-autor-styling?rc=test-site' }}
-      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url || 'https://www.marianmadrid.es/booking-calendar/balayage-signature-degradado-natural?rc=test-site' }}
+      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
+      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
       WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
       WIX_BOOKING_TEST_NAME: Nacho Ortega
       WIX_BOOKING_E2E_REPORT: wix-booking-preview-runtime-report.json
