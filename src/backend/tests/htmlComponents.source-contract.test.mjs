@@ -182,7 +182,7 @@ test("confirmation page supports direct query return with server-side booking au
   assert.match(confirmationPage, /slotEnd: data && data\.slotEnd/);
   assert.match(confirmationPage, /displayData\?\.slotStart/);
   assert.match(confirmationPage, /displayData\?\.slotEnd/);
-  assert.match(bookingDisplayBackend, /\["slotStart", "slotEnd", "totalAmount"\]/);
+  assert.match(bookingDisplayBackend, /\["slotStart", "slotEnd"\]/);
   assert.match(bookingDisplayBackend, /getConfirmedBookingForDisplay = webMethod\(\s*Permissions\.Anyone/);
   assert.match(bookingDisplayBackend, /_validateAndConsumeDisplayToken\(displayToken/);
   assert.match(bookingDisplayBackend, /citaMemberId !== guardMemberId/);
