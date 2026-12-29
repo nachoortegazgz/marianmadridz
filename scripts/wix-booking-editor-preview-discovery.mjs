@@ -51,6 +51,9 @@ const report = {
     editorTitle: null,
     editorAuthenticationRequired: false,
     editorFrameCount: 0,
+    editorVisibleText: "",
+    editorControls: [],
+    editorLinks: [],
     pageHttpStatus: null,
     finalHost: null,
     finalPath: null,
@@ -79,9 +82,18 @@ try {
     report.editorFinalPath = (() => { try { return new URL(page.url()).pathname; } catch { return "/"; } })();
     report.editorTitle = await page.title().catch(() => "");
     report.editorFrameCount = page.frames().length;
-    const editorText = (await Promise.all(page.frames().slice(0, 20).map((frame) =>
+    const editorTexts = await Promise.all(page.frames().slice(0, 20).map((frame) =>
         frame.locator("body").innerText({ timeout: 1500 }).catch(() => "")
-    ))).join(" ");
+    ));
+    const editorText = editorTexts.join(" ");
+    report.editorVisibleText = safeText(editorText);
+    report.editorControls = (await Promise.all(page.frames().slice(0, 20).map((frame) =>
+        frame.locator('button, [role="button"], [role="menuitem"], a')
+            .evaluateAll((nodes) => nodes.map((node) => String(node.innerText || node.getAttribute("aria-label") || node.title || "").trim())
+                .filter(Boolean).slice(0, 40))
+            .catch(() => [])
+    ))).flat().map((value) => safeText(value)).slice(0, 100);
+    report.editorLinks = (await collectBookingPreviewLinks(page)).map(safeLink).slice(0, 100);
     report.editorAuthenticationRequired = isPreviewAuthenticationRequired({
         url: page.url(),
         frameUrls: page.frames().map((frame) => frame.url()),
