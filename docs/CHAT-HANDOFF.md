@@ -11,7 +11,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 - PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
 - CI main HEAD: Backend offline SUCCESS (`52485062535`) y Documentation quality SUCCESS (`52485062555`). Wix platform guards SUCCESS en el SHA de código `b86aa43` (`52483828438`).
 - PR #2176: Backend offline FAILURE por import no exportado `reconcilePendingTpvSaleInternal`; Wix platform guards SUCCESS. No fusionar por fallo y por job/writer financiero pendiente de autorización.
-- PR #2218 documental: Documentation quality SUCCESS, pero base antigua `783d076`, un commit detrás de main y `mergeable_state=dirty`; se reemplaza por consolidación r4.
+- PR #2218 cerrada sin merge; PR #2220 sustituye la reconciliación documental desde la base actual `f8fd057`, CI pendiente.
 - Branch protection: `main.protected=false`; issue #210 abierta.
 
 ## Trabajo realizado
@@ -31,7 +31,7 @@ Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reale
 ## Tareas pendientes
 - Diagnosticar Backend quality gates FAILURE de PR #2176; actualizar su rama con main y repetir CI sobre el SHA final.
 - Backend offline y Documentation quality están SUCCESS en main `f8fd057`; Wix platform guards están SUCCESS en el último SHA con código `b86aa43`.
-- Reemplazar PR #2218 documental desactualizada con la consolidación r4 y cerrar la rama anterior.
+- Completar CI y merge de PR #2220 solo cuando esté SUCCESS y `mergeable_state=clean`.
 - Continuar con el siguiente criterio P0/P1 independiente y pruebas offline focalizadas.
 - Preparar Runtime autenticado cuando el entorno y los efectos externos estén contenidos.
 
