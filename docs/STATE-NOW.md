@@ -23,7 +23,7 @@
 - Política comercial vigente: fianza fija opcional por servicio desde `ServiciosCatalogo.depositType/depositAmount`; importe actual 0 EUR, pago presencial por defecto y online como alternativa. Máximo tres complementos distintos por reserva/servicio.
 - Read-back Wix 2026-12-29: 34 prompts de grupos con tres opciones corregidos de «hasta 2» a «hasta 3»; inventario posterior de 94 servicios/68 grupos confirma cero límites superiores a tres y cero textos «hasta 2».
 - Read-back live 2026-12-29: Wix Bookings V2 94 servicios (70 visibles con online=true, inPerson=true, deposit=false; 24 F2 ocultos NO_FEE, online=false, inPerson=true). CMS ServiciosCatalogo 95 registros, todos depositAmount=0; 69 FIXED, 24 FREE y 2 con tipo vacío. El registro adicional sin serviceId es un PRICING_PLAN; los 94 servicios nativos tienen correspondencia CMS.
-- El código de fianza opcional, pago presencial por defecto, máximo tres complementos, ventana móvil de 15 días y confirmación F1-only está integrado en main por PR #2235; CI de PR y merge PASS. La vista nativa `/my-bookings` sigue sin E2E: issue #2236 abierta. El intento autenticado de 29-12-2026 se detuvo antes de escribir porque la ruta Test Site devolvió HTTP 404 mientras Wix estaba Draft.
+- El código de fianza opcional, pago presencial por defecto, máximo tres complementos, ventana móvil de 15 días y confirmación F1-only está integrado en main por PR #2235; CI de PR y merge PASS. La vista nativa `/my-bookings` sigue sin E2E: issue #2236 abierta. El intento autenticado de 29-12-2026 se detuvo antes de escribir porque la ruta Test Site no fue accesible mientras Wix estaba Draft (código HTTP exacto no registrado).
 
 ### TPV y caja
 - Medios MVP: efectivo, tarjeta externa y Bizum; pagos mixtos secuenciales; devoluciones en efectivo; movimientos, arqueo X y cierre Z.
@@ -44,10 +44,10 @@
 
 ## 3. Estado Wix y aceptación
 
-- GetSiteContext consultado el 2026-12-29 devuelve el sitio **Draft**, Editor clásico, Velo activo, EUR y `Europe/Madrid`, en contradicción con la lectura Published del 2026-12-28. La ruta autenticada `?rc=test-site` respondió HTTP 404 en el E2E run [52542193545](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193545); no se publicó ni desplegó. Ninguna lectura acredita que el HEAD GitHub esté sincronizado con Wix.
+- GetSiteContext consultado el 2026-12-29 devuelve el sitio **Draft**, Editor clásico, Velo activo, EUR y `Europe/Madrid`, en contradicción con la lectura Published del 2026-12-28. La ruta autenticada `?rc=test-site` no fue accesible en el E2E run (código HTTP exacto no registrado) [52542193545](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193545); no se publicó ni desplegó. Ninguna lectura acredita que el HEAD GitHub esté sincronizado con Wix.
 - Cinco embeds versionados: `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt` y `#htmlWidgetCustomService.txt`. Git confirma su contenido; sincronización en Wix Editor y comprobación visual Runtime siguen NOT RUN.
 - PR #2213 retiró el modo local standalone de confirmación y logs de depuración; CI contractual pasó, pero no se ejecutó Wix Runtime ni publicación.
-- E2E de reservas/Members Area: intento autenticado bloqueado por HTTP 404 antes del submit; bookingSubmissionAttempted=false, businessWritesInvoked=false, sin reservas ni cambios CMS. QA runner offline CI PASS (1.738 tests, ESLint PASS) en run [52542193430](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193430). Siguen NOT RUN la persistencia/read-back de una nueva reserva y la visibilidad F1/F2 en Members Area. Roles, checkout, conciliación TPV, hardware y SharePoint Graph tampoco están aceptados en Runtime.
+- E2E de reservas/Members Area: intento autenticado bloqueado por error de acceso antes del submit (código HTTP exacto no registrado); bookingSubmissionAttempted=false, businessWritesInvoked=false, sin reservas ni cambios CMS. QA runner offline CI PASS (1.738 tests, ESLint PASS) en run [52542193430](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193430). Siguen NOT RUN la persistencia/read-back de una nueva reserva y la visibilidad F1/F2 en Members Area. Roles, checkout, conciliación TPV, hardware y SharePoint Graph tampoco están aceptados en Runtime.
 - **RELEASE: NO-GO.** CI offline verde no equivale a Runtime, tenant, E2E, despliegue ni aceptación comercial.
 
 ## 4. Prioridades abiertas
@@ -57,7 +57,7 @@
 3. Resolver criterios P0/P1 de reservas, TPV, roles, caja, automatizaciones y conciliación con pruebas focalizadas; después ejecutar Runtime autenticado cuando el entorno y los efectos estén contenidos.
 4. Sincronizar los cinco embeds con Wix Editor clásico y verificar visualmente en Runtime.
 5. Resolver branch protection mediante issue #210.
-6. Obtener una URL de Editor Preview accesible con sesión autenticada o habilitar un Test Site accesible; repetir E2E anotado de reserva dual, lectura CMS/Bookings y vista /my-bookings. No publicar el sitio para sortear el bloqueo HTTP 404.
+6. Obtener una URL de Editor Preview accesible con sesión autenticada o habilitar un Test Site accesible; repetir E2E anotado de reserva dual, lectura CMS/Bookings y vista /my-bookings. No publicar el sitio para sortear el bloqueo de acceso.
 7. Resolver issue #2236: si Members Area muestra F2, sustituir la lista por una vista propia F1-only sin alterar el writer F2.
 
 ## 5. Invariantes contractuales de referencia
