@@ -34,6 +34,7 @@ Resultado de la API:
 ## Código propuesto en esta PR
 
 - `src/backend/reservas.web.js`: elimina el gate de depósito exacto del 30 % y expone ambos canales según las opciones nativas de Wix. El DTO ya no expone importe de depósito.
+- `src/backend/booking/bookingSaga.js` y `bookingCore.js`: eliminan la exigencia de depósito, no envían `depositSelected` y exigen que Cart V2 cobre el total calculado íntegro (`payLater=0`).
 - `#html1.txt`: pago presencial por defecto y límite de tres selecciones en la interfaz.
 - `src/pages/Calendario de reservas 2.q39h6.js`: validación server-side de máximo tres complementos.
 - `src/public/mmUtils.js` y `src/backend/internalConfig.js`: configuración común de máximo tres.
