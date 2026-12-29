@@ -19,6 +19,15 @@
 
 Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyecciones; GitHub, código versionado; SharePoint, custodia documental. GitHub no demuestra sincronización con Wix Editor.
 
+## Último corte Git — 2026-12-29
+
+- `main` confirmado tras PR #2157: `aded1a04170e674bd324caa369934fb51612c9c0`.
+- PR #2154 y #2157 fusionadas por squash; no quedan PR abiertas en el corte documentado.
+- Cierres Z documentales leen `MovimientosCaja` filtrando `movementType=CIERRE` y `payloadFiscal.logicalCollection=TPV_LOGICAL_TICKET_Z`; `CajaActual.bizumAmount` recibe Bizum.
+- CSV de Libro Registro de Facturas Expedidas está cableado a las acciones de administración y al bridge TPV; el generador sigue en `fiscalAggregator.web.js`.
+- Trazas de ejecución: paginación acotada a 100 páginas de 100 registros. El límite es deliberado y falla cerrado.
+- CI de PR2/PR3 SUCCESS. No implica Runtime, E2E, Wix Editor sincronizado ni aceptación comercial. RELEASE continúa NO-GO.
+
 ## Límites de entorno
 
 - Wix Editor clásico + Velo + JavaScript SDK V2; no migrar a Wix Studio ni introducir APIs legacy.

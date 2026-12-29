@@ -11,6 +11,13 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 3. Lee el [algoritmo maestro F0–F12](docs/AGENT-EXECUTION-ALGORITHM.md) y el [protocolo autocorrector](docs/AGENT-SELF-CORRECTION-PROTOCOL.md).
 4. El algoritmo F0–F12 es el único procedimiento. Recupera contexto progresivamente, compara alternativas antes de editar y abre el contrato/runbook del dominio antes de tocar código o sistemas externos.
 
+## Última consolidación Git (2026-12-29)
+
+- PR #2154: Bizum en `bizumAmount`, cierres Z desde `MovimientosCaja` y normalización de lectores; squash `c1d81a3e504ad80341993c62c7b8563d7958fc84`.
+- PR #2157: paginación de trazas acotada hasta 10.000 registros y cableado de CSV del libro de facturas en administración/TPV; squash `aded1a04170e674bd324caa369934fb51612c9c0`.
+- CI de ambas PRs: Backend offline quality gates y Wix platform guards SUCCESS en sus SHAs finales. Runtime Wix, sincronización del editor y E2E no quedan acreditados por CI.
+- Evidencia detallada: [consolidación PR2/PR3](docs/audits/2026-12-29-pr2-pr3-integration.md).
+
 ## Estado de release
 
 **RELEASE: NO-GO — cutover pendiente de aceptación Runtime.** La integración GitHub y CI no acreditan que el HEAD esté sincronizado en Wix ni sustituyen las pruebas de acceso autenticado, persistencia/read-back, conciliación TPV, identidad/roles y aceptación de Bookings/SharePoint. ``AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` se mantienen. No activar producción ni ejecutar purgas CMS fuera de las vías de dominio autorizadas. La lectura directa más reciente de GetSiteContext (2026-12-28) devuelve Wix Published (Editor clásico, Velo enabled). Esto acredita el estado de publicación del sitio, pero no que el HEAD de GitHub esté sincronizado en Wix ni que el código de este repositorio esté desplegado. La configuración de páginas y servicios Bookings descrita en auditorías anteriores es evidencia histórica y debe revalidarse antes de usarla como estado del tenant; el contrato F2 sigue siendo auxiliar, no reservable por clientes. Frontera MVP: pago presencial por defecto hasta 100 EUR inclusive; fianza online del 30 % para importes superiores. AEAT/Veri*Factu y Control Horario quedan diferidos a Fase 2; la preparación y entrega C3 documental a SharePoint están habilitadas en código, pendientes de aceptación Runtime/Graph. Consulta [STATE-NOW](docs/STATE-NOW.md) como única fuente del estado vigente y [TPV-UNIFIED-FLOW](docs/TPV-UNIFIED-FLOW.md) para el contrato TPV. El dossier fechado 2026-12-28 es un snapshot histórico de las 05:29, no un baseline operativo actual.
