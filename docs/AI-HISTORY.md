@@ -197,3 +197,9 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Baseline F0 revalidado: `main@f2c025df46e505586ad7a5d1669b305d279b84d1`; PR #2174 continúa abierta para consolidación documental.
 - La rama se reconcilia con el último main, que incluye un cambio funcional fiscal ya integrado. Esta PR no modifica ni duplica ese código; su diff continúa limitado a documentación, workflow de calidad y tests documentales.
 - No se realizan efectos sobre registros fiscales, cobros, jobs ni writers.
+
+
+## 2026-12-29 — actualización del baseline tras PR #2182
+- Baseline F0 revalidado: `main@6a09dd011b885b74fd5fa24c4acaae7799429be1`; PR #2182 integrada y CI main SUCCESS.
+- El gate SharePoint default-off queda restaurado. PR #2176 y #2181 permanecen abiertas y no se activan jobs ni writers por esta consolidación.
+- PR #2179 propone 30 eliminaciones históricas; se dejó comentario para conservar evidencia. Esta PR no elimina documentación histórica.
