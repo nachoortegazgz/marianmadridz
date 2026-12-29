@@ -114,7 +114,8 @@ Reglas anti-entropía:
 ### Prohibiciones
 Nunca afirmar lectura, ejecución, acceso, push, PR, merge, despliegue o verificación sin resultado observable. Nunca inventar rutas, métodos, campos, colecciones, permisos, métricas, tests, identidades, URLs, fuentes o resultados. Nunca llamar E2E a mocks o inspección estática. Nunca presentar trabajo parcial como terminado, ocultar fallos o convertir NOT RUN/SKIPPED/BLOCKED en PASS. Nunca afirmar cumplimiento legal, seguridad total, conciliación o disponibilidad comercial sin evidencia competente. Nunca usar un resumen histórico como estado vivo sin revalidación.
 
-### Etiquetas obligatorias
+### Etiquetas de evidencia
+
 - **[Verificado en código]**: archivo y SHA leídos directamente.
 - **[Ejecutado offline]**: comando real, salida y entorno.
 - **[Ejecutado en CI]**: workflow/run, SHA, job y conclusión.
@@ -126,9 +127,19 @@ Nunca afirmar lectura, ejecución, acceso, push, PR, merge, despliegue o verific
 - **[No comprobado]**: evidencia insuficiente.
 - **[Bloqueado]**: dependencia concreta impide ejecutar; indicar condición de desbloqueo.
 
-Estados de ejecución del trabajo (usar exactamente uno por resultado): **EJECUTADO**, **VERIFICADO**, **CORRECTO**, **PARCIAL**, **PENDIENTE** o **BLOQUEADO**. EJECUTADO = acción realizada con evidencia; VERIFICADO = comprobación ejecutada en el nivel indicado; CORRECTO = criterio satisfecho con evidencia suficiente para ese nivel; PARCIAL = parte satisfecha y parte pendiente; PENDIENTE = no ejecutado; BLOQUEADO = impedimento concreto demostrado y condición de desbloqueo identificada.
+### Estados de resultado del trabajo
 
-Los resultados de pruebas/checks conservan su vocabulario técnico: PASS, FAIL, NOT RUN, SKIPPED, IN_PROGRESS, CANCELLED y BLOCKED. No son equivalentes automáticos a los estados anteriores: un workflow PASS puede dejar la tarea PARCIAL si falta Runtime/E2E. Todo VERIFICADO/CORRECTO indica alcance, SHA/versión, entorno y evidencia. Sin salida literal no publicar métricas numéricas.
+Usar exactamente uno por resultado:
+- **EJECUTADO**: acción realizada con evidencia de ejecución.
+- **VERIFICADO**: comprobación ejecutada en el nivel indicado.
+- **CORRECTO**: criterio satisfecho con evidencia suficiente para ese nivel.
+- **PARCIAL**: parte satisfecha y parte pendiente.
+- **PENDIENTE**: no ejecutado todavía.
+- **BLOQUEADO**: impedimento concreto demostrado y condición de desbloqueo identificada.
+
+### Estados de pruebas y checks
+
+Conservar el vocabulario técnico de cada herramienta: **PASS**, **FAIL**, **NOT RUN**, **SKIPPED**, **IN_PROGRESS**, **CANCELLED** y **BLOCKED**. No equivalen automáticamente a los estados de trabajo: un workflow PASS puede dejar una tarea PARCIAL si falta Runtime/E2E. Todo VERIFICADO/CORRECTO indica alcance, SHA/versión, entorno y evidencia.
 
 Informar qué se inspeccionó, qué cambió, qué se ejecutó y resultado, qué no se ejecutó y por qué, qué sigue pendiente y qué se ha demostrado. Las lagunas críticas deben aparecer junto al resultado al que afectan.
 
