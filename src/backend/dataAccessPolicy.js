@@ -358,6 +358,23 @@ export function assertControlOperativoPurgeAllowed(collection, id, existingItem,
         !["COMPLETED", "CLOSED", "RESOLVED"].includes(String(existingItem.status || "").toUpperCase())) {
         throw _policyError("CONTROL_OPERATIVO_PURGE_ALERT_NOT_TERMINAL");
     }
+    const hasExpiry = existingItem.expiresAt !== undefined &&
+        existingItem.expiresAt !== null && existingItem.expiresAt !== "";
+    if (!hasExpiry) {
+        if (expectedType !== CONTROL_TYPE.ALERT) {
+            throw _policyError("CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID");
+        }
+        const referenceAt = [existingItem._updatedDate, existingItem._createdDate]
+            .map((value) => value instanceof Date ? value : new Date(value))
+            .find((value) => Number.isFinite(value.getTime()));
+        if (!referenceAt) {
+            throw _policyError("CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID");
+        }
+        if (referenceAt.getTime() >= cutoff.getTime()) {
+            throw _policyError("CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH");
+        }
+        return true;
+    }
     const expiresAt = existingItem.expiresAt instanceof Date
         ? existingItem.expiresAt
         : new Date(existingItem.expiresAt);
@@ -366,10 +383,10 @@ export function assertControlOperativoPurgeAllowed(collection, id, existingItem,
     }
     const retiredAtEpoch = expiresAt.getTime() === 0;
     if (retiredAtEpoch) {
-        const updatedAt = existingItem._updatedDate instanceof Date
-            ? existingItem._updatedDate
-            : new Date(existingItem._updatedDate);
-        if (!Number.isFinite(updatedAt.getTime()) || updatedAt.getTime() >= cutoff.getTime()) {
+        const updatedAt = [existingItem._updatedDate, existingItem._createdDate]
+            .map((value) => value instanceof Date ? value : new Date(value))
+            .find((value) => Number.isFinite(value.getTime()));
+        if (!updatedAt || updatedAt.getTime() >= cutoff.getTime()) {
             throw _policyError("CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH");
         }
     } else if (expiresAt.getTime() >= cutoff.getTime()) {

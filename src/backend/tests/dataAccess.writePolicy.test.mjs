@@ -336,3 +336,55 @@ test("MapaStaff updates are limited to the canonical CONFIG_SISTEMA singleton", 
     }), /DATA_ACCESS_ERROR/);
 });
 
+
+import { assertControlOperativoPurgeAllowed } from "backend/dataAccessPolicy";
+import { assertCitasF2Update } from "backend/validation";
+
+test("PR1: historical terminal ALERT without expiresAt retires from valid CMS dates only", () => {
+    const cutoff = new Date("2026-12-29T00:00:00.000Z");
+    const base = {
+        _id: "ALERT_PRUEBA_1",
+        controlType: T.ALERT,
+        status: "CLOSED",
+    };
+    assert.equal(assertControlOperativoPurgeAllowed(
+        C.CONTROL_OPERATIVO, base._id,
+        { ...base, _createdDate: new Date("2026-01-01T00:00:00.000Z") },
+        { expectedControlType: T.ALERT, cutoff }
+    ), true);
+    for (const dates of [
+        {},
+        { _createdDate: "invalid-date" },
+        { _updatedDate: "invalid-date", _createdDate: "invalid-date" },
+    ]) {
+        assert.throws(() => assertControlOperativoPurgeAllowed(
+            C.CONTROL_OPERATIVO, base._id, { ...base, ...dates },
+            { expectedControlType: T.ALERT, cutoff }
+        ), { code: "CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID" }, "legacy ALERT must reject missing or corrupt reference dates");
+    }
+    assert.throws(() => assertControlOperativoPurgeAllowed(
+        C.CONTROL_OPERATIVO, base._id,
+        { ...base, _createdDate: new Date("2026-12-30T00:00:00.000Z") },
+        { expectedControlType: T.ALERT, cutoff }
+    ), { code: "CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH" }, "recent legacy ALERT must not be purged");
+});
+
+test("PR1: CitasF2 partial update normalizes physical DATETIME fields and validates supplied enums", () => {
+    const normalized = assertCitasF2Update({
+        _id: "citas-f2-prueba",
+        dateYmd: "2026-12-29",
+        slotStart: "2026-12-29T10:00:00.000Z",
+        slotEnd: new Date("2026-12-29T11:00:00.000Z"),
+        bookingStatus: "CONFIRMED",
+    });
+    assert.ok(normalized.dateYmd instanceof Date);
+    assert.equal(normalized.dateYmd.toISOString(), "2026-12-29T00:00:00.000Z");
+    assert.ok(normalized.slotStart instanceof Date);
+    assert.ok(normalized.slotEnd instanceof Date);
+    assert.equal(normalized.paymentStatus, undefined);
+    assert.throws(() => assertCitasF2Update({ slotStart: "not-a-date" }), /valid DATETIME slotStart/, "reject invalid slotStart");
+    assert.throws(() => assertCitasF2Update({ dateYmd: "2026-02-30" }), /valid DATETIME dateYmd/, "reject impossible dateYmd");
+    assert.throws(() => assertCitasF2Update({ bookingStatus: "NOT_A_STATUS" }), /bookingStatus invalido/, "reject invalid bookingStatus");
+    assert.throws(() => assertCitasF2Update({ paymentStatus: "NOT_A_PAYMENT_STATUS" }), /paymentStatus invalido/, "reject invalid paymentStatus");
+    assert.throws(() => assertCitasF2Update({ bookingType: "NOT_A_BOOKING_TYPE" }), /bookingType invalido/, "reject invalid bookingType");
+});
