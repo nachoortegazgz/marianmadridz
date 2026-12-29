@@ -66,7 +66,7 @@ export function validateGovernance(root = process.cwd()) {
   for (const heading of ["## Objetivo activo", "## Último SHA", "## Trabajo realizado", "## Evidencias", "## Tareas pendientes", "## Bloqueos", "## Restricciones", "## Siguiente acción"]) {
     if (!docs["docs/CHAT-HANDOFF.md"].includes(heading)) errors.push(`handoff missing section: ${heading}`);
   }
-  if (!docs["docs/STATE-NOW.md"].includes("f2c025df46e505586ad7a5d1669b305d279b84d1")) {
+  if (!docs["docs/STATE-NOW.md"].includes("6a09dd011b885b74fd5fa24c4acaae7799429be1")) {
     errors.push("STATE-NOW does not record verified F0 baseline SHA");
   }
   return errors;
