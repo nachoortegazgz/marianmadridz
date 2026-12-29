@@ -23,7 +23,10 @@ PRs cerradas sin merge por duplicidad, riesgo o falta de autorización:
 - #2188: añadía exportación duplicada de HistoricoCierresZ con campos fiscales; no aprobada.
 - #2191: duplicada y supersedida por #2192.
 
-Única PR funcional abierta: #2176 (no Draft), recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero. No hay otras PR funcionales abiertas.
+PRs de código abiertas:
+- #2176 (no Draft): recuperación programada de ventas TPV. No fusionar ni activar sin autorización específica para job/cron y escrituras de estado financiero.
+- #2206: retirar `LOCAL_FIXTURE` del builder AEAT runtime; no habilita producción fiscal ni remisiones.
+No hay otras PR de código abiertas.
 
 Checks:
 - Backend quality gates: SUCCESS en el baseline funcional y en el merge documental #7943.
