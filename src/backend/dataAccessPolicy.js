@@ -364,9 +364,10 @@ export function assertControlOperativoPurgeAllowed(collection, id, existingItem,
         if (expectedType !== CONTROL_TYPE.ALERT) {
             throw _policyError("CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID");
         }
-        const referenceValue = existingItem._updatedDate ?? existingItem._createdDate;
-        const referenceAt = referenceValue instanceof Date ? referenceValue : new Date(referenceValue);
-        if (!Number.isFinite(referenceAt.getTime())) {
+        const referenceAt = [existingItem._updatedDate, existingItem._createdDate]
+            .map((value) => value instanceof Date ? value : new Date(value))
+            .find((value) => Number.isFinite(value.getTime()));
+        if (!referenceAt) {
             throw _policyError("CONTROL_OPERATIVO_PURGE_EXPIRY_INVALID");
         }
         if (referenceAt.getTime() >= cutoff.getTime()) {
@@ -382,9 +383,10 @@ export function assertControlOperativoPurgeAllowed(collection, id, existingItem,
     }
     const retiredAtEpoch = expiresAt.getTime() === 0;
     if (retiredAtEpoch) {
-        const updatedValue = existingItem._updatedDate ?? existingItem._createdDate;
-        const updatedAt = updatedValue instanceof Date ? updatedValue : new Date(updatedValue);
-        if (!Number.isFinite(updatedAt.getTime()) || updatedAt.getTime() >= cutoff.getTime()) {
+        const updatedAt = [existingItem._updatedDate, existingItem._createdDate]
+            .map((value) => value instanceof Date ? value : new Date(value))
+            .find((value) => Number.isFinite(value.getTime()));
+        if (!updatedAt || updatedAt.getTime() >= cutoff.getTime()) {
             throw _policyError("CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH");
         }
     } else if (expiresAt.getTime() >= cutoff.getTime()) {
