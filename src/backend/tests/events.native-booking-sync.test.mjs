@@ -1044,7 +1044,7 @@ test("EVENT-BOOKING-RESCHEDULE-01 native reschedule updates only the affected Ci
   const f2 = rows.find(row => row.bookingId === F2_BOOKING_ID);
   assert.equal(new Date(f1.slotStart).toISOString(), "2026-11-10T10:00:00.000Z");
   assert.equal(new Date(f1.slotEnd).toISOString(), "2026-11-10T10:30:00.000Z");
-  assert.equal(f1.dateYmd, "2026-11-10");
+  assert.equal(f1.dateYmd.toISOString(), "2026-11-10T00:00:00.000Z");
   assert.equal(f1.revision, 4);
   assert.equal(f1.paymentStatus, "PAID");
   assert.equal(f1.bookingStatus, "CONFIRMED");
