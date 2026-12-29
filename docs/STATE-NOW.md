@@ -52,8 +52,8 @@ Sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`: Published, Editor clásico, Velo, 
 Bookings Services V2:
 - 94 servicios nativos: 70 visibles y 24 ocultos.
 - 63 servicios visibles de hasta 100 EUR: `online=false`, `inPerson=true`; siguen reservables online (`onlineBooking.enabled=true`). Se conservó el único pricing plan realmente vinculado de Rayos V y se retiraron dos flags sin IDs.
-- 7 servicios visibles superiores a 100 EUR: depósito exacto 30%, `online=true`, `deposit=true`, `fullUpfrontPaymentAllowed=false`, `inPerson=false`. Pack Novia Completo (290 EUR) tiene depósito de 87 EUR.
-- Restricción oficial Wix: `deposit=true` requiere `inPerson=false`. El saldo restante se liquida en TPV.
+- Snapshot histórico de una lectura read-only (2026-12-29): se reportaron 7 servicios visibles superiores a 100 EUR con depósito 30%, `online=true`, `deposit=true`, `fullUpfrontPaymentAllowed=false`, `inPerson=false`; Pack Novia Completo (290 EUR), depósito calculado 87 EUR. Esta configuración NO queda revalidada en el corte actual y contradice un registro conversacional anterior que indicaba que los depósitos no se habían aplicado. Tratar el estado efectivo de Bookings como NO VERIFICADO hasta nueva lectura read-only; no editar servicios desde esta discrepancia.
+- Restricción oficial Wix documentada: `deposit=true` requiere `inPerson=false`. El saldo restante se liquida en TPV.
 - Disponibilidad Time Slots V2, read-only (2026-12-29): tres servicios representativos devolvieron 10 slots cada uno, del 30/12/2026 al 12/01/2027 en `Europe/Madrid`; se consultó hasta 13/01 inclusive y no hubo slot ese día para esos tres servicios. No se creó ni retuvo reserva.
 
 Caja:
