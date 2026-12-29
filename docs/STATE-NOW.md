@@ -1,6 +1,24 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-29
 
-> Baseline funcional `main`: `714e19046977fadd0ba890093c333f9500c48b03` (2026-12-29). PR #2204 retira la generación automática de marcadores QA del backend operativo; PR #2205 retira objetos `__test__`; PR #2206 retira `LOCAL_FIXTURE` del builder AEAT runtime. Las tres integradas con CI SUCCESS. No se ha sincronizado ni publicado en Wix.
+> Baseline funcional y documental actual `main`: `d2245b9b9e305c946e9818a233304cff414f4db1` (2026-12-29). #2204 aísla generación QA en scripts; #2205 retira objetos `__test__`; #2206 retira `LOCAL_FIXTURE` del runtime AEAT; #2211 consolida ejecución autónoma development-first con gates limitados a efectos reales/compartidos. Integradas con CI SUCCESS en sus SHAs exactos. Backend post-merge de #2211 en ejecución al corte. No se ha sincronizado ni publicado en Wix.
+
+
+
+## ADDENDUM VIGENTE — revalidación GitHub y decisiones (2026-12-29)
+
+- HEAD `main`: `d2245b9b9e305c946e9818a233304cff414f4db1`. PR #2211 integrada: AVANZAR POR DEFECTO, decisión técnica autónoma y mutaciones de código/documentos/datos sintéticos solo en entornos realmente aislados; los efectos reales o compartidos conservan sus gates. Checks de PR #2211: Backend offline SUCCESS y Documentation quality SUCCESS; Backend post-merge `52483085325` IN_PROGRESS en última lectura, Documentation post-merge `52483085255` SUCCESS.
+- **Aclaración de entorno:** Wix Test Site `?rc=test-site` comparte CMS LIVE y no es un entorno aislado para mutaciones de datos. La autorización de desarrollo/QA de #2211 no convierte ese destino en sandbox ni permite alterar datos comerciales compartidos sin el gate correspondiente.
+- PR #2205 integrada: retirada de objetos agregados `__test__` en `eventLog.js` y `fiscalAggregator.web.js`; pruebas por namespace y comentario huérfano retirado de `security.js`.
+- PR #2206 integrada: builder AEAT runtime ya no admite `LOCAL_FIXTURE/PRUEBA_ONLY`; solo `TEST_EXTERNAL`. XML golden queda como fixture estático XSD de CI. No habilita producción fiscal, firma, relay, jobs ni remisiones.
+- #2204: generación de marcadores QA aislada en scripts; runtime TPV acepta solo marcadores explícitos. `QA_RECORD_MARKERS_ENABLED=false`.
+- Cinco embeds presentes en main: `#html1.txt`, `#html2.txt`, `#htmlTPV.txt`, `#htmlAdmin.txt`, `#htmlWidgetCustomService.txt`; los cinco contienen Avenir Light, mayúsculas y capa `mm-avenir-light-presentation`. `#html1` conserva su estilo y cambia simetría/proporciones. Editor Wix/Runtime visual: NOT RUN.
+- PR #2176: OPEN no-Draft; head `60e05042e12c06a80344d42d669a009b608e2d54`, base antigua `ae13d30033ad1a02d01d34c7ac7cef2b3ae27763`, `mergeable=false`, `mergeable_state=dirty`. Checks de PR SUCCESS, pero añade cron horario y writer de recuperación financiera. Mantener sin merge conforme a restricción específica; requiere autorización específica, actualización y CI sobre SHA final.
+- PR #2207 y #2210 documentales se cerraron sin merge por avance de main antes de su integración. #2211 está integrada. En este corte, #2176 es la única PR abierta. Issues abiertas: 30; lista completa y criterio en [auditoría de consolidación vigente](audits/2026-12-29-current-repo-consolidation.md).
+- Branch protection: `main.protected=false`; issue #210 abierta.
+- Política comercial: hasta 100 EUR inclusive, pago presencial por defecto; por encima de 100 EUR, depósito online 30% y saldo en TPV. Configuración efectiva Bookings no revalidada en esta intervención: no cambiar ni afirmar estado activo hasta lectura read-only actual.
+- Caja: 300 EUR es referencia, no orden de inicialización. No crear/actualizar CajaActual sin recuento físico confirmado.
+- F1/F2, cierre Z, roles TPV, Test Site/CMS LIVE, SharePoint default-off y AEAT TEST_EXTERNAL/producción bloqueada conservan las decisiones descritas en el dossier de consolidación.
+- RELEASE permanece NO-GO. No se ejecutaron Runtime/E2E, cobros, notificaciones, jobs, writers externos, escrituras CMS/SharePoint ni publicación.
 
 ## 1. GitHub y CI
 
@@ -42,8 +60,8 @@ Sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`: Published, Editor clásico, Velo, 
 Bookings Services V2:
 - 94 servicios nativos: 70 visibles y 24 ocultos.
 - 63 servicios visibles de hasta 100 EUR: `online=false`, `inPerson=true`; siguen reservables online (`onlineBooking.enabled=true`). Se conservó el único pricing plan realmente vinculado de Rayos V y se retiraron dos flags sin IDs.
-- 7 servicios visibles superiores a 100 EUR: depósito exacto 30%, `online=true`, `deposit=true`, `fullUpfrontPaymentAllowed=false`, `inPerson=false`. Pack Novia Completo (290 EUR) tiene depósito de 87 EUR.
-- Restricción oficial Wix: `deposit=true` requiere `inPerson=false`. El saldo restante se liquida en TPV.
+- Snapshot histórico de una lectura read-only (2026-12-29): se reportaron 7 servicios visibles superiores a 100 EUR con depósito 30%, `online=true`, `deposit=true`, `fullUpfrontPaymentAllowed=false`, `inPerson=false`; Pack Novia Completo (290 EUR), depósito calculado 87 EUR. Esta configuración NO queda revalidada en el corte actual y contradice un registro conversacional anterior que indicaba que los depósitos no se habían aplicado. Tratar el estado efectivo de Bookings como NO VERIFICADO hasta nueva lectura read-only; no editar servicios desde esta discrepancia.
+- Restricción oficial Wix documentada: `deposit=true` requiere `inPerson=false`. El saldo restante se liquida en TPV.
 - Disponibilidad Time Slots V2, read-only (2026-12-29): tres servicios representativos devolvieron 10 slots cada uno, del 30/12/2026 al 12/01/2027 en `Europe/Madrid`; se consultó hasta 13/01 inclusive y no hubo slot ese día para esos tres servicios. No se creó ni retuvo reserva.
 
 Caja:
