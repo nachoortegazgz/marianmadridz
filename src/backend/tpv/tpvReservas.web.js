@@ -657,17 +657,88 @@ export const registrarCobroSaldoReservaTPV = webMethod(
             return await withTpvSessionLock(sessionId, traceId, async () => {
                 const lockedOpenSession = await latestOpenTpvSession();
                 if (!lockedOpenSession || lockedOpenSession.sessionId !== sessionId) fail("TPV_SESSION_NOT_OPEN");
-                const cita = await getCitaByBookingId(bookingId);
+                let cita = await getCitaByBookingId(bookingId);
                 if (!cita) fail("TPV_BOOKING_BALANCE_BOOKING_NOT_FOUND");
                 if (isF2(cita)) fail("TPV_BOOKING_BALANCE_F2_NOT_PAYABLE");
                 const citaPaymentStatus = paymentStatusOf(cita);
                 if (![PAYMENT_STATUS.NOT_PAID, PAYMENT_STATUS.PARTIALLY_PAID, PAYMENT_STATUS.PAID].includes(citaPaymentStatus)) {
                     fail("TPV_BOOKING_BALANCE_NOT_READY");
                 }
+
+                let balance = await loadVerifiedBalance(cita);
+                const initialMeta = readObject(cita.meta);
+                const pendingIntents = await getPendingTpvBookingBalanceIntents(sessionId);
+                const pendingIntent = pendingIntents.find((item) =>
+                    safeText(item.bookingId, 80) === bookingId &&
+                    safeText(item.paymentIntentId, 80) === paymentIntentId
+                ) || null;
+                if (pendingIntent && safeText(pendingIntent.actorId, 180) !== operatorId) {
+                    fail("TPV_BOOKING_BALANCE_PENDING_INTENT_OTHER_OPERATOR");
+                }
+
+                const storedPaymentIntentId = safeText(initialMeta.tpvBookingBalancePaymentIntentId, 80);
+                if (storedPaymentIntentId && storedPaymentIntentId !== paymentIntentId) {
+                    fail("TPV_BOOKING_BALANCE_PENDING_INTENT_MISMATCH");
+                }
+                const storedIntentKey = safeText(initialMeta.tpvBookingBalanceIntentKey, 180);
+                const intentOrderId = pendingIntent
+                    ? safeText(pendingIntent.orderId, 80)
+                    : (storedIntentKey ? "" : (balance.offlineBooking ? "" : orderIdOf(cita)));
+                const orderIdAtIntent = intentOrderId || null;
+                const intentKey = safeText(pendingIntent?.dedupeKey, 180) ||
+                    storedIntentKey ||
+                    ("TPV_BOOKING_BALANCE_INTENT_" + (intentOrderId || bookingId) + "_" + paymentIntentId);
+                const intentEntityId = intentOrderId || bookingId;
+                const intentEntityType = intentOrderId ? "BOOKING_ORDER" : "BOOKING";
+                const intent = await appendTpvAudit({
+                    idempotencyKey: intentKey,
+                    action: "BOOKING_BALANCE_PAYMENT_INTENT",
+                    actorId: operatorId,
+                    entityType: intentEntityType,
+                    entityId: intentEntityId,
+                    traceId,
+                    eventType: "TPV_BOOKING_BALANCE_INTENT",
+                    payload: paymentIntentPayload(
+                        paymentIntentId,
+                        bookingId,
+                        orderIdAtIntent,
+                        sessionId,
+                        amountMinor,
+                        method,
+                        externalReference
+                    ),
+                });
+                const intentCreatedAt = intent?.item?._createdDate || intent?.item?.createdAt;
+                const paymentCreatedDate = dateValue(intentCreatedAt);
+                if (!paymentCreatedDate) fail("TPV_BOOKING_BALANCE_INTENT_TIMESTAMP_INVALID");
+
+                if (balance.offlineBooking) {
+                    if (citaPaymentStatus !== PAYMENT_STATUS.NOT_PAID ||
+                        amountMinor !== balance.pendingBalanceMinor ||
+                        balance.order.totalMinor > MAX_OFFLINE_BOOKING_TOTAL_MINOR) {
+                        fail("TPV_BOOKING_BALANCE_OFFLINE_FULL_PAYMENT_ONLY");
+                    }
+                    const orderResult = await ensureOfflineBookingOrder(
+                        cita,
+                        paymentIntentId,
+                        intentCreatedAt,
+                        intentKey
+                    );
+                    cita = orderResult.cita;
+                    balance = await loadVerifiedBalance(cita);
+                }
+
                 const orderId = orderIdOf(cita);
                 if (!UUID.test(orderId)) fail("TPV_BOOKING_BALANCE_ORDER_ID_MISSING");
+                const currentMeta = readObject(cita.meta);
+                const isTpvOfflineBookingOrder =
+                    safeText(currentMeta.tpvOrderExternalId, 80) === paymentIntentId;
+                if (isTpvOfflineBookingOrder &&
+                    (amountMinor !== balance.pendingBalanceMinor ||
+                        balance.order.totalMinor > MAX_OFFLINE_BOOKING_TOTAL_MINOR)) {
+                    fail("TPV_BOOKING_BALANCE_OFFLINE_FULL_PAYMENT_ONLY");
+                }
 
-                const balance = await loadVerifiedBalance(cita);
                 if (citaPaymentStatus === PAYMENT_STATUS.PARTIALLY_PAID && balance.status !== "READY" &&
                     balance.status !== "PAID_AWAITING_SYNC") {
                     fail("TPV_BOOKING_BALANCE_PROJECTION_MISMATCH");
@@ -675,21 +746,6 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                 if (citaPaymentStatus === PAYMENT_STATUS.PAID && balance.status !== "PAID_AWAITING_SYNC") {
                     fail("TPV_BOOKING_BALANCE_PROJECTION_MISMATCH");
                 }
-
-                const intentKey = "TPV_BOOKING_BALANCE_INTENT_" + orderId + "_" + paymentIntentId;
-                const intent = await appendTpvAudit({
-                    idempotencyKey: intentKey,
-                    action: "BOOKING_BALANCE_PAYMENT_INTENT",
-                    actorId: operatorId,
-                    entityType: "BOOKING_ORDER",
-                    entityId: orderId,
-                    traceId,
-                    eventType: "TPV_BOOKING_BALANCE_INTENT",
-                    payload: paymentIntentPayload(paymentIntentId, bookingId, orderId, sessionId, amountMinor, method, externalReference),
-                });
-                const intentCreatedAt = intent?.item?._createdDate || intent?.item?.createdAt;
-                const paymentCreatedDate = dateValue(intentCreatedAt);
-                if (!paymentCreatedDate) fail("TPV_BOOKING_BALANCE_INTENT_TIMESTAMP_INVALID");
 
                 const matching = findExistingIntentPayment(
                     balance.payments,
@@ -768,6 +824,14 @@ export const registrarCobroSaldoReservaTPV = webMethod(
                     fail("TPV_BOOKING_BALANCE_LEDGER_READBACK_INVALID");
                 }
 
+                if (isTpvOfflineBookingOrder) {
+                    if (payment.paymentStatus !== PAYMENT_STATUS.PAID || payment.pendingBalanceMinor !== 0) {
+                        fail("TPV_BOOKING_BALANCE_OFFLINE_PAYMENT_NOT_FULLY_PAID");
+                    }
+                    await confirmNativeBookingPaid(bookingId);
+                    cita = await updateCitaPaidProjection(cita, orderId);
+                }
+
                 await appendTpvAudit({
                     idempotencyKey: intentKey + "_RESULT",
                     action: "BOOKING_BALANCE_PAYMENT_RECORDED",
@@ -804,14 +868,14 @@ export const registrarCobroSaldoReservaTPV = webMethod(
             });
         } catch (error) {
             const code = errorCode(error);
-            const retryable = /WRITE_UNKNOWN|READBACK_PENDING|READBACK_MISMATCH|STATUS_PENDING|LEDGER_READBACK_INVALID/.test(code);
+            const retryable = /WRITE_UNKNOWN|READBACK_PENDING|READBACK_MISMATCH|STATUS_PENDING|LEDGER_READBACK_INVALID|ORDER_CREATE_UNKNOWN|BOOKING_PAYMENT_SYNC_PENDING|BOOKING_PAYMENT_READBACK_MISMATCH|CITA_PAYMENT_READBACK_FAILED|ORDER_REFERENCE_READBACK_FAILED/.test(code);
             return tpvError(
                 "TPV_BOOKING_BALANCE_PAYMENT_FAILED",
                 retryable
                     ? "El resultado del cobro requiere conciliación. No repitas el cobro con otro importe o medio; reintenta la misma operación."
                     : "No se ha podido registrar el cobro del saldo de la reserva.",
                 retryable
-                    ? "Reintenta con la misma referencia e importe para recuperar el resultado del pedido Wix."
+                    ? "Reintenta con la misma referencia e importe para recuperar el resultado del pedido Wix y la reserva."
                     : "Actualiza las reservas y verifica el pedido original en Wix antes de volver a intentarlo.",
                 { traceId, retryable, technicalCode: code }
             );
