@@ -46,6 +46,10 @@ const MOVIMIENTOS_CAJA_PHYSICAL_FIELDS = Object.freeze({
 
 export function readMovementField(item, canonicalKey) {
     if (!item || typeof item !== "object") return null;
+    if (item.taxValuesNotApplicable === true &&
+        ["taxBase", "taxAmount", "taxRate", "tipoImpositivo", "vatAmount", "irpfWithholdingRate", "irpfWithholdingAmount"].includes(canonicalKey)) {
+        return null;
+    }
     const value = item[canonicalKey];
     if (value !== undefined && value !== null && value !== "") return value;
     const physicalField = MOVIMIENTOS_CAJA_PHYSICAL_FIELDS[canonicalKey];

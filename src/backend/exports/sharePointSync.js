@@ -17,6 +17,7 @@ import { EXECUTION_TRACES_SYNC_ENABLED } from "backend/executionTracesConfig";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
 import { projectWixCmsSourceRecord } from "backend/exports/sharePointSourceProjection";
+import { readMovementField } from "backend/data";
 import { projectNativeWixSourceRecord } from "backend/exports/sharePointNativeSourceProjection";
 
 const CONTROL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
@@ -80,7 +81,7 @@ function documentReferenceTime(domain, record, fallback) {
         refunds: [record?.createdDate, record?._createdDate, record?.occurredAt, record?.updatedDate, record?._updatedDate],
         tpv: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
         cash: [record?.workDate, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
-        closures: [record?.closeDate, record?.workDate, record?.closedAt, record?.operationDate, record?.recordTimestamp, record?._createdDate, record?._updatedDate],
+        closures: [readMovementField(record, "fechaOperacion"), readMovementField(record, "recordTimestamp"), record?.closeDate, record?.workDate, record?.closedAt, record?.operationDate, record?._createdDate, record?._updatedDate],
         invoices: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.generationTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
         inventory: [record?.updatedDate, record?._updatedDate, record?.createdDate, record?._createdDate],
         labor: [record?.workDate, record?.recordedAt, record?.recordedTime, record?._createdDate, record?._updatedDate],

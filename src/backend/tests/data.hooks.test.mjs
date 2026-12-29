@@ -1062,3 +1062,10 @@ test("HOOK-CLOCK-03 preserves original immutable evidence when an AJUSTADO revis
     assert.deepEqual(item[field], currentItem[field], field + " must remain immutable");
   }
 });
+
+test('MOVIMIENTOS-READ-01 preserves explicit non-applicable tax nulls and physical IRPF fields', () => {
+  assert.equal(H.readMovementField({ taxValuesNotApplicable: true, taxBase: 0 }, 'taxBase'), null);
+  assert.equal(H.readMovementField({ taxValuesNotApplicable: true, IRPFWithholdingRate: 15 }, 'irpfWithholdingRate'), null);
+  assert.equal(H.readMovementField({ IRPFWithholdingRate: 15 }, 'irpfWithholdingRate'), 15);
+  assert.equal(H.readMovementField({ NIFEmisor: 'B12345678' }, 'nifEmisor'), 'B12345678');
+});
