@@ -27,8 +27,8 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 - `main` HEAD F0: `6a09dd011b885b74fd5fa24c4acaae7799429be1`.
 - PR #2165 integrada: `314dc6dc99bae28c13e240b06020c9e98c9f815f`; PR #2166 integrada: `63d6332ca7f8d8403e6fd6f938e151dcb4293b4d`; PR #2175 integrada: gate de jobs; PR #2173 integrada: lector físico TPV y tests.
 - PR #2182 integrada: writer SharePoint vuelve a estar deshabilitado por defecto y falla cerrado antes de efectos externos.
-- PR #2171 cerrada sin merge; PR #2176 y #2181 permanecen abiertas y fuera de esta consolidación funcional. No habilitar jobs/writers ni escrituras de recuperación sin autorización específica.
-- PR #2174 contiene esta consolidación documental; PR #2179 es una propuesta de limpieza solapada con 30 eliminaciones históricas observadas. No integrar esas eliminaciones sin preservar la evidencia.
+- PR #2171, #2181 y #2179 cerradas sin merge. PR #2176 sigue Draft para recuperación TPV; PR #2185 abierta para exportación Z/privacidad. No habilitar jobs/writers ni escrituras de recuperación sin autorización específica.
+- PR #2174 contiene esta consolidación documental. PR #2184 es la propuesta activa de limpieza con 30 eliminaciones históricas observadas y comentario de retención; PR #2183 actualiza auditorías sin purga. No integrar eliminaciones históricas sin preservación.
 - Main F0: Wix platform guards SUCCESS (run `52469610990`); Documentation quality SUCCESS (run `52469611031`); Backend offline quality gates SUCCESS (run `52469611106`).
 
 ## Límites de entorno
