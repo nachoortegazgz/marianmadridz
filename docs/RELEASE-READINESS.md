@@ -5,6 +5,19 @@
 **Base histórica:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`. Para el corte vigente consulta [STATE-NOW](STATE-NOW.md); el último baseline de código/runner verificado tras PR #1668 es `339e61a9b422064d74da5c0d28b55df3d9bf01c6`; el último corte documental tras PR #1669 es `17d2a53f5025de84b95c83cc362797c9944ed2b1`.  
 **Veredicto:** **NO-GO**. No autoriza publicación Wix, producción, pagos reales, notificaciones, escritores fiscales ni activación automática de Power Automate.
 
+## Addendum vigente — corte 2026-12-30 (supersede snapshots anteriores)
+
+- **[VERIFICADO EN CÓDIGO]** `src/backend/internalConfig.js`: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`. El writer SharePoint permanece cerrado; la infraestructura aprovisionada no implica sincronización activa.
+- **[OPERADOR — evidencia externa aportada]** Entra `Sites.Selected` exclusivo, grant sitio `write`, preflight app-only Wix Runtime PASS y 28 particiones mensuales 2026/12 + 2027/01 PRESENT. **[VERIFICADO EN API M365 en read-back previo]** carpetas 03_Cierres_Z_Diarios/2026/12 y /2027/01, 07_Facturas/2026/12 y /2027/01, y 08_Documentos/Ejecuciones/2026/12 y /2027/01 existen y son legibles. La consulta de ChatGPT no inspeccionó las 28 rutas individualmente ni la consola Entra.
+- **[VERIFICADO EN CÓDIGO]** Facturas Wix enrutan a `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/{YYYY}/{MM}`; facturas de proveedores se custodian en `02_Documentacion_Gestoria/{YYYY}/{MM}/01_Facturas_Recibidas` según decisión del propietario. No usar las carpetas manuales iniciales como destino del dominio Wix invoices.
+- **[OPERADOR — evidencia externa aportada]** Reservas: canales PRESENCIAL + ONLINE habilitados, depósito 0 EUR, presencial sin pasarela y online con Checkout; 24 parejas de catálogo dual. La aceptación E2E de ambos canales y de disponibilidad sigue pendiente.
+- **TPV:** soporte POS offline, modales protegidos y exportes CSV constan en historial de implementación; la aceptación Runtime sigue pendiente. Bootstrap `CAJA_PRINCIPAL` (0→1) exige recuento físico y operador.
+- **PR #2244:** último intento E2E observado FAIL antes del submit; no se creó reserva ni se invocaron escrituras de negocio. La corrección de navegación está en revisión/CI pendiente.
+- **Limpieza cutover pendiente:** carpeta raíz vacía `2026/T4`, dos sondas `MM_QA_PERMISSION_PROBE_*.txt` y `QA-RAW-ROUTE-20261218-documentos.json`. No borrar desde esta PR ni alterar ACL de Auditoría.
+
+**Veredicto:** **NO-GO**. No publicar Wix, no activar SharePoint sync/cron/PA writers ni AEAT. Las evidencias de infraestructura no sustituyen E2E, conciliación, bootstrap de caja ni aceptación operativa.
+
+
 
 ## Snapshot histórico de entorno Wix — 2026-12-24 (no operativo)
 
