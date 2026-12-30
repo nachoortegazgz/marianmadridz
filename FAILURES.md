@@ -1,32 +1,38 @@
-# FAILURES — registro de fallos con último corte 2026-12-25
+# FAILURES — fallos y bloqueos vigentes
 
-> Registro histórico de reproducción y diagnóstico, no fuente de estado vivo. Los elementos listados no se deben asumir abiertos ni resueltos sin revalidación; consultar [docs/STATE-NOW.md](docs/STATE-NOW.md) y la evidencia actual.
+**Corte:** 2026-12-30. Un issue abierto identifica trabajo pendiente; no todos sus escenarios están reproducidos en Runtime. Revalidar antes de implementar una corrección.
 
-## Abiertos
+## Fallos reproducidos
 
-- **Bookings HTML mount (P0):** el Test Site responde <400, pero el runner read-only no encuentra iframe (`iframeElementCount=0`, `frameCount=1`). La página dinámica está publicada. No cambiar el runner a un selector union `#html1, #html2, #htmlWidgetCustomService`: son componentes de páginas distintas. En Wix Editor comprobar que Calendario de reservas 2 contiene `#html1`, que su HTML coincide con `#html1.txt` y que el componente está publicado/montado. PR #1802 ya añade diagnóstico estructural; falta nueva ejecución Runtime.
-- **Historial financiero:** 19 reservas CANCELED/PAID sin proyección CitasF2 y pedido POS #10018 (204,50 EUR, PAID/APPROVED, Cash) sin fila TransaccionesTPV. El propietario confirma entorno de prueba y Payments simulado, pero los registros históricos no están clasificados individualmente. No borrar, migrar, reembolsar ni crear asientos.
-- **Webhook claims:** 2 FAILED_RETRYABLE (BOOKING_CREATED y BOOKING_CANCELED), attempts=1/version=2. Sin log Runtime correlacionado ni análisis de efectos parciales; no replayar.
-- **Permisos TPV Runtime:** WebMethods Permissions.Anyone + guards backend. No sustituir en bloque por SiteMember/Admin sin comprobar los contextos USER/MEMBER y roles STAFF/PROPIETARIO. Prueba Runtime Member/no-Member pendiente.
+- **Bookings E2E — #2244:** último runner terminó `FAIL / BOOKING_QA_WRONG_SERVICE`; el título del widget no correspondió al servicio F1 esperado. Evidencia: `bookingSubmissionAttempted=false`, `businessWritesInvoked=false`, `bookingResult=NOT_STARTED`; no hubo reserva ni pago. Corregir solo tras reproducir el binding/widget en Wix Editor.
+- **Test Site autenticado:** intento de navegación a `?rc=test-site` no alcanzó el flujo de reserva; el código HTTP exacto no quedó registrado. No presentar esto como fallo del backend ni como E2E ejecutado.
 
-## Cerrados / corregidos
+## Bloqueos P0 abiertos
 
-- **Publicación inicial:** ya no es bloqueo. Wix API confirma URL publicada, 9 páginas estáticas y 2 dinámicas con published=true. No pedir otra publicación inicial.
-- **F-001:** corregido por PR #1800, commit `101f905cb7659eea6c3ecaa882b650d5cfbae6c1`. Backend offline quality gates y Wix platform guards SUCCESS. No se ejecutó migración contra CMS.
-- **AEAT:** bloqueo intencional conservado. Comunicaciones y escrituras fiscales false; Blueprint Render no aplicado y no hay worker AEAT en el workspace conectado.
+- **#520 — Wix Automations:** 14 automatizaciones ACTIVE. Dos tareas Agent Maker programadas no tienen definición completa ni run history inspeccionados. Inspección manual de Dashboard pendiente; no pulsar Test/Run/Rerun ni editar estados.
+- **#1212 — Bookings checkout:** entorno Wix no productivo compatible con checkout no acreditado.
+- **#1210 — ciclo F2:** lifecycle nativo tras pago F1 por Cart V2 pendiente de verificación.
+- **#1204 — Cart V2:** expiración y carrera de pago tardío pendientes.
+- **#525 — CajaActual:** serialización/CAS de escritores y read-back pendientes.
+- **#441 / #416 — TPV y compensaciones:** recuperación histórica y conciliación de operaciones/caja pendientes.
+- **#290 — webhooks:** claims atómicos antes de side effects pendientes.
 
-## Reproducción mínima Bookings
+## Otros pendientes relevantes
 
-1. Abrir la ruta simple `/booking-calendar/corte-clásico?rc=test-site`.
-2. El runner recibe respuesta HTTP inferior a 400.
-3. Tras 60 segundos no encuentra `#btnConfirm` en ningún frame.
-4. Reporta `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`, con cero iframes.
-5. No envía reservas ni ejecuta escrituras.
+- **#210:** `main.protected=false`; exigir PR y checks sigue pendiente.
+- **#173:** ACL, upload/read-back SHA-256 y conciliación del writer Graph app-only no aceptados.
+- **#2236:** presentación F1-only de My Bookings sin E2E.
+- **#1616:** autorización TPV por roles sin Runtime autenticado.
+- **#522:** conciliación de flags de pago Bookings/CMS.
+- **#237:** aceptación Runtime del inventario nativo Wix Stores V3 pendiente; no restaurar inventario custom.
+- **#523 / #188:** reconciliación CitasF2 y acciones de cliente F1/F2 pendientes.
+- **#291 / #261:** controles CMS y restricciones de inserción en ledgers pendientes de validación según issues.
 
-## Aceptación pendiente
+## Reglas de corrección
 
-- Verificar en Wix Editor el host `#html1` y el contenido publicado del iframe; ejecutar de nuevo Bookings read-only y exigir host/iframe/selectores presentes.
-- Ejecutar prueba autenticada Member STAFF y Member no-STAFF en Runtime.
-- Clasificar individualmente los registros financieros históricos antes de cualquier reconciliación.
-- Correlacionar logs de los dos claims fallidos antes de considerar un reintento.
-- Mantener AEAT y staff clocking desactivados.
+1. Reproducir el fallo en el entorno autorizado y guardar evidencia mínima.
+2. Trazar productor, consumidor, writer, persistencia y read-back.
+3. Un fallo reproducido, un fix mínimo y una prueba que lo acredite.
+4. No usar CMS LIVE compartido para generar fixtures ni hacer cleanup.
+5. No tocar AEAT ni habilitar efectos externos para forzar un PASS.
+6. Si no hay reproducción o falta acceso al entorno, registrar el bloqueo y continuar con tareas independientes.

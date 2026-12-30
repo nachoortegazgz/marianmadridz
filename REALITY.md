@@ -1,19 +1,40 @@
-# REALITY — snapshot histórico verificado 2026-12-25
+# REALITY — observación vigente
 
-> Este archivo conserva una observación fechada, no la realidad viva. No reutilizar sus estados, SHAs, Runtime o conteos como actuales. Consultar [docs/STATE-NOW.md](docs/STATE-NOW.md) y revalidar GitHub/Wix antes de actuar.
+**Corte:** 2026-12-30 · **Fuente de estado:** [docs/STATE-NOW.md](docs/STATE-NOW.md).  
+Este archivo recoge hechos observados o leídos en el corte indicado; no sustituye revalidaciones posteriores.
 
-- **GitHub main:** `7d4ae228673f39851751e24cbdb775de96be02fb`. PR #1800 (F-001) y PR #1802 (diagnóstico Bookings) integradas. Backend offline quality gates y Wix platform guards SUCCESS en ambas PR.
-- **Wix publicación:** GetSiteContext confirma Published, Editor clásico y Velo activo. List Published Site URLs HTTP 200: URL primaria `https://www.marianmadrid.es/`. List Static Pages: 9, `published=true`; List Dynamic Pages: 2, `published=true`.
-- **Páginas dinámicas:** Calendario de reservas 2 `/booking-calendar` y Página de servicio 2 `/service-page`. List Dynamic Item Pages devuelve 0 entradas para ambas; el endpoint de páginas dinámicas confirma published=true, por lo que el resultado vacío no invalida ese estado.
-- **Bookings Runtime:** run read-only `51715764743` alcanza la ruta y supera la aserción HTTP (<400); no registra el status exacto. Falla `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`: `iframeElementCount=0`, `frameCount=1`, selectores internos del calendario a cero. No se intentó submit: 0 create requests, 0 mensajes de submit y 0 escrituras de negocio.
-- **Widgets en repo:** la página Velo Calendario de reservas 2 referencia `#html1`; `#html1.txt` contiene `btnConfirm`, `heroServiceTitle`, `calendarGrid` y `slotsContainer`. Página de servicio referencia `#htmlWidgetCustomService`; confirmación referencia `#html2`. La configuración/montaje real en Wix Editor no está verificada.
-- **Diagnóstico E2E:** PR #1802 añade HTTP status, path saneado, conteos de host IDs y hostnames de iframes al reporte read-only. No captura títulos, texto de página ni URLs completas. Aún no se ha ejecutado un nuevo Runtime con estos campos.
-- **CMS — último snapshot registrado 2026-12-24, no reconsultado en este corte:** `CajaActual=0`; `MovimientosCaja=1` (25 EUR, QA sintético, not-projected); `TransaccionesTPV=8` simuladas; `HistoricoCierresZ=0`; `CitasF2=3`.
-- **Historial financiero — último snapshot:** 19 reservas nativas CANCELED/PAID sin proyección en CitasF2; pedido POS #10018, 204,50 EUR, PAID/APPROVED, Cash, sin correspondencia en TransaccionesTPV. No se borró, migró, reembolsó ni reproyectó ningún registro.
-- **Webhooks — último snapshot:** 2 claims FAILED_RETRYABLE (BOOKING_CREATED y BOOKING_CANCELED), attempts=1/version=2. No se reintentaron.
-- **Attestation del propietario:** colecciones de prueba seguras, modo test sin actividad real y Payments simulado. No clasifica por sí sola cada registro histórico PAID/CANCELED.
-- **TPV F-001:** PR #1800 unifica el clasificador de migración y reconciliación; acepta marcadores explícitos, discriminadores legacy ya admitidos y la combinación exacta recordNature=PRUEBA + sourceType=SANDBOX + status=SIMULATED. Campos aislados/combinaciones incompletas siguen bloqueando. CI offline PASS; migración Runtime no ejecutada.
-- **Permisos TPV:** los WebMethods usan Permissions.Anyone como transporte y guards backend staff/manager. No se migraron a SiteMember/Admin: no está acreditado que esas categorías cubran todos los contextos Wix USER/MEMBER y roles personalizados. Runtime Member/no-Member pendiente.
-- **AEAT:** `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false`. El gate global de exportación C3/SharePoint se retiró; la separación AEAT se mantiene mediante sus flags específicos. `render.yaml` no se aplica automáticamente. El workspace Render conectado muestra un único web service y ningún Background Worker; no hay worker AEAT activo en ese workspace. No modificar AEAT.
-- **Staff:** `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
-- **Decisión:** RELEASE NO-GO. Desarrollo offline continúa; el bloqueo Runtime de reservas es el montaje/configuración del HTML Component, no la publicación del sitio. Sin escrituras CMS ni comunicaciones AEAT.
+## GitHub
+- Repositorio: `nachoortegazgz/marianmadridz`.
+- `main` observado: `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`, tras merge de PR #2252.
+- PR abiertas: 0 en la consulta posterior al merge.
+- Checks de PR #2252: Backend y Documentation quality SUCCESS.
+- CI post-merge del SHA `9ff3fcb9`: Backend y Documentation quality IN_PROGRESS en la última consulta.
+- Branch protection: `main.protected=false`; issue #210 abierta.
+
+## Wix
+- GetSiteContext: Draft; Wix Editor clásico; Velo activo; moneda EUR; zona Europe/Madrid.
+- Automations V2: 14 ACTIVE (10 PREINSTALLED y 4 APPLICATION). Dos tareas programadas delegan a Agent Maker. Sus instrucciones completas e historial de ejecución no se obtuvieron por API; issue #520 P0 abierta.
+- No se ejecutó ni modificó ninguna automatización en la revalidación.
+- `?rc=test-site` comparte CMS LIVE con Published; no es sandbox de datos.
+- E2E de reservas más reciente: `BOOKING_QA_WRONG_SERVICE` antes de enviar la reserva; no hubo booking ni escrituras. La sincronización del SHA GitHub con Wix Editor no está acreditada.
+
+## Wix CMS — lecturas previas del 2026-12-29
+- `TransaccionesTPV`: 8 registros leídos; clasificación observada `qa-evidence`, estado `simulated`.
+- `MovimientosCaja`: 1 registro leído; `qa-evidence`, origen `qa`, entorno `synthetic`, `projectionStatus=not-projected`, AEAT `aislado-no-enviado`.
+- `CajaActual`: 0 registros; `HistoricoCierresZ`: 0; `LibroAsientosContablesDetalle`: 0; `RegistrosHorariosStaff`: 0.
+- `ControlOperativo`: 169 registros. Dos alertas abiertas registradas: nightly Z closing y SharePoint sync privacy review.
+- Colección `QAE2ESimulaciones`: inexistente (WDE0025). No recrear: writer/colección están retirados en el contrato actual.
+- Estas lecturas son snapshots de solo lectura; no autorizan escrituras ni inicialización de caja.
+
+## SharePoint / Microsoft 365
+- Biblioteca canónica: `MarianMadrid_RegistroFiscal`, sitio `MarianMadridCumplimiento`.
+- El código Wix mantiene `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no hay aceptación E2E del writer app-only desplegado.
+- El conector delegado está autorizado únicamente para anotaciones sintéticas en `08_Auditoria_y_Trazabilidad`. La anotación `PRUEBA-20261229-7MARIAN-DELEGATED-WRITER.json` fue creada y leída de vuelta; no se verificó hash independiente de read-back.
+- No se modificaron ACL, automatizaciones, permisos ni datos de negocio en este corte.
+
+## Fiscal
+- AEAT/Veri*Factu aislado: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, producción no aprobada, entorno fiscal `TEST_EXTERNAL`.
+- No se ejecutaron comunicaciones ni escrituras AEAT.
+
+## Límites de esta observación
+- No demuestra sincronización/publicación Wix, Runtime autenticado, checkout, permisos efectivos de roles, conciliación TPV, Graph app-only upload, retención ni ejecución/ausencia de ejecuciones históricas de automatizaciones.

@@ -6,10 +6,10 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Antes de trabajar
 
-1. Lee [AGENTE](AGENTE.md), [STATE-NOW](docs/STATE-NOW.md), [CHAT-HANDOFF](docs/CHAT-HANDOFF.md) y el [dossier único de continuidad](docs/AI-PROJECT-CONTEXT.md).
-2. Revalida el SHA de `main`, PR/issues y checks. El dossier no sustituye la lectura viva.
-3. Lee el [algoritmo maestro F0–F12](docs/AGENT-EXECUTION-ALGORITHM.md) y el [protocolo autocorrector](docs/AGENT-SELF-CORRECTION-PROTOCOL.md).
-4. El algoritmo F0–F12 es el único procedimiento. Recupera contexto progresivamente, aplica el protocolo antibucle y abre el contrato/runbook del dominio antes de tocar código o sistemas externos.
+1. Sigue [AI-CONTEXT](docs/AI-CONTEXT.md): carga mínima y ordenada de contexto para agentes.
+2. Lee `REALITY.md`, `FAILURES.md`, `DELETED.md`, [STATE-NOW](docs/STATE-NOW.md), [backend](src/backend/README.md) y [SETUP](SETUP.md).
+3. Revalida `main`, SHA, PR/issues y checks en GitHub. Los chats y snapshots históricos son contexto, no estado técnico vigente.
+4. Abre únicamente el contrato y las pruebas del dominio que vas a modificar. Reproduce el fallo antes de cambiar comportamiento.
 
 ## Última consolidación Git (referencia histórica; revalidar STATE-NOW)
 
@@ -22,9 +22,7 @@ El último corte de código descrito en este README no sustituye la lectura viva
 
 ## Estado de release
 
-**RELEASE: NO-GO — aceptación Runtime pendiente.** GitHub/CI no demuestran sincronización ni publicación Wix. GetSiteContext devuelve Wix Draft. Read-back Bookings/CMS: 94 servicios nativos, 95 registros ServiciosCatalogo, todos con fianza 0 EUR; pago presencial por defecto y online alternativo. Se corrigieron 34 textos de complementos «hasta 2»; read-back de 68 grupos confirma cero límites superiores a tres y cero textos «hasta 2». PR #2235 (código) y #2237 (documentación) están integradas; CI offline de la PR funcional y su merge pasó con 1.738 tests, ESLint y guards. El intento E2E autenticado [52542193545](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193545) se detuvo antes del submit por respuesta no satisfactoria en la ruta `?rc=test-site` mientras Wix estaba Draft (el artefacto no registró el código HTTP exacto): no creó reservas ni modificó CMS. `/my-bookings` F1-only sigue pendiente en issue #2236. No se ha publicado ni desplegado. AEAT/Veri*Factu permanece aislado, sin lecturas ni escrituras en este lote. Consulta [STATE-NOW](docs/STATE-NOW.md) para el estado vigente.
-
-El código integrado por PR #1891 permite consultar y liquidar saldos pendientes de reservas en el pedido Wix original desde el TPV. Requiere sesión abierta, confirmación explícita e idempotencia; la aceptación Wix Runtime sigue pendiente. RELEASE permanece NO-GO.
+**RELEASE: NO-GO.** El estado operativo, los bloqueos y la evidencia por capa se mantienen exclusivamente en [STATE-NOW](docs/STATE-NOW.md). La última lectura Wix devuelve Draft; GitHub/CI no acreditan sincronización ni publicación en Wix. AEAT permanece aislada. No inferir aceptación Runtime a partir de CI.
 
 ## Desarrollo local
 
