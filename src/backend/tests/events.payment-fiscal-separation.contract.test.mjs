@@ -87,26 +87,26 @@ test("BOOKING-PAYMENT-08 partial Wix deposit projects the original order and bal
     assert.match(paymentReader, /DECLINED.*CANCELED.*VOIDED/);
 });
 
-test("BOOKING-PAYMENT-07 paid Cart V2 confirms only the linked F2 with notifications disabled", () => {
-    const confirmation = section(
+test("BOOKING-PAYMENT-07 Wix eCommerce checkout never calls the restricted F2 confirmation APIs", () => {
+    const lifecycleReview = section(
         events,
-        "async function _confirmPaidDualF2(",
-        "async function _markCitasPaidByBookingIds("
+        "async function _flagDualF2NativeLifecycleReview(",
+        "// Canonical booking/payment identifiers live on CitasF2 root keyfields."
     );
     const paidProjection = section(
         events,
         "async function _markCitasPaidByBookingIds(",
         "/**\n * Repairs only the CitasF2 payment projection"
     );
-    assert.match(confirmation, /BOOKING_TYPE\.DUAL_F2/);
-    assert.match(confirmation, /confirmOrDeclineBookingElevated/);
-    assert.doesNotMatch(confirmation, /confirmNativeBookingElevated/);
+    assert.match(lifecycleReview, /BOOKING_TYPE\.DUAL_F2/);
+    assert.match(lifecycleReview, /DUAL_F2_NATIVE_LIFECYCLE_REVIEW_REQUIRED/);
+    assert.match(lifecycleReview, /ECOMMERCE_CHECKOUT_CONFIRMATION_API_RESTRICTED/);
+    assert.match(lifecycleReview, /dedupeKey/);
+    assert.doesNotMatch(lifecycleReview, /confirmOrDeclineBookingElevated|confirmBookingElevated/);
     assert.match(paidProjection, /isFreeDualF2 \? PAYMENT_STATUS\.EXEMPT/);
-    assert.match(confirmation, /notifyParticipants:\s*false/);
-    assert.match(confirmation, /sendSmsReminder:\s*false/);
-    assert.match(paidProjection, /_confirmPaidDualF2\(directIds, traceId\)/);
-    assert.doesNotMatch(confirmation, /BOOKING_TYPE\.DUAL_F1/);
-    assert.doesNotMatch(paidProjection, /confirmOrDeclineBookingElevated/);
+    assert.match(paidProjection, /_flagDualF2NativeLifecycleReview\(directIds, traceId\)/);
+    assert.doesNotMatch(paidProjection, /confirmOrDeclineBookingElevated|confirmBookingElevated/);
+    assert.doesNotMatch(events, /confirmOrDeclineBookingElevated/);
 });
 
 test("BOOKING-PAYMENT-04 cron repairs historical pending projections from authoritative Wix Orders", async () => {
