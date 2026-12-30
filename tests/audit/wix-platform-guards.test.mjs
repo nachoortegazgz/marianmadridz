@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -60,6 +60,35 @@ test("frontend pages and public assets do not access Wix Data directly", () => {
     }
   }
   assert.deepEqual(violations, []);
+});
+
+test("frontend backend imports resolve only to existing Velo web modules", () => {
+  const violations = [];
+  const backendImport = /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']backend\/([^"']+)["']/g;
+  for (const { file, text } of sourceText) {
+    if (!file.startsWith("src/pages/") && !file.startsWith("src/public/")) continue;
+    const executable = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    for (const match of executable.matchAll(backendImport)) {
+      const specifier = match[1];
+      if (!specifier.endsWith(".web") && !specifier.endsWith(".web.js")) {
+        violations.push(file + ": frontend import must target a .web.js module: " + specifier);
+        continue;
+      }
+      const relativeTarget = specifier.endsWith(".js") ? specifier : specifier + ".js";
+      if (!existsSync(path.join(src, "backend", relativeTarget))) {
+        violations.push(file + ": missing backend web module: " + relativeTarget);
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("React remains a Wix peer dependency, not a direct project devDependency", () => {
+  const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+  const lock = JSON.parse(readFileSync(path.join(root, "package-lock.json"), "utf8"));
+  assert.equal(pkg.devDependencies?.react, undefined);
+  assert.equal(lock.packages[""].devDependencies?.react, undefined);
+  assert.equal(lock.packages["node_modules/react"]?.version, "18.3.1");
 });
 
 test("backend application code uses the CMS dataAccess boundary and keeps retired RAW outbox absent", () => {

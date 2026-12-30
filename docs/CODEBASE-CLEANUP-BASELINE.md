@@ -253,3 +253,12 @@ HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 4891118494
 - `assertHistoricoCierresZ` ya estaba ausente de la rama de inserción `dataAccess.insertItem`; el rechazo se mantiene en `assertInsertAllowed` y en su contrato de política. `LEGACY_CASHIER_ROLES` ya reutiliza `ALLOWED_STAFF_ROLES`.
 - Referencias oficiales: [Wix Data beforeUpdate hooks](https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-update) y [Wix Data Items bulkPatch](https://dev.wix.com/docs/sdk/data-items-sdk/data/items/bulk-patch).
 - La suite offline acredita contratos de código, no la ejecución del hook ni permisos efectivos en el Runtime del tenant.
+
+
+## Revisión Lote 3 — React peer y bloqueo ESLint Wix — 2026-12-30
+
+- La búsqueda de código propio no localiza imports `react`/`react-dom`, `React.createElement` ni `require("react")`. Se retira `react@18.3.1` de la declaración directa `devDependencies` y de las dependencias raíz del lockfile.
+- React permanece resuelto en `package-lock.json` como peer dependency no opcional requerida por paquetes Wix instalados (incluido `@wix/form-public` y módulos headless); no se purga del árbol ni se cambia su versión.
+- No se activa `@wix/cli/no-invalid-backend-import`: el intento en ESLint 8.25.0 + `@wix/eslint-plugin-cli@1.0.2` falló en el SHA de PR con `ERR_INVALID_ARG_TYPE` al cargar la regla, antes de analizar imports (Actions run 52845019419). `src/velo.dependencies.json` no existe; Wix documenta que el CLI lo genera y que no debe editarse manualmente. No se altera el tenant para generarlo sin autorización específica.
+- Se mantiene la regla oficial en `off` para preservar CI. Se añade un control estático propio, limitado y explícito, que verifica que los imports backend desde páginas/public apuntan a módulos `.web.js` existentes. Este control no se declara equivalente a la regla oficial.
+- React y el guard Wix quedan condicionados a nueva verificación tras disponer del manifiesto Wix generado oficialmente y una versión/entorno compatible del plugin.
