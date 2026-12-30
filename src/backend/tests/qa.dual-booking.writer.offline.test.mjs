@@ -199,7 +199,9 @@ mocks.sdk['@wix/bookings::services'] = {
         },
         options: { online, inPerson, ...(requiresDeposit ? { deposit: true, pricingPlan: false } : {}) },
       },
-      onlineBooking: { enabled: isF1 },
+      // Live Wix has onlineBooking.enabled=true even on hidden F2 services;
+      // public exposure is controlled by hidden/clientHidden and Rule 8.
+      onlineBooking: { enabled: true },
     };
   },
 };
@@ -634,4 +636,25 @@ test('QA-DUAL-BOOKING-07 rejects a partial client-supplied F2 interval', async (
   assert.equal(result.error?.code, 'INVALID_PAYLOAD');
   assert.equal(result.error?.message, 'Dual booking requires both F2 slot boundaries or neither');
   assert.equal(writerCalls.length, 0, 'incomplete F2 input must fail before native writes');
+});
+
+
+test('QA-DUAL-BOOKING-09 rejects direct booking of a hidden F2 by native service GUID', async () => {
+  seedCatalog();
+  const payload = bookingPayload('trace-qa-direct-f2-guid-009', F2_SERVICE_ID);
+  payload.slotF1 = {
+    localStartDate: F2_START,
+    localEndDate: F2_END,
+    serviceId: F2_SERVICE_ID,
+  };
+  delete payload.slotF2;
+
+  const result = await executeBookingSaga(payload);
+
+  assert.equal(result.status, 'ERROR');
+  assert.equal(result.error?.code, 'INVALID_PAYLOAD');
+  assert.match(result.error?.message || '', /Internal F2 service cannot be booked directly/);
+  assert.equal(writerCalls.length, 0, 'direct F2 GUID must be rejected before native booking creation');
+  assert.equal(slotsState.calls.length, 0, 'direct F2 GUID must be rejected before availability lookup');
+  assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0);
 });
