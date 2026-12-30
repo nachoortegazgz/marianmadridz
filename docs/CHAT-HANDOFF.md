@@ -6,10 +6,9 @@
 Alinear código, estado observado y documentación para continuidad IA. Mantener RELEASE NO-GO hasta aceptar Wix Runtime/E2E, read-back y conciliación.
 
 ## Último SHA
-- `main`: `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
-- PR #2252 integrada por squash. PR abiertas: 0 en la última consulta.
-- Checks PR #2252: Backend offline quality gates SUCCESS (run `52677675746`); Documentation quality SUCCESS (run `52677675633`).
-- CI post-merge del SHA actual: Backend run `52678005227` y Documentation run `52678005200`; ambos SUCCESS en la última lectura.
+- Base main verificada antes de esta actualización: `d013dd00f2bd657f4c872d46e6f537c07510130d`.
+- PR #2253 integrada por squash; su SHA final `c5fbb691260d99fadcd294729f88567ea06e6e1f` pasó Backend offline quality gates (52758289222) y Documentation quality (52758289288).
+- CI post-merge de d013dd: Documentation SUCCESS (52758608944) y Backend offline quality gates SUCCESS (52758609054). Leer HEAD actual en GitHub tras esta actualización documental.
 - `main.protected=false`; issue #210 abierta.
 
 ## Trabajo realizado
@@ -26,6 +25,8 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 - CI post-merge #2252: Backend SUCCESS `52678005227`; Documentation quality SUCCESS `52678005200`.
 - [Issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520) — inspección manual de automatizaciones y run logs pendiente.
 - [Auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).
+- [Auditoría GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md).
+- Issues [#2254](https://github.com/nachoortegazgz/marianmadridz/issues/2254) y [#2255](https://github.com/nachoortegazgz/marianmadridz/issues/2255).
 - [Auditoría GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md).
 
 ## Tareas pendientes
@@ -50,7 +51,7 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 - No convertir CI PASS en Runtime PASS.
 
 ## Siguiente acción
-1. Completar CI de PR #2253 y corregir cualquier fallo del contrato documental.
-2. Inspeccionar manualmente las dos tareas Agent Maker y run logs sin ejecutar ni editar; cerrar #520 solo con evidencia.
-3. Continuar P0 independientes con reproducción y pruebas focalizadas.
+1. Confirmar CI post-merge del commit d013dd y revalidar el HEAD actual.
+2. En Wix Editor, confirmar repo/rama/commit del panel GitHub Integration; no conectar/desconectar ni crear repositorios.
+3. Inspeccionar manualmente campos Members y las dos tareas Agent Maker/run logs sin ejecutar; cerrar #2254, #2255 y #520 solo con evidencia.
 4. Mantener RELEASE NO-GO y gates SharePoint/AEAT cerrados hasta aceptación específica.
