@@ -652,7 +652,7 @@ test('QA-DUAL-BOOKING-09 rejects direct booking of a hidden F2 by native service
   const result = await executeBookingSaga(payload);
 
   assert.equal(result.status, 'ERROR');
-  assert.equal(result.error?.code, IC.ERROR_CODES.INVALID_PAYLOAD);
+  assert.equal(result.error?.code, 'INVALID_PAYLOAD');
   assert.match(result.error?.message || '', /Internal F2 service cannot be booked directly/);
   assert.equal(writerCalls.length, 0, 'direct F2 GUID must be rejected before native booking creation');
   assert.equal(slotsState.calls.length, 0, 'direct F2 GUID must be rejected before availability lookup');
