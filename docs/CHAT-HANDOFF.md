@@ -6,20 +6,24 @@
 Consolidar el repositorio y cerrar únicamente los hitos que tengan evidencia suficiente. Mantener RELEASE NO-GO hasta completar aceptación Wix Runtime/E2E, read-back, conciliación y controles de efectos externos.
 
 ## Último SHA
-- Rama `main`: `f88b62729da4c7252957d47fa1e13ee92d9f33a3` tras squash merge de PR #2248.
-- PR #2248 documental integrada. Checks del SHA de PR: Documentation quality SUCCESS (run 52663336463) y Backend offline quality gates SUCCESS (run 52663336550).
+- Rama `main`: `5cb5a8c0b225ea6b85b07d26853a5cbe1b34e9ea` tras squash merge de PR #2250.
+- PR #2248 documental integrada en `f88b62729da4c7252957d47fa1e13ee92d9f33a3`.
+- PR #2249 integrada en `745bb7bef61862de23c31ac277ca0e703cae5d55`: STATE-NOW, PROJECT-DIRECTIVES y CHAT-HANDOFF.
+- PR #2250 integrada en `5cb5a8c0b225ea6b85b07d26853a5cbe1b34e9ea`: AI-CONTEXT e inventario Wix/Integraciones.
 - PR #2247 integrada previamente en `c563d6ea5650d0354b9f3c4b3d35e9f7050b765b`; rechazo de F2 oculto directo en bookingSaga y regresión offline QA-DUAL-BOOKING-09.
 
 ## Trabajo realizado
 - Revalidación GitHub: main HEAD y PR #2248; inventario abierto previo a la PR de cierre devolvió cero PR abiertas.
-- Actualización documental propuesta en PR #2249: STATE-NOW, PROJECT-DIRECTIVES y CHAT-HANDOFF.
-- Reconciliación de PROJECT-DIRECTIVES con el gate real SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, cron/runner fail-closed.
-- Auditoría Wix Automations V2 read-only: 14 ACTIVE; ninguna automatización modificada ni ejecutada.
+- PR #2249 y PR #2250 fusionadas tras CI de sus heads SUCCESS; documentación de estado, handoff, directrices, AI-CONTEXT e integraciones reconciliada.
+- Wix GetSiteContext y Automations V2 inspeccionados en read-only; 166 automatizaciones, 14 ACTIVE; ninguna automatización modificada ni ejecutada.
+- SharePoint writer fail-closed confirmado en código; inventario Power Automate bloqueado por límite del plan FlowStudio y documentado como NO VERIFICADO.
+- Revalidación de inventario de código custom de stock: módulo inventario.web.js ausente; events.js sin writers custom; Wix Stores V3 sigue como autoridad. Issue #237 actualizada y permanece abierta por Runtime.
 - No se hicieron cambios de código funcional, CMS, pagos, automatizaciones, secretos, ACL, publicación ni despliegue.
 
 ## Evidencias
 - PR #2248: https://github.com/nachoortegazgz/marianmadridz/pull/2248 — merge SHA `f88b62729da4c7252957d47fa1e13ee92d9f33a3`; ambos checks SUCCESS.
-- PR #2249: https://github.com/nachoortegazgz/marianmadridz/pull/2249 — docs-only; Backend offline quality gates run 52663692166 y Documentation quality run 52663692065. Documentation quality falló inicialmente por faltar las ocho secciones normativas del handoff; se corrige en esta revisión.
+- PR #2249: https://github.com/nachoortegazgz/marianmadridz/pull/2249 — fusionada; checks del SHA final SUCCESS.
+- PR #2250: https://github.com/nachoortegazgz/marianmadridz/pull/2250 — fusionada; Backend offline quality gates SUCCESS (run 52664656128) y Markdown local links SUCCESS (runs 52664656167, 52664628000). CI post-merge del SHA `5cb5a8c0`: Backend offline quality gates SUCCESS (run 52664907752) y Markdown local links SUCCESS (run 52664907695).
 - Wix GetSiteContext 2026-12-30: Draft, Wix Editor clásico, Velo activo, EUR, Europe/Madrid.
 - Wix Automations V2 query: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION). Dos APPLICATION de formularios; dos scheduled_trigger con acción `agent_maker-delegate_to_llm`. Definición de tareas y run history no inspeccionados.
 - Código SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; AEAT producción bloqueada.
@@ -43,8 +47,9 @@ Consolidar el repositorio y cerrar únicamente los hitos que tengan evidencia su
 - No convertir CI PASS en Runtime PASS, ni una conexión de integración en aceptación E2E.
 
 ## Siguiente acción
-1. Inspeccionar desde Wix Automations UI, con identidad administradora, las dos tareas LLM y el historial de ejecuciones, sin ejecutar ni editar automatizaciones.
-2. Continuar el trabajo independiente P0/P1 con pruebas offline y PRs pequeñas.
-3. Mantener RELEASE NO-GO hasta satisfacer los gates Runtime/E2E y reconciliación por dominio.
+1. Confirmar resultado terminal de CI post-merge del SHA `5cb5a8c0b225ea6b85b07d26853a5cbe1b34e9ea`.
+2. Inspeccionar las dos tareas Agent Maker y su historial desde Wix, sin ejecutarlas ni modificarlas; obtener acceso Power Automate para inventario de flujos/conexiones.
+3. Continuar con P0/P1 Runtime independientes: checkout Bookings no productivo, ciclo de vida F2, expiración Cart V2, concurrencia/read-back CajaActual, roles TPV, cancelaciones CitasF2 y Graph ACL/upload/read-back.
+4. Mantener RELEASE NO-GO hasta satisfacer los gates Runtime/E2E y conciliación por dominio.
 
 **El inventario vivo de PRs/issues debe consultarse en GitHub; no reutilizar recuentos de snapshots anteriores.**
