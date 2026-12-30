@@ -24,9 +24,11 @@ import {
     OPERATIONAL_COLLECTIONS,
     isValidGuid,
     SINGLETONS,
+    PROJECTION_STATUS,
     SDK_CONFIG,
 } from "backend/internalConfig";
 import { assertCitasF2, assertCitasF2Insert, assertControlOperativo, assertCanonicalControlFields, assertRegistrosHorariosStaff, assertMapaStaffRecord, assertCajaActualRecord, assertHistoricoCierresZ, assertMovimientosCajaRequiredFields, assertTransaccionesTPVRecord, assertAccountingLedgerRecord, isValidNifOrEuVat as _isValidNifOrEuVat } from "backend/validation";
+import { CONSISTENCY, getItem } from "backend/dataAccess";
 import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatFiscalOutboxUpdate, assertControlOperativoPurgeAllowed } from "backend/dataAccessPolicy";
 
 import { logger } from "backend/logger";
@@ -492,9 +494,55 @@ export async function MovimientosCaja_beforeInsert(item, context) {
     return item;
 }
 
+function _sameLedgerValue(left, right) {
+    if (left === right) return true;
+    if (left instanceof Date || right instanceof Date) {
+        const leftTime = left instanceof Date ? left.getTime() : new Date(left).getTime();
+        const rightTime = right instanceof Date ? right.getTime() : new Date(right).getTime();
+        return Number.isFinite(leftTime) && leftTime === rightTime;
+    }
+    if (Array.isArray(left) || Array.isArray(right)) {
+        return Array.isArray(left) && Array.isArray(right) &&
+            left.length === right.length && left.every((value, index) => _sameLedgerValue(value, right[index]));
+    }
+    if (left && right && typeof left === "object" && typeof right === "object") {
+        const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+        for (const key of keys) {
+            // A missing property and an explicit undefined both serialize as absent.
+            // null remains distinct because it can be meaningful business/fiscal data.
+            if (!_sameLedgerValue(left[key], right[key])) return false;
+        }
+        return true;
+    }
+    return false;
+}
+
+const EVENT_LOG_PROJECTION_IGNORED_FIELDS = new Set([
+    "projectionStatus",
+    "_id",
+    "_updatedDate",
+    "_revision",
+]);
+
+function _isEventLogProjectionCompletion(previous, next) {
+    if (!previous || !next || previous._id !== next._id ||
+        previous.projectionStatus !== PROJECTION_STATUS.PENDIENTE ||
+        next.projectionStatus !== PROJECTION_STATUS.OK) return false;
+    const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
+    for (const key of keys) {
+        if (EVENT_LOG_PROJECTION_IGNORED_FIELDS.has(key)) continue;
+        if (!_sameLedgerValue(previous[key], next[key])) return false;
+    }
+    return true;
+}
+
 export async function MovimientosCaja_beforeUpdate(item, context) {
-    // All item updates are denied by LEDGER_APPEND_ONLY in the DAL policy.
-    // EventLog projection completion uses the narrowly-scoped bulkPatch CAS policy.
+
+    if (typeof item?._id === "string" && item._id.trim()) {
+        const previous = await getItem(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, item._id, CONSISTENCY.STRONG);
+        if (_isEventLogProjectionCompletion(previous, item)) return item;
+    }
+
     throw createActionableError({
         code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
         userMessage: "No se puede modificar un movimiento de caja.",
