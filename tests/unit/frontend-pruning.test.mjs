@@ -8,6 +8,7 @@ import {
     DEFAULT_MAX_ADDONS
 } from "../../src/public/bookingPageUtils.js";
 import { PROTOCOL_UI } from "../../src/public/widgetBridge.js";
+import { _roundMoney, roundMoney } from "../../src/public/mmUtils.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -64,4 +65,10 @@ test("native Wix-managed page controllers remain present until tenant mapping is
     ]) {
         assert.ok((await read(path)).includes(marker), path);
     }
+});
+
+test("legacy money helper is the canonical exact-rounding function", () => {
+    assert.strictEqual(_roundMoney, roundMoney);
+    assert.equal(_roundMoney(1.005), roundMoney(1.005));
+    assert.equal(_roundMoney(-12.345), roundMoney(-12.345));
 });
