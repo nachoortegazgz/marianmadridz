@@ -251,7 +251,7 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
         }
         return { host, path, title: String(title).slice(0, 100), body, links, buttons };
     }));
-    throw Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND:" + label + ":" + JSON.stringify(diagnostics).slice(0, 1200)), {
+    throw Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND:" + label + ":" + JSON.stringify(diagnostics).slice(0, 6000)), {
         code: "WIX_PREVIEW_MENU_ITEM_NOT_FOUND",
         label,
     });
