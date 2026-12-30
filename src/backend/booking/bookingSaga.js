@@ -1252,6 +1252,17 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
         }
         const serviceConfig = serviceRes.data;
 
+        // Rule 8: hidden internal F2 services are schedulable only through their
+        // visible F1 parent. A direct GUID request must fail before availability,
+        // slot locks, native booking writes, or checkout can be reached.
+        if (serviceConfig.clientHidden === true) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_PAYLOAD,
+                "Internal F2 service cannot be booked directly; book its visible F1 parent.",
+                { traceId: traceId, serviceId: serviceId }
+            );
+        }
+
         // The public SiteMember writer must honor the native Bookings service
         // onlineBooking flag. ServiciosCatalogo.onlinePayment is a payment
         // method setting and is not an equivalent booking-availability gate.
