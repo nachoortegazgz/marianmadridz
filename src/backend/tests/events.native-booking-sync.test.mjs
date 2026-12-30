@@ -610,6 +610,7 @@ test("EVENT-BOOKING-06 native Bookings V2 cancellation consumes metadata.id + da
 
 test("EVENT-PAYMENT-09 official Wix eCommerce paid event appends WIX_PAYMENTS ledger and reconciles the full dual booking idempotently", async () => {
   wixDataMock._reset();
+  nativeConfirmationCalls.length = 0;
   seedCajaPrincipal();
 
   const secretState = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: "mock-secret" });
