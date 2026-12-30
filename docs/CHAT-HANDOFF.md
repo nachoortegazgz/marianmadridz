@@ -8,7 +8,7 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 ## Último SHA
 - Base main verificada antes de esta actualización: `d013dd00f2bd657f4c872d46e6f537c07510130d`.
 - PR #2253 integrada por squash; su SHA final `c5fbb691260d99fadcd294729f88567ea06e6e1f` pasó Backend offline quality gates (52758289222) y Documentation quality (52758289288).
-- CI post-merge de d013dd: Documentation SUCCESS (52758608944); Backend (52758609054) estaba IN_PROGRESS en la última lectura. Leer HEAD y CI actuales en GitHub tras esta actualización documental.
+- CI post-merge de d013dd: Documentation SUCCESS (52758608944) y Backend offline quality gates SUCCESS (52758609054). Leer HEAD actual en GitHub tras esta actualización documental.
 - `main.protected=false`; issue #210 abierta.
 
 ## Trabajo realizado
