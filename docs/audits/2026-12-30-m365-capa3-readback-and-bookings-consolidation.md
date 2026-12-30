@@ -43,7 +43,7 @@ La lectura Wix previa del 2026-12-30 encontró 94 servicios nativos y siete serv
 
 ## 6. Capa 2 — TPV y caja
 
-- **[HISTORIAL DE PRs DEL PROYECTO / PENDIENTE DE REVALIDACIÓN DE MERGE SHA EN ESTE CORTE]** PR #2145: cobro POS de reservas presenciales offline sin pedido previo; PR #2144: cierre de modales de auditoría/cierre Z ante revocación de Dirección; PR #2133/#1868: exportaciones CSV.
+- **[VERIFICADO EN API GITHUB]** PR #2145 mergeada en `25baf472776c08080f756a0b24f16aeee959e08a` (cobro POS offline sin pedido previo); PR #2144 en `ee5b78a73523983a9a811730de8c9062916b2658` (limpieza de modales por revocación de Dirección); PR #2133 en `8ccb46c30d4f259e59d81a79fa5d5b9089ee8158` y PR #1868 en `14f571869f16294df1a7bc2f06aa10dee007aa24` (exportaciones CSV).
 - La documentación del proyecto recoge cierre Z v3, impresión 80 mm y persistencia de movimientos en `MovimientosCaja`. No se declara Runtime autenticado aceptado por este informe.
 - Bootstrap de singleton `CAJA_PRINCIPAL` en `CajaActual` (0→1) requiere recuento físico y acción del operador. 300 EUR es referencia, no valor a insertar automáticamente.
 
@@ -60,11 +60,11 @@ La lectura Wix previa del 2026-12-30 encontró 94 servicios nativos y siete serv
 ## 8. PR #2244 — E2E Preview
 
 **[VERIFICADO EN API GITHUB]**
-- Head inicial `73e56abe9a3b2fe2953d61cceb23920e35a40987`.
-- Backend quality gates: SUCCESS.
-- Wix Bookings Editor Preview QA E2E: FAILURE.
-- El artefacto del run `52624747241` informa `bookingSubmissionAttempted=false`, `businessWritesInvoked=false`, `bookingResult=NOT_STARTED`, `participantNotificationsRequested=false`, `cleanupRequired=false`. Error: `WIX_PREVIEW_MENU_ITEM_NOT_FOUND:Balayage Signature`; el menú observado mostraba `CATALOGO` y la ruta `/reserva-online`.
-- Se aplicó en la rama PR una corrección de navegación directa a la ruta observada: commit `54bbdbb0b390724581ed3fd345aecaccdd53f8a0`. Al emitir este informe, no constan todavía workflow runs/check-runs para ese SHA. No fusionar hasta obtener CI requerido y E2E aceptado.
+- PR #2244 quedó cerrada y mergeada por squash en `e2a10c2595a286cc91966624ba4dcd4039c57637`.
+- Head final de la PR: `407739286ec600ffa7120d0eb0d158ec1763a5b8`; Backend offline quality gates: SUCCESS; Wix platform guards: SUCCESS.
+- La última ejecución E2E fue el run `52656317240`. Error: `BOOKING_QA_WRONG_SERVICE` al validar `#heroServiceTitle` del widget de reserva frente al servicio F1 esperado.
+- Artefacto: `bookingSubmissionAttempted=false`, `businessWritesInvoked=false`, `bookingResult=NOT_STARTED`, `participantNotificationsRequested=false`, `cleanupRequired=false`. No se insertó cita ni se inició pago.
+- El catálogo expuso el enlace del servicio `/service-page/balayage-signature-degradado-natural`; el runner lo abrió, pero el widget de calendario resolvió un título distinto del esperado. No inferir el motivo sin inspección del binding en Wix Editor. E2E permanece NOT PASS.
 
 ## 9. Inventario de limpieza de cutover
 
@@ -79,3 +79,11 @@ No ejecutar borrados desde ChatGPT. La ubicación de Auditoría es de solo lectu
 ## 10. Decisión de salida
 
 **RELEASE: NO-GO.** La infraestructura Capa 3 se mantiene en standby con sincronización deshabilitada. Faltan E2E Preview completo, sincronización/publicación de widgets en Editor, bootstrap físico de caja, aceptación Runtime autenticada de TPV/roles y limpieza QA controlada. AEAT/Veri*Factu permanece sellado e intocable en `TEST_EXTERNAL`.
+
+
+## 11. Cierre de PRs y guards (2026-12-30)
+
+- PR #2245 documental: merge SHA `4142578a6d65c0f3cb28260258439b51b42b67df`; Documentation quality y Backend offline quality gates SUCCESS.
+- PR #2244 QA: merge SHA `e2a10c2595a286cc91966624ba4dcd4039c57637`; Backend offline quality gates y Wix platform guards SUCCESS. El workflow E2E externo falló antes de submit por `BOOKING_QA_WRONG_SERVICE`; no hubo reserva ni efectos de negocio.
+- La nueva guarda de `tests/audit/wix-platform-guards.test.mjs` pasó y comprueba ausencia en backend de referencias ejecutables a `RawSourceOutbox`, importación directa de `wix-data`, uso de `suppressAuth`, y que `@wix/data` quede confinado a `dataAccess.js`.
+- Tras el merge #2244, GitHub devolvió cero PRs abiertas. Los workflows de push a main deben cerrar con PASS para certificar el corte post-merge.
