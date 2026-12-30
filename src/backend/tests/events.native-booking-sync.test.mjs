@@ -379,8 +379,10 @@ test("EVENT-BOOKING-03 repairs a processed webhook whose CitasF2 row is missing"
   assert.equal(markers.filter(row => row.dedupeKey === "WEBHOOK_evt-native-confirm-003").length, 1);
 });
 
-test("EVENT-BOOKING-04 paid Cart V2 confirms only free F2 and leaves F1 pending", async () => {
+test("EVENT-BOOKING-04 paid Cart V2 leaves F2 pending and flags unsupported native confirmation", async () => {
   wixDataMock._reset();
+  nativeConfirmationCalls.length = 0;
+  nativeBookingStatuses.set(F2_BOOKING_ID, "CREATED");
   wixDataMock._store.set("CitasF2", [
     seedCita({
       bookingStatus: "PENDING",
@@ -432,7 +434,7 @@ test("EVENT-BOOKING-04 paid Cart V2 confirms only free F2 and leaves F1 pending"
   assert.ok(f2);
   assert.equal(f1.bookingStatus, "PENDING", "online payment must not confirm F1 via a booking confirmation endpoint");
   assert.equal(f1.paymentStatus, "PAID");
-  assert.equal(f2.bookingStatus, "CONFIRMED");
+  assert.equal(f2.bookingStatus, "PENDING", "Wix eCommerce must not use a restricted Bookings confirmation API");
   assert.equal(f2.paymentStatus, "EXEMPT");
   for (const row of [f1, f2]) {
     assert.equal(row.orderId, orderId);
@@ -443,10 +445,12 @@ test("EVENT-BOOKING-04 paid Cart V2 confirms only free F2 and leaves F1 pending"
   assert.equal(f1.bookingType, "DUAL_F1");
   assert.equal(f2.bookingType, "DUAL_F2");
   assert.equal(f2.meta.noFee, true);
-  assert.deepEqual(nativeConfirmationCalls.map((call) => call.id), [F2_BOOKING_ID]);
-  assert.equal(nativeConfirmationCalls[0].options.participantNotification.notifyParticipants, false);
-  assert.equal(nativeConfirmationCalls[0].options.sendSmsReminder, false);
-  assert.equal(nativeConfirmationCalls[0].options.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
+  assert.equal(nativeConfirmationCalls.length, 0, "eCommerce checkout must not invoke Confirm Booking or Confirm Or Decline Booking");
+  const lifecycleAlert = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
+    .find(row => row.eventType === "DUAL_F2_NATIVE_LIFECYCLE_REVIEW_REQUIRED");
+  assert.ok(lifecycleAlert);
+  assert.equal(lifecycleAlert.status, IC.CONTROL_STATUS.OPEN);
+  assert.equal(lifecycleAlert.payload.data.reasonCode, "ECOMMERCE_CHECKOUT_CONFIRMATION_API_RESTRICTED");
 });
 
 
@@ -606,6 +610,7 @@ test("EVENT-BOOKING-06 native Bookings V2 cancellation consumes metadata.id + da
 
 test("EVENT-PAYMENT-09 official Wix eCommerce paid event appends WIX_PAYMENTS ledger and reconciles the full dual booking idempotently", async () => {
   wixDataMock._reset();
+  nativeConfirmationCalls.length = 0;
   seedCajaPrincipal();
 
   const secretState = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: "mock-secret" });
@@ -749,13 +754,19 @@ test("EVENT-PAYMENT-09 official Wix eCommerce paid event appends WIX_PAYMENTS le
   assert.equal(f1Cita.paymentStatus, IC.PAYMENT_STATUS.PAID);
   assert.equal(f1Cita.bookingStatus, "PENDING", "Cart V2 must not confirm F1 through a booking confirmation API");
   assert.equal(f2Cita.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
-  assert.equal(f2Cita.bookingStatus, "CONFIRMED");
+  assert.equal(f2Cita.bookingStatus, "PENDING");
   for (const row of [f1Cita, f2Cita]) {
     assert.equal(row.orderId, orderId);
     assert.equal(Object.hasOwn(row.meta, "paymentStatus"), false);
     assert.equal(Object.hasOwn(row.meta, "orderId"), false);
     assert.equal(row.pairToken, PAIR_TOKEN);
   }
+
+  assert.equal(nativeConfirmationCalls.length, 0);
+  const lifecycleAlert = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
+    .find(row => row.eventType === "DUAL_F2_NATIVE_LIFECYCLE_REVIEW_REQUIRED");
+  assert.ok(lifecycleAlert);
+  assert.equal(lifecycleAlert.payload.data.reasonCode, "ECOMMERCE_CHECKOUT_CONFIRMATION_API_RESTRICTED");
 
   const controlRows = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
   assert.equal(
@@ -780,6 +791,7 @@ test("EVENT-PAYMENT-09 official Wix eCommerce paid event appends WIX_PAYMENTS le
 
 test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amounts and replays idempotently", async () => {
   wixDataMock._reset();
+  nativeConfirmationCalls.length = 0;
   seedCajaPrincipal();
 
   const secretState = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: "mock-secret" });
@@ -936,7 +948,12 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
   assert.equal(cita.paymentStatus, IC.PAYMENT_STATUS.PARTIALLY_REFUNDED);
   assert.equal(cita.bookingStatus, "PENDING");
   assert.equal(f2RefundCita.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
-  assert.equal(f2RefundCita.bookingStatus, "CONFIRMED");
+  assert.equal(f2RefundCita.bookingStatus, "PENDING");
+
+  assert.equal(nativeConfirmationCalls.length, 0);
+  const lifecycleAlert = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
+    .find(row => row.eventType === "DUAL_F2_NATIVE_LIFECYCLE_REVIEW_REQUIRED");
+  assert.ok(lifecycleAlert);
 
   const secondRefundId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
   activeOrderTransactions.refunds.push({
