@@ -3087,84 +3087,21 @@ export async function reconcileAbandonedBookingCheckouts() {
                 continue;
             }
 
-            try {
-                const finalOrderResponse = await withTimeout(
-                    () => getOrderElevated(orderId),
-                    ABANDONED_CHECKOUT_API_TIMEOUT_MS,
-                    "cron:recheckAbandonedCheckoutOrder"
-                );
-                const finalOrder = finalOrderResponse?.order || finalOrderResponse?.data?.order || finalOrderResponse?.data || finalOrderResponse;
-                if (_safeTrim(finalOrder?.id || finalOrder?._id) !== orderId ||
-                    _safeTrim(finalOrder?.paymentStatus).toUpperCase() !== PAYMENT_STATUS.NOT_PAID) {
-                    throw new Error("ABANDONED_CHECKOUT_ORDER_NO_LONGER_UNPAID");
-                }
-
-                for (const row of bookingRows) {
-                    const bookingId = _safeTrim(row?.bookingId);
-                    const currentResponse = await withTimeout(
-                        () => getBookingElevated(bookingId),
-                        ABANDONED_CHECKOUT_API_TIMEOUT_MS,
-                        "cron:recheckAbandonedCheckoutBooking"
-                    );
-                    const current = currentResponse?.booking || currentResponse?.data?.booking || currentResponse?.data || currentResponse;
-                    if (_safeTrim(current?.id || current?._id) !== bookingId) {
-                        throw new Error("ABANDONED_CHECKOUT_BOOKING_IDENTITY_MISMATCH");
-                    }
-                    const status = _safeTrim(current?.status).toUpperCase();
-                    const paymentStatus = _safeTrim(current?.paymentStatus).toUpperCase();
-                    if (status === BOOKING_STATUS.CANCELED) {
-                        // A prior attempt or the native cancellation event already released this phase.
-                    } else if (status === BOOKING_STATUS.CREATED && paymentStatus === PAYMENT_STATUS.NOT_PAID) {
-                        const revision = _safeTrim(current?.revision);
-                        if (!revision) throw new Error("ABANDONED_CHECKOUT_BOOKING_REVISION_MISSING");
-                        await withTimeout(
-                            () => cancelBookingElevated(bookingId, {
-                                revision,
-                                participantNotification: { notifyParticipants: false },
-                                flowControlSettings: { ignoreCancellationPolicy: true },
-                            }),
-                            ABANDONED_CHECKOUT_API_TIMEOUT_MS,
-                            "cron:cancelAbandonedCheckoutBooking"
-                        );
-                    } else {
-                        throw new Error("ABANDONED_CHECKOUT_BOOKING_NO_LONGER_CREATED_UNPAID");
-                    }
-
-                    const verifyResponse = await withTimeout(
-                        () => getBookingElevated(bookingId),
-                        ABANDONED_CHECKOUT_API_TIMEOUT_MS,
-                        "cron:verifyAbandonedCheckoutCancellation"
-                    );
-                    const verified = verifyResponse?.booking || verifyResponse?.data?.booking || verifyResponse?.data || verifyResponse;
-                    if (_safeTrim(verified?.id || verified?._id) !== bookingId ||
-                        _safeTrim(verified?.status).toUpperCase() !== BOOKING_STATUS.CANCELED) {
-                        throw new Error("ABANDONED_CHECKOUT_CANCELLATION_UNVERIFIED");
-                    }
-                    const projection = await _updateCitaSafe(
-                        bookingId,
-                        (cita) => ({
-                            ...cita,
-                            [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CANCELED,
-                        }),
-                        traceId,
-                        "cron_cancelAbandonedCheckout"
-                    );
-                    if (!projection?.updated && projection?.reason !== "NO_CHANGE") {
-                        throw new Error("ABANDONED_CHECKOUT_CITASF2_CANCEL_SYNC_FAILED");
-                    }
-                    result.cancelled++;
-                }
-            } catch (cancelError) {
-                await queueReview({
-                    checkout, cartId, f1Row, bookingRows,
-                    reason: "EXPIRED_ABANDONED_UNPAID_CANCELLATION_REQUIRES_RETRY",
-                    orderId, orderPaymentStatus, nativeStatuses,
-                });
-                if (result.errors.length < 10) result.errors.push({
-                    cartId,
-                    code: cancelError?.code || cancelError?.message || "ABANDONED_CHECKOUT_CANCELLATION_FAILED",
-                });
-            }
+            // Cart V2 does not provide proof that an in-flight payment attempt
+            // becomes impossible to settle after the checkout is marked ABANDONED.
+            // A NOT_PAID order read is only a point-in-time observation. Never
+            // release F1/F2 automatically while late settlement remains possible.
+            await queueReview({
+                checkout,
+                cartId,
+                f1Row,
+                bookingRows,
+                reason: "PAYMENT_SETTLEMENT_FINALITY_UNVERIFIED",
+                orderId,
+                orderPaymentStatus,
+                nativeStatuses,
+            });
+            continue;
         }
 
         log.info("reconcileAbandonedBookingCheckouts completed", {
