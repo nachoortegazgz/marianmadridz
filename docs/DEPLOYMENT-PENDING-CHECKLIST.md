@@ -16,7 +16,7 @@
 ### PENDIENTE OPERATIVO — bloquea RELEASE GO
 - [ ] Pegar la versión vigente de `#htmlTPV.txt` en Wix Editor, página `/tpv`, guardar y comprobar visualmente en Preview/Runtime. Publicar solo tras autorización expresa de cutover.
 - [ ] Inicializar singleton `CAJA_PRINCIPAL` en `CajaActual` (0→1 registro) después de recuento físico y confirmación del responsable; no insertar el saldo de referencia automáticamente.
-- [ ] Completar campaña E2E de reservas con miembro QA autorizado y marcador `PRUEBA-AAAAMMDD-XXXXXXX`; comprobar F1/F2, My Bookings, persistencia/read-back y ausencia de pagos/notificaciones no autorizados. PR #2244 tuvo un primer intento fallido antes del submit y requiere nuevo run verde.
+- [ ] Corregir en Wix Editor el binding de la página/booking widget para que el widget F1 corresponda a `Balayage Signature (Degradado Natural)`; último run PR #2244 terminó `BOOKING_QA_WRONG_SERVICE` antes del submit. Después repetir campaña QA con marcador `PRUEBA-AAAAMMDD-XXXXXXX`; comprobar F1/F2, My Bookings, persistencia/read-back y ausencia de pagos/notificaciones no autorizados. No se creó reserva en los intentos ejecutados.
 - [ ] Ejecutar limpieza controlada de los cuatro elementos QA identificados en el informe de auditoría, con procedimiento de cutover y retención; no borrar desde ChatGPT ni modificar ACL de Auditoría.
 - [ ] Revalidar roles TPV, cierre Z, conciliación y widgets en Runtime autenticado.
 
