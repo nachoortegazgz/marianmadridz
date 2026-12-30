@@ -1,6 +1,6 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-30
 
-> Corte revalidado contra GitHub y Wix el 2026-12-30. Este archivo sustituye el estado anterior; la cronología y evidencias detalladas quedan en [audits/2026-12-30-execution-revalidation.md](audits/2026-12-30-execution-revalidation.md). No usar SHA ni recuentos históricos como estado vivo.
+ > **main HEAD:** `602e89e1ee5fd1d6770a95005022a00401c40dba` — corte revalidado contra GitHub y Wix el 2026-12-30. Este archivo sustituye el estado anterior; la cronología y evidencias detalladas quedan en [audits/2026-12-30-execution-revalidation.md](audits/2026-12-30-execution-revalidation.md). No usar SHA ni recuentos históricos como estado vivo.
 
 ## 1. Baseline GitHub y CI
 
