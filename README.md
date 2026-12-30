@@ -22,9 +22,7 @@ El último corte de código descrito en este README no sustituye la lectura viva
 
 ## Estado de release
 
-**RELEASE: NO-GO — aceptación Runtime pendiente.** GitHub/CI no demuestran sincronización ni publicación Wix. GetSiteContext devuelve Wix Draft. Read-back Bookings/CMS: 94 servicios nativos, 95 registros ServiciosCatalogo, todos con fianza 0 EUR; pago presencial por defecto y online alternativo. Se corrigieron 34 textos de complementos «hasta 2»; read-back de 68 grupos confirma cero límites superiores a tres y cero textos «hasta 2». PR #2235 (código) y #2237 (documentación) están integradas; CI offline de la PR funcional y su merge pasó con 1.738 tests, ESLint y guards. El intento E2E autenticado [52542193545](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193545) se detuvo antes del submit por respuesta no satisfactoria en la ruta `?rc=test-site` mientras Wix estaba Draft (el artefacto no registró el código HTTP exacto): no creó reservas ni modificó CMS. `/my-bookings` F1-only sigue pendiente en issue #2236. No se ha publicado ni desplegado. AEAT/Veri*Factu permanece aislado, sin lecturas ni escrituras en este lote. Consulta [STATE-NOW](docs/STATE-NOW.md) para el estado vigente.
-
-El código integrado por PR #1891 permite consultar y liquidar saldos pendientes de reservas en el pedido Wix original desde el TPV. Requiere sesión abierta, confirmación explícita e idempotencia; la aceptación Wix Runtime sigue pendiente. RELEASE permanece NO-GO.
+**RELEASE: NO-GO.** El estado operativo, los bloqueos y la evidencia por capa se mantienen exclusivamente en [STATE-NOW](docs/STATE-NOW.md). La última lectura Wix devuelve Draft; GitHub/CI no acreditan sincronización ni publicación en Wix. AEAT permanece aislada. No inferir aceptación Runtime a partir de CI.
 
 ## Desarrollo local
 
