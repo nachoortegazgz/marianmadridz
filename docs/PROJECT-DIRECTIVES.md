@@ -1,6 +1,6 @@
 # Directrices maestras del proyecto — Marian Madrid
 
-**Revisión:** 2026-12-29.  
+**Revisión:** 2026-12-30.  
 **Autoridad:** instrucción más reciente del propietario, [AGENTE](../AGENTE.md) y [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md).  
 **Función:** decisiones de negocio e invariantes transversales. No sustituye contratos técnicos, QA, runbooks ni [STATE-NOW](STATE-NOW.md).
 
@@ -27,7 +27,7 @@
 - Una sola lógica de negocio para simulacros y operación real. Fixtures/adaptadores aíslan dependencias y efectos externos; no sustituyen reglas, validaciones, permisos, persistencia, idempotencia, auditoría ni conciliación.
 - En desarrollo, CI y entornos de prueba realmente aislados se permite crear, editar, sobrescribir, resetear y borrar código, documentación, fixtures y datos sintéticos necesarios para implementar y probar. No exigir autorizaciones repetidas para esas operaciones dentro del alcance.
 - **Wix Test Site `?rc=test-site` comparte CMS LIVE:** no es sandbox de datos. No ejecutar escrituras/borrados de registros compartidos como si fueran datos sintéticos aislados. Identificar el destino real antes de mutar.
-- **SharePoint/M365 — código y operación:** PR #2223 retiró el gate global por instrucción expresa del propietario. `syncSharePointRegistryJob` está programado cada hora y `runSharePointSync()` usa `dryRun=false` con dominios de negocio por defecto. No existe default-off global ni job no-op. Si se publica este código, puede intentar escrituras Graph. No ejecutar manualmente ni publicar/desplegar sin aceptación de alcance, identidad app-only, `Sites.Selected`, ACL, upload/read-back SHA-256 y conciliación E2E. Los runbooks y dossiers históricos son referencia, no instrucciones de ejecución.
+- **SharePoint/M365 — estado y gates:** el estado operativo se toma de [STATE-NOW](STATE-NOW.md), no de snapshots de esta directriz. En el código de main verificado al 2026-12-30, `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron y runner conservan salida temprana fail-closed. La integración está en standby: no habilitar writer, cron, Power Automate HTTP Premium ni canarios. La identidad/grant declarados por el operador no equivalen a E2E aceptado. Mantener el flujo documental unidireccional Wix → Microsoft Graph → SharePoint, sin write-back a Wix.
 - Los registros sintéticos nuevos requieren el marcador explícito `PRUEBA-AAAAMMDD-XXXXXXX`; conservar lectura compatible de marcadores históricos `QA-`. Fecha, importe, entorno o estado no clasifican un registro como QA.
 - No crear colecciones, ledgers, writers, readers, roles ni fuentes de verdad paralelos sin causa demostrada.
 - Código muerto y documentación operativa obsoleta deben retirarse cuando se demuestre que no tienen consumidores ni valor probatorio; conservar ADR, auditorías y evidencias históricas en archivo.
@@ -51,12 +51,12 @@ La restricción aplica al efecto real, no a su simulación. Se deben probar éxi
 - No ocultar fallos con catch vacío, fallback ambiguo, colección vacía por error o éxito por defecto.
 - No almacenar secretos, tokens, datos de tarjetas ni PII innecesaria en código, logs o fixtures.
 - AEAT/Veri*Factu permanece fuera del MVP; runtime fiscal limitado a `TEST_EXTERNAL`; producción y remisiones bloqueadas salvo decisión expresa y gates específicos.
-- Tras PR #2223, SharePoint writer no tiene gate global default-off; el cron horario está programado. La aceptación Runtime/tenant sigue pendiente. No reintroducir el latch ni cambiar el comportamiento sin instrucción del propietario; no publicar ni despachar el job hasta completar gates y aceptación.
+- SharePoint writer permanece fail-closed mientras `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. No interpretar la existencia de identidad, permisos declarados, carpetas o jobs como autorización para despachar escrituras. No modificar el gate ni activar automatizaciones sin decisión explícita y aceptación de los controles externos.
 
 ## 6. Ejecución e integración
 - Aplicar [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md), único procedimiento F0–F12.
 - No editar `main` directamente. Trabajar en ramas y PRs pequeñas con tests focalizados y regresiones pertinentes.
-- Merge Git autorizado permanentemente por el propietario cuando el SHA final esté probado, todos los checks requeridos SUCCESS, rama actualizada con main y `mergeable_state=clean`. Esta autorización no cubre publicación Wix ni efectos productivos.
+- Merge Git autorizado permanentemente por el propietario cuando el SHA final esté probado, todos los checks requeridos SUCCESS, la rama esté actualizada con `main` y GitHub confirme `mergeable_state=clean`. Esta autorización no cubre publicación Wix ni efectos productivos.
 - Distinguir código inspeccionado, CI, Runtime, tenant, read-back, conciliación y despliegue. No declarar aceptación superior a la evidencia disponible.
 - Tras cada lote, actualizar la fuente canónica afectada y el handoff cuando cambie el punto de reentrada. No replicar estados en documentos secundarios.
 
