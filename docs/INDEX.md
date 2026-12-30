@@ -19,12 +19,10 @@
 ## Auditoría de gobierno IA — 2026-12-29
 
 - [Reconciliación de documentación obsoleta — 2026-12-29](audits/2026-12-29-obsolete-docs-reconciliation.md) — estado único, histórico archivado y directrices alineadas.
-
-- [Reconciliación de documentación obsoleta — 2026-12-29](audits/2026-12-29-obsolete-docs-reconciliation.md) — STATE-NOW reducido a un único corte, histórico archivado, canon/directrices alineados y clasificación de documentos retirados.
-
-- [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
+- [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad, procedimiento, evidencia y continuidad.
 
 ## Auditorías vigentes — 2026-12-30
+- [Revalidación P0 de Wix Automations](audits/2026-12-30-wix-automation-p0-revalidation.md) — 14 automatizaciones ACTIVE, dos tareas Agent Maker sin definición/run history accesibles por API, frontera de inspección manual y issue #520.
 - [Auditoría Capa 3 M365, política Bookings y cierre MVP (2026-12-30)](audits/2026-12-30-m365-capa3-readback-and-bookings-consolidation.md) — separación de evidencia API y atestaciones del operador, routing de facturas, flags fail-closed, merge de PR #2244 y bloqueo E2E `BOOKING_QA_WRONG_SERVICE`.
 
 ## Auditorías vigentes — 2026-12-29
