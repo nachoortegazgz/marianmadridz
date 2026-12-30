@@ -23,7 +23,7 @@ Consolidar el repositorio y cerrar únicamente los hitos que tengan evidencia su
 ## Evidencias
 - PR #2248: https://github.com/nachoortegazgz/marianmadridz/pull/2248 — merge SHA `f88b62729da4c7252957d47fa1e13ee92d9f33a3`; ambos checks SUCCESS.
 - PR #2249: https://github.com/nachoortegazgz/marianmadridz/pull/2249 — fusionada; checks del SHA final SUCCESS.
-- PR #2250: https://github.com/nachoortegazgz/marianmadridz/pull/2250 — fusionada; Backend offline quality gates SUCCESS (run 52664656128) y Markdown local links SUCCESS (runs 52664656167, 52664628000). En el último read-back, CI post-merge del SHA `5cb5a8c0` seguía IN_PROGRESS (run 52664907752) y Markdown local links SUCCESS (run 52664907695).
+- PR #2250: https://github.com/nachoortegazgz/marianmadridz/pull/2250 — fusionada; Backend offline quality gates SUCCESS (run 52664656128) y Markdown local links SUCCESS (runs 52664656167, 52664628000). CI post-merge del SHA `5cb5a8c0`: Backend offline quality gates SUCCESS (run 52664907752) y Markdown local links SUCCESS (run 52664907695).
 - Wix GetSiteContext 2026-12-30: Draft, Wix Editor clásico, Velo activo, EUR, Europe/Madrid.
 - Wix Automations V2 query: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION). Dos APPLICATION de formularios; dos scheduled_trigger con acción `agent_maker-delegate_to_llm`. Definición de tareas y run history no inspeccionados.
 - Código SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; AEAT producción bloqueada.
