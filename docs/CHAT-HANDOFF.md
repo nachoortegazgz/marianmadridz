@@ -1,75 +1,86 @@
-# CHAT-HANDOFF — continuidad Marian Madrid
-
-**Corte:** 2026-12-30. [STATE-NOW](STATE-NOW.md) es la única fuente del estado operativo; este archivo conserva el punto de reentrada.
+# HANDOFF OPERATIVO — 2026-12-30
 
 ## Objetivo activo
-Alinear código, estado observado y documentación para continuidad IA. Mantener RELEASE NO-GO hasta aceptar Wix Runtime/E2E, read-back y conciliación.
+
+Mantener el MVP profesional seguro y verificable, cerrando P0/P1 sin activar pagos, automatizaciones, writers externos, permisos sensibles ni publicación. El objetivo comercial sigue **NO-GO** hasta aceptación Runtime/E2E.
 
 ## Último SHA
-- main: consultar `GET /repos/nachoortegazgz/marianmadridz/commits/main`; último SHA comprobado antes de esta actualización documental: `a6134a027441f7056e0d610f95a50343d23ef816` (PR #2263 integrada).
-- PR #2257–#2263 integradas; 0 PR abiertas en la última consulta.
-- CI de main antes del merge documental #2262: Backend SUCCESS `52846818369`, Docs SUCCESS `52846818339`; Wix guards SUCCESS `52846018873` sobre último SHA con código `4f64c41c`. PR #2262 Documentation quality SUCCESS `52850755155`; merge commit `df83789e`.
-- GET /rulesets devuelve `[]`; branch protection devuelve 403 a la integración. Estado de protección no verificable; issue #210 abierta.
+
+- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`.
+- Último SHA integrado: `602e89e1ee5fd1d6770a95005022a00401c40dba`.
+- PR abiertas: 0.
+- CI post-merge: Backend quality gates SUCCESS [52858315877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52858315877).
+- Layer 1: 62 suites / 854 PASS; Layer 2: 42 suites / 431 PASS; suite offline y 114 unit tests PASS; npm ci, npm audit, validadores Wix SDK y ESLint PASS.
+- NPM audit: 0 HIGH, 0 CRITICAL, 7 MODERATE. El resto se mantiene en #1931 sin overrides fuera de rango Wix.
+- Wix GetSiteContext: Draft, Editor clásico, Velo enabled. El propietario confirma conexión a `origin/main` y sincronización automática; no reconectar ni desconectar.
 
 ## Trabajo realizado
-- Revalidación GitHub: HEAD `85d818a5`, cero PR abiertas; CI Backend/Docs verde sobre HEAD actual.
-- Revalidación Wix Automations V2: 14 ACTIVE antes de contención. Dos tareas programadas Agent Maker pasaron a INACTIVE con read-back; revisiones 4→5 y 3→4, trigger/actions/taskId preservados. Quedan 12 ACTIVE: 10 PREINSTALLED y 2 APPLICATION de formularios/email a colaboradores. La API no expone instrucciones ni run history.
-- PR #2243 autorizó el conector delegado únicamente para anotaciones sintéticas SharePoint; no habilitó el writer app-only.
-- SharePoint app-only permanece fail-closed; AEAT continúa aislada.
-- PR #2253 consolidó AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README, índice y auditoría Wix; PR #2257 quedó integrada antes del cierre de limpieza #2258–#2260.
-- Revalidación GitHub–Wix/Members/CMS: 45 colecciones; 13 PRIVILEGED + 3 CMS_EDITOR por Data Permissions; Members FullData/PublicData read=ANYONE; 4 Custom Embeds inspeccionados; sin cambios de configuración.
-- Issues nuevas: #2254 privacidad Members; #2255 conexión Velo GitHub y reconciliación de HTML Components/Custom Embeds.
+
+1. PR #2265: Cart V2 abandonado queda fail-closed; no cancela F1/F2 por una lectura NOT_PAID puntual ante riesgo de liquidación tardía.
+2. PR #2267: retirado `confirmOrDeclineBookingElevated` del flujo eCommerce; alerta deduplicada si F2 no está nativamente CONFIRMED.
+3. PR #2269: `js-yaml` 4.3.3 y auditoría npm habilitada también en PR.
+4. Issue #523 cerrada tras read-back 18/18 CitasF2 vs Bookings V2, cinco cancelaciones con marker y 394 reservas nativas inventariadas.
+5. Issues #1204, #1210, #416, #290, #520, #2254, #2255, #210, #1616 y #2236 actualizadas con evidencia y bloqueos actuales.
+6. Revalidación de flags AEAT, SharePoint, trazas y fichajes: todos los writers permanecen deshabilitados.
 
 ## Evidencias
-- [PR #2258](https://github.com/nachoortegazgz/marianmadridz/pull/2258) — frontend público y límites de complementos.
-- [PR #2259](https://github.com/nachoortegazgz/marianmadridz/pull/2259) — salud de crons y colecciones críticas.
-- [PR #2260](https://github.com/nachoortegazgz/marianmadridz/pull/2260) — React peer cleanup y guarda estática; regla oficial Wix ESLint bloqueada por plugin.
-- CI post-merge #2258: Backend `52843264581`, Wix `52843264672`, Docs `52843264631` SUCCESS.
-- CI post-merge #2259: Backend `52844609891`, Wix `52844609894`, Docs `52844609767` SUCCESS.
-- CI post-merge #2260: Backend `52846018944`, Wix `52846018873`, Docs `52846018885` SUCCESS.
-- [PR #2253](https://github.com/nachoortegazgz/marianmadridz/pull/2253) — integrada en `d013dd00f2bd657f4c872d46e6f537c07510130d`.
-- [PR #2257](https://github.com/nachoortegazgz/marianmadridz/pull/2257) — revalidación documental integrada; CI posterior y estado actual registrados en STATE-NOW.
-- CI post-merge #2252: Backend SUCCESS `52678005227`; Documentation quality SUCCESS `52678005200`.
-- [Issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520) — dos tareas Agent Maker programadas contenidas; instrucciones/run logs y siete preinstaladas protegidas pendientes.
-- [Auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).
-- [Auditoría GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md).
-- Issues [#2254](https://github.com/nachoortegazgz/marianmadridz/issues/2254) y [#2255](https://github.com/nachoortegazgz/marianmadridz/issues/2255).
-- [Auditoría GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md).
+
+- [PR #2265](https://github.com/nachoortegazgz/marianmadridz/pull/2265), [PR #2267](https://github.com/nachoortegazgz/marianmadridz/pull/2267), [PR #2269](https://github.com/nachoortegazgz/marianmadridz/pull/2269).
+- [CI post-merge main](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52858315877).
+- [Auditoría de ejecución 2026-12-30](audits/2026-12-30-execution-revalidation.md).
+- Automations V2: 166 leídas; 12 ACTIVE / 154 INACTIVE; dos Agent Maker programadas siguen INACTIVE.
+- Members: FullData/PublicData read=ANYONE con campos sensibles; no se leyeron registros ni valores.
+- CMS: CajaActual 0; MovimientosCaja 1 sintético QA no proyectado; ControlOperativo 169; 5 compensaciones CANCEL_BOOKING COMPLETED, 0 PENDING_RECOVERY.
+- WEBHOOK_CLAIM: 29; 27 COMPLETED y 2 FAILED_RETRYABLE. No replay.
+- CitasF2: 18 proyecciones; 13 CONFIRMED, 5 CANCELED; 18/18 coinciden con Bookings V2. Cinco cancelaciones con marker.
+- Inventario Bookings V2: 394; 379 CANCELED, 13 CONFIRMED, 2 CREATED demo=true. No se modificaron reservas.
 
 ## Tareas pendientes
-- P0: #520 automatizaciones; #1212 checkout Bookings no productivo; #1210 lifecycle F2; #1204 expiración Cart V2; #525 concurrencia CajaActual; #441/#416 conciliación TPV/compensaciones; #290 claims atómicos.
-- P1: #210 branch protection; #173 Graph ACL/upload/read-back; #2236 My Bookings F1-only; #1616 roles TPV Runtime; #522 flags pago; #523 CitasF2.
-- #2255: confirmar conexión Velo GitHub en Wix Editor; comparar cinco HTML Components y revisar cuatro Custom Embeds.
-- #2254: retirar/ocultar campos sensibles de Members profiles y demostrar lectura anónima denegada.
+
+- P0 #1212: conseguir checkout Bookings no productivo aceptado por Wix.
+- P0 #1210: resolver lifecycle F2 online sin APIs de confirmación prohibidas; probar disponibilidad F2.
+- P0 #1204: pago tardío Cart V2 y conciliación Runtime.
+- P0 #525: CajaActual ausente; CAS/read-back/concurrencia requieren entorno aislado.
+- P0 #416: caja/compensaciones; CajaActual ausente y trazabilidad histórica incompleta.
+- P0 #290: recuperar de forma controlada los dos claims FAILED_RETRYABLE.
+- P0 #520: inspeccionar run history y las 12 automatizaciones activas sin dispararlas.
+- P1 #2254: privacidad de campos Members desde Dashboard.
+- P1 #2255: read-back visual de cinco HTML Components y cuatro Custom Embeds.
+- P1 #210: ruleset/branch protection con permisos admin.
+- P1 #1616: RBAC TPV Runtime.
+- P1 #2236: My Bookings F1-only.
+- P2 #1931: actualización Wix SDK/i18next compatible; siete moderados actuales.
+- P1 #1918: persistencia/retry/read-back Runtime de pagos offline/mixtos.
+- Otros issues abiertos permanecen abiertos; consultar la lista viva de GitHub antes de repriorizar.
 
 ## Bloqueos
-- Wix Draft; sincronización GitHub→Editor y publicación no demostradas. No se ha verificado el repo/commit en el panel GitHub Integration.
-- Members FullData/PublicData mantienen read=ANYONE con campos personalizados; no se ha comprobado privacidad por campo ni lectura anónima.
-- Quedan 12 automatizaciones ACTIVE; las dos tareas Agent Maker programadas están INACTIVE. Siete PREINSTALLED mantienen bloqueo de estado. No disparar formularios, notificaciones ni triggers de miembros/pagos.
-- Test Site comparte CMS LIVE; no es sandbox de datos. No hay checkout Bookings no productivo aceptado.
-- SharePoint writer app-only sin E2E upload/read-back SHA-256; solo se permite la anotación sintética delegada.
-- Branch protection de main pendiente.
+
+- Sitio Wix en Draft; no hay Runtime/E2E comercial validado.
+- No se ha acreditado un checkout Bookings no productivo.
+- CajaActual no existe en el tenant consultado.
+- Members FullData/PublicData tienen read=ANYONE; corregir privacidad por campo en Dashboard.
+- GitHub rulesets vacíos y endpoint branch protection 403.
+- Las 12 automatizaciones activas no se han disparado; run history no disponible por la API consultada.
+- Tres parejas duales observadas son PRESENCIAL; no prueban checkout online y no están marcadas PRUEBA.
+- Las reservas/Movimientos actuales no se usarán como QA si no tienen marcador explícito PRUEBA.
 
 ## Restricciones
-- No publicar/desplegar Wix ni modificar configuración de Dashboard desde este trabajo documental.
-- No ejecutar pagos/capturas reales, notificaciones, automatizaciones, jobs, cron, Graph app-only writer, remisiones AEAT ni escrituras CMS LIVE compartidas.
-- No borrar datos operativos ni evidencia append-only.
-- No tocar `src/backend/aeat*.js` ni `services/aeat_validator/`.
-- No convertir CI PASS en Runtime PASS.
+
+- AEAT/Veri*Factu intacto; entorno permitido solo TEST_EXTERNAL; fiscal writes false; PRODUCTION_APPROVED false.
+- SharePoint writer y execution trace sync deshabilitados.
+- Control horario writes false.
+- No pagos/capturas reales, notificaciones, formularios, jobs, automatizaciones, writers externos, remisiones AEAT ni publicación.
+- No cambios en ACL, permisos, secretos, datos CMS ni registros comerciales sin gate y autorización específica.
+- No convertir CI/offline PASS en Runtime, tenant o E2E PASS.
+- TPV: roles efectivos STAFF/PROPIETARIO aún sin Runtime; cierre Z solo por `tpvCierres.web.js`, `HistoricoCierresZ` read-only y CajaActual como snapshot único pendiente de inicialización segura.
+- Dual Bookings: F1 visible; F2 oculta, vinculada, mismo recurso e inicio `F1.end + exposiciónDuracion`; no multiservice. El lifecycle online no está aceptado.
 
 ## Siguiente acción
-1. En Wix Editor, confirmar repo/rama/commit del panel GitHub Integration; no conectar/desconectar ni crear repositorios. Comparar cinco HTML Components y revisar los cuatro Custom Embeds.
-2. En Site Members → Manage Member Info, ocultar/retirar del perfil los campos sensibles aprobados por el propietario; no borrar campos maestros de Contacts ni registros. Verificar privacidad por campo y acceso anónimo en Runtime.
-3. Inspeccionar manualmente instrucciones/run history de las dos tareas Agent Maker ya desactivadas; clasificar las 12 automatizaciones restantes sin dispararlas.
-4. Resolver #210: activar ruleset de main y verificar required checks mediante API.
-5. Mantener RELEASE NO-GO y gates SharePoint/AEAT cerrados hasta aceptación específica.
 
-
-## Revalidación de pendientes — 2026-12-30
-- `src/velo.dependencies.json` no está en el árbol Git. Wix documenta que se crea automáticamente al instalar el primer npm package; no editarlo manualmente. El panel GitHub Integration de Wix Editor debe confirmar repo, rama y commit; no desconectar/reconectar.
-- `#1918`: clasificación offline/mixta ya falla a `MANUAL_REVIEW_REQUIRED` antes del writer; tests EVENT-PAYMENT-13/14 y CI actual PASS. Runtime/retry incierto pendientes.
-- `#290/#291`: claim atómico y borrado condicional presentes; runtime Wix pendiente. #164/#159/#162 tienen correcciones offline documentadas, con aceptación runtime aún pendiente.
-- #210: rulesets vacíos; endpoint de branch protection 403 a la integración. Configuración de seguridad de rama no se ha cambiado.
-- P0 Runtime sin vía segura acreditada: #1212 Bookings checkout de prueba, #1210 lifecycle F2, #1204 pago tardío Cart V2, #525 concurrencia CajaActual, #416 compensaciones/caja, #520 automatizaciones y #290 claims. Test Site comparte CMS LIVE.
-- #2254: campos sensibles presentes en esquema Members ANYONE; no se leyeron valores ni se cambiaron perfiles. Requiere revisión de privacidad en Dashboard.
-- Site Context actual devuelve Draft; RELEASE NO-GO. Sellos AEAT, M365, trazas y fichajes permanecen cerrados.
+1. Obtener de Wix una vía oficial y no productiva para Bookings checkout.
+2. Resolver lifecycle F2 online soportado y verificar que bloquea disponibilidad.
+3. Preparar un entorno aislado de TPV/CajaActual con registros PRUEBA explícitos; no inicializar el tenant actual.
+4. Correlacionar y recuperar los dos claims fallidos sin replay ciego.
+5. Propietario: corregir privacidad de campos Members en Dashboard. Administrador GitHub: habilitar ruleset/branch protection.
+6. Wix Editor: verificar visualmente los cinco HTML Components y cuatro Custom Embeds; no reconectar.
+7. Mantener RELEASE NO-GO hasta aceptación Runtime y conciliación extremo a extremo.
