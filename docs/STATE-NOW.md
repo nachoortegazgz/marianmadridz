@@ -62,6 +62,8 @@ Revalidados en `src/backend/internalConfig.js` y `src/backend/executionTracesCon
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
 - `EXECUTION_TRACES_SYNC_ENABLED=false`.
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- Reservas: F1 es visible/comercializable y F2 auxiliar/oculta; F2 depende de F1, usa el mismo recurso e inicia en `F1.end + exposiciónDuracion`. No usar Bookings multiservice. El lifecycle online de F2 sigue pendiente (#1210).
+- TPV: acceso previsto por roles `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; verificación Runtime pendiente (#1616). `tpvCierres.web.js` es el único writer de cierre Z; `HistoricoCierresZ` es solo lectura y, ante discrepancia, prevalece el segundo recuento. CajaActual debe ser snapshot del cajón, pero hoy no existe en el tenant consultado.
 - No se modificaron código AEAT, secretos, permisos, configuración sensible, datos productivos, SharePoint, jobs, automatizaciones, cobros ni publicación.
 - **RELEASE = NO-GO**. No hay aceptación Runtime/Preview/E2E comercial.
 
