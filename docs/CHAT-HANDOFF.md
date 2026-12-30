@@ -17,7 +17,7 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 - Revalidación Wix Automations V2 read-only: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION); dos tareas Agent Maker programadas identificadas, sin definición completa ni run history accesibles por API.
 - PR #2243 autorizó el conector delegado únicamente para anotaciones sintéticas SharePoint; no habilitó el writer app-only.
 - SharePoint app-only permanece fail-closed; AEAT continúa aislada.
-- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README, índice y auditoría Wix; HEAD `1b36f2c55d60e5083491a8bf17c13e36f69e07f3`. Checks del head previo `6af829f7` SUCCESS; Documentation quality del SHA actual run `52758133092` estaba QUEUED.
+- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README, índice y auditoría Wix. El head inicial `6af829f7` tuvo checks SUCCESS; hay commits documentales posteriores, cuyos checks deben leerse sobre el HEAD actual antes de integrar.
 - Revalidación GitHub–Wix/Members/CMS: 45 colecciones; 13 PRIVILEGED + 3 CMS_EDITOR por Data Permissions; Members FullData/PublicData read=ANYONE; 4 Custom Embeds inspeccionados; sin cambios de configuración.
 - Issues nuevas: #2254 privacidad Members; #2255 conexión Velo GitHub y reconciliación de HTML Components/Custom Embeds.
 
