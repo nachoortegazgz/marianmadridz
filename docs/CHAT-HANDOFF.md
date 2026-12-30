@@ -6,8 +6,8 @@
 Alinear código, estado observado y documentación para continuidad IA. Mantener RELEASE NO-GO hasta aceptar Wix Runtime/E2E, read-back y conciliación.
 
 ## Último SHA
-- `main` revalidada: `acd60d26ceb02d9277bf361060a7407c9c5a15f1`.
-- PR #2253 integrada por squash en `d013dd00f2bd657f4c872d46e6f537c07510130d`; no hay PR abiertas.
+- `main` revalidada antes de abrir PR #2257: `acd60d26ceb02d9277bf361060a7407c9c5a15f1`.
+- PR #2253 integrada por squash en `d013dd00f2bd657f4c872d46e6f537c07510130d`; PR #2257 abierta para esta actualización.
 - CI actual de `main`: Backend offline quality gates SUCCESS (52759240899) y Documentation quality SUCCESS (52759240841).
 - `main.protected=false`; issue #210 abierta.
 
@@ -16,12 +16,13 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 - Revalidación Wix Automations V2 paginada: 166 totales, 14 ACTIVE; las dos tareas Agent Maker continúan ACTIVE con startDate 28/12/2026. La API no expone prompts ni run history.
 - PR #2243 autorizó el conector delegado únicamente para anotaciones sintéticas SharePoint; no habilitó el writer app-only.
 - SharePoint app-only permanece fail-closed; AEAT continúa aislada.
-- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README, índice y auditoría Wix. El head inicial `6af829f7` tuvo checks SUCCESS; hay commits documentales posteriores, cuyos checks deben leerse sobre el HEAD actual antes de integrar.
+- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README, índice y auditoría Wix; está integrada. PR #2257 mantiene esta revalidación posterior en revisión documental.
 - Revalidación GitHub–Wix/Members/CMS: 45 colecciones; 13 PRIVILEGED + 3 CMS_EDITOR por Data Permissions; Members FullData/PublicData read=ANYONE; 4 Custom Embeds inspeccionados; sin cambios de configuración.
 - Issues nuevas: #2254 privacidad Members; #2255 conexión Velo GitHub y reconciliación de HTML Components/Custom Embeds.
 
 ## Evidencias
-- [PR #2252](https://github.com/nachoortegazgz/marianmadridz/pull/2252) — merge SHA `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
+- [PR #2253](https://github.com/nachoortegazgz/marianmadridz/pull/2253) — integrada en `d013dd00f2bd657f4c872d46e6f537c07510130d`.
+- [PR #2257](https://github.com/nachoortegazgz/marianmadridz/pull/2257) — revalidación documental posterior; pendiente de Documentation quality.
 - CI post-merge #2252: Backend SUCCESS `52678005227`; Documentation quality SUCCESS `52678005200`.
 - [Issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520) — inspección manual de automatizaciones y run logs pendiente.
 - [Auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).
