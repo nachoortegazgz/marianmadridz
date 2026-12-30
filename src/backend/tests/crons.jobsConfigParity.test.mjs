@@ -407,11 +407,14 @@ test('CRON-PAYMENT-RECOVERY-01 repairs CitasF2 from the existing paid ORDER move
   assert.equal(rows.find(row => row.bookingId === f1Id).paymentStatus, IC.PAYMENT_STATUS.PAID);
   assert.equal(rows.find(row => row.bookingId === f2Id).paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
   assert.equal(rows.find(row => row.bookingId === f1Id).bookingStatus, 'PENDING');
-  assert.equal(rows.find(row => row.bookingId === f2Id).bookingStatus, 'CONFIRMED');
-  assert.deepEqual(confirmationCalls.map((call) => call.id), [f2Id]);
-  assert.equal(confirmationCalls[0].options.participantNotification.notifyParticipants, false);
-  assert.equal(confirmationCalls[0].options.sendSmsReminder, false);
-  assert.equal(confirmationCalls[0].options.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
+  assert.equal(rows.find(row => row.bookingId === f2Id).bookingStatus, 'PENDING');
+  assert.equal(confirmationCalls.length, 0, 'payment recovery must not call a Bookings confirmation API from the eCommerce flow');
+  const lifecycleAlert = (wixDataMock._store.get(C) || []).find(row =>
+    row.eventType === 'DUAL_F2_NATIVE_LIFECYCLE_REVIEW_REQUIRED'
+  );
+  assert.ok(lifecycleAlert);
+  assert.equal(lifecycleAlert.status, IC.CONTROL_STATUS.OPEN);
+  assert.equal(lifecycleAlert.payload.data.reasonCode, 'ECOMMERCE_CHECKOUT_CONFIRMATION_API_RESTRICTED');
   const alert = (wixDataMock._store.get(C) || []).find(row => row._id === 'payment-recovery-alert');
   assert.equal(alert.status, IC.CONTROL_STATUS.RESOLVED);
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 1);
