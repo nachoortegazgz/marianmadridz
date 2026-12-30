@@ -253,3 +253,11 @@ HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 4891118494
 - `assertHistoricoCierresZ` ya estaba ausente de la rama de inserción `dataAccess.insertItem`; el rechazo se mantiene en `assertInsertAllowed` y en su contrato de política. `LEGACY_CASHIER_ROLES` ya reutiliza `ALLOWED_STAFF_ROLES`.
 - Referencias oficiales: [Wix Data beforeUpdate hooks](https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-update) y [Wix Data Items bulkPatch](https://dev.wix.com/docs/sdk/data-items-sdk/data/items/bulk-patch).
 - La suite offline acredita contratos de código, no la ejecución del hook ni permisos efectivos en el Runtime del tenant.
+
+
+## Revisión Lote 3 — dependencias y frontera frontend/backend — 2026-12-30
+
+- La búsqueda de código del repositorio no localiza imports `react`, `react-dom`, `React.createElement` ni `require("react")` en código propio, scripts o tests. Se retira `react@18.3.1` de la declaración directa `devDependencies`.
+- React permanece resuelto en `package-lock.json` como peer dependency no opcional requerida por paquetes Wix instalados (entre ellos `@wix/form-public` y paquetes headless). No se purga el paquete del árbol instalado ni se altera la versión de peer.
+- Se activa `@wix/cli/no-invalid-backend-import` en `warn`. CI ejecutará ESLint sobre el repo completo; los avisos concretos se revisarán antes de aceptar la PR.
+- `npm ci`, sincronización `package.json`/lockfile, suite offline y ESLint deben pasar en el SHA de la PR. No se altera el código Wix ni la configuración de despliegue.
