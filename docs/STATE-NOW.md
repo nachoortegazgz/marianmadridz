@@ -67,6 +67,12 @@ Revalidados en `src/backend/internalConfig.js` y `src/backend/executionTracesCon
 - No se modificaron código AEAT, secretos, permisos, configuración sensible, datos productivos, SharePoint, jobs, automatizaciones, cobros ni publicación.
 - **RELEASE = NO-GO**. No hay aceptación Runtime/Preview/E2E comercial.
 
+## 6.1 Contratos históricos de referencia
+
+- **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Es una referencia histórica contractual requerida por los tests; no es HEAD actual ni evidencia de publicación/runtime.
+- TPV y lectores operan sobre la **misma colección física `MovimientosCaja`**. **No hay dos colecciones físicas ni una caja unificada**; distinguir ledger físico, proyecciones y fuentes nativas por contrato.
+- Release comercial permanece **NO-GO** hasta completar aceptación Runtime/E2E, conciliación y criterios del propietario.
+
 ## 7. Backlog prioritario vigente
 
 | Prioridad | Issue | Estado / siguiente prueba necesaria |
