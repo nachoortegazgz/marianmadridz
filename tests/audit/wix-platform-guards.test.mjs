@@ -62,6 +62,30 @@ test("frontend pages and public assets do not access Wix Data directly", () => {
   assert.deepEqual(violations, []);
 });
 
+test("backend application code uses the CMS dataAccess boundary and keeps retired RAW outbox absent", () => {
+  const violations = [];
+  for (const { file, text } of sourceText) {
+    if (!file.startsWith("src/backend/") || file.includes("/tests/")) continue;
+    const executable = text
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']wix-data["']/.test(executable)) {
+      violations.push(file + ": direct wix-data import");
+    }
+    if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']@wix\/data["']/.test(executable) &&
+        file !== "src/backend/dataAccess.js") {
+      violations.push(file + ": @wix/data must be isolated in dataAccess.js");
+    }
+    if (/\bsuppressAuth\s*[:=]/.test(executable)) {
+      violations.push(file + ": suppressAuth is forbidden");
+    }
+    if (/\bRawSourceOutbox\b/.test(executable)) {
+      violations.push(file + ": retired RawSourceOutbox reference");
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
 test("Wix backend data.js and events.js pass syntax and export-shape guards", () => {
   for (const relative of ["src/backend/data.js", "src/backend/events.js"]) {
     const file = path.join(root, relative);
