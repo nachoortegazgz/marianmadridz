@@ -9,8 +9,11 @@
 ## 1. GitHub y Wix Editor
 
 ### GitHub
-- `main`: `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
-- PR #2253 está abierta en la rama documental. El head previo `6af829f7cf399589e661b2c232b125f3aecf4dd6` tuvo Backend offline quality gates y Documentation quality SUCCESS. Después se añadieron commits de auditoría/continuidad; esos checks anteriores no validan los commits posteriores. Revalidar los checks del HEAD actual antes de integrar.
+- `main` revalidado 2026-12-30 19:37 Europe/Madrid: `acd60d26ceb02d9277bf361060a7407c9c5a15f1`.
+- PR #2253 integrada por squash en `d013dd00f2bd657f4c872d46e6f537c07510130d`; no hay PR abiertas.
+- CI del HEAD actual: Backend offline quality gates SUCCESS (run `52759240899`) y Documentation quality SUCCESS (run `52759240841`).
+- API de rama: `protected=false`; issue #210 permanece abierta.
+- El usuario `nachoortegazgz` conserva permiso `admin` en el repositorio.
 - El repositorio es administrado por `nachoortegazgz`; permisos GitHub: admin/maintain/push/pull/triage.
 - `wix.config.json` contiene el Site ID correcto y `uiVersion=15941`. El repo contiene `src/pages`, `src/backend` y cinco archivos HTML: `#html1.txt`, `#html2.txt`, `#htmlAdmin.txt`, `#htmlTPV.txt`, `#htmlWidgetCustomService.txt`.
 
@@ -93,3 +96,34 @@ Inventario Automations V2:
 - Inventario Automations: **INVENTARIO API COMPLETADO; INSPECCIÓN DE DEFINICIONES/HISTORIAL PENDIENTE**.
 - Release: NO-GO. Sitio Draft.
 - No se modificó Wix, CMS, Members, ACL, custom embeds, automatizaciones, jobs, pagos, datos ni publicación.
+
+
+## 7. Revalidación posterior — 2026-12-30 19:37 Europe/Madrid
+
+### GitHub
+- HEAD de `main`: `acd60d26ceb02d9277bf361060a7407c9c5a15f1`, commit firmado/verificado por GitHub.
+- No hay PR abiertas. PR #2253 está merged; su merge SHA es `d013dd00f2bd657f4c872d46e6f537c07510130d`.
+- Los dos workflows sobre el HEAD actual finalizaron SUCCESS: Backend offline quality gates run `52759240899`; Documentation quality run `52759240841`.
+- `main.protected=false`; no hay protección de rama efectiva. Issue #210 sigue abierta.
+
+### Wix y superficies de código
+- GetSiteContext vuelve a indicar Draft, Editor clásico y Velo habilitado. La conexión del panel GitHub Integration y el commit sincronizado siguen sin ser consultables por la API disponible.
+- Relectura Custom Embeds: cuatro registros. HEAD `8e007083-3d64-4529-8ed7-4b4a550412cc` revision 5 enabled, JSON-LD con `telephone` duplicado. BODY_START `702097f0-bb26-4401-b13e-ceeb7f5925b9` revision 1 enabled, URLs placeholder `tu-dominio.com/assets/widget.css` y `widget.js`. BODY_END `dc7dd17e-4e66-4566-b359-09d5179492e8` revision 2 disabled, mismo placeholder. BODY_END `65e94e99-555f-40ca-a44b-c516fd102628` revision 2 enabled, widget antiguo de reservas con servicios/fechas/slots estáticos y enlaces directos a slugs de Bookings. No se modificaron.
+- Los cinco archivos HTML versionados continúan siendo artefactos distintos; no se obtuvo un mapeo API hacia sus hosts HTML Component en Editor.
+
+### CMS y Members
+- Relectura de las 45 colecciones: 16 NATIVE y 29 WIX_APP. En las 16 NATIVE, Data Permissions confirma PRIVILEGED en 13 y CMS_EDITOR en `ComplementosCatalogo`, `ConfigRegistroJornada` y `ServiciosCatalogo` para las cuatro operaciones. No se cambiaron permisos.
+- Relectura de esquemas Members confirma FullData read=ANYONE (28 campos, incluidos address, loginEmail, phone, birthdates, allergies/medication y check-in ID); PublicData read=ANYONE (12 campos, incluido correo personalizado); PrivateMembersData read=SITE_MEMBER_AUTHOR y deprecated; Badges read=ANYONE. No se leyeron registros ni valores personales.
+- API Get Member Privacy Settings: `publicMemberVisibility=VISIBLE_TO_MEMBERS_ONLY`, `publicMemberCandidates=ANYONE`, revision 10 (updated 2026-11-05). API Get Default Privacy Status: `defaultPrivacy=PRIVATE`, revision 2. Los nuevos miembros empiezan privados; los perfiles que un miembro haga públicos solo son visibles a miembros autenticados. Esto reduce la exposición anónima, pero no sustituye la comprobación de visibilidad de cada campo ni una prueba Runtime anónima.
+
+### Automations
+- Query paginada completa: 166 automatizaciones (121 PREINSTALLED, 38 APPLICATION, 6 USER, 1 RECIPE); Get Automation individual confirma 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION).
+- Las dos APPLICATION programadas Agent Maker siguen ACTIVE: “Configuración de servicios y productos de tienda” (revision 4; startDate `2026-12-28T12:40:00+01:00`; task `b941912b-b70a-4a56-9ee1-3bd946245680`) y “Auditoría y corrección de TPV personalizada” (revision 3; startDate `2026-12-28T13:00:00+01:00`; task `b188a04d-3641-436e-bd38-3a326c5b8616`). La API no devuelve el prompt completo ni run history. No se ejecutó ni modificó ninguna automatización.
+- No se puede afirmar que no hayan corrido: sus startDate ya son anteriores al corte. Es imprescindible revisar el historial de ejecuciones en Dashboard, sin pulsar Test/Run/Rerun.
+
+### Decisión
+- GitHub/CI: PASS para el SHA actual; protección de main NO PASS.
+- GitHub–Wix: NO DEMOSTRADO hasta leer repo/rama/commit en el panel GitHub Integration y comparar los cinco HTML Components.
+- Members/CMS: inventario/permisos leídos; privacidad de perfiles y prueba anónima Runtime pendientes. No declarar brecha explotada ni ausencia de exposición por campo.
+- Automations: inventario API completo; run history y configuración Agent Maker no aceptados. Mantener sin ejecutar.
+- Release: NO-GO. No se modificaron Wix, CMS, Members, ACL, embeds, automatizaciones, datos ni publicación.

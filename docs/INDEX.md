@@ -130,6 +130,7 @@
 
 ## Auditorías y evidencias fechadas
 
+- [Revalidación GitHub–Wix, Members/CMS y Automations (2026-12-30)](audits/2026-12-30-github-wix-members-cms-automations.md) — HEAD/CI actuales, permisos CMS, privacidad Members, cuatro Custom Embeds y 14 automatizaciones activas.
 - [Consolidación GitHub (2026-12-28)](audits/2026-12-28-github-consolidation.md) — clasificación de PR #1994–#1997, CI del main, issues abiertas y decisión de no-go.
 
 - [Corrección entorno Test Site / CMS LIVE / Payments TEST (2026-12-24)](audits/2026-12-24-wix-test-site-live-safe-mode.md) — directiva del propietario y límites de verificación.

@@ -6,22 +6,23 @@
 Alinear código, estado observado y documentación para continuidad IA. Mantener RELEASE NO-GO hasta aceptar Wix Runtime/E2E, read-back y conciliación.
 
 ## Último SHA
-- Base main verificada antes de esta actualización: `d013dd00f2bd657f4c872d46e6f537c07510130d`.
-- PR #2253 integrada por squash; su SHA final `c5fbb691260d99fadcd294729f88567ea06e6e1f` pasó Backend offline quality gates (52758289222) y Documentation quality (52758289288).
-- CI post-merge de d013dd: Documentation SUCCESS (52758608944) y Backend offline quality gates SUCCESS (52758609054). Leer HEAD actual en GitHub tras esta actualización documental.
+- `main` revalidada antes de abrir PR #2257: `acd60d26ceb02d9277bf361060a7407c9c5a15f1`.
+- PR #2253 integrada por squash en `d013dd00f2bd657f4c872d46e6f537c07510130d`; PR #2257 abierta para esta actualización.
+- CI actual de `main`: Backend offline quality gates SUCCESS (52759240899) y Documentation quality SUCCESS (52759240841).
 - `main.protected=false`; issue #210 abierta.
 
 ## Trabajo realizado
-- Revalidación GitHub: main SHA, PRs abiertas, issues y CI.
-- Revalidación Wix Automations V2 read-only: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION); dos tareas Agent Maker programadas identificadas, sin definición completa ni run history accesibles por API.
+- Revalidación GitHub: HEAD `acd60d26`, cero PR abiertas, CI actual verde y `main.protected=false`.
+- Revalidación Wix Automations V2 paginada: 166 totales, 14 ACTIVE; las dos tareas Agent Maker continúan ACTIVE con startDate 28/12/2026. La API no expone prompts ni run history.
 - PR #2243 autorizó el conector delegado únicamente para anotaciones sintéticas SharePoint; no habilitó el writer app-only.
 - SharePoint app-only permanece fail-closed; AEAT continúa aislada.
-- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README, índice y auditoría Wix. El head inicial `6af829f7` tuvo checks SUCCESS; hay commits documentales posteriores, cuyos checks deben leerse sobre el HEAD actual antes de integrar.
+- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README, índice y auditoría Wix; está integrada. PR #2257 mantiene esta revalidación posterior en revisión documental.
 - Revalidación GitHub–Wix/Members/CMS: 45 colecciones; 13 PRIVILEGED + 3 CMS_EDITOR por Data Permissions; Members FullData/PublicData read=ANYONE; 4 Custom Embeds inspeccionados; sin cambios de configuración.
 - Issues nuevas: #2254 privacidad Members; #2255 conexión Velo GitHub y reconciliación de HTML Components/Custom Embeds.
 
 ## Evidencias
-- [PR #2252](https://github.com/nachoortegazgz/marianmadridz/pull/2252) — merge SHA `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
+- [PR #2253](https://github.com/nachoortegazgz/marianmadridz/pull/2253) — integrada en `d013dd00f2bd657f4c872d46e6f537c07510130d`.
+- [PR #2257](https://github.com/nachoortegazgz/marianmadridz/pull/2257) — revalidación documental posterior; pendiente de Documentation quality.
 - CI post-merge #2252: Backend SUCCESS `52678005227`; Documentation quality SUCCESS `52678005200`.
 - [Issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520) — inspección manual de automatizaciones y run logs pendiente.
 - [Auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).
@@ -51,7 +52,8 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 - No convertir CI PASS en Runtime PASS.
 
 ## Siguiente acción
-1. Confirmar CI post-merge del commit d013dd y revalidar el HEAD actual.
-2. En Wix Editor, confirmar repo/rama/commit del panel GitHub Integration; no conectar/desconectar ni crear repositorios.
-3. Inspeccionar manualmente campos Members y las dos tareas Agent Maker/run logs sin ejecutar; cerrar #2254, #2255 y #520 solo con evidencia.
-4. Mantener RELEASE NO-GO y gates SharePoint/AEAT cerrados hasta aceptación específica.
+1. En Wix Editor, confirmar repo/rama/commit del panel GitHub Integration; no conectar/desconectar ni crear repositorios. Comparar cinco HTML Components y revisar los cuatro Custom Embeds.
+2. En Site Members → Manage Member Info, ocultar/retirar del perfil los campos sensibles aprobados por el propietario; no borrar campos maestros de Contacts ni registros. Verificar privacidad por campo y acceso anónimo en Runtime.
+3. Inspeccionar en Dashboard las dos tareas Agent Maker y sus run logs, sin pulsar Test/Run/Rerun ni guardar cambios; clasificar las 14 automatizaciones.
+4. Resolver #210: activar ruleset de main y verificar required checks mediante API.
+5. Mantener RELEASE NO-GO y gates SharePoint/AEAT cerrados hasta aceptación específica.
