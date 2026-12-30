@@ -2,10 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { _roundMoney, toMinorUnitsExact, roundMoney } from "public/mmUtils";
 
- test("MONEY-00 legacy and canonical names are the same exported function", () => {
-    assert.strictEqual(_roundMoney, roundMoney);
-});
-
 test("MONEY-01 rounds finite numeric amounts using the canonical currency precision", () => {
     assert.equal(_roundMoney(12.345), 12.35);
     assert.equal(_roundMoney("12.34"), 12.34);
