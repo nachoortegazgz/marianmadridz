@@ -1,51 +1,80 @@
 # Integraciones — alcance y vigencia
 
-**Revisión:** 2026-12-29.  
-**Estado de aceptación:** NO VERIFICADO EN WIX RUNTIME / SHAREPOINT.
+**Revisión:** 2026-12-30.  
+**Estado de aceptación:** NO-GO / Runtime y conciliación externos no aceptados.
 
-> **Advertencia operativa — PR #2223:** por instrucción expresa del propietario se eliminó el gate global `SHAREPOINT_SYNC_CONFIG.ENABLED` y el guard `SHAREPOINT_SYNC_DISABLED`. El cron `syncSharePointRegistryJob` está programado en el minuto 9 de cada hora y llama a `runSharePointSync()` sin argumentos; el runner usa `dryRun=false` y los dominios por defecto `bookings`, `orders`, `payments`, `refunds`, `tpv`, `cash`, `closures`, `invoices` e `inventory`. **No está deshabilitado ni es no-op. Si este código se publica, puede intentar escrituras Graph.** No hay evidencia de ejecución Runtime, identidad app-only, grant `Sites.Selected`, ACL efectiva, upload/read-back SHA-256 ni conciliación E2E. No afirmar que está apagado; tampoco afirmar que está validado o desplegado.
+> Este documento describe configuración observada y código versionado; no autoriza activar automatizaciones, jobs, writers, conexiones ni efectos externos. [STATE-NOW](../STATE-NOW.md) es la fuente única del estado operativo.
 
-## Fuentes de autoridad
+## 1. Wix — sitio y aplicaciones
 
-1. [STATE-NOW](../STATE-NOW.md): estado, cron y riesgo operativo observado en código.
-2. [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md): alcance, decisiones y autorizaciones.
-3. [Auditoría de retirada del gate global — PR #2223](../audits/2026-12-29-sharepoint-global-gate-removal.md): cambio vigente en main.
-4. [Auditoría writer default-off](../audits/2026-12-29-sharepoint-writer-default-off.md): decisión histórica, explícitamente supersedida por PR #2223.
-5. [Verificación de capa externa](../audits/2026-12-29-sharepoint-external-layer-verification.md): snapshot anterior, supersedido en el punto del gate.
+**Lectura actual de GetSiteContext (2026-12-30):**
+- Sitio: Marian Madrid Peluquería y Estética.
+- Estado devuelto: **Draft**.
+- Editor clásico, Velo habilitado, moneda EUR y zona horaria Europe/Madrid.
+- Apps instaladas: Wix Bookings, Forms & Payments, Gift Cards, Invoices V1, Members Area, Payments, Stores Catalog V3, Blog y Promote SEO.
 
-## Hechos de código comprobados
+El estado Draft actual prevalece sobre snapshots históricos que describían Published. No se ha demostrado sincronización Git → Wix Editor ni despliegue de la revisión actual del repositorio. No publicar ni desplegar como parte de esta auditoría.
 
-- `src/backend/jobs.config`: `syncSharePointRegistryJob` tiene `cronExpression: "9 * * * *"`.
-- `src/backend/crons.js`: `syncSharePointRegistryJob()` ejecuta `return runSharePointSync()`.
-- `src/backend/exports/sharePointSync.js`: `dryRun=false` y `DEFAULT_DOMAINS` incluye bookings, orders, payments, refunds, tpv, cash, closures, invoices e inventory.
-- `SHAREPOINT_SYNC_CONFIG` conserva límites operativos (tiempo, lote, lock, overlap y safety lag), pero no tiene propiedad `ENABLED`.
-- `EXECUTION_TRACES_SYNC_ENABLED=false` conserva un gate específico para el dominio `executionTraces`; no bloquea los demás dominios por defecto.
-- PR #2223 está integrada en main. No se ejecutó el cron ni el runner en Wix Runtime en esa intervención; la capacidad en código no demuestra publicación, permisos Graph ni transferencia efectiva.
+## 2. Wix Automations V2 — inventario read-only
 
-## Documentos conservados como referencia
+**Consulta paginada del tenant (2026-12-30):**
+- 166 automatizaciones devueltas.
+- 14 con configuration.status=ACTIVE: 10 PREINSTALLED y 4 APPLICATION.
+- Las 10 PREINSTALLED incluyen acciones nativas de email y notificaciones/push asociadas a eventos de tarjeta guardada, visitantes, asistente, formularios, miembros, suscripciones, límites CMS y restablecimiento de contraseña.
+- Las 4 APPLICATION observadas:
+  - Dos disparadores de formulario con acción de email (formularios de contacto).
+  - Dos disparadores programados con acción agent_maker-delegate_to_llm: «Configuración de servicios y productos de tienda» y «Auditoría y corrección de TPV personalizada».
 
-| Documento | Estado / uso |
-|---|---|
-| [Dossier de ejecución M365 Default](DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13.md) | Snapshot histórico; no ejecutar comandos ni usar identidades/ACL como autorización actual. |
-| [Runbook operativo Wix + M365](../OPERATOR-RUNBOOK-PHASE1-WIX-M365.md) | Referencia histórica; no ejecutar provisión ni pasos PowerShell. |
-| [Arquitectura Wix → M365](../architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) | Diseño histórico; su estado de gate está supersedido por PR #2223. |
-| [Dossier Capa Externa](../architecture/CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md) | Diseño histórico; runner/cron deben leerse según el código actual, no su snapshot. |
-| [Mapa de ocho raíces RAW](../architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) | Mapa de referencia; no autoriza crear carpetas ni particiones. |
-| [Backlog External Registry](../architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) | Backlog histórico; no ejecutar tareas Fase 2/3 por inferencia. |
-| [Diseño de flujos Power Automate](../architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) | Diseño de referencia; no autoriza crear/activar flujos. |
-| [Arquitectura SharePoint](../architecture/SHAREPOINT-REAL-ARCHITECTURE.md) | Referencia técnica; no autoriza provisión ni cambios ACL. |
-| [M365 RAW backlog](../workstreams/M365-RAW-BACKLOG.md) | Backlog histórico; requiere nueva decisión de alcance. |
-| [SharePoint RAW QA provisioning](../operations/SHAREPOINT-RAW-QA-PROVISIONING.md) | Retirado; no reconstruir Outbox ni circuito RAW. |
+**Límites de evidencia:** se leyó la configuración de Automations V2; no se inspeccionaron las definiciones internas de las dos tareas Agent Maker ni sus historiales/logs de ejecución. La consulta de automatizaciones no acredita entregas, ejecuciones pasadas ni destinatarios finales.
 
-## Restricciones de ejecución
+**Decisión operativa:** no crear, activar, desactivar, editar ni disparar automatizaciones durante QA. Las automatizaciones PREINSTALLED protegidas no deben eludirse ni modificarse mediante desinstalación de apps. Issue [#520](https://github.com/nachoortegazgz/marianmadridz/issues/520) permanece abierta hasta clasificar tareas e historial y establecer contención segura para E2E.
 
-- No ejecutar manualmente `runSharePointSync`, el cron ni WebMethods de provisión/preflight sin autorización específica para esa ejecución.
-- No publicar/desplegar el código con el cron activo hasta resolver aceptación de finalidad, identidad app-only, `Sites.Selected`, ACL efectiva, canary, upload/read-back y conciliación.
-- No modificar ACL, Entra ID, secretos, permisos app-only, conexiones ni bibliotecas sin autorización específica.
-- No crear ni activar flujos Power Automate por inferencia.
-- No hacer uploads, read-back ni reset de datos compartidos como pruebas no aisladas.
-- No reconstruir `RawSourceOutbox`, dispatch, recovery, parity ni un segundo writer.
-- No reintroducir el gate global retirado por PR #2223 sin instrucción expresa del propietario.
-- Las auditorías históricas no autorizan acciones; prevalecen STATE-NOW y PROJECT-DIRECTIVES.
+## 3. SharePoint / Microsoft Graph
 
-La presencia del runner y del cron en código no equivale a Runtime, permisos, despliegue, aceptación comercial ni conciliación. RELEASE permanece NO-GO hasta completar las evidencias y la decisión de despliegue.
+**Código de main verificado:**
+- src/backend/internalConfig.js: SHAREPOINT_SYNC_CONFIG.ENABLED=false.
+- src/backend/exports/sharePointSync.js::runSharePointSync(): si el gate no está habilitado y dryRun !== true, retorna { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 } antes de ejecutar writers.
+- src/backend/jobs.config: syncSharePointRegistryJob sigue declarado con cronExpression: "9 * * * *".
+- El cron programado no equivale a writer habilitado: el runner tiene salida temprana fail-closed. No se ha observado una ejecución Runtime de ese job en esta intervención.
+
+**Aceptación externa pendiente:** identidad app-only efectiva, grant Sites.Selected, ACL efectiva, upload/read-back SHA-256, idempotencia y conciliación extremo a extremo. Las atestaciones históricas del operador no se presentan como una nueva lectura API independiente.
+
+Power Automate se limita a alertas y conciliación según la decisión del proyecto. No se han creado ni modificado flujos. El inventario de flujos y conexiones no se pudo consultar en esta sesión porque FlowStudio rechazó la operación por límite del plan; por tanto, el estado de esos flujos queda **NO VERIFICADO**, no se presume vacío ni inactivo.
+
+## 4. AEAT / Veri*Factu
+
+**Código de main verificado:**
+- AEAT_TPV_FISCAL_WRITES_ENABLED=false.
+- AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false.
+- AEAT_ENVIRONMENT_CONFIG.DEFAULT_ENVIRONMENT="TEST_EXTERNAL".
+- AEAT_ENVIRONMENT_CONFIG.ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"].
+- AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false.
+
+Veri*Factu queda fuera del MVP. No ejecutar writers fiscales, remisiones, comunicaciones externas ni cambios de configuración fiscal en este cierre.
+
+## 5. Notificaciones y pagos
+
+- BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false en código.
+- Las automatizaciones Wix preinstaladas de plataforma siguen activas según el inventario; no disparar eventos de QA que puedan enviar emails o notificaciones.
+- No ejecutar cobros/capturas reales. La presencia de Wix Payments en las apps instaladas no acredita cuenta activa, método habilitado ni transacción probada.
+- No asumir que una prueba de pago Wix Test Mode admite checkout de Wix Bookings.
+
+## 6. Documentación y decisiones
+
+1. [STATE-NOW](../STATE-NOW.md) — estado operativo único.
+2. [PROJECT-DIRECTIVES](../PROJECT-DIRECTIVES.md) — alcance, decisiones e invariantes.
+3. [AGENT-EXECUTION-ALGORITHM](../AGENT-EXECUTION-ALGORITHM.md) — ciclo F0–F12.
+4. [Issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520) — automatizaciones Wix activas y efectos pendientes de clasificar.
+
+Los documentos de arquitectura, runbooks y auditorías antiguas se conservan como evidencia histórica; sus estados de configuración no prevalecen sobre lecturas actuales ni sobre el código del SHA inspeccionado.
+
+## 7. Gates de cierre
+
+- [ ] Inventario y efectos de automatizaciones Wix clasificados, incluidas las dos tareas Agent Maker y su historial.
+- [ ] Flujos y conexiones Power Automate inspeccionados con acceso operativo.
+- [ ] SharePoint/Graph: identidad, ACL, upload/read-back y conciliación E2E aceptados.
+- [ ] Runtime Wix autenticado para reservas, TPV, roles, caja y lecturas posteriores.
+- [ ] Git → Wix Editor/Preview sincronizado y verificado.
+- [ ] Publicación, pagos reales, notificaciones, automatizaciones y remisiones fiscales solo tras gates y autorización específicos.
+
+**Resultado actual:** configuración Wix parcialmente inventariada; SharePoint writer fail-closed en código; Power Automate sin inventario actual; AEAT bloqueado para producción. RELEASE permanece NO-GO.
