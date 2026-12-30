@@ -72,6 +72,8 @@ Mantener el MVP profesional seguro y verificable, cerrando P0/P1 sin activar pag
 - No pagos/capturas reales, notificaciones, formularios, jobs, automatizaciones, writers externos, remisiones AEAT ni publicación.
 - No cambios en ACL, permisos, secretos, datos CMS ni registros comerciales sin gate y autorización específica.
 - No convertir CI/offline PASS en Runtime, tenant o E2E PASS.
+- TPV: roles efectivos STAFF/PROPIETARIO aún sin Runtime; cierre Z solo por `tpvCierres.web.js`, `HistoricoCierresZ` read-only y CajaActual como snapshot único pendiente de inicialización segura.
+- Dual Bookings: F1 visible; F2 oculta, vinculada, mismo recurso e inicio `F1.end + exposiciónDuracion`; no multiservice. El lifecycle online no está aceptado.
 
 ## Siguiente acción
 
