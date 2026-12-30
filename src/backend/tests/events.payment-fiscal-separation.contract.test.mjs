@@ -96,15 +96,15 @@ test("BOOKING-PAYMENT-07 Wix eCommerce checkout never calls the restricted F2 co
     const paidProjection = section(
         events,
         "async function _markCitasPaidByBookingIds(",
-        "/**\\n * Repairs only the CitasF2 payment projection"
+        "/**\n * Repairs only the CitasF2 payment projection"
     );
-    assert.match(lifecycleReview, /BOOKING_TYPE\\.DUAL_F2/);
+    assert.match(lifecycleReview, /BOOKING_TYPE\.DUAL_F2/);
     assert.match(lifecycleReview, /DUAL_F2_NATIVE_LIFECYCLE_REVIEW_REQUIRED/);
     assert.match(lifecycleReview, /ECOMMERCE_CHECKOUT_CONFIRMATION_API_RESTRICTED/);
     assert.match(lifecycleReview, /dedupeKey/);
     assert.doesNotMatch(lifecycleReview, /confirmOrDeclineBookingElevated|confirmBookingElevated/);
-    assert.match(paidProjection, /isFreeDualF2 \\? PAYMENT_STATUS\\.EXEMPT/);
-    assert.match(paidProjection, /_flagDualF2NativeLifecycleReview\\(directIds, traceId\\)/);
+    assert.match(paidProjection, /isFreeDualF2 \? PAYMENT_STATUS\.EXEMPT/);
+    assert.match(paidProjection, /_flagDualF2NativeLifecycleReview\(directIds, traceId\)/);
     assert.doesNotMatch(paidProjection, /confirmOrDeclineBookingElevated|confirmBookingElevated/);
     assert.doesNotMatch(events, /confirmOrDeclineBookingElevated/);
 });
