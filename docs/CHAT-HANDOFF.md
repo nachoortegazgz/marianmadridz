@@ -1,56 +1,29 @@
 # CHAT-HANDOFF — continuidad Marian Madrid
 
-**Corte verificado:** 2026-12-29. [STATE-NOW](STATE-NOW.md) es la única fuente del estado global; este archivo conserva solo el punto de reentrada.
+**Corte verificado:** 2026-12-30. [STATE-NOW](STATE-NOW.md) es la única fuente del estado operativo global; este archivo conserva el punto de reentrada.
 
-## Objetivo activo
-Resolver bloqueos P0/P1 y preparar aceptación Runtime sin activar efectos reales no autorizados. RELEASE permanece NO-GO.
+## Baseline
+- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`.
+- HEAD verificado tras squash merge de PR #2248: `f88b62729da4c7252957d47fa1e13ee92d9f33a3`.
+- PR #2248 (documentación F2) integrada. Checks del SHA de PR: Documentation quality SUCCESS (run 52663336463) y Backend offline quality gates SUCCESS (run 52663336550).
+- PR #2247 ya integrada en `c563d6ea5650d0354b9f3c4b3d35e9f7050b765b`; rechazo de F2 oculto directo en bookingSaga y regresión offline QA-DUAL-BOOKING-09.
+- Sincronización GitHub → Wix Editor y publicación no demostradas.
 
-## Último SHA
-- Baseline funcional verificado en `main`: `7073ab7fbf8a7b6c3a3cffd7b4cd55ee5ef7460c` (PR #2223).
-- PR #2211 integrada: ejecución development-first; efectos reales/compartidos mantienen sus gates.
-- PR #2213 integrada: retirada del bypass local standalone, helper query-param huérfano y logs debug de widgets; handshake nonce/bridge obligatorio.
-- PR #2217 integrada: actualización documental post-#2213.
-- PR #2221 integrada en `6b437d`; PR #2224 seguimiento documental en `d14db`; PR #2223 cambio funcional SharePoint en `7073ab7`; PR #2226 y #2227 documentación/auditoría integradas en main. PR #2225 cerrada sin merge al quedar supersedida por #2223.
-- PR #2223 retiró el gate global SharePoint: cron `9 * * * *`, runner `dryRun=false`, dominios por defecto; no Runtime/Graph/ACL/upload/read-back verificado. No describir como no-op ni default-off.
-- CI main HEAD: Backend quality gates SUCCESS en main docs-only HEAD `340a28e` (run `52493054214`); Markdown local links SUCCESS (run `52493054218`); platform-guards SUCCESS en baseline funcional `7073ab7` (run `52490134091`).
-- Branch protection: `main.protected=false`; issue #210 abierta.
+## Wix / integraciones
+- Sitio Marian Madrid Peluquería y Estética, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: Draft, Wix Editor clásico, Velo activo, EUR, Europe/Madrid.
+- Apps instaladas: Bookings, Members Area, Payments, Invoices V1, Stores V3, Forms & Payments, Gift Cards, Blog y SEO.
+- Automations V2 read-only 2026-12-30: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION). Dos APPLICATION activas son formularios; dos son scheduled_trigger con acción `agent_maker-delegate_to_llm`. Definición de tareas y run history no inspeccionados; ninguna automatización modificada ni ejecutada. Issue #520 sigue abierta.
+- SharePoint writer fail-closed: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; AEAT producción deshabilitada. No activar Graph, cron, Power Automate ni canarios.
+- RELEASE NO-GO. No publicar, probar checkout real, emitir pagos, notificar terceros ni escribir CMS compartido.
 
-## Trabajo realizado
-- PR #2204: generación de marcadores QA aislada en tooling.
-- PR #2205: retirados objetos `__test__` del runtime.
-- PR #2206: retirado `LOCAL_FIXTURE` del builder AEAT runtime; solo `TEST_EXTERNAL`.
-- PR #2211: AGENTE development-first; mutaciones de código/documentos/datos sintéticos solo en entornos realmente aislados.
-- PR #2213: retirado bypass standalone y logs debug; handshake nonce/bridge permanece obligatorio.
-- Cinco embeds Avenir Light/mayúsculas presentes en main; sincronización en Wix Editor y validación visual Runtime pendientes.
+## Pendientes críticos (no cerrar sin evidencia)
+- P0: #520 automatizaciones activas y run history; #1212 entorno no productivo compatible con Bookings checkout; #1210 ciclo de vida nativo F2 tras pago F1; #1204 expiración Cart V2/pago tardío; #525 concurrencia/read-back CajaActual; #441 canal POS y recuperación fiscal; #416 compensaciones/caja; #290 claims atómicos de webhooks.
+- P1: #210 branch protection; #2236 vista My Bookings F1-only; #188 E2E autenticado Members Area; #211 campaña Bookings/Payments E2E; #159, #162 y #164 pruebas Runtime de seguridad/recuperación.
+- El inventario vivo de PRs/issues debe consultarse en GitHub; no reutilizar recuentos de snapshots.
 
-## Evidencias
-- Main HEAD y checks del corte registrados en STATE-NOW.
-- PR #2213 superó Backend, Wix platform guards y Documentation quality sobre su SHA final.
-- PR #2176: head `6933b7a3321939d49a0bb5ea9d65e8024f9d4c5d`, base `d14dbdfdf6fecd722e106292db689f89e790c8ce`, 8 ahead/3 behind. Backend quality gates FAILURE (`52490116973`), platform-guards SUCCESS (`52490116997`). `crons.js:96` importa `reconcilePendingTpvSaleInternal`, ausente en `tpvVentas.web`; fallan dos suites de cron al cargar módulo. Actualizar con main y corregir contrato; no restaurar bypass `systemActorId` del core STAFF.
-- PR #2221 fue documental; no modificó código funcional ni configuración Wix.
-- No se ejecutó Wix Runtime/E2E, CMS, pagos, SharePoint/Graph, jobs ni publicación en esta intervención.
+## Próxima acción
+1. Resolver el acceso administrativo necesario para inspeccionar las dos tareas LLM y el historial de ejecuciones de Automations V2, sin disparar ni editar automatizaciones.
+2. Continuar el trabajo independiente de Runtime y documentación; mantener RELEASE NO-GO hasta satisfacer los gates de cada dominio.
+3. Actualizar STATE-NOW y este handoff tras cada integración o evidencia nueva.
 
-## Tareas pendientes
-- Diagnosticar Backend quality gates FAILURE de PR #2176; actualizar su rama con main y repetir CI sobre el SHA final.
-- Continuar con el siguiente criterio P0/P1 independiente y pruebas offline focalizadas.
-- Preparar Runtime autenticado cuando el entorno y los efectos externos estén contenidos.
-
-## Bloqueos
-- RELEASE NO-GO: Runtime/E2E de reservas, roles, checkout, persistencia/read-back y conciliación TPV no aceptados.
-- Configuración de depósitos Bookings no revalidada.
-- Sincronización Git→Wix Editor no demostrada.
-- Hardware TPV no validado.
-- Branch protection desactivada.
-
-## Restricciones
-- Test Site `?rc=test-site` comparte CMS LIVE: no es sandbox de datos.
-- No activar pagos/capturas reales, notificaciones, automatizaciones, jobs, Graph writers, cambios ACL/secrets, remisiones AEAT ni publicación sin gates y autorización.
-- AEAT/Veri*Factu fuera del MVP; mantener TEST_EXTERNAL y producción fiscal bloqueada.
-- Caja 300 EUR es referencia; no inicializar sin recuento físico.
-
-## Siguiente acción
-1. Diagnosticar el fallo Backend de PR #2176 y repetir checks sobre el SHA final actualizado.
-2. Esperar el check Backend de main actual y no declarar validación completa antes de su resultado terminal.
-3. Continuar desde main actual y los issues abiertos; no repetir auditorías de código ya demostradas.
-
-**No reutilizar SHA, estados de PR, cifras ni bloqueos de handoffs anteriores. Revalidar en GitHub y STATE-NOW antes de actuar.**
+**No convertir CI PASS en Runtime PASS, ni una conexión de integración en aceptación E2E.**
