@@ -181,7 +181,7 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
         if (matches.length === 0) {
             for (const candidate of page.frames()) {
                 try {
-                    const locator = candidate.getByText(pattern, { exact: true });
+                    const locator = candidate.getByText(pattern, { exact: false });
                     const count = await locator.count();
                     for (let index = 0; index < count; index += 1) {
                         const item = locator.nth(index);
