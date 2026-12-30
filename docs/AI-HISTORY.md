@@ -242,3 +242,11 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Reservas: política de canales PRESENCIAL/ONLINE y depósito 0 EUR aportada por operador; requiere E2E autenticado. TPV: PRs #2145/#2144 y exportes se registran como historial de implementación; Runtime sigue pendiente.
 - RELEASE NO-GO. Pendientes: sincronizar #htmlTPV.txt en Editor, bootstrap físico CAJA_PRINCIPAL, E2E dual F1/F2, limpieza controlada de cuatro elementos QA y aceptación Runtime.
 - Evidencia detallada: [auditoría M365/Bookings/cierre MVP](audits/2026-12-30-m365-capa3-readback-and-bookings-consolidation.md).
+
+
+## 2026-12-30 — cierre PR #2244 y diagnóstico E2E
+- PR #2244 mergeada por squash en `e2a10c2595a286cc91966624ba4dcd4039c57637`; head `407739286ec600ffa7120d0eb0d158ec1763a5b8`. Backend offline quality gates y Wix platform guards SUCCESS.
+- E2E run final `52656317240`: `BOOKING_QA_WRONG_SERVICE` en la aserción del título del widget de calendario. No submit, no escrituras de negocio, no notificaciones, cleanup no requerido.
+- PRs TPV verificadas por API GitHub como mergeadas: #2145 `25baf472...`, #2144 `ee5b78a...`, #2133 `8ccb46c...`, #1868 `14f5718...`.
+- Nueva guarda de plataforma pasa y bloquea reintroducción de `RawSourceOutbox`, llamadas directas `wix-data` y `suppressAuth` en backend.
+- Tras el merge #2244, API GitHub devolvió cero PRs abiertas. Push CI de main pendiente en el momento del corte; release continúa NO-GO por binding Wix y acciones físicas de operador.
