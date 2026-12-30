@@ -369,12 +369,10 @@ try {
     const previewResponse = await page.goto(safeEditorPreviewUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
     assert.ok(previewResponse && previewResponse.status() < 400, "EDITOR_PREVIEW_HOME_HTTP_ERROR");
     await page.waitForTimeout(3000);
-    try {
-        page = await clickPreviewText(page, /PIDE TU CITA YA!/i, "PIDE TU CITA YA!", 15000);
-    } catch (error) {
-        if (error?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND") throw error;
-        page = await clickPreviewText(page, /^CATALOGO$/i, "CATALOGO", 15000);
-    }
+    // The external Preview exposes CATALOGO as a navigation link to the
+    // canonical /reserva-online route; the service is not a home-page menu item.
+    // Navigate to that observed route directly to avoid brittle menu/popup clicks.
+    page = await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "catalog");
     await page.waitForTimeout(3000);
     page = await clickPreviewText(page, /Balayage Signature/i, "Balayage Signature", 25000);
     await page.waitForTimeout(3000);
