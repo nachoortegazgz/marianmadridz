@@ -92,6 +92,17 @@ test('CRON-PARITY-01 all 18 scheduled jobs are exported and the internal inspect
     'the dual-reschedule inspector is internal and must not be scheduled');
 });
 
+test('CRON-HEALTH-01 audits CajaActual and execution traces instead of legacy HistoricoCierresZ', () => {
+  const source = fs.readFileSync(backendPath('crons.js'), 'utf8');
+  const start = source.indexOf('const criticalCols = [', source.indexOf('export async function systemHealthCheck'));
+  const end = source.indexOf('];', start);
+  assert.ok(start >= 0 && end > start, 'systemHealthCheck critical collection list must exist');
+  const criticalCols = source.slice(start, end);
+  assert.match(criticalCols, /BUSINESS_COLLECTIONS\.CAJA_ACTUAL/);
+  assert.match(criticalCols, /EXECUTION_TRACE_COLLECTION/);
+  assert.doesNotMatch(criticalCols, /HISTORICO_CIERRES_Z/);
+});
+
 test('CRON-PARITY-03 hourly jobs use distinct hourly-compatible minutes', () => {
   const cfg = JSON.parse(fs.readFileSync(JOBS_CONFIG_PATH, 'utf8'));
   const hourly = cfg.jobs.filter((job) => job.executionConfig?.cronExpression?.split(' ')[1] === '*');
