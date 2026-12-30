@@ -113,7 +113,8 @@ Inventario Automations V2:
 
 ### CMS y Members
 - Relectura de las 45 colecciones: 16 NATIVE y 29 WIX_APP. En las 16 NATIVE, Data Permissions confirma PRIVILEGED en 13 y CMS_EDITOR en `ComplementosCatalogo`, `ConfigRegistroJornada` y `ServiciosCatalogo` para las cuatro operaciones. No se cambiaron permisos.
-- Relectura de esquemas Members confirma FullData read=ANYONE (28 campos, incluidos address, loginEmail, phone, birthdates, allergies/medication y check-in ID); PublicData read=ANYONE (12 campos, incluido correo personalizado); PrivateMembersData read=SITE_MEMBER_AUTHOR y deprecated; Badges read=ANYONE. No se leyeron registros ni valores personales y no se probó acceso anónimo Runtime. La remediación de campos de perfil sigue manual en Dashboard.
+- Relectura de esquemas Members confirma FullData read=ANYONE (28 campos, incluidos address, loginEmail, phone, birthdates, allergies/medication y check-in ID); PublicData read=ANYONE (12 campos, incluido correo personalizado); PrivateMembersData read=SITE_MEMBER_AUTHOR y deprecated; Badges read=ANYONE. No se leyeron registros ni valores personales.
+- API Get Member Privacy Settings: `publicMemberVisibility=VISIBLE_TO_MEMBERS_ONLY`, `publicMemberCandidates=ANYONE`, revision 10 (updated 2026-11-05). API Get Default Privacy Status: `defaultPrivacy=PRIVATE`, revision 2. Los nuevos miembros empiezan privados; los perfiles que un miembro haga públicos solo son visibles a miembros autenticados. Esto reduce la exposición anónima, pero no sustituye la comprobación de visibilidad de cada campo ni una prueba Runtime anónima.
 
 ### Automations
 - Query paginada completa: 166 automatizaciones (121 PREINSTALLED, 38 APPLICATION, 6 USER, 1 RECIPE); Get Automation individual confirma 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION).
