@@ -264,17 +264,17 @@ El contrato completo de campos, tipos, índices, permisos y activación está en
 
 ### 8.1 Recuento y divergencia con el snapshot anterior
 
-La lectura live devolvió **45 colecciones: 16 NATIVE y 29 WIX_APP**. El inventario anterior de este documento indicaba 42 colecciones (13 NATIVE y 29 WIX_APP). Por tanto, el snapshot de 08-12-2026 está superado por tres colecciones NATIVE adicionales:
+La revalidación autenticada del 2026-12-30 devuelve **45 colecciones: 16 NATIVE y 29 WIX_APP**. El inventario NATIVE vigente es:
 
-- AeatFiscalLedger — revisión 2.
-- AeatFiscalOutbox — revisión 2.
-- RawSourceOutbox — revisión 19.
+AeatFiscalLedger, AeatFiscalOutbox, CajaActual, CitasF2, ComplementosCatalogo, ConfigRegistroJornada, ControlOperativo, HistoricoCierresZ, LibroAsientosContablesDetalle, MapaStaff, MovimientosCaja, RegistroIntegracion, RegistrosHorariosStaff, ServiciosCatalogo, TransaccionesTPV y TrazabilidadEjecuciones.
 
-El inventario NATIVE live es:
+**RawSourceOutbox no aparece en el catálogo actual** y no debe mantenerse en el inventario vigente.
 
-AeatFiscalLedger, AeatFiscalOutbox, CajaActual, CitasF2, ComplementosCatalogo, ConfigRegistroJornada, ControlOperativo, HistoricoCierresZ, LibroAsientosContablesDetalle, MapaStaff, MovimientosCaja, RawSourceOutbox, RegistroIntegracion, RegistrosHorariosStaff, ServiciosCatalogo, TransaccionesTPV.
+El objeto `permissions` del catálogo de colecciones informa ADMIN para read/insert/update/remove en las 16 NATIVE. Sin embargo, la lectura específica `GET /wix-data/v1/permissions` devuelve los permisos item-level siguientes:
+- `PRIVILEGED` en 13 colecciones: AeatFiscalLedger, AeatFiscalOutbox, CajaActual, CitasF2, ControlOperativo, HistoricoCierresZ, LibroAsientosContablesDetalle, MapaStaff, MovimientosCaja, RegistroIntegracion, RegistrosHorariosStaff, TransaccionesTPV y TrazabilidadEjecuciones.
+- `CMS_EDITOR` en ComplementosCatalogo, ConfigRegistroJornada y ServiciosCatalogo.
 
-Las 16 colecciones NATIVE devolvieron permisos insert=ADMIN, update=ADMIN, remove=ADMIN, read=ADMIN.
+La Data Permissions API define PRIVILEGED como administradores y usuarios con permisos especiales, y CMS_EDITOR como colaboradores con roles CMS. Para acciones sobre items, la lectura específica de Data Permissions debe distinguirse del objeto `permissions` de la colección. No se cambiaron ACL ni se probó el comportamiento de otros colaboradores. Véase [revalidación 2026-12-30](audits/2026-12-30-github-wix-members-cms-automations.md).
 
 ### 8.2 Esquema de las tres colecciones NATIVE añadidas
 
@@ -286,13 +286,17 @@ Las tres colecciones devolvieron los cuatro permisos en ADMIN.
 
 ### 8.3 Hallazgo de privacidad en colecciones Wix Members
 
-Las colecciones Wix App son colecciones de sistema y sus permisos no se pueden cambiar desde CMS. La lectura de metadatos encontró:
+Las colecciones Wix App son colecciones de sistema y sus permisos no se pueden cambiar desde CMS. La revalidación del 2026-12-30 leyó sus esquemas, sin recuperar registros:
+- Members/FullData: read=ANYONE. El esquema actual contiene loginEmail, phone, address, correo electrónico, fechas de nacimiento, custom_alergias-med, custom_checkinid, preferencias y comentarios.
+- Members/PublicData: read=ANYONE. El esquema actual contiene custom_correo-electronico y firstName.
+- Members/PrivateMembersData: read=SITE_MEMBER_AUTHOR; Wix la marca como colección deprecated.
+- Recuentos agregados: FullData=13, PublicData=9. No se leyeron valores personales.
+- No se pudo filtrar el recuento por privacyStatus (WDE0080: campo no filtrable); no se infiere la distribución PUBLIC/PRIVATE.
+- La búsqueda de código de main no encontró referencias de aplicación a Members/FullData, Members/PublicData ni custom_alergias-med; las coincidencias fueron documentales.
 
-- Members/FullData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye campos personalizados customfields_system_address, custom_correo-electronico, custom_cumpleanos, customfields_contact_birthdate, custom_alergias-med y custom_checkinid, además de loginEmail, phone, nombre y apellidos. También contiene campos de preferencias/servicios y comentarios del perfil.
-- Members/PublicData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye custom_correo-electronico y customfields_system_firstname, además de perfil público.
-- Members/PrivateMembersData: read=SITE_MEMBER_AUTHOR; contiene login email, nombre, teléfonos y otros datos del miembro. Wix la marca como colección heredada/deprecada.
+**Acción de privacidad requerida:** revisar Site Members → Manage Member Info. Retirar/ocultar del perfil los campos sensibles que no deban formar parte de un perfil público, especialmente domicilio, alergias/medicación, fechas de nacimiento, check-in ID y correo. No borrar los campos maestros de Contacts ni sus valores. Si un dato sensible es necesario para prestar el servicio, definir finalidad, minimización y retención y custodiarlo en colección NATIVE restringida. La privacidad por campo de perfil no sustituye una prueba de acceso anónimo; Wix indica que el miembro puede cambiar su preferencia de privacidad.
 
-**Acción de privacidad requerida:** no guardar correo, domicilio, fecha de nacimiento, alergias/medicación ni identificadores de check-in en los campos de perfil público de Members. Retirar esos campos personalizados de los perfiles públicos mediante revisión humana y conservar los datos estrictamente necesarios en colecciones NATIVE propias con permisos ADMIN. No intentar cambiar los permisos fijos de las colecciones Wix App. Antes de retirar campos, comprobar dependencias de formularios, perfil y código; esta auditoría no ha leído registros ni ha realizado cambios.
+No intentar cambiar los permisos fijos de Members/FullData o Members/PublicData. La remediación y prueba anónima siguen pendientes en [issue #2254](https://github.com/nachoortegazgz/marianmadridz/issues/2254). No se modificaron perfiles, CMS, permisos ni datos.
 
 ### 8.4 Límites de esta evidencia
 
@@ -348,3 +352,7 @@ Hasta conocer el tier exacto, estos cinco jobs no se pueden certificar compatibl
 ### 8.8 Invocación de WebMethods y Preview
 
 El conector Wix permite leer contexto y ejecutar APIs REST documentadas, pero no ofrece un disparador del runtime Velo para invocar un webMethod de este sitio Classic ni ejecutar su Preview local. ListStaticPages tampoco es un entorno de ejecución. La prueba Runtime del método debe ejecutarse en el runtime Wix/Preview; no se sustituye por una llamada REST administrativa ni por una prueba offline.
+
+### 8.9 Revalidación de inventario y sincronización — 2026-12-30
+
+La auditoría [GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md) recoge la revalidación del catálogo de 45 colecciones, la discrepancia entre el objeto permissions y Data Permissions API, el esquema Members actual y la frontera de sincronización GitHub–Editor. El inventario Wix Automations devuelve 166 elementos (14 ACTIVE); su detalle y la inspección manual pendiente se mantienen en [auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).

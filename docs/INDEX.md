@@ -22,7 +22,8 @@
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad, procedimiento, evidencia y continuidad.
 
 ## Auditorías vigentes — 2026-12-30
-- [Revalidación P0 de Wix Automations](audits/2026-12-30-wix-automation-p0-revalidation.md) — 14 automatizaciones ACTIVE, dos tareas Agent Maker sin definición/run history accesibles por API, frontera de inspección manual y issue #520.
+- [Revalidación GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md) — HEAD/PR, falta de evidencia de conexión GitHub Integration, cuatro Custom Embeds, 45 colecciones, Data Permissions y campos Members sensibles; issues #2254/#2255.
+- [Revalidación P0 de Wix Automations](audits/2026-12-30-wix-automation-p0-revalidation.md) — inventario de 166 automatizaciones, 14 ACTIVE, dos tareas Agent Maker sin run history accesible por API; issue #520.
 - [Auditoría Capa 3 M365, política Bookings y cierre MVP (2026-12-30)](audits/2026-12-30-m365-capa3-readback-and-bookings-consolidation.md) — separación de evidencia API y atestaciones del operador, routing de facturas, flags fail-closed, merge de PR #2244 y bloqueo E2E `BOOKING_QA_WRONG_SERVICE`.
 
 ## Auditorías vigentes — 2026-12-29

@@ -17,21 +17,26 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 - Revalidación Wix Automations V2 read-only: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION); dos tareas Agent Maker programadas identificadas, sin definición completa ni run history accesibles por API.
 - PR #2243 autorizó el conector delegado únicamente para anotaciones sintéticas SharePoint; no habilitó el writer app-only.
 - SharePoint app-only permanece fail-closed; AEAT continúa aislada.
-- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README e índice; pendiente CI.
+- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README e índice; HEAD `6af829f7cf399589e661b2c232b125f3aecf4dd6`, checks Backend y Documentation SUCCESS.
+- Revalidación GitHub–Wix/Members/CMS: 45 colecciones; 13 PRIVILEGED + 3 CMS_EDITOR por Data Permissions; Members FullData/PublicData read=ANYONE; 4 Custom Embeds inspeccionados; sin cambios de configuración.
+- Issues nuevas: #2254 privacidad Members; #2255 conexión Velo GitHub y reconciliación de HTML Components/Custom Embeds.
 
 ## Evidencias
 - [PR #2252](https://github.com/nachoortegazgz/marianmadridz/pull/2252) — merge SHA `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
 - CI post-merge #2252: Backend SUCCESS `52678005227`; Documentation quality SUCCESS `52678005200`.
 - [Issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520) — inspección manual de automatizaciones y run logs pendiente.
 - [Auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).
+- [Auditoría GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md).
 
 ## Tareas pendientes
 - P0: #520 automatizaciones; #1212 checkout Bookings no productivo; #1210 lifecycle F2; #1204 expiración Cart V2; #525 concurrencia CajaActual; #441/#416 conciliación TPV/compensaciones; #290 claims atómicos.
 - P1: #210 branch protection; #173 Graph ACL/upload/read-back; #2236 My Bookings F1-only; #1616 roles TPV Runtime; #522 flags pago; #523 CitasF2.
-- Sincronización de cinco embeds con Wix Editor y validación visual Runtime.
+- #2255: confirmar conexión Velo GitHub en Wix Editor; comparar cinco HTML Components y revisar cuatro Custom Embeds.
+- #2254: retirar/ocultar campos sensibles de Members profiles y demostrar lectura anónima denegada.
 
 ## Bloqueos
-- Wix Draft; sincronización GitHub→Editor y publicación no demostradas.
+- Wix Draft; sincronización GitHub→Editor y publicación no demostradas. No se ha verificado el repo/commit en el panel GitHub Integration.
+- Members FullData/PublicData mantienen read=ANYONE con campos personalizados; no se ha comprobado privacidad por campo ni lectura anónima.
 - Las 14 automatizaciones están ACTIVE; dos tareas Agent Maker y sus run logs requieren inspección manual. No ejecutar ni modificar.
 - Test Site comparte CMS LIVE; no es sandbox de datos. No hay checkout Bookings no productivo aceptado.
 - SharePoint writer app-only sin E2E upload/read-back SHA-256; solo se permite la anotación sintética delegada.

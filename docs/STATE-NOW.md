@@ -56,6 +56,17 @@
 - E2E de reservas/Members Area: intento autenticado bloqueado por error de acceso antes del submit (código HTTP exacto no registrado); bookingSubmissionAttempted=false, businessWritesInvoked=false, sin reservas ni cambios CMS. QA runner offline CI PASS (1.738 tests, ESLint PASS) en run [52542193430](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52542193430). Siguen NOT RUN la persistencia/read-back de una nueva reserva y la visibilidad F1/F2 en Members Area. Roles, checkout, conciliación TPV, hardware y SharePoint Graph tampoco están aceptados en Runtime. La corrección de rechazo F2 directo está integrada en `c563d6ea`; el fallo visual `BOOKING_QA_WRONG_SERVICE` sigue pendiente de binding/consulta del widget en Wix Editor.
 - **RELEASE: NO-GO.** CI offline verde no equivale a Runtime, tenant, E2E, despliegue ni aceptación comercial.
 
+### Revalidación GitHub–Wix, Members/CMS y Automations — 2026-12-30
+
+- GitHub main sigue en `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`. PR #2253 está abierta en HEAD `6af829f7cf399589e661b2c232b125f3aecf4dd6`; Backend offline quality gates y Documentation quality SUCCESS en ese SHA. No está mergeada.
+- Wix GetSiteContext: Draft, Editor clásico y Velo habilitado. `wix.config.json` coincide con el Site ID y `uiVersion=15941`, pero no demuestra que GitHub Integration esté conectada. Falta leer repo/rama/commit en el panel del Editor. No conectar/desconectar ni crear repositorios paralelos.
+- El repo contiene cinco archivos HTML (`#html1.txt`, `#html2.txt`, `#htmlAdmin.txt`, `#htmlTPV.txt`, `#htmlWidgetCustomService.txt`). La API Custom Embeds devuelve cuatro elementos diferentes: dos snippets activos con placeholders/duplicidad, uno desactivado y un widget de reservas antiguo activo. No se modificaron; revisar issue #2255.
+- CMS: 45 colecciones (16 NATIVE, 29 WIX_APP). La lista NATIVE actual incluye TrazabilidadEjecuciones y no incluye RawSourceOutbox. El objeto `permissions` del catálogo informa ADMIN en las 16, pero Get Permissions devuelve PRIVILEGED en 13 y CMS_EDITOR en ComplementosCatalogo, ConfigRegistroJornada y ServiciosCatalogo. No se cambiaron ACL.
+- Members: FullData y PublicData read=ANYONE; FullData incluye campos de perfil con datos personales/sensibles y PublicData incluye email personalizado. Counts: 13 y 9; no se leyeron registros ni valores. No se pudo filtrar por privacyStatus. Las colecciones son WIX_APP con permisos fijos; revisar/hide los campos desde Site Members → Manage Member Info. Issue #2254.
+- Automations: inventario completo 166 (121 PREINSTALLED, 38 APPLICATION, 6 USER, 1 RECIPE); 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION). Dos tareas programadas delegan a Agent Maker. No se ejecutaron ni modificaron; run logs e instrucciones requieren inspección manual. Issue #520.
+- Identidades: GitHub `nachoortegazgz` admin. Wix conectado como `nachoortegazgz@gmail.com`; tiene permisos efectivos en las colecciones consultadas, pero no se ha probado que sea propietario del sitio. Los cambios del Editor/miembros/automations requieren sesión Wix de propietario o administrador.
+- No se modificaron Wix, Members, CMS, ACL, custom embeds, automatizaciones, datos ni publicación. Release permanece NO-GO.
+
 ## 4. Prioridades abiertas
 
 1. Mantener el writer SharePoint fail-closed (`SHAREPOINT_SYNC_CONFIG.ENABLED=false`); la infraestructura/identidad se declara provisionada pero no habilita sincronización ni writer.

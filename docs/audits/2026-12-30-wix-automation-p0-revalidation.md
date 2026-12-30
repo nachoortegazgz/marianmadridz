@@ -8,7 +8,27 @@
 
 ## Inventario
 
-Automations V2 devuelve 14 automatizaciones `ACTIVE`: 10 `PREINSTALLED` y 4 `APPLICATION`. Las cuatro APPLICATION se componen de dos triggers de formulario `wix_form_app-form_submitted` y dos triggers programados `wix_automations-scheduled_trigger`. No se cambió estado ni configuración.
+Automations V2 devuelve **166 automatizaciones**: 121 `PREINSTALLED`, 38 `APPLICATION`, 6 `USER` y 1 `RECIPE`. De ellas, **14 están ACTIVE**: 10 `PREINSTALLED` y 4 `APPLICATION`. Se consultó el estado de cada una mediante Get Automation.
+
+Las 10 PREINSTALLED activas son:
+- Notify customer when you save their card details.
+- Notify me when a new visitor arrives on my site.
+- Send an email to proceed with a task.
+- Aria Assistant send wix notification.
+- Send email confirmation to site members.
+- Send subscription confirmation email.
+- AI needs you to reply notification.
+- cms items limit warning email.
+- Notify me when someone submits a contact form.
+- Send site members a reset password email.
+
+Las 4 APPLICATION activas:
+- New submission received for Contact Form 1.
+- New submission received for Contact Form.
+- Configuración de servicios y productos de tienda.
+- Auditoría y corrección de TPV personalizada.
+
+Las dos automatizaciones de formularios usan trigger `wix_form_app-form_submitted`; las dos tareas Agent Maker usan trigger `wix_automations-scheduled_trigger`. No se cambió estado ni configuración.
 
 ## Tareas LLM programadas
 
