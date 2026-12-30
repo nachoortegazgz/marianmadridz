@@ -13,7 +13,7 @@
 - [STATE-NOW](STATE-NOW.md) es la única fuente de estado operativo vivo. [CHAT-HANDOFF](CHAT-HANDOFF.md) facilita reentrada, pero no sustituye el estado. Auditorías y archive son evidencia histórica, no instrucciones vigentes.
 
 ## Baseline verificado — 2026-12-30
-- main observado al cierre de esta sesión: `5cb5a8c0b225ea6b85b07d26853a5cbe1b34e9ea`; PR #2249 y #2250 integradas. CI pre-merge de #2250 SUCCESS; CI post-merge del SHA 5cb5a8c0 estaba en curso en la última lectura. Revalidar GitHub y STATE-NOW antes de continuar.
+- main observado al cierre de esta sesión: `5cb5a8c0b225ea6b85b07d26853a5cbe1b34e9ea`; PR #2249 y #2250 integradas. CI pre-merge y post-merge de #2250 SUCCESS (Backend run 52664907752; Markdown local links run 52664907695). Revalidar GitHub y STATE-NOW antes de continuar.
 - Wix GetSiteContext devuelve el sitio Marian Madrid como **Draft** (consulta actual de esta sesión); Editor clásico, Velo activo, EUR y Europe/Madrid. Apps observadas: Bookings, Forms & Payments, Gift Cards, Invoices V1, Members Area, Payments, Stores Catalog V3, Blog y Promote SEO.
 - Wix Automations V2, consulta paginada read-only: 166 automatizaciones; 14 ACTIVE (10 PREINSTALLED y 4 APPLICATION). Dos APPLICATION son disparadores programados que delegan a Agent Maker/LLM; dos se disparan por formularios y ejecutan email. No se inspeccionaron las definiciones internas de las tareas LLM ni el historial de ejecuciones. No disparar ni modificar automatizaciones durante QA.
 - En código main, SHAREPOINT_SYNC_CONFIG.ENABLED=false; runSharePointSync() retorna SKIPPED/SHAREPOINT_SYNC_DISABLED antes de writers cuando no hay override explícito. El cron horario sigue declarado, pero el gate del runner bloquea escrituras. No se ha ejecutado ni aceptado Runtime/Graph.
