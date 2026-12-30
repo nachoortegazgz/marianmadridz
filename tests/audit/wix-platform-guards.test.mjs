@@ -64,10 +64,10 @@ test("frontend pages and public assets do not access Wix Data directly", () => {
 
 test("frontend backend imports resolve only to existing Velo web modules", () => {
   const violations = [];
-  const backendImport = /\\b(?:from\\s*|import\\s*(?:\\(\\s*)?|require\\s*\\()\\s*["']backend\\/([^"']+)["']/g;
+  const backendImport = /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']backend\/([^"']+)["']/g;
   for (const { file, text } of sourceText) {
     if (!file.startsWith("src/pages/") && !file.startsWith("src/public/")) continue;
-    const executable = text.replace(/\\/\\*[\\s\\S]*?\\*\\//g, "").replace(/^\\s*\\/\\/.*$/gm, "");
+    const executable = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     for (const match of executable.matchAll(backendImport)) {
       const specifier = match[1];
       if (!specifier.endsWith(".web") && !specifier.endsWith(".web.js")) {
