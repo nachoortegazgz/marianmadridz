@@ -112,7 +112,7 @@ function configureMocks({
   };
 }
 
-test("CRON-ABANDONED-01 expired abandoned dual checkout cancels both Wix bookings and both CitasF2 projections", async () => {
+test("CRON-ABANDONED-01 expired abandoned dual checkout is retained for review; no Wix booking is canceled", async () => {
   wixDataMock._reset();
   seedDualPair();
   const sdk = configureMocks();
@@ -123,25 +123,23 @@ test("CRON-ABANDONED-01 expired abandoned dual checkout cancels both Wix booking
   assert.equal(first.abandonedScanned, 1);
   assert.equal(first.matched, 1);
   assert.equal(first.ttlExpired, 1);
-  assert.equal(first.reviewRequired, 0);
-  assert.equal(first.cancelled, 2);
+  assert.equal(first.reviewRequired, 1);
+  assert.equal(first.cancelled, 0);
   assert.equal(first.failed, 0);
-  assert.equal(second.alreadyCancelled, 1);
-  assert.equal(sdk.orderReads, 3);
-  assert.equal(sdk.bookingReads, 8);
-  assert.equal(sdk.cancelCalls, 2);
-  assert.ok(sdk.cancelOptions.every((call) =>
-    call.options.participantNotification.notifyParticipants === false &&
-    call.options.flowControlSettings.ignoreCancellationPolicy === true
-  ));
+  assert.equal(second.reviewRequired, 1);
+  assert.equal(second.alreadyFlagged, 1);
+  assert.equal(sdk.orderReads, 2);
+  assert.equal(sdk.bookingReads, 4);
+  assert.equal(sdk.cancelCalls, 0);
 
   const alerts = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
     .filter(row => row.eventType === "BOOKING_ABANDONED_CHECKOUT_REVIEW_REQUIRED");
-  assert.equal(alerts.length, 0);
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].payload.data.reason, "PAYMENT_SETTLEMENT_FINALITY_UNVERIFIED");
 
   const citas = wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.CITAS_F2) || [];
-  assert.equal(citas.find(row => row.bookingId === F1_ID).bookingStatus, "CANCELED");
-  assert.equal(citas.find(row => row.bookingId === F2_ID).bookingStatus, "CANCELED");
+  assert.equal(citas.find(row => row.bookingId === F1_ID).bookingStatus, "PENDING_PAYMENT");
+  assert.equal(citas.find(row => row.bookingId === F2_ID).bookingStatus, "PENDING_PAYMENT");
   sdk.clear();
 });
 
@@ -222,7 +220,7 @@ test("CRON-ABANDONED-05 recovered checkouts are excluded by the provider query a
   sdk.clear();
 });
 
-test("CRON-ABANDONED-06 cancellation is gated by fresh unpaid order and booking reads", async () => {
+test("CRON-ABANDONED-06 late payment finality is unverified and automatic cancellation is absent", async () => {
   const source = await readFile(CRONS_PATH, "utf8");
   const start = source.indexOf("export async function reconcileAbandonedBookingCheckouts()");
   const handler = source.slice(start);
