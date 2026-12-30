@@ -7,8 +7,8 @@ Mantener el MVP profesional seguro y verificable, cerrando P0/P1 sin activar pag
 ## Último SHA
 
 - Repositorio: `nachoortegazgz/marianmadridz`, rama `main`.
-- Último SHA integrado: `602e89e1ee5fd1d6770a95005022a00401c40dba`.
-- PR abiertas: 0.
+- Último SHA de main: resolver en vivo desde GitHub. Baseline de aplicación validado antes del PR documental #2270: `602e89e1ee5fd1d6770a95005022a00401c40dba` (no es el HEAD actual).
+- PR abiertas: consultar GitHub en vivo.
 - CI post-merge: Backend quality gates SUCCESS [52858315877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52858315877).
 - Layer 1: 62 suites / 854 PASS; Layer 2: 42 suites / 431 PASS; suite offline y 114 unit tests PASS; npm ci, npm audit, validadores Wix SDK y ESLint PASS.
 - NPM audit: 0 HIGH, 0 CRITICAL, 7 MODERATE. El resto se mantiene en #1931 sin overrides fuera de rango Wix.
