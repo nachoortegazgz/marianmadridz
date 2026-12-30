@@ -28,7 +28,7 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 - CI post-merge #2259: Backend `52844609891`, Wix `52844609894`, Docs `52844609767` SUCCESS.
 - CI post-merge #2260: Backend `52846018944`, Wix `52846018873`, Docs `52846018885` SUCCESS.
 - [PR #2253](https://github.com/nachoortegazgz/marianmadridz/pull/2253) — integrada en `d013dd00f2bd657f4c872d46e6f537c07510130d`.
-- [PR #2257](https://github.com/nachoortegazgz/marianmadridz/pull/2257) — revalidación documental posterior; pendiente de Documentation quality.
+- [PR #2257](https://github.com/nachoortegazgz/marianmadridz/pull/2257) — revalidación documental integrada; CI posterior y estado actual registrados en STATE-NOW.
 - CI post-merge #2252: Backend SUCCESS `52678005227`; Documentation quality SUCCESS `52678005200`.
 - [Issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520) — inspección manual de automatizaciones y run logs pendiente.
 - [Auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).
