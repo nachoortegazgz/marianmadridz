@@ -24,6 +24,9 @@
 
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad y merge, F0–F12, antibucle, estados de evidencia, continuidad, estado Git y validación automatizada.
 
+## Auditorías vigentes — 2026-12-30
+- [Auditoría Capa 3 M365, política Bookings y cierre MVP (2026-12-30)](audits/2026-12-30-m365-capa3-readback-and-bookings-consolidation.md) — separación de evidencia API, atestaciones del operador, routing de facturas, flags fail-closed y bloqueo actual de PR #2244.
+
 ## Auditorías vigentes — 2026-12-29
 - [Fianza fija opcional, máximo de tres complementos y disponibilidad](audits/2026-12-29-bookings-zero-deposit-and-addon-limit.md) — fianza configurable por servicio (0 EUR actual, read-back 94/94), pago presencial por defecto, calendario móvil y presentación F1-only.
 - [Impuestos nativos Wix y conciliación TPV](audits/2026-12-29-wix-native-tax-settings.md) — región ES, mappings, cálculo en vivo, Orders read-back, PRs/CI y límites Runtime.
