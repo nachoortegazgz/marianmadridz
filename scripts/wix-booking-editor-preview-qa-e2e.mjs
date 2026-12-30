@@ -426,7 +426,7 @@ try {
     // client-side router has initialized.
     page = await clickPreviewLinkByPath(page, "/reserva-online", "CATALOGO", 30000);
     await page.waitForTimeout(3000);
-    page = await clickPreviewText(page, /^Balayage Signature \\(Degradado Natural\\)$/i, "Balayage Signature (Degradado Natural)", 25000);
+    page = await clickPreviewText(page, /Balayage Signature \\(Degradado Natural\\)/i, "Balayage Signature (Degradado Natural)", 25000);
     await page.waitForTimeout(3000);
     page = await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
     await page.waitForTimeout(4000);
