@@ -1,4 +1,6 @@
-import { _safeTrim, _safeSlugOrId } from "public/mmUtils";
+import { _safeTrim, _safeSlugOrId, BOOKINGS_ADDON_CONFIG } from "public/mmUtils";
+
+export const DEFAULT_MAX_ADDONS = BOOKINGS_ADDON_CONFIG.MAX_POR_RESERVA;
 
 export function decodeUrlValue(value) {
     const raw = _safeTrim(value || "");
@@ -17,7 +19,7 @@ export function normalizeLookupValue(value) {
     return _safeSlugOrId(decodeUrlValue(value));
 }
 
-export function normalizeAddOnIds(value, maxAddons = 21) {
+export function normalizeAddOnIds(value, maxAddons = DEFAULT_MAX_ADDONS) {
     if (!Array.isArray(value)) return [];
     const normalized = Array.from(new Set(value.map((item) => {
         if (typeof item === "string") return _safeTrim(item);

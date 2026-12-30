@@ -236,3 +236,11 @@ HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 4891118494
 - La reconciliación documental se rehace en una rama nueva desde main `18aacc0749bbafda3f0a2d3ae6d2cbea11b12346`, preservando el estado completo y archivando su snapshot exacto.
 - No se elimina código de negocio, dependencias, guards, hooks, ledgers ni registros Wix sin trazabilidad suficiente de productores/consumidores y aprobación cuando corresponda.
 - La evidencia CI se atribuye únicamente al SHA ejecutado. CI offline no acredita Runtime, tenant, E2E ni release.
+
+
+## Revisión Lote 1 — helpers públicos y páginas Wix — 2026-12-30
+
+- `_roundMoney` se conserva como alias de `roundMoney`; ambas exportaciones comparten la conversión decimal exacta de `toMinorUnitsExact` sin duplicar validación ni política de redondeo.
+- `normalizeAddOnIds` adopta por defecto `BOOKINGS_ADDON_CONFIG.MAX_POR_RESERVA` (3). El parámetro explícito permite aplicar límites de esquema distintos cuando un consumidor lo necesita.
+- Se conservan `Calendario de reservas.zfv13.js`, `Página de servicio.af54v.js` y `MUY PRONTO.ly4ej.js`: el inventario disponible identifica las dos primeras como superficies nativas de Wix Bookings y la tercera como página presente en inventario estático/SEO. La ausencia de referencias en código local no demuestra que estén desconectadas del Editor o de Wix Apps.
+- Contratos añadidos para identidad de exportación, límite por defecto/override y preservación de controladores gestionados por Wix. CI se atribuye al SHA de la PR; no implica validación Runtime ni aceptación de release.

@@ -4,16 +4,21 @@ import { readFile } from "node:fs/promises";
 import {
     decodeUrlValue,
     normalizeLookupValue,
-    normalizeAddOnIds
+    normalizeAddOnIds,
+    DEFAULT_MAX_ADDONS
 } from "../../src/public/bookingPageUtils.js";
 import { PROTOCOL_UI } from "../../src/public/widgetBridge.js";
+import { _roundMoney, roundMoney } from "../../src/public/mmUtils.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("booking page helpers normalize URL values and add-on identifiers once", () => {
     assert.equal(decodeUrlValue("corte%20premium"), "corte premium");
     assert.equal(normalizeLookupValue("Corte%20Premium"), "corte-premium");
-    assert.deepEqual(normalizeAddOnIds(["a", { addonId: "b" }, "a", null], 3), ["a", "b"]);
+    assert.equal(DEFAULT_MAX_ADDONS, 3);
+    assert.deepEqual(normalizeAddOnIds(["a", { addonId: "b" }, "a", null]), ["a", "b"]);
+    assert.throws(() => normalizeAddOnIds(["a", "b", "c", "d"]), { code: "TOO_MANY_ADDONS" });
+    assert.deepEqual(normalizeAddOnIds(["a", "b", "c", "d"], 21), ["a", "b", "c", "d"]);
     assert.throws(() => normalizeAddOnIds(["a", "b"], 1), { code: "TOO_MANY_ADDONS" });
 });
 
@@ -50,4 +55,20 @@ test("widget bridge prunes unused suffix-origin policy and retains the locked ti
     for (const path of consumers) {
         assert.ok((await read(path)).includes('transport: "wix-html-component"'), path);
     }
+});
+
+test("native Wix-managed page controllers remain present until tenant mapping is verified", async () => {
+    for (const [path, marker] of [
+        ["../../src/pages/Calendario de reservas.zfv13.js", "Página nativa de Wix Bookings"],
+        ["../../src/pages/Página de servicio.af54v.js", "Página nativa de Wix Bookings"],
+        ["../../src/pages/MUY PRONTO.ly4ej.js", "inventarios Wix estático"]
+    ]) {
+        assert.ok((await read(path)).includes(marker), path);
+    }
+});
+
+test("legacy money helper is the canonical exact-rounding function", () => {
+    assert.strictEqual(_roundMoney, roundMoney);
+    assert.equal(_roundMoney(1.005), roundMoney(1.005));
+    assert.equal(_roundMoney(-12.345), roundMoney(-12.345));
 });
