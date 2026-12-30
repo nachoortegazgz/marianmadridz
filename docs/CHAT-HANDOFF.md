@@ -6,13 +6,13 @@
 Alinear código, estado observado y documentación para continuidad IA. Mantener RELEASE NO-GO hasta aceptar Wix Runtime/E2E, read-back y conciliación.
 
 ## Último SHA
-- main: `4f64c41c094efee2933c540b662a187f2fe69b15` (2026-12-30).
-- PR #2257 integrada. PRs #2258–#2260 integran la limpieza por lotes.
-- CI post-merge de este SHA: Backend SUCCESS `52846018944`; Wix platform guards SUCCESS `52846018873`; Documentation quality SUCCESS `52846018885`.
-- Protección de rama no revalidada: API devolvió 403; issue #210 sin revalidar.
+- main: `85d818a54a3632dce1523e08c9c206906705bfa6` (2026-12-30).
+- PR #2257–#2261 integradas; 0 PR abiertas.
+- CI del HEAD: Backend SUCCESS `52846818369`, Documentation quality SUCCESS `52846818339`; Wix platform guards SUCCESS `52846018873` sobre último SHA con código `4f64c41c`.
+- GET /rulesets devuelve `[]`; branch protection devuelve 403 a la integración. Estado de protección no verificable; issue #210 abierta.
 
 ## Trabajo realizado
-- Revalidación GitHub: HEAD `4f64c41c`, cero PR abiertas y tres workflows post-merge verdes. Protección de rama no revalidada por 403.
+- Revalidación GitHub: HEAD `85d818a5`, cero PR abiertas; CI Backend/Docs verde sobre HEAD actual.
 - Revalidación Wix Automations V2 paginada: 166 totales, 14 ACTIVE; las dos tareas Agent Maker continúan ACTIVE con startDate 28/12/2026. La API no expone prompts ni run history.
 - PR #2243 autorizó el conector delegado únicamente para anotaciones sintéticas SharePoint; no habilitó el writer app-only.
 - SharePoint app-only permanece fail-closed; AEAT continúa aislada.
@@ -63,3 +63,13 @@ Alinear código, estado observado y documentación para continuidad IA. Mantener
 3. Inspeccionar en Dashboard las dos tareas Agent Maker y sus run logs, sin pulsar Test/Run/Rerun ni guardar cambios; clasificar las 14 automatizaciones.
 4. Resolver #210: activar ruleset de main y verificar required checks mediante API.
 5. Mantener RELEASE NO-GO y gates SharePoint/AEAT cerrados hasta aceptación específica.
+
+
+## Revalidación de pendientes — 2026-12-30
+- `src/velo.dependencies.json` no está en el árbol Git. Wix documenta que se crea automáticamente al instalar el primer npm package; no editarlo manualmente. El panel GitHub Integration de Wix Editor debe confirmar repo, rama y commit; no desconectar/reconectar.
+- `#1918`: clasificación offline/mixta ya falla a `MANUAL_REVIEW_REQUIRED` antes del writer; tests EVENT-PAYMENT-13/14 y CI actual PASS. Runtime/retry incierto pendientes.
+- `#290/#291`: claim atómico y borrado condicional presentes; runtime Wix pendiente. #164/#159/#162 tienen correcciones offline documentadas, con aceptación runtime aún pendiente.
+- #210: rulesets vacíos; endpoint de branch protection 403 a la integración. Configuración de seguridad de rama no se ha cambiado.
+- P0 Runtime sin vía segura acreditada: #1212 Bookings checkout de prueba, #1210 lifecycle F2, #1204 pago tardío Cart V2, #525 concurrencia CajaActual, #416 compensaciones/caja, #520 automatizaciones y #290 claims. Test Site comparte CMS LIVE.
+- #2254: campos sensibles presentes en esquema Members ANYONE; no se leyeron valores ni se cambiaron perfiles. Requiere revisión de privacidad en Dashboard.
+- Site Context actual devuelve Draft; RELEASE NO-GO. Sellos AEAT, M365, trazas y fichajes permanecen cerrados.
