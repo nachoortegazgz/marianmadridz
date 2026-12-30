@@ -6,8 +6,8 @@
 Alinear código, estado observado y documentación para continuidad IA. Mantener RELEASE NO-GO hasta aceptar Wix Runtime/E2E, read-back y conciliación.
 
 ## Último SHA
-- main: `df83789e12e84a5dfd30dbbb02a3fb533bc65f4b` (2026-12-30).
-- PR #2257–#2262 integradas; 0 PR abiertas.
+- main: consultar `GET /repos/nachoortegazgz/marianmadridz/commits/main`; último SHA comprobado antes de esta actualización documental: `a6134a027441f7056e0d610f95a50343d23ef816` (PR #2263 integrada).
+- PR #2257–#2263 integradas; 0 PR abiertas en la última consulta.
 - CI de main antes del merge documental #2262: Backend SUCCESS `52846818369`, Docs SUCCESS `52846818339`; Wix guards SUCCESS `52846018873` sobre último SHA con código `4f64c41c`. PR #2262 Documentation quality SUCCESS `52850755155`; merge commit `df83789e`.
 - GET /rulesets devuelve `[]`; branch protection devuelve 403 a la integración. Estado de protección no verificable; issue #210 abierta.
 
