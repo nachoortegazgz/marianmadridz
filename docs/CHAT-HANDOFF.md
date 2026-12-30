@@ -25,7 +25,7 @@ Consolidar el repositorio y cerrar únicamente los hitos que tengan evidencia su
 - PR #2249: https://github.com/nachoortegazgz/marianmadridz/pull/2249 — fusionada; checks del SHA final SUCCESS.
 - PR #2250: https://github.com/nachoortegazgz/marianmadridz/pull/2250 — fusionada; Backend offline quality gates SUCCESS (run 52664656128) y Markdown local links SUCCESS (runs 52664656167, 52664628000). CI post-merge del SHA `5cb5a8c0`: Backend offline quality gates SUCCESS (run 52664907752) y Markdown local links SUCCESS (run 52664907695).
 - Wix GetSiteContext 2026-12-30: Draft, Wix Editor clásico, Velo activo, EUR, Europe/Madrid.
-- Wix Automations V2 query: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION). Dos APPLICATION de formularios; dos scheduled_trigger con acción `agent_maker-delegate_to_llm`. Definición de tareas y run history no inspeccionados.
+- Wix Automations V2 query: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION). Dos APPLICATION de formularios; dos scheduled_trigger con acción `agent_maker-delegate_to_llm`. Get individual resolvió taskIds `b941912b-b70a-4a56-9ee1-3bd946245680` (servicios/productos) y `b188a04d-3641-436e-bd38-3a326c5b8616` (auditoría TPV). El objeto Automation solo expone taskId; List Tools Providers devuelve vacío y no se encontró API pública de run history. Definiciones y ejecuciones requieren revisión manual en Wix Dashboard, sin disparar ni editar. Issue #520 sigue OPEN.
 - Código SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; AEAT producción bloqueada.
 
 ## Tareas pendientes
