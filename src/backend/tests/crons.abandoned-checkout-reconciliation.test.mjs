@@ -223,15 +223,14 @@ test("CRON-ABANDONED-05 recovered checkouts are excluded by the provider query a
 test("CRON-ABANDONED-06 late payment finality is unverified and automatic cancellation is absent", async () => {
   const source = await readFile(CRONS_PATH, "utf8");
   const start = source.indexOf("export async function reconcileAbandonedBookingCheckouts()");
-  const handler = source.slice(start);
+  const end = source.indexOf("export async function syncSharePointRegistryJob", start);
+  const handler = source.slice(start, end);
   assert.ok(start >= 0);
-  assert.match(handler, /finalOrderPaymentStatus|finalOrder\?\.paymentStatus/);
-  assert.match(handler, /BOOKING_STATUS\.CREATED/);
-  assert.match(handler, /PAYMENT_STATUS\.NOT_PAID/);
-  assert.match(handler, /cancelBookingElevated\(/);
-  assert.match(handler, /participantNotification:\s*\{ notifyParticipants: false \}/);
-  assert.match(handler, /_updateCitaSafe\(/);
-  assert.doesNotMatch(handler, /refundOrderElevated|cancelOrderElevated/);
+  assert.ok(end > start);
+  assert.match(handler, /PAYMENT_SETTLEMENT_FINALITY_UNVERIFIED/);
+  assert.match(handler, /queueReview\(/);
+  assert.doesNotMatch(handler, /cancelBookingElevated\(/);
+  assert.doesNotMatch(handler, /cancelAbandonedCheckoutBooking/);
 });
 
 test("CRON-ABANDONED-07 hourly job is wired to the exported reconciler", async () => {
@@ -284,11 +283,11 @@ test("CRON-ABANDONED-10 order id can be recovered from either projection in a va
 
   const result = await CR.reconcileAbandonedBookingCheckouts();
 
-  assert.equal(result.reviewRequired, 0);
-  assert.equal(result.cancelled, 2);
-  assert.equal(sdk.orderReads, 2);
-  assert.equal(sdk.bookingReads, 6);
-  assert.equal(sdk.cancelCalls, 2);
+  assert.equal(result.reviewRequired, 1);
+  assert.equal(result.cancelled, 0);
+  assert.equal(sdk.orderReads, 1);
+  assert.equal(sdk.bookingReads, 2);
+  assert.equal(sdk.cancelCalls, 0);
   sdk.clear();
 });
 
