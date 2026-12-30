@@ -108,6 +108,58 @@ function dateYmd(timestamp) {
     const d = new Date(timestamp);
     return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
 }
+async function clickPreviewLinkByPath(page, pathSuffix, label, timeoutMs = 30000) {
+    const deadline = Date.now() + timeoutMs;
+    let clicked = false;
+    while (Date.now() < deadline && !clicked) {
+        for (const candidate of page.frames()) {
+            try {
+                const links = candidate.locator("a").filter({
+                    has: candidate.locator("text=" + label),
+                });
+                const count = await links.count();
+                for (let index = 0; index < count; index += 1) {
+                    const link = links.nth(index);
+                    if (!await link.isVisible()) continue;
+                    const href = await link.getAttribute("href");
+                    if (!href) continue;
+                    const target = new URL(href, candidate.url());
+                    if (!target.pathname.endsWith(pathSuffix)) continue;
+                    const popupPromise = page.waitForEvent("popup", { timeout: 2500 }).catch(() => null);
+                    await link.click({ timeout: 5000 });
+                    const popup = await popupPromise;
+                    if (popup) {
+                        await popup.waitForLoadState("domcontentloaded", { timeout: 30000 }).catch(() => null);
+                        page = popup;
+                    }
+                    clicked = true;
+                    break;
+                }
+            } catch {
+                // Wix may replace the Preview frame while its client-side router hydrates.
+            }
+            if (clicked) break;
+        }
+        if (!clicked) await page.waitForTimeout(250);
+    }
+    assert.ok(clicked, "WIX_PREVIEW_LINK_NOT_FOUND:" + label);
+    while (Date.now() < deadline) {
+        for (const candidate of page.frames()) {
+            try {
+                const url = new URL(candidate.url());
+                if (url.pathname.endsWith(pathSuffix)) return page;
+            } catch {
+                // Ignore opaque and detached frames.
+            }
+        }
+        await page.waitForTimeout(250);
+    }
+    throw Object.assign(new Error("WIX_PREVIEW_LINK_NAVIGATION_NOT_CONFIRMED:" + label), {
+        code: "WIX_PREVIEW_LINK_NAVIGATION_NOT_CONFIRMED",
+        label,
+    });
+}
+
 async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
@@ -369,10 +421,10 @@ try {
     const previewResponse = await page.goto(safeEditorPreviewUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
     assert.ok(previewResponse && previewResponse.status() < 400, "EDITOR_PREVIEW_HOME_HTTP_ERROR");
     await page.waitForTimeout(3000);
-    // The external Preview exposes CATALOGO as a navigation link to the
-    // canonical /reserva-online route; the service is not a home-page menu item.
-    // Navigate to that observed route directly to avoid brittle menu/popup clicks.
-    page = await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "catalog");
+    // Follow the exact catalog anchor exposed by the Preview shell. Direct
+    // navigation to Wix Preview subroutes can return an HTTP error before the
+    // client-side router has initialized.
+    page = await clickPreviewLinkByPath(page, "/reserva-online", "CATALOGO", 30000);
     await page.waitForTimeout(3000);
     page = await clickPreviewText(page, /Balayage Signature/i, "Balayage Signature", 25000);
     await page.waitForTimeout(3000);
