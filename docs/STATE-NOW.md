@@ -1,16 +1,16 @@
 # ESTADO OPERATIVO VIGENTE — 2026-12-30
 
- > **main HEAD:** `602e89e1ee5fd1d6770a95005022a00401c40dba` — corte revalidado contra GitHub y Wix el 2026-12-30. Este archivo sustituye el estado anterior; la cronología y evidencias detalladas quedan en [audits/2026-12-30-execution-revalidation.md](audits/2026-12-30-execution-revalidation.md). No usar SHA ni recuentos históricos como estado vivo.
+> **main HEAD:** resolver en vivo con GitHub (`GET /repos/nachoortegazgz/marianmadridz/commits/main`); último baseline de código de aplicación validado antes del PR documental #2270: `602e89e1ee5fd1d6770a95005022a00401c40dba` (este SHA no es el HEAD actual). Corte revalidado el 2026-12-30. Evidencias: [audits/2026-12-30-execution-revalidation.md](audits/2026-12-30-execution-revalidation.md). No usar SHA ni recuentos históricos como estado vivo.
 
 ## 1. Baseline GitHub y CI
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama operativa: `main`.
-- **HEAD actual:** `602e89e1ee5fd1d6770a95005022a00401c40dba`.
-- PR abiertas: **0** en la última consulta.
+- **HEAD actual:** resolver en vivo desde GitHub; el baseline de aplicación `602e89e1ee5fd1d6770a95005022a00401c40dba` es el último SHA de código validado antes del PR documental #2270, no el HEAD actual.
+- PR abiertas: consultar GitHub en vivo; no fijar un recuento histórico en este archivo.
 - PR #2265 integrada: Cart V2 abandonado ya no cancela F1/F2 cuando no puede descartarse una liquidación tardía; deja alerta operativa deduplicada.
 - PR #2267 integrada: se retiró `confirmOrDeclineBookingElevated` del flujo Wix eCommerce; si F2 no está nativamente CONFIRMED, se crea alerta de revisión sin falsear su estado.
 - PR #2269 integrada: `js-yaml` 4.3.2 → 4.3.3 y `npm audit` se ejecuta también en PR.
-- **CI post-merge del SHA actual:** Backend quality gates SUCCESS [run 52858315877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52858315877). Layer 1: 62 suites / 854 PASS / 0 FAIL. Layer 2: 42 suites / 431 PASS / 0 FAIL. Suite offline completa PASS; 114 unit tests PASS; `npm ci`, validadores SDK Wix y ESLint PASS.
+- **Último CI de código de aplicación validado:** Backend quality gates SUCCESS [run 52858315877](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52858315877) sobre el baseline `602e89e...`: Layer 1 62 suites / 854 PASS; Layer 2 42 suites / 431 PASS; suite offline y 114 unit tests PASS; `npm ci`, validadores SDK Wix y ESLint PASS. El PR documental #2270 también superó Backend quality gates y Markdown local links; el post-merge de su SHA `d5a6929...` pasó [run 52859335028](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52859335028). Consultar el SHA y los checks de main en vivo antes de cualquier intervención.
 - **Auditoría npm del SHA actual:** 0 HIGH, 0 CRITICAL, 7 MODERATE. El artefacto `npm-dependency-audit` del run 52858315877 confirma el recuento. Los 7 moderados proceden principalmente de `i18next 25.10.10` y dependencias Wix; la corrección 26.3.4 queda fuera de los rangos `^25.x` declarados por los SDK instalados. No forzar overrides ni downgrades; seguimiento #1931.
 - Wix platform guards pasaron en las PR #2265 y #2267. No convertir CI/offline en evidencia Runtime.
 - **Branch protection no acreditada:** `GET /rulesets` devuelve `[]`; `GET /branches/main/protection` devuelve HTTP 403 a la integración. Issue #210 abierta. No afirmar que main esté protegida.
