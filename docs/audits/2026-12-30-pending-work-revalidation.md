@@ -80,3 +80,11 @@ Las versiones fijadas son inferiores a publicaciones recientes reportadas por Wi
 - Verificados código y tests de clasificación de pagos offline/mixtos.
 - Verificados flags de sellado AEAT/M365/fichajes.
 - Reconciliación documental de estado/handoff preparada en PR; no se realizaron escrituras en Wix, CMS LIVE, pagos, automatizaciones, SharePoint ni configuración de seguridad de GitHub.
+
+
+## Revalidación posterior y contención #520 — 2026-12-30
+- Query Automations V2 filtrada por ACTIVE: 14 antes de contención; 12 después.
+- Dos automatizaciones APPLICATION programadas Agent Maker se desactivaron con Update Automation, preservando todos los campos salvo `configuration.status`. Read-back: `6b25a524-3d7e-4d73-b23d-2a779b77802d` revision 4→5 INACTIVE; `d52ce79b-b26f-46db-8708-383a986c3815` revision 3→4 INACTIVE. Trigger, actions y taskId sin cambios.
+- Quedan 12 activas: 10 PREINSTALLED (7 con disableStatusChange=true) y 2 APPLICATION de formularios de contacto que envían correo a colaboradores. No se ejecutaron triggers ni tareas.
+- Wix no expone en la API consultada las instrucciones completas Agent Maker ni el historial de ejecución. Issue #520 sigue abierta.
+- PR #2262 integrada en main por squash: `df83789e12e84a5dfd30dbbb02a3fb533bc65f4b`. Documentation quality SUCCESS `52850755155`.
