@@ -232,3 +232,13 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PR #2187 integrada en `main@7943a058b0427041620b0690d825c666e03d8e1e`.
 - Post-merge CI: Documentation quality SUCCESS `52471901542`; Backend offline quality gates SUCCESS `52471901543`; Wix platform guards SUCCESS en el SHA de código anterior `70fe0d735d1fdcd938df27f3b98d7be9ffdf2ba7`.
 - PR #2174 y #2187 integradas. PR #2188, #2189 y #2190 cerradas sin merge por exportación duplicada o intento no autorizado de retirar el gate SharePoint. PR #2176 permanece Draft y requiere autorización específica para jobs/escrituras TPV.
+
+
+## 2026-12-30 — consolidación SSOT, Capa 3 y E2E Preview
+- HEAD de main observado: `64fcbc9fde0465a68a0be1b1573658c0b1a35fcb`; PR #2244 única PR abierta al corte inicial.
+- PR #2244 head inicial `73e56abe9a3b2fe2953d61cceb23920e35a40987`: Backend quality gates SUCCESS; Wix Bookings Editor Preview QA E2E FAILURE antes de submit (`WIX_PREVIEW_MENU_ITEM_NOT_FOUND`). Artefacto indica cero escrituras de negocio y ninguna reserva creada. Corrección de navegación directa a `/reserva-online` enviada como `54bbdbb0b390724581ed3fd345aecaccdd53f8a0`; checks pendientes en ese SHA al corte.
+- Se verificó en código `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, AEAT fiscal writes false y production approval false / TEST_EXTERNAL. `rawSharePointRouting.js` mantiene el dominio invoices en `07_Facturas/{YYYY}/{MM}`.
+- Se registran como atestación del operador Sites.Selected, grant write, preflight Runtime y 28 particiones; read-back Graph previo confirma carpetas representativas, no las 28 individualmente.
+- Reservas: política de canales PRESENCIAL/ONLINE y depósito 0 EUR aportada por operador; requiere E2E autenticado. TPV: PRs #2145/#2144 y exportes se registran como historial de implementación; Runtime sigue pendiente.
+- RELEASE NO-GO. Pendientes: sincronizar #htmlTPV.txt en Editor, bootstrap físico CAJA_PRINCIPAL, E2E dual F1/F2, limpieza controlada de cuatro elementos QA y aceptación Runtime.
+- Evidencia detallada: [auditoría M365/Bookings/cierre MVP](audits/2026-12-30-m365-capa3-readback-and-bookings-consolidation.md).
