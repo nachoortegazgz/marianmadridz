@@ -244,3 +244,12 @@ HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 4891118494
 - `normalizeAddOnIds` adopta por defecto `BOOKINGS_ADDON_CONFIG.MAX_POR_RESERVA` (3). El parámetro explícito permite aplicar límites de esquema distintos cuando un consumidor lo necesita.
 - Se conservan `Calendario de reservas.zfv13.js`, `Página de servicio.af54v.js` y `MUY PRONTO.ly4ej.js`: el inventario disponible identifica las dos primeras como superficies nativas de Wix Bookings y la tercera como página presente en inventario estático/SEO. La ausencia de referencias en código local no demuestra que estén desconectadas del Editor o de Wix Apps.
 - Contratos añadidos para identidad de exportación, límite por defecto/override y preservación de controladores gestionados por Wix. CI se atribuye al SHA de la PR; no implica validación Runtime ni aceptación de release.
+
+
+## Revisión Lote 2 — salud de crons y append-only — 2026-12-30
+
+- `systemHealthCheck` deja de auditar `HistoricoCierresZ` como colección crítica operativa. Comprueba `CajaActual` y `TrazabilidadEjecuciones`, manteniendo el histórico Z como colección legacy de solo lectura/evidencia.
+- No se elimina `_isEventLogProjectionCompletion` de `MovimientosCaja_beforeUpdate`: la política DAL bloquea `updateItem`, pero Wix documenta ejecución de hooks también para operaciones de datos y actualizaciones desde CMS. El flujo `bulkPatch` de EventLog tiene una política CAS estrecha para cambiar únicamente `projectionStatus`; el hook mantiene una validación de igualdad del resto del registro.
+- `assertHistoricoCierresZ` ya estaba ausente de la rama de inserción `dataAccess.insertItem`; el rechazo se mantiene en `assertInsertAllowed` y en su contrato de política. `LEGACY_CASHIER_ROLES` ya reutiliza `ALLOWED_STAFF_ROLES`.
+- Referencias oficiales: [Wix Data beforeUpdate hooks](https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-update) y [Wix Data Items bulkPatch](https://dev.wix.com/docs/sdk/data-items-sdk/data/items/bulk-patch).
+- La suite offline acredita contratos de código, no la ejecución del hook ni permisos efectivos en el Runtime del tenant.

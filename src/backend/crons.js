@@ -94,15 +94,15 @@ import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleRec
 import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
 import { runSharePointSync } from "backend/exports/sharePointSync";
 import { queryTpvOperationalLedgerRecords } from "backend/tpv/tpvRepository";
+import { EXECUTION_TRACE_COLLECTION } from "backend/executionTraceCore";
 
 const log = logger;
 const API_TIMEOUT_MS =
 SDK_CONFIG.TIMEOUTS.API_MS;
 const MAX_COMPENSATION_ATTEMPTS =
 Math.max(1, Number(CONCURRENCY?.MAX_COMPENSATION_RETRIES) || 3);
-// CRON-P2-01: systemHealthCheck comprueba las colecciones críticas del ledger
-// y la agenda. MapaStaff se mantiene como mapeo de identidad para proyecciones
-// nativas cuando el evento Wix no aporta resourceId/scheduleId.
+// CRON-P2-01: systemHealthCheck comprueba las colecciones críticas del ledger,
+// la caja operativa, las trazas y la agenda.
 // AUDIT-NZ-01 / AUDIT-WEBHOOK-01: unicos controlTypes purgables por
 // cleanAuditLogs. WEBHOOK_EVENT es ledger append-only (ADR-05): NUNCA se
 // purgea desde el cron, ni aunque llegue a estado terminal.
@@ -1161,7 +1161,8 @@ BUSINESS_COLLECTIONS.MAPA_STAFF,
 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
 BUSINESS_COLLECTIONS.CITAS_F2,
 BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
-BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
+BUSINESS_COLLECTIONS.CAJA_ACTUAL,
+EXECUTION_TRACE_COLLECTION,
 OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
 ];
 
