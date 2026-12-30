@@ -1,5 +1,7 @@
 # Revalidación de ejecución — 2026-12-30
 
+> Snapshot del baseline de aplicación `602e89e1ee5fd1d6770a95005022a00401c40dba`, previo al PR documental #2270 (integrado después como `d5a6929ee08a9d2047a735d4dfcddae99873a233`). Es una evidencia fechada, no un puntero al HEAD vivo. Resolver siempre `main` y sus checks directamente en GitHub.
+
 ## Alcance
 
 Continuación del trabajo P0/P1 del proyecto Marian Madrid sobre GitHub, Wix Editor clásico/Velo, Wix Automations V2, Wix CMS y Wix Bookings V2. Consultas de tenant fueron read-only; cambios de código se hicieron exclusivamente mediante PR. No se publicaron cambios Wix ni se escribieron datos CMS.
