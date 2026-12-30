@@ -10,8 +10,7 @@
 
 ### GitHub
 - `main`: `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
-- PR #2253 abierta: `docs/ai-context-state-consolidation-20261230`, HEAD `6af829f7cf399589e661b2c232b125f3aecf4dd6`.
-- Backend offline quality gates y Documentation quality: SUCCESS en el SHA de PR #2253.
+- PR #2253 abierta: `docs/ai-context-state-consolidation-20261230`. El head previo `6af829f7cf399589e661b2c232b125f3aecf4dd6` tenía Backend offline quality gates y Documentation quality SUCCESS. Este informe se añadió en el nuevo head `1b36f2c55d60e5083491a8bf17c13e36f69e07f3`; su Documentation quality run `52758133092` estaba QUEUED al actualizar el informe, por lo que aún no se declara PASS.
 - El repositorio es administrado por `nachoortegazgz`; permisos GitHub: admin/maintain/push/pull/triage.
 - `wix.config.json` contiene el Site ID correcto y `uiVersion=15941`. El repo contiene `src/pages`, `src/backend` y cinco archivos HTML: `#html1.txt`, `#html2.txt`, `#htmlAdmin.txt`, `#htmlTPV.txt`, `#htmlWidgetCustomService.txt`.
 
