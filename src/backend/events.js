@@ -105,7 +105,7 @@ import {
 } from "backend/internalConfig";
 
 import { logger } from "backend/logger";
-import { normalizeError, _updateCitaSafe, _persistBooking, cancelBookingElevated, confirmOrDeclineBookingElevated } from "backend/booking/bookingCore";
+import { normalizeError, _updateCitaSafe, _persistBooking, cancelBookingElevated } from "backend/booking/bookingCore";
 import { queueFiscalRecovery, updateCajaActualFromMovement } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
 import { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "backend/fiscalOrderData";
@@ -831,7 +831,7 @@ async function _cancelNativeBookingWithoutNotifications(bookingId, traceId) {
     return { bookingId, status: BOOKING_STATUS.CANCELED };
 }
 
-async function _confirmPaidDualF2(bookingIds, traceId) {
+async function _flagDualF2NativeLifecycleReview(bookingIds, traceId) {
     const { allIds } = await _expandBookingIdsWithPair(bookingIds);
     for (const bookingId of allIds) {
         const citaResult = await dalQuery(CITAS_COL)
@@ -840,30 +840,40 @@ async function _confirmPaidDualF2(bookingIds, traceId) {
             .find(STRONG_READ);
         const cita = citaResult?.items?.[0];
         if (!cita || normalizeBookingType(cita.bookingType) !== BOOKING_TYPE.DUAL_F2) continue;
-        const native = await _readNativeBooking(bookingId);
-        let confirmed = native;
-        if (_safeTrim(native.status).toUpperCase() !== BOOKING_STATUS.CONFIRMED) {
-            if (_safeTrim(native.status).toUpperCase() !== BOOKING_STATUS.CREATED) {
-                throw new Error("DUAL_F2_NATIVE_STATUS_NOT_CONFIRMABLE");
-            }
-            const result = await withTimeout(
-                () => confirmOrDeclineBookingElevated(bookingId, {
-                    paymentStatus: PAYMENT_STATUS.EXEMPT,
-                    participantNotification: { notifyParticipants: false },
-                    sendSmsReminder: false,
-                }),
-                API_TIMEOUT_MS,
-                "events:confirmPaidDualF2"
-            );
-            confirmed = result?.booking || result;
+
+        let nativeStatus = "UNKNOWN";
+        let nativePaymentStatus = "UNKNOWN";
+        let nativeReadError = null;
+        try {
+            const native = await _readNativeBooking(bookingId);
+            nativeStatus = _safeTrim(native?.status).toUpperCase() || "UNKNOWN";
+            nativePaymentStatus = _safeTrim(native?.paymentStatus).toUpperCase() || "UNKNOWN";
+        } catch (error) {
+            nativeReadError = String(error?.code || error?.message || "NATIVE_BOOKING_READ_FAILED").slice(0, 120);
         }
-        if (_safeTrim(confirmed?.status || confirmed?.bookingStatus).toUpperCase() !== BOOKING_STATUS.CONFIRMED) {
-            throw new Error("DUAL_F2_CONFIRMATION_UNVERIFIED");
-        }
-        const projection = await _updateCitaStatus(bookingId, BOOKING_STATUS.CONFIRMED, traceId);
-        if (!projection?.updated && projection?.reason !== "NO_CHANGE") {
-            throw new Error("DUAL_F2_CITASF2_CONFIRM_SYNC_FAILED");
-        }
+
+        if (nativeStatus === BOOKING_STATUS.CONFIRMED) continue;
+
+        // Wix explicitly prohibits the confirmation APIs in an eCommerce checkout.
+        // F2 is not an order line, so its native lifecycle must be proven separately.
+        const alert = await notifyOperationalAlert({
+            alertType: "DUAL_F2_NATIVE_LIFECYCLE_REVIEW_REQUIRED",
+            severity: "CRITICAL",
+            message: "F1 payment was recorded, but the linked free F2 is not natively confirmed. Automatic confirmation is blocked because Wix prohibits Bookings confirmation APIs in an eCommerce checkout flow.",
+            data: {
+                bookingId,
+                nativeStatus,
+                nativePaymentStatus,
+                nativeReadError,
+                reasonCode: "ECOMMERCE_CHECKOUT_CONFIRMATION_API_RESTRICTED",
+                automaticConfirmation: false,
+            },
+            traceId,
+            entityId: bookingId,
+            source: "backend/events.js",
+            dedupeKey: "DUAL_F2_NATIVE_LIFECYCLE_" + bookingId,
+        });
+        if (alert?.failed) throw new Error("DUAL_F2_NATIVE_LIFECYCLE_ALERT_PERSISTENCE_FAILED");
     }
 }
 
@@ -1029,7 +1039,7 @@ async function _markCitasPaidByBookingIds(
             failedCount: failures.length,
         });
     } else {
-        await _confirmPaidDualF2(directIds, traceId);
+        await _flagDualF2NativeLifecycleReview(directIds, traceId);
     }
     return {
         totalIds: ids.length,
