@@ -6,10 +6,10 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Antes de trabajar
 
-1. Lee [AGENTE](AGENTE.md), [STATE-NOW](docs/STATE-NOW.md), [CHAT-HANDOFF](docs/CHAT-HANDOFF.md) y el [dossier único de continuidad](docs/AI-PROJECT-CONTEXT.md).
-2. Revalida el SHA de `main`, PR/issues y checks. El dossier no sustituye la lectura viva.
-3. Lee el [algoritmo maestro F0–F12](docs/AGENT-EXECUTION-ALGORITHM.md) y el [protocolo autocorrector](docs/AGENT-SELF-CORRECTION-PROTOCOL.md).
-4. El algoritmo F0–F12 es el único procedimiento. Recupera contexto progresivamente, aplica el protocolo antibucle y abre el contrato/runbook del dominio antes de tocar código o sistemas externos.
+1. Sigue [AI-CONTEXT](docs/AI-CONTEXT.md): carga mínima y ordenada de contexto para agentes.
+2. Lee `REALITY.md`, `FAILURES.md`, `DELETED.md`, [STATE-NOW](docs/STATE-NOW.md), [backend](src/backend/README.md) y [SETUP](SETUP.md).
+3. Revalida `main`, SHA, PR/issues y checks en GitHub. Los chats y snapshots históricos son contexto, no estado técnico vigente.
+4. Abre únicamente el contrato y las pruebas del dominio que vas a modificar. Reproduce el fallo antes de cambiar comportamiento.
 
 ## Última consolidación Git (referencia histórica; revalidar STATE-NOW)
 
