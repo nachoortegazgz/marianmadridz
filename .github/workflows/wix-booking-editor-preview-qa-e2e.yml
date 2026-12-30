@@ -1,0 +1,152 @@
+name: Wix Bookings authenticated Editor Preview QA E2E — PRUEBA only
+run-name: "Wix Bookings Editor Preview QA E2E — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/wix-booking-editor-preview-qa-e2e.mjs"
+      - ".github/workflows/wix-booking-editor-preview-qa-e2e.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: wix-booking-editor-preview-qa-e2e-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  booking-editor-preview-qa-e2e:
+    name: Wix Bookings dual F1/F2 — Nacho Ortega — PRUEBA only
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      WIX_BOOKING_RUNTIME_MODE: qa-write
+      WIX_BOOKING_QA_WRITE_AUTHORIZED: PRUEBA_ONLY
+      WIX_BOOKING_QA_EXPECTED_MEMBER_NAME: "Nacho Ortega"
+      WIX_BOOKING_QA_EDITOR_PREVIEW_URL: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
+      WIX_BOOKING_QA_REPORT: marian-runtime-booking-editor-preview-qa-e2e-report.json
+      PLAYWRIGHT_CHANNEL: msedge
+
+    steps:
+      - name: Checkout tested QA branch
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.22.1"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked repository dependencies
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+
+      - name: Initialize private QA member state path
+        run: |
+          set -euo pipefail
+          echo "WIX_BOOKING_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-booking-editor-preview/storage-state.json" >> "$GITHUB_ENV"
+
+      - name: Validate and materialize private QA member state
+        env:
+          WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON || secrets.WIX_TPV_STORAGE_STATE_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WIX_BOOKING_STORAGE_STATE_JSON:-}" ]; then
+            echo "BOOKING_QA_E2E_BLOCKED: private QA member storage state secret is missing." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          mkdir -p "$(dirname "$WIX_BOOKING_STORAGE_STATE_PATH")"
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { writeFile } from "node:fs/promises";
+          const state = JSON.parse(process.env.WIX_BOOKING_STORAGE_STATE_JSON);
+          assert.ok(Array.isArray(state.cookies) && state.cookies.length > 0, "BOOKING_MEMBER_COOKIES_REQUIRED");
+          assert.ok(Array.isArray(state.origins), "BOOKING_MEMBER_ORIGINS_REQUIRED");
+          await writeFile(process.env.WIX_BOOKING_STORAGE_STATE_PATH, JSON.stringify(state), { mode: 0o600 });
+          console.log("BOOKING_QA_MEMBER_STORAGE_STATE=VALIDATED");
+          NODE
+
+      - name: Install isolated Playwright and Microsoft Edge
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund @playwright/test@1.65.2 playwright@1.65.2
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
+          echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+
+      - name: Validate runner, marker and notification gate
+        run: |
+          set -euo pipefail
+          node --check scripts/wix-booking-editor-preview-qa-e2e.mjs
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { readFile } from "node:fs/promises";
+          import { createQaRecordMarker, isQaMarker } from "./scripts/qaRecordMarker.js";
+          const marker = createQaRecordMarker({ idempotencyKey: "workflow-contract:PRUEBA-ONLY", occurredAt: new Date("2026-12-29T12:00:00Z") });
+          assert.ok(isQaMarker(marker), "QA_MARKER_INVALID");
+          assert.match(marker, /^PRUEBA-20261229-[A-Z0-9]{7}$/);
+          const config = await readFile("src/backend/internalConfig.js", "utf8");
+          assert.match(config, /BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED\s*=\s*false/, "BOOKING_NOTIFICATIONS_MUST_REMAIN_DISABLED");
+          console.log("QA_MARKER_AND_NOTIFICATION_GATES=PASS");
+          NODE
+
+      - name: Run annotated dual F1/F2 booking E2E and inspect My Bookings
+        run: |
+          set -euo pipefail
+          test "$WIX_BOOKING_RUNTIME_MODE" = "qa-write"
+          test "$WIX_BOOKING_QA_WRITE_AUTHORIZED" = "PRUEBA_ONLY"
+          test -s "$WIX_BOOKING_STORAGE_STATE_PATH"
+          export PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"
+          node scripts/wix-booking-editor-preview-qa-e2e.mjs
+
+      - name: Remove private QA member state
+        if: always()
+        run: rm -f "${WIX_BOOKING_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-booking-editor-preview/storage-state.json}"
+
+      - name: Upload anonymized QA E2E evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: marian-booking-editor-preview-qa-e2e-${{ github.run_id }}
+          path: marian-runtime-booking-editor-preview-qa-e2e-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Publish QA E2E summary
+        if: always()
+        run: |
+          if [ -s marian-runtime-booking-editor-preview-qa-e2e-report.json ]; then
+            node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const r = JSON.parse(await readFile("marian-runtime-booking-editor-preview-qa-e2e-report.json", "utf8"));
+          console.log("## Wix Bookings Editor Preview QA E2E — PRUEBA only");
+          console.log("- Result: " + r.result);
+          console.log("- Marker: " + r.marker);
+          console.log("- Booking result: " + r.bookingResult);
+          console.log("- Service: " + r.service);
+          console.log("- Selected add-ons: " + r.selectedAddOnCount);
+          console.log("- Payment channel: " + r.paymentChannel);
+          console.log("- Date/start: " + r.selectedDate + " " + r.selectedStartTime);
+          console.log("- Dual slot payload observed: " + r.dualSlotPayloadObserved);
+          console.log("- My Bookings: " + r.myBookingsResult);
+          console.log("- F1 visible: " + r.f1TitleVisibleInMyBookings);
+          console.log("- F2 visible: " + r.f2TitleVisibleInMyBookings);
+          console.log("- External payment requests blocked: " + r.externalPaymentRequestsBlocked);
+          console.log("- Participant notifications requested: " + r.participantNotificationsRequested);
+          console.log("- Cleanup required: " + r.cleanupRequired);
+          console.log("- Scope: owner-attested isolated Editor Preview, one annotated dual booking, three add-ons, presencial, no payment or participant notification.");
+          NODE
+          else
+            echo "## Wix Bookings Editor Preview QA E2E — PRUEBA only" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
+          fi
