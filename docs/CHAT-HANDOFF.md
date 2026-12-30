@@ -1,33 +1,51 @@
-# CHAT-HANDOFF — reentrada Marian Madrid
+# CHAT-HANDOFF — continuidad Marian Madrid
 
-**Corte:** 2026-12-30 · **main:** `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.  
-[STATE-NOW](STATE-NOW.md) es la única fuente de estado operativo; este archivo contiene solo la reentrada.
+**Corte:** 2026-12-30. [STATE-NOW](STATE-NOW.md) es la única fuente del estado operativo; este archivo conserva el punto de reentrada.
 
-## Estado de repositorio
-- PR #2252 integrada por squash en `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
-- PRs abiertas: 0 en la última consulta posterior al merge.
-- Checks de PR #2252: Backend offline quality gates SUCCESS (run `52677675746`); Documentation quality SUCCESS (run `52677675633`).
-- CI post-merge del SHA actual: Backend run `52678005227` y Documentation run `52678005200`, ambos IN_PROGRESS en la última lectura. Revalidar antes de declarar verde.
+## Objetivo activo
+Alinear código, estado observado y documentación para continuidad IA. Mantener RELEASE NO-GO hasta aceptar Wix Runtime/E2E, read-back y conciliación.
+
+## Último SHA
+- `main`: `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
+- PR #2252 integrada por squash. PR abiertas: 0 en la última consulta.
+- Checks PR #2252: Backend offline quality gates SUCCESS (run `52677675746`); Documentation quality SUCCESS (run `52677675633`).
+- CI post-merge del SHA actual: Backend run `52678005227` y Documentation run `52678005200`; ambos SUCCESS en la última lectura.
 - `main.protected=false`; issue #210 abierta.
 
-## Realidad Wix
-- GetSiteContext 2026-12-30: sitio Draft, Editor clásico, Velo activo, EUR, Europe/Madrid.
-- Automations V2: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION). Dos tareas programadas delegan a Agent Maker; definiciones e historial no accesibles por la API consultada. Issue #520 P0 abierta. No ejecutar ni modificar automatizaciones.
-- Wix Test Site `?rc=test-site` comparte CMS LIVE; no es sandbox de datos.
-- Último E2E de reservas PR #2244: FAIL `BOOKING_QA_WRONG_SERVICE`; no se intentó submit, no hubo booking ni escrituras. La ruta autenticada posterior tampoco se aceptó; el código HTTP exacto no quedó registrado.
-- RELEASE: NO-GO. Sin sincronización GitHub→Editor ni publicación verificada.
+## Trabajo realizado
+- Revalidación GitHub: main SHA, PRs abiertas, issues y CI.
+- Revalidación Wix Automations V2 read-only: 14 ACTIVE (10 PREINSTALLED, 4 APPLICATION); dos tareas Agent Maker programadas identificadas, sin definición completa ni run history accesibles por API.
+- PR #2243 autorizó el conector delegado únicamente para anotaciones sintéticas SharePoint; no habilitó el writer app-only.
+- SharePoint app-only permanece fail-closed; AEAT continúa aislada.
+- PR #2253 consolida AI-CONTEXT, REALITY, FAILURES, STATE-NOW, handoff, README e índice; pendiente CI.
 
-## Integraciones y límites
-- SharePoint writer app-only Wix fail-closed: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. No activar cron, Power Automate HTTP Premium ni canarios.
-- PR #2243 autoriza el conector delegado únicamente para anotaciones sintéticas en `MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad`; el artefacto `PRUEBA-20261229-7MARIAN-DELEGATED-WRITER.json` se leyó de vuelta. No equivale a E2E Wix→Graph app-only.
-- AEAT aislada; producción y remisiones bloqueadas.
-- No writes de CMS LIVE, TPV, caja, pagos, cierres, automatizaciones, ACL ni secretos.
+## Evidencias
+- [PR #2252](https://github.com/nachoortegazgz/marianmadridz/pull/2252) — merge SHA `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
+- CI post-merge #2252: Backend SUCCESS `52678005227`; Documentation quality SUCCESS `52678005200`.
+- [Issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520) — inspección manual de automatizaciones y run logs pendiente.
+- [Auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).
 
-## Reentrada
-1. Leer [AI-CONTEXT](AI-CONTEXT.md), [REALITY](../REALITY.md), [FAILURES](../FAILURES.md), [DELETED](../DELETED.md) y [STATE-NOW](STATE-NOW.md).
-2. Revalidar CI post-merge del SHA `9ff3fcb9d1caf7a0255fbaffa9349b3ab46beb8f`.
-3. Resolver primero la frontera de seguridad de #520 mediante inspección manual de definiciones/run logs, sin ejecutar tareas.
-4. Continuar con P0 independientes: checkout Bookings no productivo (#1212), ciclo de vida F2 (#1210), expiración Cart V2 (#1204), concurrencia CajaActual (#525), webhook claims (#290) y conciliación TPV/fiscal (#441/#416).
-5. Mantener el writer SharePoint y AEAT aislados hasta evidencia y autorización específicas.
+## Tareas pendientes
+- P0: #520 automatizaciones; #1212 checkout Bookings no productivo; #1210 lifecycle F2; #1204 expiración Cart V2; #525 concurrencia CajaActual; #441/#416 conciliación TPV/compensaciones; #290 claims atómicos.
+- P1: #210 branch protection; #173 Graph ACL/upload/read-back; #2236 My Bookings F1-only; #1616 roles TPV Runtime; #522 flags pago; #523 CitasF2.
+- Sincronización de cinco embeds con Wix Editor y validación visual Runtime.
 
-No reutilizar recuentos, SHA ni estados de sesiones anteriores.
+## Bloqueos
+- Wix Draft; sincronización GitHub→Editor y publicación no demostradas.
+- Las 14 automatizaciones están ACTIVE; dos tareas Agent Maker y sus run logs requieren inspección manual. No ejecutar ni modificar.
+- Test Site comparte CMS LIVE; no es sandbox de datos. No hay checkout Bookings no productivo aceptado.
+- SharePoint writer app-only sin E2E upload/read-back SHA-256; solo se permite la anotación sintética delegada.
+- Branch protection de main pendiente.
+
+## Restricciones
+- No publicar/desplegar Wix ni modificar configuración de Dashboard desde este trabajo documental.
+- No ejecutar pagos/capturas reales, notificaciones, automatizaciones, jobs, cron, Graph app-only writer, remisiones AEAT ni escrituras CMS LIVE compartidas.
+- No borrar datos operativos ni evidencia append-only.
+- No tocar `src/backend/aeat*.js` ni `services/aeat_validator/`.
+- No convertir CI PASS en Runtime PASS.
+
+## Siguiente acción
+1. Completar CI de PR #2253 y corregir cualquier fallo del contrato documental.
+2. Inspeccionar manualmente las dos tareas Agent Maker y run logs sin ejecutar ni editar; cerrar #520 solo con evidencia.
+3. Continuar P0 independientes con reproducción y pruebas focalizadas.
+4. Mantener RELEASE NO-GO y gates SharePoint/AEAT cerrados hasta aceptación específica.
