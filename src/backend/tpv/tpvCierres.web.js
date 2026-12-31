@@ -730,7 +730,7 @@ export const generarCierreZ = webMethod(
                         cashWithdrawnMinor,
                         operator,
                         traceId,
-                                        });
+                    });
                     if (!reconciliation.matched || attempt.stale === true) {
                         await markTpvSessionClosePending({
                             sessionId: session.sessionId,
@@ -792,7 +792,7 @@ export const generarCierreZ = webMethod(
                         reason,
                         totals,
                         traceId,
-                                            onPersisted: () => { persisted = true; },
+                        onPersisted: () => { persisted = true; },
                     });
                 }
 
@@ -808,7 +808,7 @@ export const generarCierreZ = webMethod(
                     reason,
                     totals,
                     traceId,
-                                    onPersisted: () => { persisted = true; },
+                    onPersisted: () => { persisted = true; },
                 });
             });
         } catch (error) {
