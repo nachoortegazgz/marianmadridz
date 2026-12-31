@@ -15,6 +15,6 @@ test("native booking create, update, reschedule and cancel retire availability c
 });
 
 test("cache invalidation is keyed by service, Madrid day and resource without deleting CMS records", () => {
-    assert.match(source, /const key = \[context\.serviceId, context\.dateYmd, context\.resourceId\]\.join\("\\|"\)/);
+    assert.ok(source.includes('const key = [context.serviceId, context.dateYmd, context.resourceId].join("|")'));
     assert.match(source, /_invalidateCachesInternal\(/);
 });
