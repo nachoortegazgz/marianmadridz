@@ -1,7 +1,5 @@
 import test from "node:test";
 import { buildQuarterlyRegistryPackage, classifyExportRows, classifyFiscalSourceMovement, selectBusinessArchiveMovements, C3_EXPORT_SCHEMA_VERSION } from "../exports/exportContract.js";
-import { withPruebaPrefix } from "../qaRecordMarker.js";
-import { ensureQaRecordMarker } from "../../../scripts/qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -242,15 +240,7 @@ test("TPV sale draft rejects invalid tax, overpayment, unknown methods and sub-c
     );
     assert.throws(
         () => validateSaleDraft({ ...valid, pagos: [{ medioPago: "UNKNOWN", importe: 12.1 }] }),
-        /TPV_PAYMENT_METHOD_UNSUPPORTED_V1/
-    );
-    assert.throws(
-        () => validateSaleDraft({ ...valid, pagos: [{ medioPago: "BONO", importe: 12.1 }] }),
-        /TPV_PAYMENT_METHOD_UNSUPPORTED_V1/
-    );
-    assert.throws(
-        () => validateSaleDraft({ ...valid, pagos: [{ medioPago: "TARJETA_REGALO", importe: 12.1 }] }),
-        /TPV_PAYMENT_METHOD_UNSUPPORTED_V1/
+        /TPV_INVALID_PAYMENT_METHOD/
     );
     assert.throws(
         () => validateSaleDraft({ ...valid, pagos: [{ medioPago: "EFECTIVO", importe: 5, importeCambio: 6 }] }),
@@ -892,86 +882,24 @@ test("C3 archive classification is independent of AEAT approval and requires ver
     assert.equal(C3_EXPORT_SCHEMA_VERSION, "1.1.0");
 });
 
-test("new TPV writes accept only QA markers and reject historical PRUEBA markers", () => {
-    const options = { idempotencyKey: "sale-qa-marker-contract", sessionId: "20261219" };
-    const generated = ensureQaRecordMarker("", options);
-    assert.match(generated, /^PRUEBA-20261219-[A-Z0-9]{7}$/);
-    assert.equal(ensureQaRecordMarker(generated, options), generated);
-    assert.equal(ensureQaRecordMarker("PRUEBA-20261219-00A1B2C", options), "PRUEBA-20261219-00A1B2C");
-    assert.equal(ensureQaRecordMarker("QA-20261219-00A1B2C", options), "QA-20261219-00A1B2C");
-});
-
-test("marker prefix helper accepts canonical PRUEBA and historical QA classification", () => {
-    const marker = "QA-20261204-00A1B2C";
-    assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
-    assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
-    assert.equal(withPruebaPrefix("Corte y peinado", ""), "Corte y peinado");
-    assert.equal(withPruebaPrefix("", marker, "RESERVA"), marker + " RESERVA");
-    assert.equal(withPruebaPrefix("Reserva", "PRUEBA-20261204-00A1B2C"), "PRUEBA-20261204-00A1B2C Reserva");
-    assert.throws(
-        () => withPruebaPrefix("QA-20261203-00A1B2C Reserva", marker),
-        /QA_RECORD_MARKER_CONFLICT/
-    );
-});
-
-
-test("TPV business writers preserve explicit PRUEBA markers without runtime generation", async () => {
-    const [sales, repository, marker, cierres] = await Promise.all([
+test("new business writers do not generate or require QA markers; legacy classification remains read-only", async () => {
+    const [sales, repository, cierres, booking, legacyClassifier] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
-        source("qaRecordMarker.js"),
         source("tpv/tpvCierres.web.js"),
-    ]);
-    assert.ok(sales.includes("const recordMarker = resolveQaRecordMarker(input?.recordMarker"));
-    assert.ok(sales.includes("resolveQaRecordMarker(input?.recordMarker)"));
-    assert.ok(!sales.includes("qaRecordMarkersEnabled"));
-    assert.ok(sales.includes("concepto: withPruebaPrefix(line.concepto, recordMarker"));
-    for (const auditWriter of ["appendSaleAudit", "appendSaleOrderAudit", "appendSalePaymentAudit", "appendSaleCancellationAudit"]) {
-        const writerStart = sales.indexOf("async function " + auditWriter + "(");
-        assert.ok(writerStart >= 0, auditWriter + " exists");
-        const next = sales.indexOf(String.fromCharCode(10) + "async function ", writerStart + 10);
-        const body = sales.slice(writerStart, next < 0 ? sales.length : next);
-        assert.ok(body.includes("recordMarker: getSaleRecordMarker(record)"), auditWriter + " propagates explicit QA marker");
-    }
-    assert.ok(repository.includes("resolveQaRecordMarker("));
-    assert.ok(repository.includes("isPruebaRecordMarker(markerCandidate)"));
-    assert.ok(marker.includes("export function isPruebaRecordMarker("));
-    assert.ok(!repository.includes("QA_RECORD_MARKERS_ENABLED"));
-    assert.ok(repository.includes("if (recordMarker) record.recordMarker = recordMarker;"));
-    assert.ok(repository.includes("else delete record.recordMarker;"));
-    assert.match(repository, /const VOLATILE_FIELDS = new Set\(\[[\s\S]*?"recordMarker"/);
-    assert.ok(repository.includes("const markedPayload = recordMarker ? { ...payload, recordMarker } : { ...payload };"));
-    assert.ok(repository.includes("...markedPayload,"));
-    assert.ok(!repository.includes("createQaRecordMarker("));
-    assert.ok(!repository.includes("ensureQaRecordMarker("));
-    assert.ok(cierres.includes("resolveQaRecordMarker(input?.recordMarker"));
-    assert.ok(cierres.includes("resolveQaRecordMarker(input?.recordMarker)"));
-    assert.ok(!cierres.includes("qaRecordMarkersEnabled"));
-    assert.ok(cierres.includes("recordMarker,"));
-    assert.ok(!marker.includes("export function createQaRecordMarker"));
-    assert.ok(!marker.includes("export function ensureQaRecordMarker"));
-    assert.ok(marker.includes("export function resolveQaRecordMarker"));
-    assert.ok(!marker.includes("createHash"));
-    assert.ok(marker.includes('"recordMarker"'));
-    assert.ok(marker.includes("value.lineas"));
-});
-test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
-    const [booking, sales, repository, marker] = await Promise.all([
         source("booking/bookingSaga.js"),
-        source("tpv/tpvVentas.web.js"),
-        source("tpv/tpvRepository.js"),
-        source("qaRecordMarker.js"),
-        source("aeatFiscalSnapshot.js"),
+        source("legacySyntheticClassification.js"),
     ]);
-    assert.match(booking, /withPruebaPrefix\([\s\S]*?recordMarker/);
-    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, venta\?\.recordMarker/);
-    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, recordMarker/);
-    assert.match(repository, /const traceId = String\(record\.traceId \|\| ""\)\.trim\(\) \|\|/);
-    assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
-    assert.match(marker, /QA_MARKER_PATTERN/);
-    assert.match(marker, /isQaMarker\(normalizedMarker\)/);
-    assert.match(marker, /getPruebaMarker/);
-    assert.doesNotMatch(marker, /2027-01-01T00:00:00\.000Z|QA_TEST_CUTOFF_MS/);
+    for (const writer of [sales, repository, cierres, booking]) {
+        assert.doesNotMatch(writer, /resolveQaRecordMarker|withPruebaPrefix|recordMarker:\s*input/);
+    }
+    assert.doesNotMatch(sales, /input\?\.recordMarker|recordMarker:\s*getSaleRecordMarker/);
+    assert.doesNotMatch(cierres, /recordMarker/);
+    assert.match(repository, /hasPruebaMarker/);
+    assert.match(repository, /legacySyntheticClassification/);
+    assert.match(legacyClassifier, /export function getPruebaMarker/);
+    assert.match(legacyClassifier, /export function hasPruebaMarker/);
+    assert.doesNotMatch(legacyClassifier, /createQaRecordMarker|resolveQaRecordMarker|withPruebaPrefix/);
 });
 
 test("Capa 3 export rejects incomplete fiscal source rows", () => {
@@ -1569,7 +1497,7 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 });
 
 
-test("TPV runtime E2E runner no longer writes synthetic execution trace annotations", async () => {
+test("TPV runtime E2E bridge persists execution traces in the permanent CMS collection", async () => {
     const [controller, writer, runner, core, config] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         source("executionTraces.web.js"),
@@ -1579,13 +1507,21 @@ test("TPV runtime E2E runner no longer writes synthetic execution trace annotati
     ]);
     assert.ok(controller.includes('import { createExecutionTrace } from "backend/executionTraces.web"'));
     assert.ok(controller.includes('"EXECUTION_TRACE_CREATE"'));
+    assert.ok(controller.includes('case "EXECUTION_TRACE_CREATE":'));
+    assert.ok(controller.includes("return createExecutionTrace("));
     assert.ok(writer.includes("Permissions.Anyone"));
+    assert.ok(writer.includes("requireTpvStaffCollaboratorAccess()"));
+    assert.ok(writer.includes("requireTpvMarianManager()"));
     assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
     assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
     assert.ok(writer.includes("sameExecutionTraceIdentity"));
     assert.ok(writer.includes("removeSyntheticExecutionTrace("));
     assert.doesNotMatch(writer, /removeById\(|elevatedRemove|items\.remove/);
-    assert.doesNotMatch(runner, /EXECUTION_TRACE_CREATE|persistExecutionTrace|executionTraces/);
+    assert.ok(runner.includes('invokeWidget(frame, "EXECUTION_TRACE_CREATE"'));
+    assert.ok(runner.includes('persistExecutionTrace("STARTED"'));
+    assert.ok(runner.includes('persistExecutionTrace("PASS"'));
+    assert.ok(runner.includes('report.result === "BLOCKED" ? "BLOCKED" : "FAIL"'));
+    assert.ok(runner.includes('collection: "TrazabilidadEjecuciones"'));
     assert.ok(core.includes('EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"'));
     assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
 });
@@ -1607,19 +1543,17 @@ test("TPV fiscal recipient remains in scope for post-error idempotent recovery",
 
 
 test("Wix deployment files declare ES2021 globals locally for the Velo no-undef pass", async () => {
-    const [money, widget, ubl, marker, fiscalSnapshot, qaMarkerGenerator] = await Promise.all([
+    const [money, widget, ubl, legacyClassifier, fiscalSnapshot] = await Promise.all([
         readFile(new URL("../../public/mmUtils.js", import.meta.url), "utf8"),
         readFile(new URL("../../public/widgetBridge.js", import.meta.url), "utf8"),
         source("fiscal/ublEn16931Builder.js"),
-        source("qaRecordMarker.js"),
+        source("legacySyntheticClassification.js"),
         source("aeatFiscalSnapshot.js"),
-        readFile(new URL("../../../scripts/qaRecordMarker.js", import.meta.url), "utf8"),
     ]);
     assert.match(money, /^\/\* global BigInt \*\//);
     assert.match(widget, /^\/\* global globalThis \*\//);
     assert.match(ubl, /^\/\* global BigInt \*\//);
-    assert.doesNotMatch(marker, /BigInt/);
-    assert.match(qaMarkerGenerator, /^\/\* global BigInt \*\//);
+    assert.doesNotMatch(legacyClassifier, /BigInt|createQaRecordMarker/);
     assert.match(fiscalSnapshot, /^\/\* global BigInt \*\//);
 });
 
