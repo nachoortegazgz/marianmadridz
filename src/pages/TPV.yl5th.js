@@ -9,18 +9,32 @@
  */
 import { initializeTpvPage } from "public/tpvPageController";
 
-$w.onReady(() => {
-    const widget = $w("#htmlTPV");
+$w.onReady(async () => {
+    let widget;
+    try {
+        widget = $w("#htmlTPV");
+    } catch (error) {
+        console.error("[TPV] HTML Component lookup failed", {
+            code: String(error?.code || "TPV_WIDGET_LOOKUP_FAILED"),
+            traceId: String(error?.traceId || error?.details?.traceId || ""),
+        });
+        return;
+    }
+
     if (!widget) {
-        console.error("[TPV] Missing HTML Component #htmlTPV");
+        console.error("[TPV] Missing HTML Component #htmlTPV", {
+            code: "TPV_WIDGET_NOT_FOUND",
+            traceId: "",
+        });
         return;
     }
 
     try {
-        initializeTpvPage(widget);
+        await initializeTpvPage(widget);
     } catch (error) {
         console.error("[TPV] HTML bridge initialization failed", {
-            code: String(error?.code || error?.message || "TPV_BRIDGE_INIT_FAILED"),
+            code: String(error?.code || "TPV_BRIDGE_INIT_FAILED"),
+            traceId: String(error?.traceId || error?.details?.traceId || ""),
         });
     }
 });

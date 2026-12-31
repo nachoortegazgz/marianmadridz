@@ -17,6 +17,15 @@ export function assertNoPendingTpvSales(totals) {
     if (pendingSalesCount > 0) {
         throw new Error("TPV_PENDING_SALES_PREVENT_CLOSE");
     }
+    // A payment may be persisted independently from its sale. Never close while
+    // either ledger reports an unresolved payment outcome.
+    const pendingPaymentsCount = totals?.pendingPaymentsCount ?? 0;
+    if (!Number.isSafeInteger(pendingPaymentsCount) || pendingPaymentsCount < 0) {
+        throw new Error("TPV_PENDING_SALES_COUNT_INVALID");
+    }
+    if (pendingPaymentsCount > 0) {
+        throw new Error("TPV_PENDING_SALES_PREVENT_CLOSE");
+    }
 }
 
 function readMinorAmount(value, errorCode, { defaultValue, allowNegative = false } = {}) {
@@ -61,6 +70,9 @@ export function calculateTpvSessionSummary({
         currency: SDK_CONFIG.CURRENCY_CODE,
         ticketCount: sales.length,
         pendingSalesCount: pendingSales.length,
+        pendingPaymentsCount: payments.filter((payment) =>
+            payment?.status === "PENDING" || payment?.status === "RECONCILIATION_REQUIRED"
+        ).length,
         pendingSalesGrossMinor: 0,
         refundCount: refunds.length,
         grossSalesMinor: 0,
