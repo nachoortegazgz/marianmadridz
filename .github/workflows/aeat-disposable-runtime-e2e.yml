@@ -52,11 +52,6 @@ jobs:
           node-version: "24.22.1"
       - name: Generate deterministic UBL builder fixtures
         run: node scripts/generate-ubl-xsd-fixtures.mjs
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with:
-          node-version: "24.22.1"
-      - name: Generate deterministic UBL builder fixtures
-        run: node scripts/generate-ubl-xsd-fixtures.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
