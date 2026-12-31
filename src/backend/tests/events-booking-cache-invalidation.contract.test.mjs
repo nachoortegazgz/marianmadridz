@@ -10,7 +10,7 @@ test("native booking create, update, reschedule and cancel retire availability c
     assert.match(source, /await _invalidateBookingAvailabilityCaches\(\[booking\], traceId\)/);
     assert.match(source, /await _invalidateBookingAvailabilityCaches\(\[currentCita, booking\], traceId\)/);
     assert.match(source, /await _invalidateBookingAvailabilityCaches\(\[previousCita, booking\], traceId\)/);
-    assert.match(source, /export async function wixBookings_onBookingUpdated\(eventPayload\)/);
+    assert.match(source, /export async function wixBookingsV2_onBookingUpdated\(eventPayload\)/);
     assert.match(source, /"BOOKING_UPDATED",\s*_handleWixBookingsV2_onBookingUpdated/);
 });
 
