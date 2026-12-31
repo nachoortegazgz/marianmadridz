@@ -1,6 +1,6 @@
 # Checklist consolidada de bugs y bloqueos — corte 2026-12-31
 
-**Base verificada:** `main` @ `91c199e07ec04331a8c47c0fa699a2551ee4b661` (incluye PR #2344; PR #2350 y anteriores fusionadas).
+**Base funcional verificada:** `main` @ `91c199e07ec04331a8c47c0fa699a2551ee4b661` (PR #2351 fue documental y se fusionó después en `3bb1e4c602715e966c6f12269ef83ed304b2b8ef`).
 **Alcance:** 16 BUG + 7 WIX. Revisión de código, CI y lecturas Wix REST/CMS read-only del tenant.
 **Estado de salida:** **RELEASE NO-GO**. No se han ejecutado cobros, reservas, refunds, escrituras CMS, remisiones AEAT ni uploads SharePoint.
 
@@ -69,6 +69,7 @@
 | #2348 | Gate estricto exportadores Z CSV | `4e08d299c7bd8ddc2dc3d914fa9eb34257d8c1e7` | PR Backend/Wix guards y main Backend/Wix guards SUCCESS |
 | #2349 | Retención ALERT expiresAt 90d | `9a881b43f0b9935f5c9531ab03128d845a183d2e` | PR Backend/Wix guards y main Backend/Wix guards SUCCESS |
 | #2350 | Fallo parcial de invalidación caché | `b5b2eeb6528465df9d5b29e980cc9be4050e7a0a` | PR Backend/Wix guards y main Backend/Wix guards SUCCESS |
+| #2351 | Actualización documental de auditoría live | `3bb1e4c602715e966c6f12269ef83ed304b2b8ef` | PR Backend/Documentation SUCCESS (52985174585/52985174565); post-merge Backend/Documentation SUCCESS (52985417711/52985417686) |
 
 PR #2340 y #2345–#2347 quedaron cerradas sin merge por duplicación/sustitución; no forman parte de main.
 

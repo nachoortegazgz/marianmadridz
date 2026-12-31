@@ -1,3 +1,5 @@
+> **Snapshot histórico:** este handoff refleja el corte post PR #2310/#2308 (HEAD `bbc9f084...`). El estado actual y las decisiones posteriores están en [STATE-NOW](STATE-NOW.md) y [REALITY](../REALITY.md). En particular, el gate SharePoint default-off fue restablecido por PR #2337; no ejecutar las decisiones históricas de #2308 como estado vigente.
+
 # HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2310 / #2308
 
 ## Estado GitHub

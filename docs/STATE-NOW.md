@@ -1,9 +1,9 @@
 # Addendum de revalidación live — 2026-12-31
 
-**HEAD `main`:** `91c199e07ec04331a8c47c0fa699a2551ee4b661`. Las evidencias de snapshots anteriores en este documento son históricas; este addendum prevalece para el estado actual.
+**Base funcional `main`:** `91c199e07ec04331a8c47c0fa699a2551ee4b661`. PR #2351 añadió solo documentación y quedó fusionada en `3bb1e4c602715e966c6f12269ef83ed304b2b8ef`; el código Runtime no cambió. Las evidencias de snapshots anteriores en este documento son históricas; este addendum prevalece para el estado actual.
 
 ## Cambios integrados
-PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2341 (purga legacy ALERT), #2342 (bridge), #2343 (invalidación por webhooks), #2344 (auditoría Render TEST_EXTERNAL), #2348 (gates CSV Z), #2349 (retención expiresAt) y #2350 (fallo parcial de caché) integradas. PR #2339/#2343/#2348/#2349/#2350 tienen Backend/Wix guards SUCCESS en PR y post-merge; PR #2344 tiene Backend/Documentation PR y post-merge SUCCESS.
+PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2341 (purga legacy ALERT), #2342 (bridge), #2343 (invalidación por webhooks), #2344 (auditoría Render TEST_EXTERNAL), #2348 (gates CSV Z), #2349 (retención expiresAt), #2350 (fallo parcial de caché) y #2351 (auditoría documental) integradas. PR #2339/#2343/#2348/#2349/#2350 tienen Backend/Wix guards SUCCESS en PR y post-merge; PR #2344 tiene Backend/Documentation PR y post-merge SUCCESS.
 
 ## Wix CMS / Bookings — lectura live read-only
 - ControlOperativo=199; 5 COMPENSATION COMPLETED; 0 PENDING_RECOVERY; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).

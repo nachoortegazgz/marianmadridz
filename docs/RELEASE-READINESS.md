@@ -1,6 +1,6 @@
 ## Addendum vigente — revalidación final 2026-12-31
 
-- **Base de código:** `main` @ `91c199e07ec04331a8c47c0fa699a2551ee4b661`; PR #2337/#2338/#2339/#2341/#2342/#2343/#2344/#2348/#2349/#2350 integradas.
+- **Base funcional:** `main` @ `91c199e07ec04331a8c47c0fa699a2551ee4b661`; PR #2337/#2338/#2339/#2341/#2342/#2343/#2344/#2348/#2349/#2350 integradas. PR #2351 documental fusionada en `3bb1e4c602715e966c6f12269ef83ed304b2b8ef`.
 - **SharePoint:** PR #2337 restableció `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el runner hace early-return `SKIPPED/SHAREPOINT_SYNC_DISABLED` antes de efectos. La decisión histórica de retirar el gate quedó supersedida. DryRun sigue siendo lectura.
 - **AEAT:** TEST_EXTERNAL únicamente; producción no aprobada; escrituras fiscales y comunicaciones externas deshabilitadas. Blueprint `exs-dcr6ng3l550s73ead2rg` creado en Nacho's workspace (`autoSync=false`, `existingResources=create_new`); plan `need_payment_info` en DB/API/worker, `resources=[]`, cero recursos desplegados y cero llamadas AEAT.
 - **Wix live read-only:** 24 productos (21%); 94 servicios (70 visibles, 24 ocultos; default Servicios 21%). ControlOperativo=199 (5 COMPENSATION COMPLETED, 2 claims FAILED_RETRYABLE, 21 ALERT sin expiresAt); CitasF2=25; CajaActual=1 OPEN con 300 EUR, difference=0 pero `posIntegrationStatus=PENDING_RECONCILIATION`.
