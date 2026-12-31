@@ -1805,7 +1805,7 @@ body, body * {
     $("modalBackdrop").style.setProperty("--customer-picker-top", pickerTop + "px");
     $("modalBackdrop").classList.add("customer-picker");
     openModal("Seleccionar cliente", `
-      <input id="customerSearch" class="field" maxlength="100" placeholder="Nombre o correo del cliente">
+      <input id="customerSearch" class="field" maxlength="100" aria-label="Buscar cliente por nombre o correo" placeholder="Nombre o correo del cliente">
       <button id="searchCustomers" type="button" class="btn">Buscar</button>
       <button id="clearCustomer" type="button" class="btn danger">Quitar cliente</button>
       <div id="customerResults" style="max-height:300px;overflow-y:auto;margin-top:10px;"></div>
@@ -2297,7 +2297,7 @@ body, body * {
         return;
       }
       openModal("Seleccionar variante", `
-        <select id="variantChoice" class="field">
+        <select id="variantChoice" class="field" aria-label="Seleccionar variante del producto">
           ${variants.map((variant) => `<option value="${esc(variant.varianteId)}">${esc(variant.concepto)} · ${money(variant.precioMinor / 100)}</option>`).join("")}
         </select>
       `, async () => {
@@ -3471,8 +3471,8 @@ body, body * {
     openModal(
       type === "ENTRADA" ? "Entrada de efectivo" : "Salida de efectivo",
       `
-        <input id="movementAmount" class="field" type="text" inputmode="decimal" placeholder="Importe (ej. 25,50)">
-        <input id="movementConcept" class="field" maxlength="500" placeholder="Concepto obligatorio">
+        <input id="movementAmount" class="field" type="text" inputmode="decimal" aria-label="Importe del movimiento de caja en euros" placeholder="Importe (ej. 25,50)">
+        <input id="movementConcept" class="field" maxlength="500" aria-label="Concepto del movimiento de caja" placeholder="Concepto obligatorio">
       `,
       async () => {
         const amount = num($("movementAmount").value);
@@ -3511,12 +3511,12 @@ body, body * {
     const refundBody = [
       "<p>Selecciona las líneas que vas a devolver. El importe lo calcula Wix a partir del pedido original.</p>",
       "<p><strong>Solo efectivo.</strong> Esta acción registra la devolución en Wix y en caja; no entrega dinero físico.</p>",
-      '<input id="refundSaleId" class="field" maxlength="64" placeholder="ID de la venta original del ticket">',
+      '<input id="refundSaleId" class="field" maxlength="64" aria-label="Identificador de la venta original para la devolución" placeholder="ID de la venta original del ticket">',
       '<button id="refundLoadOptions" class="btn" type="button">Consultar venta</button>',
       '<div id="refundLineItems" class="list"></div>',
       '<button id="refundCalculate" class="btn" type="button" disabled>Calcular devolución</button>',
       '<p id="refundAmountPreview" aria-live="polite">Consulta la venta para ver las líneas reembolsables</p>',
-      '<input id="refundReason" class="field" maxlength="200" placeholder="Motivo obligatorio">',
+      '<input id="refundReason" class="field" maxlength="200" aria-label="Motivo de la devolución" placeholder="Motivo obligatorio">',
       '<label class="row"><input id="refundCashDelivered" type="checkbox"> He entregado físicamente el efectivo al cliente</label>',
       '<p id="refundStatus" role="status"></p>'
     ].join("");
