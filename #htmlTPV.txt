@@ -1513,9 +1513,9 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
       TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
       TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
       TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
-      FORBIDDEN: "Wix ha rechazado el acceso. Comprueba que has iniciado sesión con una cuenta autorizada y que está vinculada a un perfil activo de Bookings Staff con rol ADMIN, GESTION o ESTILISTA. No se ha habilitado ninguna operación.",
-      UNAUTHORIZED: "Inicia sesión con una cuenta de miembro autorizada del sitio y vuelve a cargar la TPV.",
-      ACCESS_DENIED: "Tu cuenta no tiene acceso a esta operación. Comprueba la visibilidad nativa de la página TPV y la vinculación de tu cuenta con Bookings Staff.",
+      FORBIDDEN: "Wix ha rechazado esta operación en el servidor. La interfaz permanece visible; revisa el estado de la sesión y el permiso efectivo de la operación antes de volver a intentarlo.",
+      UNAUTHORIZED: "Wix no ha autorizado esta operación. Comprueba el acceso nativo a la página y vuelve a intentarlo desde una sesión Wix válida.",
+      ACCESS_DENIED: "Wix ha rechazado esta operación en el servidor. La interfaz no se oculta ni bloquea por este resultado; revisa el estado de la operación antes de reintentar.",
       RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
       // [DIFF 3] Bloqueo de productos sin inventario configurado
       TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
@@ -1567,9 +1567,9 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
       : "no recibido";
     const accessDenied = ["FORBIDDEN", "UNAUTHORIZED", "ACCESS_DENIED"].includes(safeCode.toUpperCase());
     $("cashStatus").className = "dot error";
-    $("cashLabel").textContent = accessDenied ? "ACCESO NO AUTORIZADO" : "ERROR DE CONSULTA DE CAJA";
+    $("cashLabel").textContent = accessDenied ? "OPERACIÓN RECHAZADA POR WIX" : "ERROR DE CONSULTA DE CAJA";
     $("cashSyncMessage").textContent = accessDenied
-      ? "Wix ha rechazado el acceso. Verifica que la cuenta tenga una identidad Wix activa y un rol TPV autorizado. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones."
+      ? "Wix ha rechazado esta consulta en el servidor. Código: " + safeCode + " · traceId: " + safeTraceId + ". La interfaz permanece disponible; comprueba el estado antes de reintentar."
       : "Caja no consultada. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones de sesión.";
     $("cashSyncBanner").hidden = false;
   }
