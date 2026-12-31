@@ -59,7 +59,42 @@ El widget valida protocolo, nonce, bridgeId y correlación. Wix `HtmlComponent.o
 - Los parciales sucesivos se registran secuencialmente sobre la misma venta/pedido. No enviar varios medios en un único array.
 - Devoluciones de tarjeta/Bizum no están habilitadas en este MVP; no presentar una anotación manual como reembolso externo confirmado.
 
-## 5. Evidencia disponible en el corte
+## 5. Pago fraccionado secuencial y presentación del widget
+
+La interfaz permite continuar una venta parcialmente pagada desde el justificante: **«Añadir otro medio»** abre el flujo existente de cobro pendiente, conserva el mismo `saleId`/`orderId` y calcula el saldo restante desde la lectura de la venta. Cada parcial se envía en una operación independiente; no se envía un array de medios múltiples a `SALE_REGISTER` ni se crea un segundo pedido.
+
+Medios disponibles en el contrato V1:
+- Efectivo: confirmación física obligatoria; el backend aplica el importe hasta el saldo pendiente y calcula/proyecta el cambio conforme al contrato.
+- Tarjeta: cobro en datáfono externo ya aprobado, referencia obligatoria y confirmación explícita.
+- Bizum: cobro externo ya completado, referencia obligatoria y confirmación explícita.
+
+Tras cada parcial confirmado, el justificante ofrece continuar mientras exista saldo y la venta esté conciliada. Si el intento queda incierto, requiere conciliación o no existe read-back fiable, no se ofrece un nuevo cobro automático: se conserva la protección contra duplicados y se debe resolver primero la operación pendiente.
+
+La composición visual iguala las dos columnas principales en escritorio, estira los paneles con alturas coherentes, unifica cabeceras/divisores y ordena los medios y el resumen de pagos en una retícula adaptable. En tablet/móvil las columnas pasan a una sola; los controles conservan su cableado y sus IDs.
+
+**Límite:** la función no captura tarjeta/Bizum ni habilita bonos, tarjetas regalo u otros medios. El registro Wix offline no sustituye la autorización del proveedor externo.
+
+## 6. Ajuste responsive de escritorio y alineación de capas
+
+El widget usa el viewport real del HTML Component como referencia. En escritorio ancho y con alto disponible (breakpoint `min-width: 1100px`, `min-height: 720px`), la página se compone en cuatro filas —cabecera, sesión, área principal y barra inferior— con el área principal limitada al espacio restante. Las dos columnas se distribuyen en catálogo/reservas/operaciones y ticket/pago. Las listas de catálogo, reservas, líneas y pagos tienen scroll interno acotado; el documento no desplaza la página completa. En resoluciones menores se recupera el flujo vertical y el scroll natural, sin ocultar contenido. Se compactan controles y espacios para escritorio de poca altura.
+
+**Condición Wix:** el CSS no puede ampliar el rectángulo del iframe. Para que el modo sin scroll global se active, `#htmlTPV` debe tener en Wix Editor una altura útil de al menos 720 px (idealmente ajustada al alto visible de la página). Si Wix lo incrusta en un componente más bajo, el widget usa el modo de altura reducida con desplazamiento; no se recorta contenido para aparentar que cabe.
+
+### Alineación estática de extremo a extremo
+
+| Capa | Contrato comprobado en el repositorio | Resultado |
+|---|---|---|
+| Frontend `#htmlTPV` | Envía `SALE_COLLECT_PAYMENT` con `sessionId`, `saleId`, `paymentIntentId`, método, importe y confirmación/referencia externa cuando corresponde. | Alineado |
+| Bridge | `src/public/tpvPageController.js` declara `SALE_COLLECT_PAYMENT` en `REQUEST_TYPES`; el router valida campos y llama al WebMethod. | Alineado |
+| Backend | `registrarCobroVentaPendiente` exige colaborador autorizado, sesión abierta, venta/pedido correlacionados, saldo, idempotencia y confirmación externa; comprueba el read-back del pedido Wix. | Alineado |
+| Pedido Wix | `addTpvNativeOfflinePayment` registra un pago offline en el mismo `orderId`; no captura fondos del datáfono/Bizum. | Alineado por código |
+| Colecciones TPV | La venta se actualiza en `TransaccionesTPV`; cada pago genera evento lógico `TPV_LOGICAL_PAGOS` persistido físicamente en `MovimientosCaja` con secuencia/hash y proyección; la auditoría se escribe en `ControlOperativo` mediante `appendTpvAudit`. | Alineado por código |
+
+La secuencia admite un único medio por operación. La suma confirmada y conciliada determina `pendingBalanceMinor`, `paymentStatus` y `medioPago=MIXTO` cuando hay más de un medio. El backend no acepta un array con varios medios en `SALE_REGISTER`; los parciales se agregan en llamadas sucesivas con claves de intención distintas.
+
+**Alcance de esta comprobación:** inspección estática de contratos y cableado en los archivos versionados. No equivale a ejecución de cobros, read-back de CMS en el tenant, Wix Preview/Runtime ni prueba de la altura real del HTML Component publicado.
+
+## 7. Evidencia disponible en el corte
 
 ### Código y CI
 
