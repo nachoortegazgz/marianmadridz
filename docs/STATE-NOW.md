@@ -1,4 +1,4 @@
-# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2309)
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2310 y #2308)
 
 **main HEAD verificado (post PR #2310 y #2308):** `bbc9f084e6f1972b7db549257889d8b9f7c4374a`.
 **HEAD funcional consolidado:** `bbc9f084e6f1972b7db549257889d8b9f7c4374a` (incluye teclado numérico, PR #2310 para ACL nativa de página y PR #2308 para retirar el gate global de SharePoint).
@@ -15,14 +15,13 @@ PR integradas:
 - #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
 - #2310 elimina el filtro UI por roles/capacidades; Wix Members ACL nativa es la única frontera de acceso/visibilidad de la página. Merge `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`.
 - #2308 elimina `SHAREPOINT_SYNC_CONFIG.ENABLED`; el runner incremental de SharePoint queda sin gate global. Merge `bbc9f084e6f1972b7db549257889d8b9f7c4374a`.
-- #2310 (abierta): auditoría TPV, ACL CMS live y conciliación de botones. Corrección posterior: `#htmlTPV` ya no consume roles/capacidades ni filtra visibilidad/uso por identidad; la ACL nativa de Wix es el único filtro de acceso a la página. Se conservan precondiciones operativas y guards backend de WebMethods.
 
 CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
 - Backend offline quality gates: [52903907508](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907508) — SUCCESS (Layer 1, Layer 2, suite offline completa, P0, verificadores SDK Wix y ESLint).
 - Wix platform guards: [52903907580](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907580) — SUCCESS.
 - Documentation quality: [52903907493](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907493) — SUCCESS.
 
-CI del último push `bbc9f084e6f1972b7db549257889d8b9f7c4374a`: Documentation quality [52909806108](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806108) SUCCESS; Wix platform guards [52909806061](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806061) SUCCESS; Backend offline quality gates [52909806060](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806060) estaba IN_PROGRESS en la última lectura y debe comprobarse antes de cerrar.
+CI del último push `bbc9f084e6f1972b7db549257889d8b9f7c4374a`: Documentation quality [52909806108](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806108) SUCCESS; Wix platform guards [52909806061](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806061) SUCCESS; Backend offline quality gates [52909806060](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806060) SUCCESS.
 
 La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
 
@@ -48,7 +47,7 @@ La protección de `main` no está verificada: la integración GitHub devolvió H
 
 ## Estado Wix y aceptación
 
-La última auditoría tenant documentada (#2291) observó Wix Editor clásico, Velo, EUR y Europe/Madrid; GetSiteContext devolvió Draft en esa consulta. No demuestra el commit sincronizado en Wix Editor ni el estado de publicación actual. No se ha ejecutado Preview/Runtime ni E2E autenticado. La verificación de accesibilidad es estática/contractual, no con lector de pantalla real.
+GetSiteContext revalidado el 2026-12-31: sitio Marian Madrid Peluquería y Estética en estado Draft, Wix Editor clásico, Velo activo, EUR y Europe/Madrid. Apps instaladas: Bookings, Stores V3, Members Area, Payments, Gift Cards, Invoices V1, Forms & Payments, Blog y Promote SEO. La integración no expone la ACL efectiva de la página TPV ni demuestra que el código del repositorio esté sincronizado/publicado en Wix Editor. No se ha ejecutado Preview/Runtime ni E2E autenticado. La verificación de accesibilidad es estática/contractual, no con lector de pantalla real.
 
 ## Gates e invariantes
 
