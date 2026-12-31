@@ -1,26 +1,32 @@
-# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2300)
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2306)
 
-**main HEAD verificado:** `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`.
-**Último baseline funcional TPV corregido:** `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (PR #2300).
-**PR abiertas al corte:** **1 (#2304)**. **Issues abiertas:** 32 (último recuento documental; no reconsultado en este corte). **RELEASE: NO-GO.**
+**main HEAD:** `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
+**Baseline TPV funcional:** `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (PR #2300).
+**Pruebas contractuales TPV:** #2304 y #2306 MERGED.
+**PR abiertas al corte:** **1 (#2305)**. **Issues abiertas:** 32 (último recuento documental). **RELEASE: NO-GO.**
 
 ## GitHub y CI
 
-- PR #2300: MERGED; commit integrado `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`. Corrección de `operationTimestamp` en `src/backend/tpv/tpvVentas.web.js`: una única instancia `new Date()` alimenta metadatos de venta y fechas de payment intents.
-- CI exacto del SHA #2300: Wix platform guards [52898537115](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537115) y Backend offline quality gates [52898537118](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537118): SUCCESS.
-- PR #2304: abierta; añade 6 líneas de aserción contractual en `src/backend/tests/tpv.transacciones.schema.contract.test.mjs` para proteger la inicialización y reutilización del timestamp. No fusionada en este corte: no se pudo obtener y verificar el head SHA ni los checks propios de la PR mediante las lecturas disponibles. No atribuirle PASS.
-- Consulta GitHub de PR abiertas: una PR (#2304).
+- PR #2300: MERGED en `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`; inicializa una sola `operationTimestamp` después de validar la sesión.
+- PR #2304: MERGED en `1c65574bd2e6131d7a01cae35c542c25f638147f`; añade contrato de inicialización y reutilización del timestamp.
+- PR #2306: MERGED en `bdccc78335c834b34be36af6ce34c3b37b2526e5`; acota la aserción al bloque `paymentSelection` y verifica la reutilización del instante.
+- CI post-merge exacto de `bdccc78335c834b34be36af6ce34c3b37b2526e5`: Backend [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) y Wix platform guards [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714): SUCCESS.
+- PR #2305 es la única PR abierta en este corte; la consulta GitHub API debe repetirse tras su integración.
 
-- PR #2293: MERGED en `75a065040a33759c3993ecd241a49e50e8a68b45`.
-- PR #2292: MERGED en `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
-- PR #2294: MERGED en `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
-- PR #2295: MERGED en `59e2ae255076f025fb8c0940555434ab01b1e868`.
-- PR #2297: MERGED en `3375b4aaf5ecd2023f79608843df71c7775c5593`.
-- PR #2296: cerrada sin merge, supersedida por #2297.
-- Consulta GitHub API `GET /pulls?state=open` tras #2297: **0 PR abiertas**.
-- CI post-merge exacto de `3375b4aaf5ecd2023f79608843df71c7775c5593`: Backend [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876): SUCCESS.
-- Wix platform guards: último PASS del baseline funcional `7cf91d1...` (run 52893779283); no se reejecutó en commits exclusivamente documentales.
-- Protección de `main`: no verificada; último registro disponible HTTP 403 al consultar branch protection.
+## Invariantes
+
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; único entorno permitido `TEST_EXTERNAL`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
+- `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- CMS propio centralizado en `src/backend/dataAccess.js`, mediante `@wix/data` y `auth.elevate`.
+
+## Alcance no demostrado
+
+No se revalidó Wix Runtime/tenant, CMS real, Members ACL, automatizaciones, pagos, checkout, publicación, sincronización GitHub–Wix ni writer Graph app-only. RELEASE continúa NO-GO.
+
+---
 
 ## Cambios funcionales ya integrados
 
