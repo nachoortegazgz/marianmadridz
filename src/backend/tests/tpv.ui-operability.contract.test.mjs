@@ -40,6 +40,13 @@ test("TPV static buttons are wired or explicitly marked unavailable", async () =
     );
     assert.match(customTab || "", /\bdisabled\b/);
     assert.match(customTab || "", /Pendiente de clasificación fiscal y autorización de descuentos/);
+    for (const method of ["BONO", "TARJETA_REGALO", "OTROS"]) {
+        const control = buttonAttributes.find((attributes) =>
+            new RegExp('data-method=["'] + method + '["']').test(attributes)
+        );
+        assert.match(control || "", /\\bdisabled\\b/,
+            method + " must remain visibly unavailable until its payment contract exists");
+    }
 
     for (const selector of [
         "button[data-action]",
@@ -104,6 +111,9 @@ test("TPV page UI uses Wix native page ACL only; no role or capability visibilit
     assert.match(page, /initializeTpvPage\(widget\)/);
     assert.match(html, /aria-live=["']polite["']/);
     assert.match(html, /aria-modal=["']true["']/);
+    assert.match(html, /:focus-visible/);
+    assert.match(html, /prefers-reduced-motion/);
+    assert.match(html, /min-height:\\s*48px/);
     assert.match(html, /function handleModalKeydown/);
     assert.match(html, /modalReturnFocus/);
 });
