@@ -1,6 +1,6 @@
 # Auditoría de acceso, roles, botones y colecciones TPV
 
-> **Corrección de alcance (2026-12-31, posterior a la auditoría):** la decisión de producto es que la única ACL de acceso/visibilidad de la TPV sea la nativa de Wix Members. Se ha eliminado de `#htmlTPV.txt` todo consumo de roles/capacidades y toda ocultación/deshabilitación por autorización. Los controles se muestran a cualquier visitante que Wix haya dejado entrar en la página; solo se deshabilitan por precondiciones operativas. Los guards backend se conservan como integridad/seguridad de WebMethods, no como filtro de UI/página. Las secciones 1–3 y 7 de abajo describen el estado previo a esta corrección y quedan supersedidas por esta nota y el test contractual actualizado.
+> **Corrección de alcance (2026-12-31, posterior a la auditoría):** la decisión de producto es que la única ACL de acceso/visibilidad de la TPV sea la nativa de Wix Members. Se ha eliminado de `#htmlTPV.txt` todo consumo de roles/capacidades y toda ocultación/deshabilitación por autorización; `src/public/tpvPageController.js` ya no consulta ni transporta `getTpvAccessContext()` al iframe. Los controles se muestran a cualquier visitante que Wix haya dejado entrar en la página; solo se deshabilitan por precondiciones operativas. Los guards backend se conservan como integridad/seguridad de WebMethods, no como filtro de UI/página. Las secciones 1–3 y 7 de abajo describen el estado previo a esta corrección y quedan supersedidas por esta nota y el test contractual actualizado.
 
 
 **Fecha:** 2026-12-31  
