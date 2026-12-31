@@ -1576,7 +1576,7 @@ test("TPV runtime E2E runner no longer writes synthetic execution trace annotati
     assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
     assert.ok(writer.includes("sameExecutionTraceIdentity"));
     assert.ok(writer.includes("removeSyntheticExecutionTrace("));
-    assert.doesNotMatch(writer, /removeById\\(|elevatedRemove|items\\.remove/);
+    assert.doesNotMatch(writer, /removeById\(|elevatedRemove|items\.remove/);
     assert.doesNotMatch(runner, /EXECUTION_TRACE_CREATE|persistExecutionTrace|executionTraces/);
     assert.ok(core.includes('EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"'));
     assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
