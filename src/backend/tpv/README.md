@@ -19,13 +19,12 @@
 - UI control-to-WebMethod mapping, tenant collection counts, Bookings/Stores catalog ID reconciliation and remaining Runtime gaps are documented in [TPV UI / Wix reconciliation audit](../../../docs/audits/2026-12-31-tpv-ui-native-wix-reconciliation.md).
 
 ## Authorization
-WebMethods use `Permissions.Anyone` as transport only. Each protected method enforces the central backend guard. MEMBER requires an active token whose subject matches the current member; server-side `currentMember.getRoles()` matches STAFF by the immutable Wix role ID `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`, owner by the approved owner role and system Admin as manager. USER is a separate path: exact site-scoped developer allowlist or a `CONNECTED` Bookings Staff mapping with exact `wixUserId`, resource and allowlisted website role; do not use `currentMember.getRoles()` for USER. Manager-only operations require owner/Admin authority. `getTpvAccessContext()` supplies server-derived UI capabilities; HTML uses them only to hide/disable controls, and backend guards remain authoritative. The native Wix page ACL is separate and its effective Editor/Runtime configuration must be verified independently.
+WebMethods use `Permissions.Anyone` as transport only. Each protected method enforces the central backend guard. MEMBER requires an active token whose subject matches the current member; server-side `currentMember.getRoles()` matches STAFF by the immutable Wix role ID `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`, owner by the approved owner role and system Admin as manager. USER is a separate path: exact site-scoped developer allowlist or a `CONNECTED` Bookings Staff mapping with exact `wixUserId`, resource and allowlisted website role; do not use `currentMember.getRoles()` for USER. Manager-only operations require owner/Admin authority. `getTpvAccessContext()` may remain available to backend integrations, but `#htmlTPV` does not consume roles/capabilities and does not hide or disable controls by identity. Page visibility/access is controlled only by native Wix Members page ACL. Backend WebMethod guards remain a separate server-side integrity/security boundary and are not UI filters.
 
 ### Capability and control visibility
-- STAFF: open cash, register sales, cash movements, read booking balances, session summary and Ticket X.
-- Owner/Admin: STAFF capabilities plus cash refunds, TPV audit, CSV exports and Cierre Z.
-- `canPreparePayment` requires both `authorized` and `canRegisterSales`, an open session and a verified sale quote. Numeric keys and quick-cash buttons reuse that predicate.
-- UI capability flags are presentation state only. Every write/read WebMethod repeats its backend guard; never trust HTML messages, role names or button visibility.
+- `#htmlTPV` renders the same complete control surface for every visitor who has reached the page through Wix native ACL; it contains no role/capability visibility policy.
+- Operational preconditions remain: active cash session, valid quote, non-empty ticket, no pending request, valid amount/reference and other domain rules.
+- Privileged WebMethods continue to enforce backend guards even though the corresponding controls remain visible. A denied operation is reported by the backend; the HTML does not pre-hide the control.
 
 ### CMS ACL boundary (live read-only check 2026-12-31)
 - `CajaActual`, `ControlOperativo`, `TransaccionesTPV`, `MovimientosCaja`, `HistoricoCierresZ` and `CitasF2`: item-level read/insert/update/remove all `PRIVILEGED`, no special grants.
