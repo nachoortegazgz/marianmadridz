@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { mergeLocationQuery } from "../../public/mmUtils.js";
 
-const sourceUrl = new URL("../../pages/Calendario%20de%20reservas%202.q39h6.js", import.meta.url);
+const repositoryRoot = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
+const sourceUrl = resolve(repositoryRoot, "src/pages/Calendario de reservas 2.q39h6.js");
 const source = await readFile(sourceUrl, "utf8");
 const onReadyIndex = source.indexOf("$w.onReady(() => {");
 const bridgeIndex = source.indexOf("bridge = createWidgetBridge(widget", onReadyIndex);
@@ -59,11 +62,10 @@ test("valid serviceId is authoritative and a failed ID lookup cannot fall back t
         source.indexOf("const uniqueCandidates", source.indexOf("async function loadServiceContext"))
     );
     assert.match(candidateBlock, /if \(_looksLikeGuid\(params\?\.serviceId\)\)[\s\S]*?else if \(params\?\.slug\)/);
-    assert.doesNotMatch(candidateBlock, /if \(params\?\.slug\)/);
 });
 
 test("calendar widget ignores a repeated context for the same service and resets state on service change", async () => {
-    const widget = await readFile(new URL("../../../#html1.txt", import.meta.url), "utf8");
+    const widget = await readFile(resolve(repositoryRoot, "#html1.txt"), "utf8");
     assert.match(widget, /contextServiceId:""/);
     assert.match(widget, /state\.connected&&incomingServiceId&&incomingServiceId===state\.contextServiceId/);
     assert.match(widget, /MM_CONTEXT duplicado ignorado/);
@@ -72,8 +74,8 @@ test("calendar widget ignores a repeated context for the same service and resets
 });
 
 test("booking widgets retain responsive single-column layouts on narrow viewports", async () => {
-    const calendarWidget = await readFile(new URL("../../../#html1.txt", import.meta.url), "utf8");
-    const serviceWidget = await readFile(new URL("../../../#htmlWidgetCustomService.txt", import.meta.url), "utf8");
+    const calendarWidget = await readFile(resolve(repositoryRoot, "#html1.txt"), "utf8");
+    const serviceWidget = await readFile(resolve(repositoryRoot, "#htmlWidgetCustomService.txt"), "utf8");
     assert.match(calendarWidget, /@media \(max-width:768px\)/);
     assert.match(calendarWidget, /@media \(max-width:480px\)/);
     assert.match(calendarWidget, /\.booking-hero, \.layout \{ grid-template-columns:1fr; \}/);
