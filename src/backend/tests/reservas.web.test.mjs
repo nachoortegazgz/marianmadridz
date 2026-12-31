@@ -2153,6 +2153,32 @@ test('RES-INV-02 cleanExpiredDualSlots retires expired evidence and keeps alive 
   assert.ok(new Date(rows.find((r) => r._id === 'x2').expiresAt).getTime() > Date.now());
 });
 
+test('RES-INV-04 cache invalidation reports failure when a matching cache row cannot be retired', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const row = baseServiceRow();
+  seedService(row);
+  const ymd = '2026-10-24';
+  wixDataMock._seed(CONTROL_COL, [
+    {
+      _id: 'days-cache-fail',
+      controlType: 'DAYS_CACHE',
+      dedupeKey: `DAYSCACHE_v1__${row.serviceId}__2026-10`,
+      traceId: 'trace:days-cache-fail',
+      payload: {},
+      serviceId: row.serviceId,
+      expiresAt: new Date(Date.now() + 60000),
+    },
+  ]);
+  wixDataMock._beforeBulkPatch = async ({ ids }) => {
+    if (ids.includes('days-cache-fail')) throw new Error('forced cache retirement failure');
+  };
+  const out = await RW._invalidateCachesInternal(row.serviceId, ymd, '');
+  assert.equal(out.ok, false);
+  assert.equal(out.invalidationFailed, true);
+  assert.equal(wixDataMock._store.get(CONTROL_COL).find((item) => item._id === 'days-cache-fail').status, undefined);
+});
+
 test('RES-INV-03 invalidate with invalid params is a safe no-op', async () => {
   resetState();
   await invalidateStaffCache();
