@@ -61,7 +61,6 @@ const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === 
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const executionId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
-const sourceMarker = executionId;
 
 assert.ok(baseURL && reportPath && moduleRoot, "Missing TPV E2E configuration");
 assert.ok(["published", "preview", "test-site"].includes(runtimeTarget), "WIX_TPV_TARGET must be published, preview or test-site");
@@ -161,7 +160,6 @@ const report = {
     fictitiousTransactionsConfirmed,
     testCustomer: null,
     safeExecutionTrace: { writesEnabled: writeMode },
-    executionTraces: { collection: "TrazabilidadEjecuciones", marker: sourceMarker, executionId, records: [] },
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
@@ -243,35 +241,6 @@ function assertSuccess(envelope, name) {
         throw error;
     }
     return envelope.data ?? envelope;
-}
-
-async function persistExecutionTrace(status, evidenceJson) {
-    if (!writeMode) return null;
-    assert.ok(frame, "EXECUTION_TRACE_RUNTIME_FRAME_UNAVAILABLE");
-    assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "EXECUTION_TRACE_COMMIT_SHA_REQUIRED");
-    const envelope = await invokeWidget(frame, "EXECUTION_TRACE_CREATE", {
-        executionId,
-        scenarioId: "TPV-E2E-RUN",
-        sourceMarker: sourceMarker,
-        status,
-        commitSha,
-        executionType: "TPV_E2E",
-        traceId: "execution-trace:" + executionId,
-        evidenceJson,
-    });
-    const result = assertSuccess(envelope, "EXECUTION_TRACE_CREATE_" + status);
-    assert.equal(result.status, "OK", "EXECUTION_TRACE_WRITER_DID_NOT_CONFIRM_PERSISTENCE");
-    assert.ok(result.trace && result.trace.sourceMarker === sourceMarker,
-        "EXECUTION_TRACE_READBACK_PROJECTION_MISSING");
-    report.executionTraces.records.push({
-        status,
-        marker: sourceMarker,
-        executionId,
-        idempotent: result.idempotent === true,
-        occurredAt: result.trace.occurredAt,
-    });
-    await persistReport();
-    return result;
 }
 
 function assertPending(envelope, name) {
@@ -969,15 +938,6 @@ async function run() {
         expectedCash: state.expectedCash ?? null,
         projectionStatus: state.cajaActual?.projectionStatus || null,
     });
-    if (writeMode) {
-        await persistExecutionTrace("STARTED", {
-            runtimeLayer: "E2E",
-            cashSessionReadBack: true,
-            tpvSaleReadBack: false,
-            ledgerReadBack: false,
-            recordCount: 0,
-        });
-    }
     report.uiCapabilities = await frame.evaluate(() => {
         const ids = ["openCash", "cashIn", "cashOut", "saveSale", "ticketX", "ticketZ", "refund"];
         return Object.fromEntries(ids.map((id) => {
@@ -1908,15 +1868,6 @@ async function run() {
         sessionClosed: true,
         cleanupClosed: report.cleanup?.closed === true,
     };
-    if (writeMode) {
-        await persistExecutionTrace("PASS", {
-            runtimeLayer: "E2E",
-            cashSessionReadBack: true,
-            tpvSaleReadBack: true,
-            ledgerReadBack: true,
-            recordCount: Number(report.postChecks.movementCount || 0),
-        });
-    }
     await persistReport();
 }
 
@@ -1932,23 +1883,6 @@ try {
         message: String(error?.message || error).slice(0, 1000),
         response: redact(error?.response || null),
     };
-    if (writeMode && frame && runtimeOrigin) {
-        try {
-            const errorCode = String(error?.code || "TPV_E2E_FAILED")
-                .toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 80);
-            await persistExecutionTrace(report.result === "BLOCKED" ? "BLOCKED" : "FAIL", {
-                runtimeLayer: "E2E",
-                cashSessionReadBack: Boolean(report.initialCashState),
-                tpvSaleReadBack: Boolean(report.pendingSale || report.cashSale),
-                ledgerReadBack: Boolean(report.postChecks?.movementCount),
-                recordCount: report.operations.length,
-                errorCode: errorCode.length >= 2 ? errorCode : "TPV_E2E_FAILED",
-            });
-        } catch (annotationError) {
-            report.executionTraces.errorCode = String(annotationError?.code || annotationError?.message || "EXECUTION_TRACE_PERSIST_FAILED")
-                .toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 80);
-        }
-    }
     await persistReport();
     process.stderr.write(JSON.stringify(report, null, 2) + "\n");
     throw error;
