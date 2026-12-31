@@ -1,8 +1,8 @@
 # STATE NOW — Marian Madrid
 
-**Corte:** 2026-12-31 · **main HEAD:** `b82e90f14de7989912c5fb930a6990121fe1dd4f`.  
+**Corte:** 2026-12-31 · **main HEAD observado antes de esta PR documental:** `b82e90f14de7989912c5fb930a6990121fe1dd4f`.  
 **Último baseline de código validado:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2` (los commits posteriores #2292 y #2293 son solo documentación).  
-**PR abiertas:** 0 · **Issues abiertas:** 32 · **RELEASE:** **NO-GO**.
+**PR abiertas al corte pre-PR:** 0 · **Issues abiertas:** 32 · **RELEASE:** **NO-GO**.
 
 ## GitHub y CI
 
