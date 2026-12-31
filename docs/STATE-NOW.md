@@ -137,3 +137,5 @@ Release comercial permanece **NO-GO** hasta completar aceptación Runtime/E2E, c
 - Invariantes preservados: `PROTOCOL_VERSION = 1`; métodos V1 estrictos `EFECTIVO`, `TARJETA`, `BIZUM`; sin `OTROS`, Gift Cards, Pricing Plans, Invoices ni `#developerPanel`.
 - CI inicial de la PR: platform guards SUCCESS; backend Layer 1 falló por dos tests de fuente que exigían `class="btn danger"` y `class="btn"` exactos. Los tests TPV de widget pasaron (39/39); 857 pruebas de Layer 1 pasaron y fallaron únicamente esas dos aserciones de presentación. Se corrigieron las aserciones para aceptar clases adicionales accesibles. CI de la nueva cabeza pendiente de repetición.
 - Estado de integración: PR abierta; no fusionada. No hay publicación ni sincronización confirmada con Wix Runtime. No se ejecutó Preview/E2E ni escritura CMS.
+
+- Segunda pasada de Layer 1: apareció una tercera aserción heredada que exigía el texto visual “Reimprimir último comprobante”. Se actualizó para verificar el `aria-label` “Imprimir último ticket”, que es el nombre accesible deliberado del control icon-only. La nueva ejecución backend queda pendiente; no se considera CI verde hasta su conclusión.
