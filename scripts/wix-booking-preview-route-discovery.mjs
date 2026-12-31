@@ -1,4 +1,4 @@
-const CATALOG_LABEL = /cat[aá]logo|reserva\\s*online|reservar/i;
+const CATALOG_LABEL = /cat[aá]logo|reserva\s*online|reservar/i;
 const AUTH_REQUIRED_HOSTS = new Set(["users.wix.com", "manage.wix.com"]);
 const ACCESS_DENIED_TEXT = /(?:access denied|access is denied|permission denied|you do not have permission|you don't have permission|not authorized|unauthorized|forbidden|acceso denegado|permiso denegado|no tienes permiso|no está autorizado|no autorizado)/i;
 const LOGIN_PAGE_TITLE = /^(?:(?:wix|account)\s*[-|:]\s*)?(?:sign in|log in|login|iniciar sesión|acceder)(?:\s*[-|:].*)?$/i;
@@ -25,7 +25,7 @@ export function assertPreviewAuthenticationAvailable(context) {
 function bookingRoutePriority(href) {
     try {
         const path = new URL(href).pathname.toLowerCase();
-        if (/\/catalogo(?:\/|$)/.test(path)) return 0;
+        if (/\/(?:catalogo|reserva-online)(?:\/|$)/.test(path)) return 0;
         if (/\/service-page(?:\/|$)/.test(path)) return 1;
         if (/\/booking-calendar(?:\/|$)/.test(path)) return 2;
     } catch {
