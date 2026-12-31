@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
-import { createQaRecordMarker } from "./qaRecordMarker.js";
 
 const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
 const storageStatePath = String(process.env.WIX_BOOKING_STORAGE_STATE_PATH || "").trim();
@@ -39,17 +38,12 @@ const storageState = JSON.parse(await readFile(storageStatePath, "utf8"));
 assert.ok(Array.isArray(storageState.cookies) && storageState.cookies.length > 0, "BOOKING_MEMBER_COOKIES_REQUIRED");
 assert.ok(Array.isArray(storageState.origins), "BOOKING_MEMBER_ORIGINS_REQUIRED");
 
-const marker = createQaRecordMarker({
-    idempotencyKey: "marian-booking-qa-e2e:" + runId + ":dual-f1-f2",
-    occurredAt: new Date(),
-});
 const require = createRequire(moduleRoot + "/@playwright/test/index.js");
 const { chromium } = require("playwright");
 
 const report = {
     result: "FAIL",
     runId,
-    marker,
     target: "WIX_EDITOR_EXTERNAL_PREVIEW_OWNER_ATTESTED_QA",
     editorSiteStateAtPreflight: "DRAFT",
     executionMode: "qa-write",
@@ -472,7 +466,7 @@ try {
     const todayUtc = Date.UTC(Number(todayParts.year), Number(todayParts.month) - 1, Number(todayParts.day));
     assert.ok(slot.date > todayUtc && slot.date <= todayUtc + 15 * 86400000, "BOOKING_QA_SLOT_OUTSIDE_15_DAY_WINDOW");
 
-    await frame.locator("#inputPreferences").fill(marker + " E2E dual F1/F2");
+    await frame.locator("#inputPreferences").fill("E2E dual F1/F2");
     await frame.locator("#inputRGPD").check();
     await frame.locator("#btnConfirm").waitFor({ state: "visible", timeout: 10000 });
     assert.equal(await frame.locator("#btnConfirm").isDisabled(), false, "BOOKING_QA_CONFIRM_BUTTON_DISABLED");
