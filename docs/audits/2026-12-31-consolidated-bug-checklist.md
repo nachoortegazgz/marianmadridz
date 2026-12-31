@@ -1,73 +1,86 @@
-# Checklist consolidada de bugs y bloqueos — 2026-12-31
+# Checklist consolidada de bugs y bloqueos — corte 2026-12-31
 
-**Base verificada:** `main` @ `72def854da235e5dc9e2b939b40823eeda05d049` (PR #2337 fusionada).
-**Rama de actualización:** `audit/checklist-refresh-2026-12-31`.
-**Alcance:** 15 BUG + 7 WIX. Auditoría estática/API de GitHub más contexto de sitio Wix; no acredita pruebas completas de Wix Runtime ni datos físicos CMS.
-**Sitio Wix verificado:** Marian Madrid Peluquería y Estética, publicado, Velo activo, Editor clásico, Europe/Madrid, EUR; Wix Bookings, Stores V3 e Invoices V1 instalados.
-**AEAT:** mantener `TEST_EXTERNAL`; no habilitar escrituras fiscales productivas.
+**Base verificada:** `main` @ `91c199e07ec04331a8c47c0fa699a2551ee4b661` (incluye PR #2344; PR #2350 y anteriores fusionadas).
+**Alcance:** 16 BUG + 7 WIX. Revisión de código, CI y lecturas Wix REST/CMS read-only del tenant.
+**Estado de salida:** **RELEASE NO-GO**. No se han ejecutado cobros, reservas, refunds, escrituras CMS, remisiones AEAT ni uploads SharePoint.
 
 ## Criterio de estado
-- **CONFIRMADO**: reproducible en código o contrato actual.
-- **PARCIAL**: existe mitigación/código, pero falta parte funcional o prueba Runtime.
-- **BLOQUEADO**: requiere credencial, dato del tenant, ejecución manual o Runtime.
-- **NO REPRODUCIBLE / OBSOLETO**: el código actual contradice el hallazgo del informe.
-- **PENDIENTE**: riesgo plausible no demostrado todavía.
+- **CORREGIDO EN MAIN**: cambio fusionado y CI verificado.
+- **VERIFICADO / SIN REPRODUCCIÓN**: el código/dato actual no reproduce el hallazgo.
+- **PARCIAL**: mitigación implementada, falta aceptación Runtime o reconciliación de datos.
+- **BLOQUEADO**: requiere dato/acción del tenant, Runtime o evidencia económica externa.
+- **NO RESOLUBLE POR INFERENCIA**: no se crean datos ni se alteran estados sin fuente probatoria.
 
 ## A. Bugs de código y Runtime
 
-| ID | Sev. | Estado | Hallazgo actualizado y evidencia | Corrección / aceptación |
+| ID | Sev. | Estado | Hallazgo y evidencia actual | Resolución / criterio restante |
 |---|---:|---|---|---|
-| BUG-01 | P0 | BLOQUEADO | Tests offline no acreditan E2E Bookings real. Requiere ejecución Preview. | Ejecutar workflow manual con anotación y corregir hasta PASS real; conservar artefactos sin PII. |
-| BUG-02 | P0 | BLOQUEADO | No hay evidencia Runtime TPV de handshake, RBAC ni HTTP 403. | Ejecutar batería readonly en Preview fresco con storage state autorizado; PASS de handshake y permisos. |
-| BUG-03 | P0 | CORREGIDO EN MAIN · CI POST-MERGE PENDIENTE | PR #2337 fusionada en commit `72def854da235e5dc9e2b939b40823eeda05d049`. `runSharePointSync()` consulta el gate global antes de lock, CMS, Graph, cursor o alertas. El gate queda cerrado por defecto; dryRun sigue siendo lectura. Los workflows de PR (backend, Wix guards y docs) terminaron SUCCESS. En main, Wix guards y docs SUCCESS; backend push sigue IN_PROGRESS al actualizar esta checklist. | Confirmar backend push SUCCESS. Mantener writer externo deshabilitado hasta autorización y prueba externa controlada. |
-| BUG-04 | P0 | PARCIAL | `wixTaxSettingsCore.taxRate()` rechaza tasas <=0 y exige mapping por taxGroupId. No acredita auditoría exhaustiva de 24 productos + 70 servicios ni que todas las rutas de venta pasen por cálculo. | Inventariar 94 ítems desde Wix; exigir mapping positivo y tax calculation concordante en cada ruta; exportar evidencia por ítem. |
-| BUG-05 | P0 | PENDIENTE DE TENANT · NO CONFIRMADO COMO BUG DE CÓDIGO | `tpvMemberRolesCore.js` usa el GUID inmutable conocido para STAFF (`a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`) y el título exacto `ROL MIEMBROS PROPIETARIO` para propietario. `docs/PROJECT-CANON.md` y `docs/WIX-DEVELOPMENT-CONTRACT.md` definen expresamente ese contrato. No se debe cambiar a un GUID supuesto: no hay evidencia de GUID propietario disponible en el contexto de Wix. | Leer roles reales del sitio/miembro desde backend autorizado y documentar ID estable si Wix lo expone. Si no, conservar título exacto y testear renombrado/rol ausente como denegación segura. |
-| BUG-06 | P0 | PARCIAL | `ConfirmacionReserva.q5vps.js` acepta `bookingId` y `displayToken` y llama a `getConfirmedBookingForDisplay`; no hay evidencia de compra ONLINE real ni retorno F1/F2 en Runtime. | Verificar webhook/confirmación y retorno con operación QA autorizada; comprobar F1/F2 nativas, Order PAID, proyecciones y ausencia de duplicados. |
-| BUG-07 | P1 | PENDIENTE | Hay pruebas de precedencia de rutas SERVICE-ROUTE-05/09 con semántica aparentemente contradictoria. | Matriz: GUID query, slug de ruta, query residual, Preview y URL canónica; rechazar GUID/slug contradictorios. |
-| BUG-08 | P1 | PARCIAL | Saga devuelve `BOOKING_STATUS_UNCERTAIN`; CRON-11 reconcilia con Bookings Reader V2. Si no demuestra el resultado, marca REPAIR_REQUIRED y alerta, sin cancelar reserva desconocida. | Test timeout con writer tardío; reconciliación por fingerprint y alerta; cubrir booking nativo huérfano. |
-| BUG-09 | P1 | PARCIAL | `_filterDaysByLimit` excluye hoy y permite mañana hasta el límite; política no confirmada como defecto. No hay evidencia suficiente de invalidación inmediata de DAYS_CACHE tras alta manual Wix. | Confirmar política same-day; inspeccionar TTL/clave y añadir invalidación/freshness tras webhooks y altas manuales. |
-| BUG-10 | P1 | CONFIRMADO | `tpvRefunds.web.js` exige exactamente un pago y método EFECTIVO; tarjeta, Bizum y ONLINE no se reembolsan desde TPV V1. | Mantener bloqueo explícito; V1.1 debe integrar refund PSP o devolución externa conciliada. No sustituir por efectivo silenciosamente. |
-| BUG-11 | P1 | PARCIAL | Dual gate Staff CMS + rol Member. Inspección estática no acredita equivalencia entre entrada ZONA MARIAN, cada WebMethod y botones CSV. | Trazar gate de entrada, backend y CSV; probar usuario permitido/no permitido desde Runtime. |
-| BUG-12 | P1 | PARCIAL | `audit.js` crea nuevos registros con `expiresAt`. Legacy sin expiración no entra en consulta de vencimiento; la política de auditoría declara ledger WEBHOOK_EVENT append-only y limpieza observacional/retención controlada. No hay nueva evidencia Runtime sobre PII. | No borrar legacy automáticamente. Auditar filas legacy y aprobar retención antes de purgar; comprobar máscara email y escanear logs/artefactos por PII. |
-| BUG-13 | P1 | PENDIENTE | `MS_TTL_MUTEX: 300000` (5 min). bookingCore ya implementa CAS, token de fencing, renovación explícita y liberación condicional; no se ha demostrado que la saga mantenga un lock vivo más de TTL. | Medir duración real y revisar cada tramo de adquisición/renovación/liberación; test de desconexión, expiración y doble reserva antes de cambiar TTL. |
-| BUG-14 | P2 | NO REPRODUCIBLE / OBSOLETO | `cajas.web.js` enruta Bizum a `CAJA_KEYS.BIZUM`; `readExecutionTraces` pagina con `hasNext` hasta 100 páginas y falla cerrado si excede. El hallazgo antiguo no coincide con código actual. | Cerrar subhallazgos estáticos; verificar datos físicos y consumidores legacy antes de retirar campos. |
-| BUG-15 | P2 | PENDIENTE | `bookingSaga.js` es un módulo grande (2.759 líneas en HEAD auditado). Riesgo de mantenibilidad, no bug funcional demostrado. | No refactorizar durante cierre P0/P1. Abrir refactor posterior con contratos y tests. |
+| BUG-01 | P0 | BLOQUEADO | CI offline no acredita E2E real de Wix Bookings ni persistencia/read-back en Preview. | Requiere Runtime Wix con entorno y efectos externos controlados. |
+| BUG-02 | P0 | BLOQUEADO | No existe evidencia Runtime completa de handshake TPV, RBAC y respuestas 403 por perfil. | Probar miembro autorizado/no autorizado y anónimo en Wix Runtime. |
+| BUG-03 | P0 | CORREGIDO EN MAIN | PR #2337: `runSharePointSync()` aplica gate global `SHAREPOINT_SYNC_CONFIG.ENABLED=false` antes de lock, CMS, Graph, cursor o alertas. Devuelve `SKIPPED/SHAREPOINT_SYNC_DISABLED`; dryRun es lectura. | Mantener gate cerrado hasta autorización externa específica. |
+| BUG-04 | P0 | VERIFICADO / FAIL-CLOSED | Wix live: 24/24 productos resuelven al 21%: 23 heredan `Productos` y 1 (`TAZA PERSONALIZABLE`) tiene el grupo explícito `Productos`. Los 70 servicios visibles heredan `Servicios`, 21%. El grupo `Tarifa personalizada de POS sin impuestos` existe al 0%, pero no está asignado a ningún producto. `wixTaxSettingsCore.taxRate()` rechaza tasa <=0 y el test verifica rechazo del grupo cero. | No cambiar catálogo ni permitir 0% sin una exención aprobada y explícita. Servicios Bookings V2 no exponen `taxGroupId` por ítem; se verifica su grupo predeterminado de app. |
+| BUG-05 | P0 | BLOQUEADO POR API DE TENANT | STAFF conserva GUID inmutable. El propietario se identifica por el título exacto `ROL MIEMBROS PROPIETARIO`. La consulta account-level expone roles de colaboradores, no el rol de Members Area; el esquema Query Members tampoco expone role ID. | No inventar GUID. Para sustituir el título se necesita lectura autenticada de `currentMember.getRoles()` en Wix Runtime. |
+| BUG-06 | P0 | PARCIAL | La página de confirmación usa `bookingId` + `displayToken`; no se acredita compra ONLINE E2E con F1/F2 y retorno real. | Requiere prueba autorizada de compra/confirmación en entorno Bookings aislado. |
+| BUG-07 | P1 | CORREGIDO EN MAIN | PR #2339: la ruta dinámica canónica `/service-page/<slug>` prevalece sobre un `?serviceId=<GUID>` residual/incoherente. Tests de precedencia y CI PR/post-merge SUCCESS. | Sin cambios adicionales. |
+| BUG-08 | P1 | PARCIAL | La saga conserva `BOOKING_STATUS_UNCERTAIN`, reconciliación CRON-11 y `REPAIR_REQUIRED`; no cancela reservas de resultado desconocido. La auditoría live revela además 19 reservas canceladas/pagadas sin proyección, separadas como BUG-16. | Mantener reconciliación por fuente y no fabricar cancelaciones, pagos ni ledger. |
+| BUG-09 | P1 | CORREGIDO EN MAIN | PR #2343 invalida cachés ante `onBookingCreated/Updated/Canceled`. PR #2350 hace que fallos parciales de retirada DAYS_CACHE/DUAL_CACHE devuelvan `ok:false`, provocando retry del webhook en vez de marcar éxito con disponibilidad obsoleta. CI PR y post-merge SUCCESS. | Sin cambios adicionales de código; Runtime Wix aún no acreditado. |
+| BUG-10 | P1 | BLOQUEO SEGURO | TPV V1 solo reembolsa exactamente un pago EFECTIVO. TARJETA, BIZUM y ONLINE quedan bloqueados; no se sustituyen por efectivo. | Mantener bloqueo. V1.1 requiere refund PSP y conciliación externa. |
+| BUG-11 | P1 | CORREGIDO EN MAIN | PR #2348: ambos exportadores Z CSV conservan `requireTpvMarianManager` y añaden `requireAdminPortalAccess`, alineados con el gate de entrada ZONA MARIAN. Tests y CI PR/post-merge SUCCESS. | Runtime ACL aún requiere prueba por perfil. |
+| BUG-12 | P1 | CORREGIDO EN MAIN | PR #2341 añadió purga legacy controlada; PR #2349 corrige el doble periodo: ALERT con `expiresAt=created+90d` se purga al vencer; legacy sin `expiresAt` usa antigüedad de creación de 90d y solo estados terminales. CI PR/post-merge SUCCESS. | En vivo hay 21 ALERT sin expiry (20 OPEN, 1 RESOLVED), dentro de la ventana temporal actual; no se purgan. Dos claims FAILED_RETRYABLE requieren reconciliación segura. |
+| BUG-13 | P1 | PARCIAL | Mutex 5 min con CAS/fencing, renovación y liberación condicional en saga. No hay medición Runtime que demuestre lock vivo >TTL. | Medir duración real y probar desconexión/renovación/doble reserva antes de cambiar TTL. |
+| BUG-14 | P2 | VERIFICADO / HALLAZGO ANTIGUO OBSOLETO | `cajas.web.js` enruta BIZUM a `CAJA_KEYS.BIZUM`. `readExecutionTraces` pagina con `hasNext`, 100 filas por página y hasta 100 páginas: admite >100 registros (hasta 10.000); no corta tras la primera página. | Sin parche necesario para el umbral de 100 registros. El límite de 100 páginas es una salvaguarda explícita. |
+| BUG-15 | P2 | DEUDA NO FUNCIONAL | `bookingSaga.js` es grande; no se ha demostrado defecto funcional atribuible al tamaño. | Posponer refactor hasta cerrar integridad/Runtime; preservar contratos y tests. |
+| BUG-16 | P0 | BLOQUEO LIVE CONFIRMADO · ISSUE #523 REABIERTA | 19/19 reservas nativas Bookings Reader V2 están `CANCELED/PAID` y 0/19 tienen fila `CitasF2`. Cinco tienen pedidos eCommerce PAID (#10034/#10032/#10030/#10018/#10017), pago APPROVED y cero refunds. Catorce no tienen pedido eCommerce PAID coincidente. No hay coincidencias por booking/order/transaction ID en MovimientosCaja ni TransaccionesTPV. | No crear proyecciones, movimientos, refunds, facturas ni asientos por inferencia. Conciliar evidencia de proveedor/fondos y registrar rectificación append-only solo con fuente. |
 
-## B. Wix / GitHub / operación
+## B. Wix / operación / publicación
 
-| ID | Sev. | Estado | Hallazgo actualizado y evidencia | Corrección / aceptación |
+| ID | Sev. | Estado | Hallazgo y evidencia actual | Resolución / criterio restante |
 |---|---:|---|---|---|
-| WIX-01 | P0 | PARCIAL | Contexto Wix confirma sitio publicado, Editor clásico y Velo activo. No confirma SHA enlazado ni contenido byte a byte de los cinco HTML. | Comparar SHA/branch del Editor con main y cotejar los cinco `#html*.txt`; publicar solo tras revisión y aprobación. |
-| WIX-02 | P0 | BLOQUEADO | Existencia actual del singleton `CAJA_PRINCIPAL` y su saldo físico no se han consultado. | En Wix CMS comprobar unicidad y apertura con arqueo real autorizado; validar una fila y estado ABIERTO. No insertar datos ficticios. |
-| WIX-03 | P0 | BLOQUEADO | Visibilidad de `custom_alergias-med` requiere Dashboard/Runtime. | Ocultar el campo a otros miembros; probar con cuenta distinta y revisar permisos de lectura/exportación. |
-| WIX-04 | P0 | PARCIAL | Sitio publicado verificado; Home, Twipla, Chaty, BestChat y textos de notificación no inspeccionados visualmente en Editor/Dashboard. | Inspeccionar sitio publicado y consentimientos; retirar elementos no aprobados y comprobar textos de notificaciones. |
-| WIX-05 | P0 | BLOQUEADO | Branch protection de main no se infiere de workflows ni de PR fusionada. | Consultar protección real; exigir PR, checks requeridos y bloquear force-push/deletion. |
-| WIX-06 | P1 | BLOQUEADO | ACL de /tpv, /zona-marian y visibilidad F2 en /my-bookings requieren Runtime. | Probar roles en sesiones separadas; cliente no debe ver F2 técnicas; staff/propietario solo acceden a superficies autorizadas. |
-| WIX-07 | P1 | BLOQUEADO | Agent Maker, duración Terapia y filas QA en SharePoint/CitasF2 no se han verificado. | Revisar automatizaciones, confirmar duración con Marian y conciliar registros QA identificados y autorizados. |
+| WIX-01 | P0 | BLOQUEADO | No se acredita SHA/branch sincronizado de Wix Editor ni cotejo byte a byte de los cinco HTML. | Comparar Editor con main y revisar/publicar los cinco HTML con aprobación. |
+| WIX-02 | P0 | PARCIAL · CMS LIVE VERIFICADO | `CajaActual` contiene una fila singleton `SINGLE_ITEM_ID`, `OPEN`, apertura 300 EUR. | No demuestra arqueo físico ni conciliación de movimientos; no cerrar caja sin evidencia. |
+| WIX-03 | P0 | BLOQUEADO | Privacidad/visibilidad efectiva de `custom_alergias-med` requiere Dashboard/Runtime. | Probar lectura anónima y por perfil; aplicar mínimo privilegio. |
+| WIX-04 | P0 | PARCIAL | No se ha inspeccionado visualmente Home, Twipla, Chaty, BestChat ni textos de notificación en Editor/Dashboard. | Revisar sitio publicado y automatizaciones sin disparar comunicaciones. |
+| WIX-05 | P0 | BLOQUEADO | La protección real de `main` no está acreditada; CI SUCCESS no demuestra checks obligatorios. | Consultar branch protection y exigir PR/checks, sin force-push. |
+| WIX-06 | P1 | BLOQUEADO | ACL de `/tpv`, `/zona-marian` y visibilidad F2 en `/my-bookings` requieren Runtime. | Pruebas separadas de STAFF/OWNER/miembro/no autenticado. |
+| WIX-07 | P1 | PARCIAL · DATOS LIVE | `Terapia de Alisado Espejo Premium` está configurada a 45 minutos. `CitasF2` tiene una fila QA identificada: `9fa2c638-2ee2-47fa-ad9e-788cd544661f`, CONFIRMED/NOT_PAID. | Agent Maker y evidencias SharePoint externas requieren inspección separada. |
 
-## C. Correcciones prioritarias por batería
+## C. Snapshot Wix read-only — 2026-12-31
 
-### Batería 1 — Seguridad y guardas P0
-1. BUG-03: gate SharePoint fusionado; esperar backend CI post-merge.
-2. BUG-05: validar contrato de rol propietario en tenant; no inventar GUID.
-3. BUG-04: cobertura taxGroupId en 94 ítems y todas las rutas de venta.
-4. BUG-06: retorno ONLINE/F1/F2 con prueba autorizada, sin cobro real.
+- **Catálogos:** Stores V3 = 24 productos; Bookings V2 = 94 servicios (70 visibles, 24 ocultos). Grupo predeterminado español `Productos` = 21%; `Servicios` = 21%. No hay productos asignados al grupo 0% `Tarifa personalizada de POS sin impuestos`.
+- **ControlOperativo:** 199 filas; 5 COMPENSATION, todas COMPLETED/CANCEL_BOOKING; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED, BOOKING_CREATED y BOOKING_CANCELED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
+- **CitasF2:** 25 filas; una QA evidence identificada arriba. Ninguna de las 19 reservas nativas canceladas/pagadas tiene bookingId proyectado.
+- **CajaActual:** 1 singleton, OPEN, apertura 300 EUR; no se infiere arqueo ni caja comercial conciliada.
+- **Cancelaciones pagadas:** detalle de los 19 IDs, 5 pedidos y límites de conciliación en [issue #523](https://github.com/nachoortegazgz/marianmadridz/issues/523), reabierta como P0. No se hicieron escrituras.
+- **Rol propietario:** Wix connector no expone el GUID del rol de Members Area; no se sustituye el identificador de título por uno supuesto.
+- **Servicios:** duración de Terapia de Alisado Espejo Premium = 45 minutos.
 
-### Batería 2 — Integridad Bookings / TPV
-1. BUG-07: matriz de precedencia de rutas.
-2. BUG-08: test writer-timeout + reconciliación.
-3. BUG-09: política same-day e invalidación de caché.
-4. BUG-10: mantener rechazo seguro de refunds no efectivo y diseñar V1.1.
-5. BUG-11: unificar gates y probar CSV.
-6. BUG-12: PII y retención legacy.
-7. BUG-13: lock TTL y recuperación.
+## D. Cambios fusionados y CI
 
-### Batería 3 — Wix Runtime y publicación
-BUG-01/02 y WIX-01 a WIX-07. Sin PASS Runtime, conciliación de datos y aprobación, mantener NO-GO.
+| PR | Cambio | Merge SHA | CI PR / post-merge |
+|---:|---|---|---|
+| #2337 | Gate SharePoint default-off | `72def854da235e5dc9e2b939b40823eeda05d049` | CI PR SUCCESS; main guard/backend SUCCESS |
+| #2338 | Checklist consolidado | `60861f519742403c469c4493b8235a46fc483dec` | Fusionada |
+| #2339 | Precedencia slug canónico | `2783294c8cff5bc1fe4158bc035e12e0e5d54d00` | PR Backend/Wix guards y main Backend/Wix guards SUCCESS |
+| #2341 | Purga legacy ALERT controlada | `69b4b087290f003e85833bfa22e8647641d07723` | Fusionada |
+| #2342 | Bridge idempotente | `f76e5962d0ad105140735ebf91d087a8a229027c` | Fusionada |
+| #2343 | Invalidación caché por webhooks Wix | `2a230e4e981d2976a918346b223315f506014afd` | PR Backend/Wix guards y main Backend/Wix guards SUCCESS |
+| #2344 | Auditoría Render AEAT TEST_EXTERNAL | `91c199e07ec04331a8c47c0fa699a2551ee4b661` | PR Backend/Docs SUCCESS; post-merge en ejecución en el último polling |
+| #2348 | Gate estricto exportadores Z CSV | `4e08d299c7bd8ddc2dc3d914fa9eb34257d8c1e7` | PR Backend/Wix guards y main Backend/Wix guards SUCCESS |
+| #2349 | Retención ALERT expiresAt 90d | `9a881b43f0b9935f5c9531ab03128d845a183d2e` | PR Backend/Wix guards y main Backend/Wix guards SUCCESS |
+| #2350 | Fallo parcial de invalidación caché | `b5b2eeb6528465df9d5b29e980cc9be4050e7a0a` | PR Backend/Wix guards y main Backend/Wix guards SUCCESS |
 
-## D. Criterio de liberación
-- No habilitar escrituras AEAT productivas ni comunicaciones AEAT externas.
-- No ejecutar cobros/devoluciones reales como prueba sin autorización expresa.
-- No borrar filas CMS/SharePoint sin identificar su naturaleza y conservar evidencia.
-- No declarar GO por CI offline, ni por una PR fusionada.
-- Release solo tras P0 cerrados, P1 críticos aceptados, Runtime PASS y conciliación documentada.
+PR #2340 y #2345–#2347 quedaron cerradas sin merge por duplicación/sustitución; no forman parte de main.
+
+## E. Invariantes de TPV y fiscalidad
+
+- AEAT sellado: `DEFAULT_ENVIRONMENT=TEST_EXTERNAL`, `ALLOWED_ENVIRONMENTS=[TEST_EXTERNAL]`, `PRODUCTION_APPROVED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`.
+- Render: Blueprint TEST_EXTERNAL preparado como metadatos/planificación, no aplicado. La planificación está bloqueada por `need_payment_info`; no se desplegaron Postgres/API/worker, no se cargaron certificados y no se llamó a AEAT.
+- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; runner retorna SKIPPED antes de efectos. `EXECUTION_TRACES_SYNC_ENABLED=false` independiente. DryRun sigue siendo lectura.
+- Bridge: `PROTOCOL_VERSION=1`.
+- Pagos TPV V1: solo `EFECTIVO`, `TARJETA`, `BIZUM`. Invoices V1, Gift Cards y Pricing Plans no están activos como flujos TPV V1.
+- Acceso CMS centralizado mediante `@wix/data` y `auth.elevate`; los workflows Wix platform guards pasan. No se han habilitado escrituras directas ni `suppressAuth` como bypass.
+- No se ejecutaron cobros, reservas, devoluciones, escrituras CMS, sincronización externa, remisiones fiscales ni cambios de ACL.
+
+## F. Decisión de liberación
+
+**RELEASE: NO-GO.** Bloqueos P0 restantes: Runtime Bookings/TPV y RBAC, sincronización/publicación Wix Editor, protección de main, privacidad Members, conciliación de 19 reservas canceladas/pagadas y evidencia económica externa. No despejar los 19 alerts ni los dos claims FAILED_RETRYABLE mediante borrado/replay manual. No activar Invoices V1, Gift Cards, Pricing Plans ni writers AEAT/SharePoint.
