@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 import { validateSaleDraft } from "../tpv/tpvValidation.js";
+import { assertNoPendingTpvSales, calculateTpvSessionSummary } from "../tpv/tpvCierresCore.js";
 import { normalizeTpvError, errorResult } from "../tpv/tpvError.js";
 import { createActionableError } from "../errors/actionableError.js";
 
@@ -1615,3 +1616,36 @@ test("Cierre Z blocks the session while a booking balance payment intent has no 
 });
 
 
+
+
+test("TPV Z blocks unresolved payment records even when the sales totals reconcile", () => {
+    for (const status of ["PENDING", "RECONCILIATION_REQUIRED"]) {
+        const summary = calculateTpvSessionSummary({
+            session: { sessionId: "TPV-SESSION-20261231", openingCashMinor: 0 },
+            sales: [{ totalMinor: 100 }],
+            payments: [{ paymentMethod: "EFECTIVO", amountMinor: 100, status }],
+        });
+        assert.equal(summary.reconciliationOk, true);
+        assert.equal(summary.pendingPaymentsCount, 1);
+        assert.throws(
+            () => assertNoPendingTpvSales(summary),
+            /TPV_PENDING_SALES_PREVENT_CLOSE/
+        );
+    }
+
+    const settled = calculateTpvSessionSummary({
+        session: { sessionId: "TPV-SESSION-20261231", openingCashMinor: 0 },
+        sales: [{ totalMinor: 100 }],
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 100, status: "CONFIRMADO" }],
+    });
+    assert.equal(settled.pendingPaymentsCount, 0);
+    assert.doesNotThrow(() => assertNoPendingTpvSales(settled));
+});
+
+test("TPV page guards widget lookup and awaits controller initialization with safe diagnostics", async () => {
+    const page = await readFile(new URL("../../pages/TPV.yl5th.js", import.meta.url), "utf8");
+    assert.match(page, /try\s*\{\s*widget = \$w\("#htmlTPV"\);\s*\} catch/);
+    assert.match(page, /await initializeTpvPage\(widget\)/);
+    assert.match(page, /traceId: String\(error\?\.traceId \|\| error\?\.details\?\.traceId \|\| ""\)/);
+    assert.doesNotMatch(page, /error\?\.message/);
+});
