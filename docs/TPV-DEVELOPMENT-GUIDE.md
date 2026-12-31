@@ -85,7 +85,7 @@ Contrato documentado del TPV v3:
 - `getTpvAccessContext()` publica únicamente flags de presentación, sin IDs ni directorio de personal. STAFF ve caja/venta/movimientos/reservas/resumen/Ticket X; propietario/Admin añade devolución, historial/auditoría, exportaciones y Cierre Z. HTML oculta/deshabilita controles según esas flags y estado de sesión; el backend vuelve a comprobar cada acción. `getTpvIdentityContext()` resuelve identidad/atribución, no autoriza.
 - La ACL de visibilidad de la página se configura en Wix Members y no protege WebMethods. Su configuración efectiva en Editor y el comportamiento por identidad requieren Runtime autenticado; no se acreditan con CI offline.
 
-**Estado:** guard implementado y con pruebas offline; falta Runtime autenticado con MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER propietario/colaborador Admin con y sin roles custom simultáneos, USER colaborador no administrativo (role lookup rechazado) y USER sin rol permitido. No declarar permisos Runtime PASS hasta ejecutar esos casos.
+**Estado:** guard y capacidades implementados con pruebas offline; falta Runtime autenticado con MEMBER STAFF (ID configurado), MEMBER PROPIETARIO/Admin, MEMBER sin rol, USER desarrollador en Site ID correcto/incorrecto, USER Bookings Staff conectado con recurso ADMIN/ESTILISTA, USER desconectado, USER con recurso no allowlisted y USER sin mapping. Falta además verificar ACL nativa de la página en Wix Editor y el prompt/login de visitante. No declarar permisos Runtime PASS hasta ejecutar esos casos.
 
 ## 6. Datos, SSOT y persistencia
 
