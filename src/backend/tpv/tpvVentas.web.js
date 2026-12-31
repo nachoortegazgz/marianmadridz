@@ -898,6 +898,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                     throw new Error("TPV_SESSION_NOT_OPEN");
                 }
 
+                const operationTimestamp = new Date();
                 const recordMetadata = createTpvRecordMetadata({
                     sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
                     createdAt: operationTimestamp,
