@@ -48,3 +48,15 @@ test("AEAT outbound gateway bridge is fail-closed before CMS access or HTTP", as
         assert.ok(block.indexOf("assertAeatExternalCommunicationsEnabled();") >= 0, name + " must stop before side effects");
     }
 });
+
+
+test("AEAT gateway accepts only HTTPS hosts on the approved managed-provider suffixes", async () => {
+    const bridge = await read("src/backend/aeatGatewayBridge.js");
+    const secrets = await read("src/backend/mmSecrets.js");
+    assert.match(bridge, /GATEWAY_HOST_SUFFIXES = Object\.freeze\(\["\.onrender\.com", "\.up\.railway\.app"\]\)/);
+    assert.match(bridge, /GATEWAY_HOST_SUFFIXES\.some\(\(suffix\) =>[\s\S]*?parsed\.hostname\.endsWith\(suffix\)/);
+    assert.match(bridge, /getSecretValue\(SECRETS\.AEAT_GATEWAY_URL\)/);
+    assert.match(bridge, /getSecretValue\(SECRETS\.AEAT_GATEWAY_HMAC_SECRET\)/);
+    assert.match(secrets, /AEAT_GATEWAY_URL: "MM_AEAT_GATEWAY_URL"/);
+    assert.match(secrets, /AEAT_GATEWAY_HMAC_SECRET: "MM_AEAT_GATEWAY_HMAC_SECRET"/);
+});
