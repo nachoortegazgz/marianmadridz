@@ -697,6 +697,28 @@ test('CRON-AUDIT-01 cleanAuditLogs retains terminal audit evidence past retentio
   const remaining = (wixDataMock._store.get(C) || []).map((row) => row._id).sort();
   assert.deepStrictEqual(remaining, ['a2', 'a4', 'c1', 'c2', 'c3', 'l1', 'w1']);
 });
+test('CRON-AUDIT-02 honors expiresAt as the full 90-day deadline and purges legacy terminal alerts by creation date', async () => {
+  wixDataMock._reset();
+  const C = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+  const now = new Date();
+  const oldCreated = new Date(now.getTime() - 91 * 24 * 60 * 60 * 1000);
+  wixDataMock._seed(C, [
+    { _id: 'expired-after-90d', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.CLOSED,
+      expiresAt: new Date(now.getTime() - 1000), _createdDate: oldCreated },
+    { _id: 'legacy-terminal-no-expiry', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.RESOLVED,
+      _createdDate: oldCreated },
+    { _id: 'legacy-open-no-expiry', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.OPEN,
+      _createdDate: oldCreated },
+    { _id: 'not-yet-expired', controlType: IC.CONTROL_TYPE.ALERT, status: IC.CONTROL_STATUS.CLOSED,
+      expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000), _createdDate: oldCreated },
+  ]);
+  const result = await CR.cleanAuditLogs();
+  assert.equal(result.removed, 2);
+  assert.equal(result.failed, 0);
+  const remaining = (wixDataMock._store.get(C) || []).map((row) => row._id).sort();
+  assert.deepStrictEqual(remaining, ['legacy-open-no-expiry', 'not-yet-expired']);
+});
+
 test('CRON-DUAL-RECONCILE-02 only reconciles a fully consistent dual pair and unique ledger movement', async () => {
   wixDataMock._reset();
   const C = IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
