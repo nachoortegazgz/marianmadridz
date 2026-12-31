@@ -24,6 +24,7 @@ Se revalidaron GitHub, Wix REST/CMS read-only y código. No se ejecutaron Wix Ru
 - ControlOperativo=199: 5 COMPENSATION COMPLETED, 2 WEBHOOK_CLAIM FAILED_RETRYABLE, 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
 - CitasF2=25; 19 bookings nativos CANCELED/PAID no tienen proyección. CajaActual=1 singleton OPEN con cash/expected/counted=300 EUR, difference=0 y posIntegrationStatus=PENDING_RECONCILIATION; MovimientosCaja=1 QA sintético y TransaccionesTPV=14 QA simuladas.
 - Issue #523 reabierta P0 por 19 cancelaciones pagadas sin proyección/ledger. No se realizaron escrituras.
+- Members/FullData=13 y Members/PublicData=9 con read=ANYONE; FullData incluye alergias/medicación y campos personales. Issue #2254 elevada a P0; no se leyeron valores ni se modificaron permisos.
 - Rol de Members Area propietario: el conector no expone el GUID; no se inventa ni se cambia el contrato.
 
 ## AEAT Render
