@@ -83,3 +83,18 @@ CI post-merge en main:
 - Documentation quality: [52915764239](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915764239) — SUCCESS.
 
 Estos resultados acreditan pruebas offline y contratos. **No** acreditan Playwright autenticado en Wix Preview, ACL efectiva, lector de pantalla físico, escrituras/read-back de CMS sandbox ni conciliación comercial real. Esos gates permanecen NOT RUN/BLOCKED y release sigue NO-GO.
+
+
+## 7. Wix CMS ↔ SharePoint — anotación sintética verificada (2026-12-31)
+
+- Registro Wix: `TrazabilidadEjecuciones/e2e-20261231-wix-sp-annot-001`.
+- Naturaleza: `SYNTHETIC_TEST`; `environment=QA`; `businessData=false`; `testOnly=true`.
+- Archivo: `MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12/PRUEBA-20261231-WIX-SP-ANNOT-001.json`.
+- Wix y JSON comparten `scenarioId=WIX_SP_ANNOT_20261231_01`, `sourceRecordId`, `executionId` y `traceId`.
+- SharePoint Graph read-back: versión 3.0; SHA-256 `5c1e8c122d980f9bb6e9f61f2d34cc68e65901ea1a436fa0c6c8f77fea9b7a47`.
+- Wix CMS read-back tras patch condicionado: `status=PASS_DELEGATED_SHAREPOINT_READBACK`, `sharePointReadBackVerified=true`, misma versión y SHA-256.
+- Método: Graph delegado; no es prueba de credencial app-only ni del writer automático. `EXECUTION_TRACES_SYNC_ENABLED=false` permanece sin cambios.
+
+La navegación de la biblioteca y las rutas `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12` se verificó con lectura de carpetas. Se inspeccionaron cinco permisos explícitos en `QA_Annotations` (un owner, dos read y dos write; no heredados), sin resolver de forma concluyente los principales del writer app-only.
+
+**Resultado:** PASS para la anotación CMS sintética y read-back del archivo SharePoint mediante Graph delegado; NOT RUN para app-only preflight, writer Wix Runtime, cron real y sincronización automática. No habilitar exportación de datos reales por este resultado.
