@@ -455,20 +455,18 @@ Antes de crear:
 
 ### 20.11 Matriz de integración y estado de habilitación
 
-| Área | Sistema de referencia | Lectura TPV | Acción permitida objetivo | Gate para habilitar |
-|---|---|---|---|---|
-| Gift Card emisión | Gift Cards + Orders/Payments | Estado/identificador | Emitir y cobrar una vez | API/checkout soportado, adapter, idempotencia, read-back |
-| Gift Card uso/saldo | Gift Cards | Código, estado y saldo | Validar/redimir | Adapter saldo/redención, concurrencia, read-back; actualmente no disponible |
-| Gift Card devolución | Gift Cards + pedido/pago original | Venta y saldo | Rectificación autorizada | Política/API nativa, permisos y conciliación |
-| Pricing Plans compra | Pricing Plans + Orders/Payments | Plan y precio | Alta/compra inicial | Flujo nativo confirmado y referencia de orden |
-| Pricing Plans lifecycle | Pricing Plans | Estado, ciclo y fechas | Pausar/cancelar cuando soporte | API y permiso verificados; lectura primero |
-| Créditos/sesiones | Pricing Plans + Bookings | Entitlement/saldo | Consumir crédito | Contrato de entitlement real, idempotencia y read-back |
-| Bookings | Bookings + Orders/Payments | Reserva, servicio, profesional y pago | Cobrar saldo o reservar | Booking y saldo verificados; no duplicar reserva |
-| Stores | Stores Catalog + Orders | Producto, variante, precio/stock | Crear pedido/venta | Validación nativa y read-back inventario/orden |
-| Pagos | eCommerce / Wix Payments o PSP | Estado y referencias | Cobrar una vez | Proveedor habilitado, confirmación técnica y webhook/read-back |
-| Recibos | Pedido/pago confirmado | Datos de venta | Emitir/reimprimir | Pago confirmado; documento y numeración válidos |
-| Facturas | Wix Invoices V1 / sistema fiscal | Documento y estado | Crear/consultar según contrato | API, privacidad y validación fiscal; AEAT aislada |
-| Ledger/caja | CMS TPV canónico | Movimientos/sesión | Registrar hechos físicos | Writer canónico, guard, idempotencia, append-only y conciliación |
+| Área | Estado V1 actual | Sistema de referencia | Lectura TPV | Acción permitida objetivo | Gate para habilitar |
+|---|---|---|---|---|---|
+| Gift Cards (emisión/uso/devolución) | **NO ACTIVO en V1** — sin adapter/saldo; no es tender | Wix Gift Cards + Orders/Payments | Solo si API de lectura disponible | Emitir/redimir/reintegrar en fase futura | Adapter real, API/checkout, idempotencia, concurrencia y read-back |
+| Pricing Plans (compra/lifecycle/créditos) | **NO ACTIVO en V1** — no habilitar lifecycle ni consumo | Wix Pricing Plans + Bookings | Solo lectura si contrato/API está verificado | Alta/cambio/consumo en fase futura | API/tenant, entitlement, permisos, idempotencia y read-back |
+| Invoices | **NO ACTIVO en V1** — sin writer fiscal TPV | Wix Invoices V1 / sistema fiscal autorizado | Lectura documental según permisos | Crear/consultar en fase futura tras validación | Contrato API, privacidad y validación fiscal; AEAT aislada |
+| AEAT / Veri*Factu | **STANDBY — false** | Capa fiscal aislada | Sin escritura productiva | Ninguna en V1 | Aprobación y gates fiscales independientes |
+| SharePoint / M365 sync | **STANDBY — false** | SharePoint Online | Solo diagnósticos/read-back autorizados | Exportación controlada en fase habilitada | Preflight, permisos, canary y habilitación explícita del flujo actual |
+| Bookings | Integración nativa existente; aceptación Runtime separada | Wix Bookings + Orders/Payments | Reserva, servicio, profesional y pago | Cobrar saldo o reservar | Booking y saldo verificados; no duplicar reserva |
+| Stores | Integración nativa existente; aceptación Runtime separada | Stores Catalog + Orders | Producto, variante, precio/stock | Crear pedido/venta | Validación nativa y read-back inventario/orden |
+| Pagos | V1 limitado a medios ya implementados; captura PSP no acreditada | eCommerce / Wix Payments o PSP | Estado y referencias | Cobrar una vez por propietario autorizado | Proveedor habilitado, confirmación técnica y webhook/read-back |
+| Recibos | No se emiten antes de confirmación de pago | Pedido/pago confirmado | Datos de venta | Emitir/reimprimir | Pago confirmado; documento y numeración válidos |
+| Ledger/caja | Activo como ledger TPV canónico | CMS TPV canónico | Movimientos/sesión | Registrar hechos físicos | Writer canónico, guard, idempotencia, append-only y conciliación |
 
 ### 20.12 Orden de implementación y aceptación
 
