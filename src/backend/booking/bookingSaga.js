@@ -1173,7 +1173,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
     );
     const appointmentNote = String(
         (unsafePayload && unsafePayload.appointmentNote) || metaCita.appointmentNote || ""
-    ).trim() || "RESERVA";
+    ).trim().slice(0, 200) || "RESERVA";
 
     let heartbeatMonitor = null;
     let lockKeys = [];
