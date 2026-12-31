@@ -40,7 +40,7 @@ test("TPV static controls are inventoried and manager-only controls match server
     assert.match(html, /\$\("openCash"\)\.hidden = !hasAccess/);
     assert.match(html, /\$\("saveSale"\)\.hidden = !hasAccess/);
     assert.match(html, /printTicketZ\.hidden = state\.access\?\.canCloseCash !== true/);
-    assert.match(html, /const refresh = \\$\\("refreshBookingBalances"\\);[\\s\\S]*?refresh\\.hidden = !hasAccess/);
+    assert.match(html, /const refresh = \$\("refreshBookingBalances"\);[\s\S]*?refresh\.hidden = !hasAccess/);
     assert.match(html, /button\.disabled = !hasAccess \|\| state\.busy \|\| !isOpen/);
 });
 
