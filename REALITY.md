@@ -5,14 +5,14 @@
 ## GitHub verificado en este corte
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Rama: `main`.
-- HEAD: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- Último HEAD verificado: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
 - PR abiertas: **0**.
 - Issues abiertas: **32**.
-- CI en el SHA exacto: Backend [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226), Documentation [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190) y Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283): SUCCESS.
-- Último commit: accesibilidad TPV y contratos Wix Apps.
+- CI post-merge en el SHA exacto: Backend [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) y Documentation [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696): SUCCESS.
+- PR #2293 y #2292 integradas. RELEASE sigue NO-GO.
 
 ## Límites de la observación
-En este corte solo se revalidó GitHub y el código del repositorio. No se consultó Wix Runtime/tenant ni Microsoft 365. Por tanto, las secciones históricas inferiores conservan su fecha y no describen una lectura live posterior. RELEASE sigue NO-GO.
+En este corte se revalidó GitHub y código/documentación del repositorio. No se consultó Wix Runtime/tenant ni Microsoft 365. Por tanto, las secciones históricas inferiores conservan su fecha y no describen una lectura live posterior.
 
 ## Invariantes de código reconsultadas
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.

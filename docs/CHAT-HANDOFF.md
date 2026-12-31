@@ -1,18 +1,18 @@
-# HANDOFF OPERATIVO — 2026-12-31 · CORTE ACTUAL
+# HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2292
 
 ## Estado GitHub
 - Repositorio `nachoortegazgz/marianmadridz`, rama `main`.
-- HEAD verificado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- Último HEAD verificado: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
 - PR abiertas: **0**. Issues abiertas: **32**.
-- CI exacto de main: Backend [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226), Documentation [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190), Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283): los tres SUCCESS.
-- PR #2279 ya fusionada. También están integradas #2280, #2281, #2282, #2285, #2288 y #2289.
+- CI post-merge exacto: Backend [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) y Documentation [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696): SUCCESS.
+- PR #2293 y #2292 fusionadas. #2293: `75a065040a33759c3993ecd241a49e50e8a68b45`; #2292: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
 
 ## Trabajo consolidado
-- Reservas: 15 días futuros, máximo 3 add-ons, servicios NO_FEE compatibles con online nativo.
-- Pricing Plans retirado del flujo público de compra/reserva. Queda la dependencia en el lock generado de Wix y el validador del tipo de catálogo legado; no borrarlos sin reconciliación del módulo instalado y read-back del registro.
-- Marcadores automáticos QA retirados de runners; trazas sintéticas históricas no se borraron.
-- TPV: contrato de pago V1, capacidades de UI por rol y mejoras de accesibilidad.
-- No se han publicado cambios Wix ni modificado CMS/tenant en esta consolidación.
+- Reservas: 15 días futuros, máximo 3 add-ons, NO_FEE con pago online solo si la opción nativa online está activa.
+- Pricing Plans retirado del flujo público. El paquete en lockfiles Wix y la validación del registro legado quedan como deuda delimitada, no se borran a mano.
+- Marcadores automáticos QA, prefijado y writer CMS QA retirados. La clasificación de nuevas operaciones corresponde al operador.
+- TPV: contrato V1 de pagos, capacidades UI por rol y mejoras de accesibilidad.
+- Canon, quick reference y matriz de trazabilidad actualizados; no invocar los antiguos writers QA.
 
 ## Invariantes
 - AEAT writes false; producción no aprobada; entorno fiscal TEST_EXTERNAL.
