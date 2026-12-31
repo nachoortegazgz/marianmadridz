@@ -61,18 +61,11 @@ export function evaluatePreCutoverGate({ cutoverDate, today, sources = {} }) {
 
 async function readGateSources(repositoryRoot) {
   const internalConfig = await readFile(resolve(repositoryRoot, "src/backend/internalConfig.js"), "utf8");
-  const bookingPaths = [
-    "src/backend/booking/bookingSaga.js",
-    "src/backend/reservas.web.js",
-    "src/backend/booking/bookingCore.js",
-  ];
-  const bookingPolicy = (await Promise.all(bookingPaths.map((path) =>
-    readFile(resolve(repositoryRoot, path), "utf8")))).join("\n");
   const codeFiles = [
     ...await collectSourceFiles(resolve(repositoryRoot, "src/backend")),
     ...await collectSourceFiles(resolve(repositoryRoot, "src/public")),
   ];
-  return { internalConfig, bookingPolicy, allCode: codeFiles.map((file) => file.content).join("\n") };
+  return { internalConfig, allCode: codeFiles.map((file) => file.content).join("\n") };
 }
 
 async function main() {
