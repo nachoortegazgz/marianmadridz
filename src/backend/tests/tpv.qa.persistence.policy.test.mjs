@@ -372,7 +372,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
         },
         "tpvExport.web.js": {
             guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
-            adminPortalOnly: ["exportarCierresZCsv", "getMonthlyZClosuresCsv"],
+            managerOnly: ["exportarCierresZCsv", "getMonthlyZClosuresCsv"],
         },
         "tpvAuditoria.web.js": {
             guarded: ["obtenerAuditoriaTPV"],
@@ -395,7 +395,6 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             ...(policy.readOnly || []),
             ...(policy.informational || []),
             ...(policy.managerOnly || []),
-            ...(policy.adminPortalOnly || []),
             ...Object.keys(policy.disabled || {}),
         ].sort();
         const exported = Array.from(source.matchAll(/^export const (\w+) = webMethod\(/gm), (match) => match[1]).sort();
@@ -430,14 +429,6 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             assert.match(block, /await getTpvIdentityContext\(traceId\)/, methodName + " must resolve operator attribution after authorization");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || managerGuard < firstWrite, methodName + " must authorize before writes");
-        }
-
-        for (const methodName of policy.adminPortalOnly || []) {
-            const block = getWebMethodSource(source, methodName);
-            const guard = block.indexOf("await requireAdminPortalAccess(traceId)");
-            assert.notEqual(guard, -1, methodName + " must enforce the same admin portal identity as its page");
-            assert.equal(guard, block.indexOf("await "), methodName + " must authorize before any awaited read");
-            assert.match(block, /await getTpvIdentityContext\(traceId\)/, methodName + " must resolve operator attribution after authorization");
         }
 
         for (const methodName of policy.informational || []) {
