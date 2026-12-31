@@ -111,6 +111,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
                 block.indexOf("await requireTpvStaffCollaboratorAccess(traceId)"),
                 block.indexOf("await requireTpvMarianManager(traceId)"),
                 block.indexOf("await requireTpvZCloseManagerAccess(traceId)"),
+                block.indexOf("await requireAdminPortalAccess(traceId)"),
                 block.indexOf("await resolveTpvContext(traceId)"),
             ].filter((value) => value >= 0);
             const guardIndex = directGuardIndexes.length ? Math.min(...directGuardIndexes) : -1;
@@ -146,7 +147,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
     const managerOnlyMethods = [
         ["tpvAuditoria.web.js", ["obtenerAuditoriaTPV"]],
         ["tpvRefunds.web.js", ["obtenerOpcionesDevolucionTPV", "calcularDevolucionTPV", "solicitarDevolucionTPV"]],
-        ["tpvExport.web.js", ["exportarMovimientosCaja", "exportarAuditoriaTPV", "exportarCierresZCsv", "getMonthlyZClosuresCsv"]],
+        ["tpvExport.web.js", ["exportarMovimientosCaja", "exportarAuditoriaTPV"]],
         ["tpvCierres.web.js", ["generarCierreZ"]],
     ];
     for (const [filename, names] of managerOnlyMethods) {
@@ -161,6 +162,25 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const block = moduleSource.slice(start, end);
             assert.match(block, /requireTpvMarianManager\(traceId\)|requireTpvZCloseManagerAccess\(traceId\)/,
                 filename + ":" + name + " must require manager authorization server-side");
+        }
+    }
+
+    const adminPortalMethods = [
+        ["tpvExport.web.js", ["exportarCierresZCsv", "getMonthlyZClosuresCsv"]],
+    ];
+    for (const [filename, names] of adminPortalMethods) {
+        const moduleSource = await source("tpv/" + filename);
+        const methods = [...moduleSource.matchAll(/export const\\s+(\\w+)\\s*=\\s*webMethod\\(/g)];
+        for (const name of names) {
+            const match = methods.find((entry) => entry[1] === name);
+            assert.ok(match, filename + ":" + name + " must exist");
+            const start = match.index;
+            const index = methods.indexOf(match);
+            const end = index + 1 < methods.length ? methods[index + 1].index : moduleSource.length;
+            const block = moduleSource.slice(start, end);
+            const guardIndex = block.indexOf("await requireAdminPortalAccess(traceId)");
+            assert.ok(guardIndex >= 0, filename + ":" + name + " must use the exact admin portal gate");
+            assert.equal(guardIndex, block.indexOf("await "), filename + ":" + name + " must authorize before any awaited read");
         }
     }
 
