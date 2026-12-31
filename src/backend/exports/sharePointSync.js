@@ -44,7 +44,7 @@ const DOMAIN_SOURCES = Object.freeze({
 });
 // Invoice export is intentionally opt-in: the current source is an internal accounting projection, not Wix Invoices V1. Do not route it to the invoice archive until the native invoice schema, source authority, privacy mapping and fiscal approval are verified.
 const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"]);
-const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "labor", "executionTraces"]);
+const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "closures", "labor", "executionTraces"]);
 const WIX_SOURCE_APIS = Object.freeze({
     WIX_BOOKINGS_V2: "@wix/bookings.extendedBookings.queryExtendedBookings",
     WIX_ECOM_ORDER: "@wix/ecom.orders.searchOrders",
