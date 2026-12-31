@@ -107,25 +107,135 @@ jobs:
           assert {'gateway_jobs', 'gateway_nonces', 'gateway_pacing'} <= names, names
           print('QA database schema initialized:', ', '.join(sorted(names)))
           PY
-      - name: Start real worker process and verify it remains idle with outbound transport disabled
+      - name: Start API with outbound gate open but keep the worker certificate absent
+        run: |
+          docker rm -f mm-aeat-api-qa >/dev/null 2>&1 || true
+          docker run -d --network host --name mm-aeat-api-qa-enabled \
+            -e DATABASE_URL="$DATABASE_URL" \
+            -e AEAT_GATEWAY_ENVIRONMENT="$AEAT_GATEWAY_ENVIRONMENT" \
+            -e AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=true \
+            -e GATEWAY_KEY_ID="$GATEWAY_KEY_ID" \
+            -e GATEWAY_HMAC_SECRET="$GATEWAY_HMAC_SECRET" \
+            -e PAYLOAD_FERNET_KEY="$PAYLOAD_FERNET_KEY" \
+            mm-aeat-gateway:qa
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:10000/healthz >/dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:10000/healthz >/dev/null
+      - name: Verify live API HMAC, nonce replay, idempotency and PostgreSQL persistence
+        run: |
+          python - <<'PY'
+          import hashlib
+          import hmac
+          import json
+          import os
+          import secrets
+          import time
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+          from lxml import etree
+          from services.aeat_validator.schema_registry import AEAT_SCHEMA_BUNDLE_SHA256, AEAT_SCHEMA_SET_VERSION
+
+          fixture = Path("services/aeat_validator/tests/fixtures/aeat-reg-factu-prueba.xml")
+          parser = etree.XMLParser(resolve_entities=False, load_dtd=False, no_network=True)
+          root = etree.parse(str(fixture), parser)
+          ns = "https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/SuministroInformacion.xsd"
+          record = root.find(f".//{{{ns}}}RegistroAlta")
+          assert record is not None, "synthetic RegistroAlta fixture missing"
+          payload_xml = etree.tostring(record, encoding="unicode")
+          payload_hash = hashlib.sha256(payload_xml.encode("utf-8")).hexdigest().upper()
+          payload = {
+              "environment": "TEST_EXTERNAL",
+              "operation": "REG_FACTU",
+              "idempotencyKey": "QA-E2E-IDEMPOTENCY-0001",
+              "ledgerRecordId": "QA-E2E-LEDGER-0001",
+              "transactionId": "QA-E2E-TRANSACTION-0001",
+              "payloadXml": payload_xml,
+              "schemaVersion": AEAT_SCHEMA_SET_VERSION,
+              "schemaDigestSha256": AEAT_SCHEMA_BUNDLE_SHA256,
+              "payloadHash": payload_hash,
+              "issuerName": "PRUEBA - OBLIGADO EMISOR",
+              "issuerTaxId": "B00000001",
+          }
+          body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+          secret = os.environ["GATEWAY_HMAC_SECRET"].encode("utf-8")
+          base = "http://127.0.0.1:10000"
+
+          def signed_request(method, path, body=b"", nonce=None, timestamp=None):
+              timestamp = timestamp or str(int(time.time()))
+              nonce = nonce or secrets.token_urlsafe(24)
+              body_hash = hashlib.sha256(body).hexdigest().upper()
+              canonical = "\n".join([method.upper(), path, timestamp, nonce, body_hash]).encode("utf-8")
+              signature = hmac.new(secret, canonical, hashlib.sha256).hexdigest()
+              headers = {
+                  "X-MM-Key-Id": os.environ["GATEWAY_KEY_ID"],
+                  "X-MM-Timestamp": timestamp,
+                  "X-MM-Nonce": nonce,
+                  "X-MM-Signature": signature,
+                  "Content-Type": "application/json",
+              }
+              request = urllib.request.Request(base + path, data=body if method != "GET" else None,
+                                               headers=headers, method=method)
+              return request, headers
+
+          request, headers = signed_request("POST", "/v1/jobs", body)
+          with urllib.request.urlopen(request, timeout=10) as response:
+              created = json.load(response)
+          assert created["created"] is True and created["status"] == "PENDING", created
+          job_id = created["jobId"]
+
+          replay_request = urllib.request.Request(base + "/v1/jobs", data=body,
+              headers=headers, method="POST")
+          try:
+              urllib.request.urlopen(replay_request, timeout=10)
+              raise AssertionError("nonce replay unexpectedly accepted")
+          except urllib.error.HTTPError as error:
+              assert error.code == 409 and b"GATEWAY_NONCE_REPLAY" in error.read(), error.code
+
+          duplicate_request, _ = signed_request("POST", "/v1/jobs", body)
+          with urllib.request.urlopen(duplicate_request, timeout=10) as response:
+              duplicate = json.load(response)
+          assert duplicate["created"] is False and duplicate["jobId"] == job_id, duplicate
+
+          status_path = "/v1/jobs/" + job_id
+          status_request, _ = signed_request("GET", status_path)
+          with urllib.request.urlopen(status_request, timeout=10) as response:
+              status = json.load(response)
+          assert status["status"] == "PENDING" and status["environment"] == "TEST_EXTERNAL", status
+
+          print("Runtime HMAC accepted; nonce replay rejected; idempotent retry reused one pending job.")
+          PY
+      - name: Start worker with no client certificate and prove it does not claim the pending job
         run: |
           docker run -d --network host --name mm-aeat-worker-qa \
             -e DATABASE_URL="$DATABASE_URL" \
             -e AEAT_GATEWAY_ENVIRONMENT="$AEAT_GATEWAY_ENVIRONMENT" \
-            -e AEAT_EXTERNAL_COMMUNICATIONS_ENABLED="$AEAT_EXTERNAL_COMMUNICATIONS_ENABLED" \
+            -e AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=true \
             -e PAYLOAD_FERNET_KEY="$PAYLOAD_FERNET_KEY" \
             -e AEAT_CLIENT_CERT_FILE=/qa-not-provisioned/client.crt \
             -e AEAT_CLIENT_KEY_FILE=/qa-not-provisioned/client.key \
             mm-aeat-gateway:qa python -m services.aeat_gateway.worker
           sleep 4
           test "$(docker inspect -f '{{.State.Running}}' mm-aeat-worker-qa)" = "true"
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              row = conn.execute("SELECT status, attempt_count FROM gateway_jobs WHERE idempotency_key=%s",
+                                 ("QA-E2E-IDEMPOTENCY-0001",)).fetchone()
+          assert row == ("PENDING", 0), row
+          print("Worker is alive but idle: missing mTLS certificate prevented job claim and outbound traffic.")
+          PY
           docker stop mm-aeat-worker-qa
       - name: Runtime cleanup
         if: always()
         run: |
-          docker logs mm-aeat-api-qa 2>/dev/null | sed -E 's/(secret|token|password)=[^ ]+/\\1=[REDACTED]/Ig' || true
-          docker rm -f mm-aeat-api-qa mm-aeat-worker-qa 2>/dev/null || true
+          docker logs mm-aeat-api-qa-enabled 2>/dev/null | sed -E 's/(secret|token|password)=[^ ]+/\\1=[REDACTED]/Ig' || true
+          docker rm -f mm-aeat-api-qa mm-aeat-api-qa-enabled mm-aeat-worker-qa 2>/dev/null || true
 
-# This job proves disposable API+PostgreSQL+worker runtime and the outbound-off guard.
-# It deliberately does not install an AEAT client certificate, enable outbound transport,
-# contact AEAT, or claim Wix-to-AEAT external E2E acceptance.
+# This job proves disposable API+PostgreSQL+worker runtime, live HMAC/replay/idempotency,
+# durable queue persistence and the worker's no-certificate fail-closed guard. The API may
+# enqueue one synthetic QA job, but the worker has no mTLS certificate and must not claim it.
+# No AEAT network request, Wix Runtime call or external AEAT acceptance is claimed.
