@@ -1086,6 +1086,58 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
   @media (prefers-reduced-motion:reduce) {
     .numeric-key { transition:none!important; }
   }
+
+/* Premium balanced composition: equal data blocks and payment hierarchy. */
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(12px, 1.35vw, 20px);
+}
+.grid > .panel {
+  height: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.grid > .panel > h2 {
+  min-height: 34px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #eee7de;
+}
+.grid > .panel > :last-child { margin-top: auto; }
+#paymentList {
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid #eee7de;
+  border-radius: 12px;
+  background: #fdfbf8;
+}
+.payment-row {
+  display: grid !important;
+  grid-template-columns: minmax(76px, .7fr) minmax(72px, auto);
+  align-items: center !important;
+  gap: 7px 12px !important;
+  padding: 10px 0 !important;
+  border-bottom: 1px solid #eee7de;
+}
+.payment-row small { grid-column: 1 / -1; color: #756b60; }
+.payment-row .btn { grid-column: 1 / -1; min-height: 36px; justify-self: end; }
+.payment-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.payment-methods .btn { min-width: 0; min-height: 48px; }
+.payment-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+.payment-input .btn { min-width: 132px; }
+.totals { margin-top: auto; }
+@media (max-width: 900px) {
+  .grid { grid-template-columns: minmax(0, 1fr); align-items: initial; }
+  .grid > .panel { height: auto; min-height: 0; }
+}
+@media (max-width: 560px) {
+  .payment-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .payment-input { grid-template-columns: minmax(0, 1fr); }
+  .payment-input .btn { width: 100%; }
+}
+
 </style>
 
 </head>
@@ -2780,11 +2832,32 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
   }
 
   function showSaleReceipt(saleData) {
-    const isPartial = Number(saleData.pendingBalanceMinor || 0) > 0;
+    const pendingMinor = Number(saleData.pendingBalanceMinor || 0);
+    const isPartial = pendingMinor > 0;
     $("modalTitle").textContent = isPartial
       ? "Pago parcial registrado · Justificante"
       : "Cobro registrado · Justificante";
     setModalBody(saleReceiptHtml(saleData));
+    if (isPartial && saleData.orderPersisted === true &&
+        saleData.requiresReconciliation !== true &&
+        ["PENDING_PAYMENT", "CONFIRMADA"].includes(String(saleData.status || ""))) {
+      const continuePayment = document.createElement("button");
+      continuePayment.type = "button";
+      continuePayment.className = "btn primary";
+      continuePayment.id = "continueMixedPayment";
+      continuePayment.style.cssText = "width:100%;margin-top:12px;min-height:48px";
+      continuePayment.textContent = "Añadir otro medio · Pendiente " + money(pendingMinor / 100);
+      continuePayment.setAttribute("aria-label", "Añadir otro medio de pago al saldo pendiente");
+      continuePayment.onclick = () => {
+        $("modalBackdrop").classList.add("hidden");
+        collectPendingSale(saleData);
+      };
+      $("modalBody").appendChild(continuePayment);
+      const hint = document.createElement("p");
+      hint.className = "status";
+      hint.textContent = "La venta y el pedido se mantienen. Cada nuevo parcial se registra por separado y se concilia antes de continuar.";
+      $("modalBody").appendChild(hint);
+    }
     $("modalConfirm").textContent = "Imprimir ticket";
     $("modalConfirm").onclick = () => window.print();
     $("modalCancel").textContent = "Cerrar";
