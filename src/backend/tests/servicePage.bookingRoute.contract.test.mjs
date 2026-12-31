@@ -11,6 +11,10 @@ const bridgeSource = readFileSync(
   new URL('../../public/widgetBridge.js', import.meta.url),
   'utf8',
 );
+const serviceWidgetSource = readFileSync(
+  new URL('../../../#htmlWidgetCustomService.txt', import.meta.url),
+  'utf8',
+);
 
 test('SERVICE-ROUTE-01 service page uses the published calendar page path', () => {
   assert.match(
@@ -80,4 +84,19 @@ test('SERVICE-ROUTE-06 service iframe uses nonce-bound Wix HtmlComponent transpo
   assert.match(pageSource, /onContextReady: async \(readyMessage\)/);
   assert.match(pageSource, /nonce: readyMessage\?\.payload\?\.nonce/);
   assert.doesNotMatch(pageSource, /allowOpaqueOrigin:\s*true/);
+});
+
+test('SERVICE-ROUTE-07 add-on selection belongs exclusively to Calendario de reservas 2', () => {
+  assert.doesNotMatch(pageSource, /getValidatedAddOnIds|addOnIds/);
+  assert.match(pageSource, /function buildBookingUrl\(service\)/);
+  assert.match(pageSource, /serviceId,\s*referral:\s*"service_list_widget"/);
+  assert.doesNotMatch(serviceWidgetSource, /addonsSection|addonsContainer|selectedAddonIds|addOnIds:/);
+  assert.match(serviceWidgetSource, /state\.serviceId/);
+});
+
+test('SERVICE-ROUTE-08 repeated booking messages cannot navigate to the calendar twice', () => {
+  assert.match(pageSource, /let bookingNavigationInProgress = false/);
+  assert.match(pageSource, /activeBookingNavigationMessageId/);
+  assert.match(pageSource, /messageId === activeBookingNavigationMessageId/);
+  assert.match(pageSource, /BOOKING_NAVIGATION_IN_PROGRESS/);
 });
