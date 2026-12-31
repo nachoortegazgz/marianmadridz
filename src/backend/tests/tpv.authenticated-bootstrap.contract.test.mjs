@@ -22,7 +22,8 @@ test("TPV authenticated bootstrap delivers operational context after server iden
     assert.match(controller, /bootstrap: \{[\s\S]*cashierState: cashierStateResult,[\s\S]*services: servicesResult,[\s\S]*products: productsResult/);
     assert.doesNotMatch(controller, /accessOnly|refreshScope/);
     assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
-    assert.doesNotMatch(widget, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED|accessState|canOperate/);
+    assert.doesNotMatch(widget, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED|accessState/);
+    assert.match(widget, /canOperateTpv: capabilities\?\.canOperateTpv === true/);
 
     assert.match(widget, /async function loadCatalog\(kind\)/);
     assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
@@ -40,7 +41,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
     assert.match(controller, /configurationStatus: config\.status/);
     assert.match(controller, /configurationError: config\.error \|\| null/);
     assert.doesNotMatch(controller, /authorizationBoundary|WIX_AUTH_TOKEN_SUBJECT_TYPE_USER_OR_MEMBER/);
-    assert.doesNotMatch(controller, /effectiveAccess|permissionsReady|permissionsAccess|permissionsStatus|accessState|canOperate/);
+    assert.doesNotMatch(controller, /effectiveAccess|permissionsReady|permissionsAccess|permissionsStatus|accessState/);
     assert.match(controller, /readContextSource\(\(\) => obtenerServicios/);
     assert.match(controller, /readContextSource\(\(\) => obtenerProductos/);
     assert.match(controller, /readContextSource\(obtenerEstadoCaja/);
