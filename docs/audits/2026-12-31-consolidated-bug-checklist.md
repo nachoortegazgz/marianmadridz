@@ -47,9 +47,9 @@
 ## C. Snapshot Wix read-only — 2026-12-31
 
 - **Catálogos:** Stores V3 = 24 productos; Bookings V2 = 94 servicios (70 visibles, 24 ocultos). Grupo predeterminado español `Productos` = 21%; `Servicios` = 21%. No hay productos asignados al grupo 0% `Tarifa personalizada de POS sin impuestos`.
-- **ControlOperativo:** 199 filas; 5 COMPENSATION, todas COMPLETED/CANCEL_BOOKING; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED, BOOKING_CREATED y BOOKING_CANCELED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
+- **ControlOperativo:** 199 filas; 5 COMPENSATION, todas COMPLETED/CANCEL_BOOKING; 0 filas PENDING_RECOVERY; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED, BOOKING_CREATED y BOOKING_CANCELED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
 - **CitasF2:** 25 filas; una QA evidence identificada arriba. Ninguna de las 19 reservas nativas canceladas/pagadas tiene bookingId proyectado.
-- **CajaActual:** 1 singleton, OPEN, apertura 300 EUR; no se infiere arqueo ni caja comercial conciliada.
+- **CajaActual:** 1 singleton, OPEN, apertura 300 EUR; no se infiere arqueo ni caja comercial conciliada. AeatFiscalLedger=0, AeatFiscalOutbox=0 y LibroAsientosContablesDetalle=0.
 - **Cancelaciones pagadas:** detalle de los 19 IDs, 5 pedidos y límites de conciliación en [issue #523](https://github.com/nachoortegazgz/marianmadridz/issues/523), reabierta como P0. No se hicieron escrituras.
 - **Rol propietario:** Wix connector no expone el GUID del rol de Members Area; no se sustituye el identificador de título por uno supuesto.
 - **Servicios:** duración de Terapia de Alisado Espejo Premium = 45 minutos.
