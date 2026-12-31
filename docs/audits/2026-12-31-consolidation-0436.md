@@ -61,7 +61,7 @@ Gates que deben permanecer cerrados:
 - #441 — guard de webhook fiscal POS y recuperación histórica; AEAT permanece bloqueado.
 
 ### P1 — seguridad, conciliación y aceptación Runtime
-- #1918 — riesgo de atribuir pagos offline de saldo de reserva a WIX_PAYMENTS en el webhook; requiere corrección de conciliación multi-medio y pruebas offline.
+- #1918 — la clasificación de tender ya fue corregida estáticamente por PR #1959: solo permite WIX_PAYMENTS con pagos online aprobados, referencia de gateway y total conciliado; offline/mixto/no conciliado pasa a MANUAL_REVIEW_REQUIRED sin writer automático. PR #1962 añadió intent durable/retry. Pendiente Runtime/read-after-write, retry incierto, idempotencia y conciliación end-to-end; no reabrir el cambio de código sin nueva evidencia.
 - #1616 — autorización TPV por roles reales en Runtime.
 - #210 — protección de main y required checks; permisos actuales de integración insuficientes para verificar/configurar branch protection.
 - #2255 — comprobar GitHub Integration y reconciliar cinco HTML Components/cuatro Custom Embeds en Wix Editor.
