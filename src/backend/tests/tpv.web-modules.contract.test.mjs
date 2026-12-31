@@ -242,7 +242,15 @@ test("TPV sale draft rejects invalid tax, overpayment, unknown methods and sub-c
     );
     assert.throws(
         () => validateSaleDraft({ ...valid, pagos: [{ medioPago: "UNKNOWN", importe: 12.1 }] }),
-        /TPV_INVALID_PAYMENT_METHOD/
+        /TPV_PAYMENT_METHOD_UNSUPPORTED_V1/
+    );
+    assert.throws(
+        () => validateSaleDraft({ ...valid, pagos: [{ medioPago: "BONO", importe: 12.1 }] }),
+        /TPV_PAYMENT_METHOD_UNSUPPORTED_V1/
+    );
+    assert.throws(
+        () => validateSaleDraft({ ...valid, pagos: [{ medioPago: "TARJETA_REGALO", importe: 12.1 }] }),
+        /TPV_PAYMENT_METHOD_UNSUPPORTED_V1/
     );
     assert.throws(
         () => validateSaleDraft({ ...valid, pagos: [{ medioPago: "EFECTIVO", importe: 5, importeCambio: 6 }] }),
