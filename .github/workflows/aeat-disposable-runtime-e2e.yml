@@ -203,7 +203,7 @@ jobs:
           status_request, _ = signed_request("GET", status_path)
           with urllib.request.urlopen(status_request, timeout=10) as response:
               status = json.load(response)
-          assert status["status"] == "PENDING" and status["environment"] == "TEST_EXTERNAL", status
+          assert status["status"] == "PENDING" and status["operation"] == "REG_FACTU", status
 
           print("Runtime HMAC accepted; nonce replay rejected; idempotent retry reused one pending job.")
           PY
