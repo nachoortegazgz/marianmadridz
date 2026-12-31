@@ -359,6 +359,7 @@ export const getMonthlyZClosuresCsv = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-monthly-z-closures-csv");
         try {
+            await requireTpvMarianManager(traceId);
             await requireAdminPortalAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
