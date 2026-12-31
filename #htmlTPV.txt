@@ -4207,7 +4207,7 @@ body, body * {
           cashWithdrawn: form.cashWithdrawn,
           countAttempt,
           differenceReason: form.differenceReason,
-            }, "TICKET_Z_RES");
+        }, "TICKET_Z_RES");
         if (result?.recountRequired === true && countAttempt === 1) {
           openModal("Segundo conteo obligatorio", zFirstCountSummaryHtml(result) +
             zCountFormHtml({
@@ -4221,7 +4221,7 @@ body, body * {
                 cashWithdrawn: second.cashWithdrawn,
                 countAttempt: 2,
                 differenceReason: second.differenceReason,
-                        }, "TICKET_Z_RES");
+                }, "TICKET_Z_RES");
               await completeZClose(closed, second.differenceReason, sessionId);
               return { keepOpen: true };
             });
