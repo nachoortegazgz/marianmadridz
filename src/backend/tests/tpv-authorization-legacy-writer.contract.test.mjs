@@ -22,9 +22,9 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
     }
 
     assert.ok(catalog.includes("FORBIDDEN: Object.freeze({"));
-    assert.ok(catalog.includes("rol TPV Staff/Propietaria"));
-    assert.ok(catalog.includes("colaborador con rol TPV de Bookings"));
-    assert.ok(catalog.includes("Dirección"));
+    assert.ok(catalog.includes("Wix no ha podido validar la identidad necesaria para esta operación"));
+    assert.ok(catalog.includes("Wix ha rechazado esta operación en el servidor"));
+    assert.doesNotMatch(catalog, /rol TPV Staff\/Propietaria|colaborador con rol TPV de Bookings|Dirección/);
     assert.ok(catalog.includes("ACCESS_DENIED: Object.freeze({"));
     assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
 });
