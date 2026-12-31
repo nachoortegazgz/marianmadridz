@@ -235,7 +235,7 @@ test("Editor Preview Bookings write E2E is manual, human-annotated and keeps no-
     assert.match(workflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION:\s*\$\{\{\s*inputs\.human_annotation\s*\}\}/);
     assert.match(runner, /humanAnnotation\.length >= 3 && humanAnnotation\.length <= 200/);
     assert.match(runner, /preferences\.fill\(humanAnnotation\)/);
-    assert.match(runner, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
+    assert.doesNotMatch(runner, /WIX_BOOKING_QA_WRITE_AUTHORIZED|PRUEBA_ONLY/);
     assert.match(runner, /BOOKING_QA_PRESENCIAL_MUST_BE_DEFAULT/);
     assert.match(runner, /BOOKING_QA_THREE_ADDONS_NOT_SELECTED/);
     assert.match(runner, /BOOKING_QA_CONFIRM_BUTTON_DISABLED/);
