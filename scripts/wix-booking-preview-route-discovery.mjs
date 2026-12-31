@@ -73,3 +73,33 @@ export async function openCatalogNavigation(page) {
 
     return false;
 }
+
+
+export function isEditorPreviewUrl(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" &&
+            url.hostname.endsWith(".editor.wix.com") &&
+            url.pathname.includes("/renderer/external_preview/document/");
+    } catch {
+        return false;
+    }
+}
+
+/** Resolve a site route without dropping Wix Editor Preview's document context. */
+export function resolvePreviewUrl(rootUrl, route) {
+    if (!rootUrl) return null;
+    const cleanRoute = String(route || "").trim();
+    if (!cleanRoute) return rootUrl;
+
+    const root = new URL(rootUrl);
+    if (isEditorPreviewUrl(rootUrl)) {
+        const rootPath = root.pathname.replace(/\/+$/, "");
+        const routePath = cleanRoute.replace(/^\/+/, "").replace(/\/+$/, "");
+        root.pathname = rootPath + "/" + routePath;
+        root.hash = "";
+        return root.toString();
+    }
+
+    return new URL(cleanRoute, root).toString();
+}
