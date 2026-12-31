@@ -11,7 +11,6 @@ import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSaleLock, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { getPruebaMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { isValidNifOrEuVat } from "backend/validation";
 import { appendAeatFiscalRecordForTpvSale } from "backend/aeatTpvEmission";
@@ -139,7 +138,7 @@ export const validarVentaBorrador = webMethod(
 
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
-                concepto: withPruebaPrefix(line.concepto, venta?.recordMarker || "", "VENTA TPV"),
+                concepto: line.concepto,
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -486,7 +485,6 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
 
         const saleCompleted = payment.paymentStatus === "PAID" &&
             sumConfirmedTpvPayments(current.paymentSelection) + amountMinor === Number(current.totalVentaMinor);
-        const paymentRecordMarker = getPruebaMarker(current.lineas?.[0]?.concepto);
         const ledger = await insertTpvEvent(
             TPV_COLLECTIONS.PAGOS,
             current._id + ":PAYMENT:" + paymentIntentId,
@@ -504,8 +502,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                 amountMinor,
                 saleCompleted,
                 orderPaymentStatus: payment.paymentStatus,
-                concept: (paymentRecordMarker ? paymentRecordMarker + " " : "") +
-                    "Cobro TPV " + paymentMethod + " " + current._id + " " + paymentIntentId,
+                concept: "Cobro TPV " + paymentMethod + " " + current._id + " " + paymentIntentId,
                 operatorResourceId: current.operatorResourceId || null,
                 operatorId: current.operatorId || null,
                 traceId: current.traceId || traceId,
@@ -680,10 +677,6 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
 }
 
 
-function getSaleRecordMarker(record) {
-    return getPruebaMarker(record?.lineas?.[0]?.concepto || "");
-}
-
 async function appendSaleAudit(record, traceId) {
     return appendTpvAudit({
         idempotencyKey: record._id + ":SALE_AUDIT",
@@ -694,7 +687,6 @@ async function appendSaleAudit(record, traceId) {
         traceId: record.traceId || traceId,
         payload: {
             sessionId: record.sessionId,
-            recordMarker: getSaleRecordMarker(record),
             subtotalNeto: record.subtotalNeto,
             impuestosTotal: record.impuestosTotal,
             totalVenta: record.totalVenta,
@@ -718,7 +710,6 @@ async function appendSaleOrderAudit(record, traceId) {
         traceId: record.traceId || traceId,
         payload: {
             sessionId: record.sessionId,
-            recordMarker: getSaleRecordMarker(record),
             orderId: record.orderId,
             externalOrderId: record._id,
             orderStatus: "APPROVED",
@@ -746,7 +737,6 @@ async function appendSalePaymentAudit(record, traceId) {
             traceId: record.traceId || traceId,
             payload: {
                 sessionId: record.sessionId,
-            recordMarker: getSaleRecordMarker(record),
                 orderId: record.orderId,
                 paymentIntentId,
                 paymentId: payment.paymentId,
@@ -790,7 +780,6 @@ async function appendSaleCancellationAudit(record, order, traceId, actorId) {
         traceId: record.traceId || traceId,
         payload: {
             sessionId: record.sessionId,
-            recordMarker: getSaleRecordMarker(record),
             orderId: order.orderId,
             orderStatus: order.status,
             paymentStatus: order.paymentStatus,
@@ -864,10 +853,9 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 impuestosTotal: prepared.impuestosTotal,
                 totalVenta: prepared.totalVenta,
             });
-            const recordMarker = resolveQaRecordMarker(input?.recordMarker);
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
-                concepto: withPruebaPrefix(line.concepto, recordMarker, "VENTA TPV"),
+                concepto: line.concepto,
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
