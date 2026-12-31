@@ -42,3 +42,28 @@ test("TPV connection and cash status are announced to assistive technology", () 
 test("TPV buttons declare non-submit behavior explicitly", () => {
     assert.doesNotMatch(widget, /<button(?![^>]*\btype=)[^>]*>/);
 });
+
+test("TPV dynamically rendered modal controls expose programmatic accessible names", () => {
+    for (const id of [
+        "customerSearch",
+        "variantChoice",
+        "movementAmount",
+        "movementConcept",
+        "refundSaleId",
+        "refundReason",
+    ]) {
+        const control = new RegExp(
+            `<(?:input|select)\\b(?=[^>]*\\bid="${id}")(?=[^>]*\\baria-label="[^"]+")`,
+            "s"
+        );
+        assert.match(widget, control, `Expected an accessible name for ${id}`);
+    }
+});
+
+test("TPV modal declares dialog semantics and keeps keyboard focus inside", () => {
+    assert.match(widget, /role="dialog" aria-modal="true" aria-labelledby="modalTitle"/);
+    assert.match(widget, /function getModalFocusableElements\(\)/);
+    assert.match(widget, /function handleModalKeydown\(event\)/);
+    assert.match(widget, /event\.key !== "Tab"/);
+    assert.match(widget, /modalReturnFocus/);
+});
