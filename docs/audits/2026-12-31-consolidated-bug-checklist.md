@@ -75,7 +75,7 @@ PR #2340 y #2345–#2347 quedaron cerradas sin merge por duplicación/sustituci�
 ## E. Invariantes de TPV y fiscalidad
 
 - AEAT sellado: `DEFAULT_ENVIRONMENT=TEST_EXTERNAL`, `ALLOWED_ENVIRONMENTS=[TEST_EXTERNAL]`, `PRODUCTION_APPROVED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`.
-- Render: Blueprint TEST_EXTERNAL preparado como metadatos/planificación, no aplicado. La planificación está bloqueada por `need_payment_info`; no se desplegaron Postgres/API/worker, no se cargaron certificados y no se llamó a AEAT.
+- Render: Blueprint `exs-dcr6ng3l550s73ead2rg` creado en Nacho's workspace con `autoSync=false` y `existingResources=create_new`; plan falló `need_payment_info` en DB/API/worker, `resources=[]`. No se desplegó nada, no se cargaron certificados y no se llamó a AEAT.
 - SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; runner retorna SKIPPED antes de efectos. `EXECUTION_TRACES_SYNC_ENABLED=false` independiente. DryRun sigue siendo lectura.
 - Bridge: `PROTOCOL_VERSION=1`.
 - Pagos TPV V1: solo `EFECTIVO`, `TARJETA`, `BIZUM`. Invoices V1, Gift Cards y Pricing Plans no están activos como flujos TPV V1.
