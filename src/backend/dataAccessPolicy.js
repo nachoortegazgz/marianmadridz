@@ -389,7 +389,9 @@ export function assertControlOperativoPurgeAllowed(collection, id, existingItem,
         if (!updatedAt || updatedAt.getTime() >= cutoff.getTime()) {
             throw _policyError("CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH");
         }
-    } else if (expiresAt.getTime() >= cutoff.getTime()) {
+    } else if (expiresAt.getTime() >= Date.now()) {
+        // expiresAt already encodes the complete retention window (for ALERT,
+        // creation + 90 days). Do not apply the 90-day legacy cutoff twice.
         throw _policyError("CONTROL_OPERATIVO_PURGE_NOT_EXPIRED");
     }
     return true;
