@@ -100,3 +100,13 @@ test('SERVICE-ROUTE-08 repeated booking messages cannot navigate to the calendar
   assert.match(pageSource, /messageId === activeBookingNavigationMessageId/);
   assert.match(pageSource, /BOOKING_NAVIGATION_IN_PROGRESS/);
 });
+
+test('SERVICE-ROUTE-09 current dynamic-page slug takes precedence over stale Wix query values', () => {
+  const explicitUrlIndex = pageSource.indexOf('const urlParams = new URL(location.url).searchParams');
+  const pathIndex = pageSource.indexOf('const path = await location.path()', explicitUrlIndex);
+  const queryFallbackIndex = pageSource.indexOf('const queryServiceId = text(query?.serviceId)', pathIndex);
+  assert.ok(explicitUrlIndex >= 0);
+  assert.ok(pathIndex > explicitUrlIndex);
+  assert.ok(queryFallbackIndex > pathIndex);
+  assert.match(pageSource, /"pagina-de-servicio-2"/);
+});
