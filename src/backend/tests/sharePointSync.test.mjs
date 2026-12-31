@@ -24,7 +24,7 @@ function makeDeps(overrides = {}) {
     const alerts = [];
     let clock = 0;
     const deps = {
-        sharePointSyncEnabled: true, // Explicit test-only override; production config remains disabled.
+        sharePointSyncEnabled: true, // Legacy test fixture property; production runner does not read a global enable switch.
         executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
