@@ -10,11 +10,16 @@ test("release gate requires explicit disabled external writers and complete book
       internalConfig: `
         export const SHAREPOINT_SYNC_CONFIG = Object.freeze({ ENABLED: false });
         export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
-        export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({ PRODUCTION_APPROVED: false });
-      `,
-      bookingPolicy: `
-        export const BOOKING_DEPOSIT_POLICY = Object.freeze({ DEPOSIT_AMOUNT_EUR: 0 });
-        export const BOOKING_PAYMENT_CHANNEL_POLICY = Object.freeze({ ONLINE: true, IN_PERSON: true });
+        export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
+          DEFAULT_ENVIRONMENT: "TEST_EXTERNAL",
+          PRODUCTION_APPROVED: false,
+          ALLOWED_ENVIRONMENTS: Object.freeze(["TEST_EXTERNAL"]),
+        });
+        export const DEPOSIT_POLICY = Object.freeze({
+          DEFAULT_DEPOSIT_TYPE: "FREE",
+          DEFAULT_DEPOSIT_AMOUNT_EUR: 0,
+          UNIVERSAL_CHANNELS_ENABLED: true,
+        });
       `,
       allCode: "export const readExecutionTraces = true;",
     },

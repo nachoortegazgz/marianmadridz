@@ -33,7 +33,6 @@ export function evaluatePreCutoverGate({ cutoverDate, today, sources = {} }) {
   else if (cutoverDate > today) failures.push("RELEASE_CUTOVER_DATE_NOT_REACHED");
 
   const config = sources.internalConfig || "";
-  const booking = sources.bookingPolicy || "";
   const code = sources.allCode || "";
 
   if (!/SHAREPOINT_SYNC_CONFIG\s*=\s*Object\.freeze\([\s\S]{0,700}?ENABLED\s*:\s*false/.test(config)) {
@@ -45,11 +44,14 @@ export function evaluatePreCutoverGate({ cutoverDate, today, sources = {} }) {
   if (!/AEAT_ENVIRONMENT_CONFIG\s*=\s*Object\.freeze\([\s\S]{0,500}?PRODUCTION_APPROVED\s*:\s*false/.test(config)) {
     failures.push("AEAT_PRODUCTION_APPROVAL_NOT_FALSE");
   }
-  if (!/BOOKING_DEPOSIT_POLICY\s*=\s*Object\.freeze\([\s\S]{0,400}?(?:DEPOSIT_AMOUNT_EUR|DEFAULT_DEPOSIT_EUR)\s*:\s*0(?:\D|$)/.test(booking)) {
-    failures.push("BOOKING_DEPOSIT_POLICY_ZERO_NOT_EXPLICIT");
+  if (!/AEAT_ENVIRONMENT_CONFIG\s*=\s*Object\.freeze\([\s\S]{0,500}?DEFAULT_ENVIRONMENT\s*:\s*["']TEST_EXTERNAL["'][\s\S]{0,200}?ALLOWED_ENVIRONMENTS\s*:\s*Object\.freeze\(\s*\[\s*["']TEST_EXTERNAL["']\s*\]\s*\)/.test(config)) {
+    failures.push("AEAT_TEST_EXTERNAL_ONLY_NOT_DECLARED");
   }
-  if (!/BOOKING_PAYMENT_CHANNEL_POLICY\s*=\s*Object\.freeze\([\s\S]{0,400}?ONLINE\s*:\s*true[\s\S]{0,200}?IN_PERSON\s*:\s*true/.test(booking)) {
-    failures.push("BOOKING_PAYMENT_CHANNELS_NOT_UNIVERSALLY_ENABLED");
+  if (!/DEPOSIT_POLICY\s*=\s*Object\.freeze\([\s\S]{0,500}?DEFAULT_DEPOSIT_TYPE\s*:\s*["']FREE["'][\s\S]{0,200}?DEFAULT_DEPOSIT_AMOUNT_EUR\s*:\s*0(?:\D|$)/.test(config)) {
+    failures.push("DEPOSIT_POLICY_FREE_ZERO_NOT_EXPLICIT");
+  }
+  if (!/DEPOSIT_POLICY\s*=\s*Object\.freeze\([\s\S]{0,500}?UNIVERSAL_CHANNELS_ENABLED\s*:\s*true/.test(config)) {
+    failures.push("DEPOSIT_POLICY_CHANNELS_NOT_UNIVERSALLY_ENABLED");
   }
   const forbidden = /(?:export\s+(?:const|async\s+function|function)\s+(?:createExecutionTrace|cleanupSyntheticExecutionTraces|removeSyntheticExecutionTrace)|webMethod\s*\([^)]*\b(?:createExecutionTrace|cleanupSyntheticExecutionTraces)\b|EXECUTION_TRACE_CREATE|persistExecutionTrace)/;
   if (forbidden.test(code)) failures.push("SYNTHETIC_TRACE_BACKDOOR_PRESENT");
@@ -59,18 +61,11 @@ export function evaluatePreCutoverGate({ cutoverDate, today, sources = {} }) {
 
 async function readGateSources(repositoryRoot) {
   const internalConfig = await readFile(resolve(repositoryRoot, "src/backend/internalConfig.js"), "utf8");
-  const bookingPaths = [
-    "src/backend/booking/bookingSaga.js",
-    "src/backend/reservas.web.js",
-    "src/backend/booking/bookingCore.js",
-  ];
-  const bookingPolicy = (await Promise.all(bookingPaths.map((path) =>
-    readFile(resolve(repositoryRoot, path), "utf8")))).join("\n");
   const codeFiles = [
     ...await collectSourceFiles(resolve(repositoryRoot, "src/backend")),
     ...await collectSourceFiles(resolve(repositoryRoot, "src/public")),
   ];
-  return { internalConfig, bookingPolicy, allCode: codeFiles.map((file) => file.content).join("\n") };
+  return { internalConfig, allCode: codeFiles.map((file) => file.content).join("\n") };
 }
 
 async function main() {

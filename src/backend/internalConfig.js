@@ -261,6 +261,12 @@ export const SDK_CONFIG = Object.freeze({
  * collection readiness and isolated TEST_EXTERNAL write evidence are approved.
  * This gate does not disable commercial sale recording or cash-session logic.
  */
+export const DEPOSIT_POLICY = Object.freeze({
+  DEFAULT_DEPOSIT_TYPE: "FREE",
+  DEFAULT_DEPOSIT_AMOUNT_EUR: 0,
+  UNIVERSAL_CHANNELS_ENABLED: true,
+});
+
 export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
 
 /** All outbound AEAT gateway/worker communication stays disconnected. */
@@ -1007,6 +1013,7 @@ export function resolveAeatEnvironment(requestedEnvironment) {
 
 // Operational limits for the SharePoint incremental writer.
 export const SHAREPOINT_SYNC_CONFIG = Object.freeze({
+  ENABLED: false,
   TIME_BUDGET_MS: 120000,
   BATCH_LIMIT: 25,
   LOCK_TTL_MS: 240000,

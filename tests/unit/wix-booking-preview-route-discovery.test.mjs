@@ -15,6 +15,7 @@ test("booking route discovery scans every frame and prioritizes catalog, service
                     evaluateAll: async () => [
                         "https://www.marianmadrid.es/booking-calendar/dual?rc=test-site",
                         "https://www.marianmadrid.es/other?rc=test-site",
+                        "https://www.marianmadrid.es/reserva-online?rc=test-site",
                     ],
                 }),
             },
@@ -31,13 +32,14 @@ test("booking route discovery scans every frame and prioritizes catalog, service
 
     assert.deepEqual(await collectBookingPreviewLinks(page), [
         "https://www.marianmadrid.es/catalogo?rc=test-site",
+        "https://www.marianmadrid.es/reserva-online?rc=test-site",
         "https://www.marianmadrid.es/service-page/simple?rc=test-site",
         "https://www.marianmadrid.es/booking-calendar/dual?rc=test-site",
         "https://www.marianmadrid.es/other?rc=test-site",
     ]);
 });
 
-test("booking route discovery opens the visible Catálogo menu item", async () => {
+test("booking route discovery opens visible Catálogo or Reserva online menu item", async () => {
     const calls = [];
     const menuItem = {
         isVisible: async () => true,
@@ -45,6 +47,7 @@ test("booking route discovery opens the visible Catálogo menu item", async () =
     };
     const page = {
         frames: () => [{
+            locator: () => ({ count: async () => 0 }),
             getByRole: (role, options) => {
                 calls.push({ role, name: String(options.name) });
                 return {
@@ -57,14 +60,34 @@ test("booking route discovery opens the visible Catálogo menu item", async () =
 
     assert.equal(await openCatalogNavigation(page), true);
     assert.deepEqual(calls, [
-        { role: "menuitem", name: "/^cat[aá]logo$/i" },
+        { role: "menuitem", name: "/cat[aá]logo|reserva\\s*online|reservar/i" },
         "clicked",
     ]);
+});
+
+test("booking route discovery falls back to the same-origin /reserva-online route", async () => {
+    const navigations = [];
+    const page = {
+        url: () => "https://www.marianmadrid.es/?rc=test-site",
+        goto: async (url, options) => {
+            navigations.push({ url, options });
+            return { status: () => 200 };
+        },
+        frames: () => [{
+            getByRole: () => ({ count: async () => 0 }),
+            locator: () => ({ count: async () => 0 }),
+        }],
+    };
+    assert.equal(await openCatalogNavigation(page), true);
+    assert.equal(navigations.length, 1);
+    assert.equal(new URL(navigations[0].url).pathname, "/reserva-online");
+    assert.equal(new URL(navigations[0].url).searchParams.get("rc"), "test-site");
 });
 
 test("booking route discovery does not click hidden or ambiguous Catálogo controls", async () => {
     const page = {
         frames: () => [{
+            locator: () => ({ count: async () => 0 }),
             getByRole: () => ({
                 count: async () => 2,
                 nth: () => ({ isVisible: async () => false, click: async () => assert.fail("must not click") }),

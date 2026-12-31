@@ -6,11 +6,16 @@ const validSources = {
   internalConfig: `
     export const SHAREPOINT_SYNC_CONFIG = Object.freeze({ ENABLED: false });
     export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
-    export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({ PRODUCTION_APPROVED: false });
-  `,
-  bookingPolicy: `
-    export const BOOKING_DEPOSIT_POLICY = Object.freeze({ DEPOSIT_AMOUNT_EUR: 0 });
-    export const BOOKING_PAYMENT_CHANNEL_POLICY = Object.freeze({ ONLINE: true, IN_PERSON: true });
+    export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
+      DEFAULT_ENVIRONMENT: "TEST_EXTERNAL",
+      PRODUCTION_APPROVED: false,
+      ALLOWED_ENVIRONMENTS: Object.freeze(["TEST_EXTERNAL"]),
+    });
+    export const DEPOSIT_POLICY = Object.freeze({
+      DEFAULT_DEPOSIT_TYPE: "FREE",
+      DEFAULT_DEPOSIT_AMOUNT_EUR: 0,
+      UNIVERSAL_CHANNELS_ENABLED: true,
+    });
   `,
   allCode: "export const readExecutionTraces = true;",
 };
@@ -24,14 +29,15 @@ test("strict gate passes only when every code invariant is explicit and safe", (
 test("strict gate blocks missing SharePoint, booking zero-deposit and universal channel policies", () => {
   const result = evaluatePreCutoverGate({
     cutoverDate: "2026-12-31", today: "2026-12-31",
-    sources: { ...validSources, internalConfig: "export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;", bookingPolicy: "" },
+    sources: { ...validSources, internalConfig: "export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;" },
   });
   assert.equal(result.pass, false);
   assert.deepEqual(result.failures, [
     "SHAREPOINT_SYNC_ENABLED_FALSE_NOT_DECLARED",
     "AEAT_PRODUCTION_APPROVAL_NOT_FALSE",
-    "BOOKING_DEPOSIT_POLICY_ZERO_NOT_EXPLICIT",
-    "BOOKING_PAYMENT_CHANNELS_NOT_UNIVERSALLY_ENABLED",
+    "AEAT_TEST_EXTERNAL_ONLY_NOT_DECLARED",
+    "DEPOSIT_POLICY_FREE_ZERO_NOT_EXPLICIT",
+    "DEPOSIT_POLICY_CHANNELS_NOT_UNIVERSALLY_ENABLED",
   ]);
 });
 
