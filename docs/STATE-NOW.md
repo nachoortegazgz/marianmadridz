@@ -1,10 +1,12 @@
-# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2310 y #2308)
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2312; revisión TPV #2315 en curso)
 
-**main HEAD verificado (post PR #2311):** `88657755b1bb4f209a207f6c9fc43da851838b8d`.
-**HEAD funcional consolidado:** `88657755b1bb4f209a207f6c9fc43da851838b8d` (incluye PR #2310, #2308 y #2311: ACL nativa, gate SharePoint retirado y auditoría TPV/CitasF2).
-**PR abiertas al corte:** **#2312** (documentación handoff/release, base anterior `bbc9f084`; requiere reconciliarse con el merge #2311). PR #2310, #2308 y #2311 integradas. **Issues abiertas:** 32. **RELEASE: NO-GO.**
+**main HEAD verificado (post PR #2312):** `28d4117fa068fbb8a2c7dc15ff86ee93ba4ce48a`.
+**HEAD funcional consolidado:** `88657755b1bb4f209a207f6c9fc43da851838b8d`; HEAD documental actual `28d4117fa068fbb8a2c7dc15ff86ee93ba4ce48a` integra PR #2312 (handoff/release).
+**PR #2312 integrada** en `28d4117fa068fbb8a2c7dc15ff86ee93ba4ce48a`. PR #2315 (batería de accesibilidad y E2E contractual) en revisión; CI inicial encontró 2 fallos de los nuevos asserts, corregidos en la rama, pendiente nueva ejecución. PR #2310, #2308, #2311 integradas. **Issues abiertas:** 32. **RELEASE: NO-GO.**
 
 ## GitHub y CI
+
+Matriz maestra TPV vigente: [TPV-DEVELOPMENT-MATRIX](TPV-DEVELOPMENT-MATRIX.md). Contiene 33 entregables trazables, 15 escenarios E2E, contratos de registro/conciliación, fases, DoD, métricas y gates de aislamiento. La PR #2315 añade contratos y documentación complementaria; no se fusiona hasta CI verde.
 
 PR integradas:
 - #2292 `b82e90f14de7989912c5fb930a6990121fe1dd4f`, #2293 `75a065040a33759c3993ecd241a49e50e8a68b45`.
@@ -27,6 +29,8 @@ CI post-merge `main@88657755b1bb4f209a207f6c9fc43da851838b8d`: Backend offline q
 La protección de `main` sigue sin verificar: la consulta previa devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios. La búsqueda GitHub `repo:nachoortegazgz/marianmadridz is:open` devolvió cero PR abiertas en esta revalidación.
 
 ## Código y deuda
+
+- Plan completo y criterios de aceptación TPV: [Matriz maestra de desarrollo TPV](TPV-DEVELOPMENT-MATRIX.md).
 
 - PR #2285 retiró la generación/eliminación de trazas sintéticas y los marcadores QA automáticos; se conserva lectura histórica.
 - PR #2288 incorporó capacidades derivadas en backend; PR #2310 retiró su consumo desde `#htmlTPV`. Los guards server-side permanecen independientes de la visibilidad de página.
