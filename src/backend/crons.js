@@ -1989,6 +1989,48 @@ export async function cleanAuditLogs() {
                     }
                 }
             }
+
+            // Legacy ALERT rows predate expiresAt. Only terminal alerts older
+            // than the same 90-day cutoff are eligible; OPEN alerts stay intact.
+            if (controlType === CONTROL_TYPE.ALERT && remaining > 0) {
+                for (const status of ["COMPLETED", "CLOSED", "RESOLVED"]) {
+                    if (remaining <= 0) break;
+                    let legacyPage = await dalQuery(collection)
+                        .eq("controlType", CONTROL_TYPE.ALERT)
+                        .eq("status", status)
+                        .lt("_createdDate", cutoff)
+                        .ascending("_createdDate")
+                        .limit(100)
+                        .find({ consistencyMode: "strong" });
+                    while (legacyPage && remaining > 0) {
+                        const legacyRows = (legacyPage.items || []).filter((item) =>
+                            item?.expiresAt === undefined ||
+                            item?.expiresAt === null ||
+                            item?.expiresAt === ""
+                        );
+                        for (const item of legacyRows) {
+                            if (remaining <= 0) break;
+                            remaining--;
+                            try {
+                                const removed = await dalPurgeExpiredControlOperativoItem(
+                                    item._id,
+                                    CONTROL_TYPE.ALERT,
+                                    cutoff
+                                );
+                                if (removed?.deleted === true) result.removed++;
+                                else result.retained++;
+                            } catch (error) {
+                                result.failed++;
+                                if (result.errors.length < 10) {
+                                    result.errors.push({ code: error?.code || "CONTROL_OPERATIVO_LEGACY_ALERT_PURGE_FAILED" });
+                                }
+                            }
+                        }
+                        if (typeof legacyPage.hasNext !== "function" || !legacyPage.hasNext()) break;
+                        legacyPage = await legacyPage.next();
+                    }
+                }
+            }
         }
         log.info("cleanAuditLogs completed", {
             removed: result.removed, retained: result.retained, skipped: result.skipped,
