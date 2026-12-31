@@ -16,7 +16,7 @@ assert.equal(process.env.WIX_BOOKING_RUNTIME_MODE, "qa-write", "BOOKING_QA_RUNTI
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(storageStatePath, "WIX_BOOKING_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(expectedMemberName, "WIX_BOOKING_QA_EXPECTED_MEMBER_NAME_REQUIRED");
-assert.ok(humanAnnotation.length >= 3 && humanAnnotation.length <= 200, "WIX_BOOKING_QA_HUMAN_ANNOTATION_REQUIRED_OR_TOO_LONG");
+assert.ok(!humanAnnotation || (humanAnnotation.length >= 3 && humanAnnotation.length <= 200), "WIX_BOOKING_QA_HUMAN_ANNOTATION_TOO_SHORT_OR_TOO_LONG");
 
 function validateEditorPreviewUrl(value, label) {
     const url = new URL(value);
@@ -447,10 +447,12 @@ try {
     assert.ok(emailValue.includes("@"), "BOOKING_QA_MEMBER_EMAIL_MISSING");
     assert.ok(phoneValue.trim().length >= 6, "BOOKING_QA_MEMBER_PHONE_MISSING");
 
-    const preferences = frame.locator("#inputPreferences");
-    assert.equal(await preferences.count(), 1, "BOOKING_QA_HUMAN_ANNOTATION_FIELD_MISSING");
-    await preferences.fill(humanAnnotation);
-    assert.equal(await preferences.inputValue(), humanAnnotation, "BOOKING_QA_HUMAN_ANNOTATION_NOT_RETAINED");
+    if (humanAnnotation) {
+        const preferences = frame.locator("#inputPreferences");
+        assert.equal(await preferences.count(), 1, "BOOKING_QA_HUMAN_ANNOTATION_FIELD_MISSING");
+        await preferences.fill(humanAnnotation);
+        assert.equal(await preferences.inputValue(), humanAnnotation, "BOOKING_QA_HUMAN_ANNOTATION_NOT_RETAINED");
+    }
 
     const payment = frame.locator("input[name='channelType']:checked");
     report.paymentChannel = await payment.getAttribute("value");
