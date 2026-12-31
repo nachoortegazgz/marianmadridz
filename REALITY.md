@@ -3,12 +3,10 @@
 **Corte GitHub:** 2026-12-31 · **Fuente canónica:** [docs/STATE-NOW.md](docs/STATE-NOW.md).
 
 ## GitHub verificado en este corte
-- Último HEAD documental verificado antes de esta PR: `3375b4aaf5ecd2023f79608843df71c7775c5593`.
-- Último baseline de código funcional validado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
-- PR abiertas: **0**; issues abiertas: **32**.
-- CI post-merge: Backend [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876): SUCCESS.
-- Wix platform guards: PASS en el último baseline de código; no reejecutado en commits solo documentales.
-- PR #2293, #2292, #2294, #2295 y #2297 integradas; #2296 cerrada sin merge.
+- `main`: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`, commit de PR #2300.
+- PR #2300 integrada; corrección de `operationTimestamp` verificada en el código de main.
+- CI del SHA exacto: Wix platform guards [52898537115](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537115) y Backend offline quality gates [52898537118](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537118): SUCCESS.
+- PR abierta: #2304 (regresión contractual del timestamp). Su head SHA y checks no se pudieron verificar en este corte; permanece sin merge.
 - RELEASE: **NO-GO**.
 
 ## Límites de la observación
