@@ -110,9 +110,9 @@ test("obsolete Test Site write workflow is retired and Editor Preview writes req
     const manualWorkflow = readFileSync(new URL("../../../.github/workflows/wix-booking-editor-preview-qa-e2e.yml", import.meta.url), "utf8");
     assert.match(manualWorkflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(manualWorkflow, /^  pull_request:/m);
-    assert.match(manualWorkflow, /human_annotation:[\\s\\S]*required:\\s*true/);
-    assert.match(manualWorkflow, /authorize_shared_cms_write:[\\s\\S]*required:\\s*true[\\s\\S]*default:\\s*false/);
-    assert.match(manualWorkflow, /if: inputs\\.authorize_shared_cms_write == true/);
+    assert.match(manualWorkflow, /human_annotation:[\s\S]*required:\s*true/);
+    assert.match(manualWorkflow, /authorize_shared_cms_write:[\s\S]*required:\s*true[\s\S]*default:\s*false/);
+    assert.match(manualWorkflow, /if: inputs\.authorize_shared_cms_write == true/);
     assert.match(manualWorkflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION/);
     assert.match(manualWorkflow, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
 });
