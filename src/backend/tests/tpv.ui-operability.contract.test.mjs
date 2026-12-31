@@ -12,21 +12,21 @@ const source = (path) => readFile(
 );
 
 function htmlScripts(html) {
-    return [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+    return [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
         .map((match) => match[1])
-        .join("\\n");
+        .join("\n");
 }
 
 test("TPV static buttons are wired or explicitly marked unavailable", async () => {
     const html = await source("#htmlTPV.txt");
     const scripts = htmlScripts(html);
-    const buttonAttributes = [...html.matchAll(/<button\\b([^>]*)>/gi)]
+    const buttonAttributes = [...html.matchAll(/<button\b([^>]*)>/gi)]
         .map((match) => match[1]);
     const buttonIds = [...new Set(buttonAttributes
-        .map((attributes) => attributes.match(/\\bid=["']([^"']+)["']/i)?.[1])
+        .map((attributes) => attributes.match(/\bid=["']([^"']+)["']/i)?.[1])
         .filter(Boolean))];
     const wiredIds = new Set([...scripts.matchAll(
-        /\\$\\(["']([^"']+)["']\\)\\.(?:onclick|addEventListener)\\s*(?:=|\\()/g
+        /\$\(["']([^"']+)["']\)\.(?:onclick|addEventListener)\s*(?:=|\()/g
     )].map((match) => match[1]));
     const unwired = buttonIds.filter((id) => !wiredIds.has(id));
 
@@ -36,9 +36,9 @@ test("TPV static buttons are wired or explicitly marked unavailable", async () =
         "only the intentionally unavailable custom-tariff tab may lack a click handler");
 
     const customTab = buttonAttributes.find((attributes) =>
-        /\\bid=["']tabPersonalizada["']/i.test(attributes)
+        /\bid=["']tabPersonalizada["']/i.test(attributes)
     );
-    assert.match(customTab || "", /\\bdisabled\\b/);
+    assert.match(customTab || "", /\bdisabled\b/);
     assert.match(customTab || "", /Pendiente de clasificación fiscal y autorización de descuentos/);
 
     for (const selector of [
@@ -49,19 +49,19 @@ test("TPV static buttons are wired or explicitly marked unavailable", async () =
     ]) {
         assert.ok(scripts.includes(selector), "dynamic control selector must be wired: " + selector);
     }
-    assert.match(scripts, /dataset\\.action/);
-    assert.match(scripts, /dataset\\.paymentKey/);
+    assert.match(scripts, /dataset\.action/);
+    assert.match(scripts, /dataset\.paymentKey/);
 });
 
 test("TPV bridge request allowlist and dispatcher cover every declared operation", async () => {
     const html = htmlScripts(await source("#htmlTPV.txt"));
     const controller = await source("src/public/tpvPageController.js");
-    const requestBlock = controller.match(/const REQUEST_TYPES = Object\\.freeze\\(\\[([\\s\\S]*?)\\]\\);/);
+    const requestBlock = controller.match(/const REQUEST_TYPES = Object\.freeze\(\[([\s\S]*?)\]\);/);
     assert.ok(requestBlock, "controller must declare a request allowlist");
     const requestTypes = [...requestBlock[1].matchAll(/["']([A-Z0-9_]+)["']/g)]
         .map((match) => match[1])
         .sort();
-    const dispatchCases = [...controller.matchAll(/case ["']([A-Z0-9_]+)["']\\s*:/g)]
+    const dispatchCases = [...controller.matchAll(/case ["']([A-Z0-9_]+)["']\s*:/g)]
         .map((match) => match[1])
         .sort();
 
@@ -101,7 +101,7 @@ test("TPV page UI uses Wix native page ACL only; no role or capability visibilit
         assert.equal(html.includes(legacyGate), false, "HTML must not filter controls using " + legacyGate);
     }
     assert.equal(controller.includes("getTpvAccessContext"), false);
-    assert.match(page, /initializeTpvPage\\(widget\\)/);
+    assert.match(page, /initializeTpvPage\(widget\)/);
     assert.match(html, /aria-live=["']polite["']/);
     assert.match(html, /aria-modal=["']true["']/);
     assert.match(html, /function handleModalKeydown/);
@@ -123,22 +123,22 @@ test("TPV Wix adapters and CMS repository stay aligned with native sources", asy
     assert.match(config, /TRANSACCIONES_TPV: "TransaccionesTPV"/);
     assert.match(config, /CONTROL_OPERATIVO: "ControlOperativo"/);
     assert.match(config, /CITAS_F2: "CitasF2"/);
-    assert.match(dataAccess, /from "@wix\\/data"/);
-    assert.match(dataAccess, /auth\\.elevate/);
-    assert.match(repository, /BUSINESS_COLLECTIONS\\.TRANSACCIONES_TPV/);
-    assert.match(repository, /BUSINESS_COLLECTIONS\\.MOVIMIENTOS_CAJA/);
-    assert.match(repository, /OPERATIONAL_COLLECTIONS\\.CONTROL_OPERATIVO/);
+    assert.match(dataAccess, /from "@wix\/data"/);
+    assert.match(dataAccess, /auth\.elevate/);
+    assert.match(repository, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+    assert.match(repository, /BUSINESS_COLLECTIONS\.MOVIMIENTOS_CAJA/);
+    assert.match(repository, /OPERATIONAL_COLLECTIONS\.CONTROL_OPERATIVO/);
 
-    assert.match(catalog, /from "@wix\\/bookings"/);
-    assert.match(catalog, /from "@wix\\/stores"/);
-    assert.match(salePreparation, /services\\.queryServices/);
-    assert.match(salePreparation, /productsV3\\.getProduct/);
-    assert.match(salePreparation, /taxCalculation\\.calculateTax/);
-    assert.match(commerce, /orders\\.createOrder/);
-    assert.match(commerce, /orderTransactions\\.addPayments/);
-    assert.match(commerce, /orderBilling\\.getOrderRefundability/);
+    assert.match(catalog, /from "@wix\/bookings"/);
+    assert.match(catalog, /from "@wix\/stores"/);
+    assert.match(salePreparation, /services\.queryServices/);
+    assert.match(salePreparation, /productsV3\.getProduct/);
+    assert.match(salePreparation, /taxCalculation\.calculateTax/);
+    assert.match(commerce, /orders\.createOrder/);
+    assert.match(commerce, /orderTransactions\.addPayments/);
+    assert.match(commerce, /orderBilling\.getOrderRefundability/);
     assert.match(directory, /contactsV5/);
-    assert.match(reservations, /extendedBookings\\.queryExtendedBookings/);
+    assert.match(reservations, /extendedBookings\.queryExtendedBookings/);
 });
 
 test("TPV cashier read does not create CajaActual; explicit session open owns bootstrap", async () => {
@@ -154,5 +154,5 @@ test("TPV cashier read does not create CajaActual; explicit session open owns bo
     assert.match(readBlock, /Reads never create state/);
     assert.match(readBlock, /NOT_INITIALIZED/);
     assert.match(readBlock, /canOpenSession/);
-    assert.match(openBlock, /initializeTpvCaja\\(traceId\\)/);
+    assert.match(openBlock, /initializeTpvCaja\(traceId\)/);
 });
