@@ -49,6 +49,107 @@ export async function getSecretValue(name) {
 }
 
 
+
+const MAPA_STAFF_RECORD_TYPES = new Set(["STAFF", "GESTORIA", "TERCERO", "CONFIG_SISTEMA"]);
+
+function mapaStaffError(code, traceId, cause = null) {
+    const error = new Error(code);
+    error.code = code;
+    if (traceId) error.traceId = String(traceId).slice(0, 128);
+    if (cause?.code) error.providerCode = String(cause.code).slice(0, 80);
+    return error;
+}
+
+function extractMapaStaffRows(parsed, traceId) {
+    const rows = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.items) ? parsed.items
+            : Array.isArray(parsed?.records) ? parsed.records
+                : Array.isArray(parsed?.dataItems) ? parsed.dataItems
+                    : null;
+    if (!rows || rows.length > 5000) {
+        throw mapaStaffError("MAPA_STAFF_SECRET_SHAPE_INVALID", traceId);
+    }
+
+    const seenThirdPartyTaxIds = new Set();
+    return rows.map((row) => {
+        if (!row || typeof row !== "object" || Array.isArray(row)) {
+            throw mapaStaffError("MAPA_STAFF_SECRET_RECORD_INVALID", traceId);
+        }
+        const data = row.data && typeof row.data === "object" && !Array.isArray(row.data)
+            ? { ...row.data }
+            : { ...row };
+        if (!data._id && (row.id || row._id)) data._id = String(row.id || row._id);
+        const recordType = typeof data.recordType === "string" ? data.recordType.trim().toUpperCase() : "";
+        if (!MAPA_STAFF_RECORD_TYPES.has(recordType)) {
+            throw mapaStaffError("MAPA_STAFF_SECRET_RECORD_TYPE_INVALID", traceId);
+        }
+        data.recordType = recordType;
+        if (data.taxId != null && typeof data.taxId !== "string") {
+            throw mapaStaffError("MAPA_STAFF_SECRET_TAX_ID_INVALID", traceId);
+        }
+        if (recordType === "TERCERO" && data.taxId) {
+            const taxId = data.taxId.trim().toUpperCase();
+            if (!taxId) throw mapaStaffError("MAPA_STAFF_SECRET_TAX_ID_INVALID", traceId);
+            if (seenThirdPartyTaxIds.has(taxId)) {
+                throw mapaStaffError("MAPA_STAFF_SECRET_DUPLICATE_TERCERO", traceId);
+            }
+            seenThirdPartyTaxIds.add(taxId);
+            data.taxId = taxId;
+        }
+        return Object.freeze(data);
+    });
+}
+
+export function createMapaStaffReader({
+    readSecret = getSecretValue,
+    now = Date.now,
+    ttlMs = SDK_CONFIG.SECURITY.SECRET_CACHE_TTL_MS,
+} = {}) {
+    let cachedRecords = null;
+    let expiresAt = 0;
+    return async function readMapaStaffRecords(traceId = null) {
+        const currentTime = now();
+        if (cachedRecords && currentTime < expiresAt) return cachedRecords;
+        let serialized;
+        try {
+            serialized = await readSecret(SECRETS.MAPA_STAFF);
+        } catch (cause) {
+            throw mapaStaffError("MAPA_STAFF_SECRET_UNAVAILABLE", traceId, cause);
+        }
+        let parsed;
+        try {
+            parsed = JSON.parse(serialized);
+        } catch {
+            throw mapaStaffError("MAPA_STAFF_SECRET_JSON_INVALID", traceId);
+        }
+        const records = extractMapaStaffRows(parsed, traceId);
+        cachedRecords = Object.freeze(records);
+        expiresAt = currentTime + Math.max(0, Math.min(Number(ttlMs) || 0, 300_000));
+        return cachedRecords;
+    };
+}
+
+export const getMapaStaffRecords = createMapaStaffReader();
+
+export async function findMapaStaffRecord({ recordType, taxId }, traceId = null) {
+    const wantedType = typeof recordType === "string" ? recordType.trim().toUpperCase() : "";
+    const wantedTaxId = typeof taxId === "string" ? taxId.trim().toUpperCase() : "";
+    if (!MAPA_STAFF_RECORD_TYPES.has(wantedType) || !wantedTaxId) {
+        throw mapaStaffError("MAPA_STAFF_LOOKUP_ARGUMENTS_INVALID", traceId);
+    }
+    const records = await getMapaStaffRecords(traceId);
+    const matches = records.filter((record) =>
+        record.recordType === wantedType &&
+        typeof record.taxId === "string" &&
+        record.taxId.trim().toUpperCase() === wantedTaxId
+    );
+    if (matches.length > 1) {
+        throw mapaStaffError("MAPA_STAFF_SECRET_DUPLICATE_MATCH", traceId);
+    }
+    return matches[0] || null;
+}
+
 const FISCAL_SYSTEM_CACHE_TTL_MS = SDK_CONFIG.SECURITY.SECRET_CACHE_TTL_MS;
 
 function fiscalConfigError(code, traceId) {
