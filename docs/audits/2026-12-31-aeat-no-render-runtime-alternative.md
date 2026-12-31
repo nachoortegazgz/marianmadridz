@@ -6,7 +6,7 @@
 ## Decisión
 Usar GitHub Actions + service containers para la batería QA y el Runtime interno efímero. Es la única vía inspeccionada que aprovecha la infraestructura ya conectada al repositorio y no requiere crear cuenta de proveedor, añadir tarjeta ni contratar recursos persistentes.
 
-El workflow `.github/workflows/aeat-disposable-runtime-e2e.yml` levanta PostgreSQL 16 como service container, construye la imagen Docker real del gateway, arranca API y worker en contenedores, comprueba `/healthz`, verifica el esquema creado en PostgreSQL y comprueba que el endpoint de jobs rechaza solicitudes cuando el transporte externo está deshabilitado. Ejecuta también la suite existente de XML/XSD y seguridad.
+El workflow genera primero los fixtures UBL con `scripts/generate-ubl-xsd-fixtures.mjs` usando Node 24, y enmascara los secretos criptográficos efímeros mediante `::add-mask::` antes de escribirlos en `GITHUB_ENV`. El workflow `.github/workflows/aeat-disposable-runtime-e2e.yml` levanta PostgreSQL 16 como service container, construye la imagen Docker real del gateway, arranca API y worker en contenedores, comprueba `/healthz`, verifica el esquema creado en PostgreSQL y comprueba que el endpoint de jobs rechaza solicitudes cuando el transporte externo está deshabilitado. Ejecuta también la suite existente de XML/XSD y seguridad.
 
 GitHub documenta los service containers como recursos Docker efímeros por job, accesibles desde el runner y destruidos al finalizar. Esto encaja con pruebas de integración reproducibles, no con hosting permanente.
 
