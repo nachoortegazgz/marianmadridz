@@ -49,7 +49,7 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 - La identidad autorizada de cliente QA y el procedimiento de custodia se definen en [QA-TESTING-POLICY](QA-TESTING-POLICY.md). Los valores de email y teléfono se guardan únicamente en secretos de entorno; este canon no reproduce sus valores.
 - Para flujos que requieren cliente identificado, no sustituir la identidad autorizada por contactos de clientas, terceros o clientes ficticios alternativos.
 - Minimizar PII en logs y evidencias: utilizar IDs de fixture, `testRunId`, `traceId` y referencias correlacionadas; no volcar payloads completos.
-- Los registros de prueba deben identificarse como tales y conservar la trazabilidad estructurada definida por la política QA.
+- La clasificación de una operación nueva como PRUEBA corresponde al operador humano. No se generan ni exigen marcadores, ni se prefijan automáticamente conceptos o referencias. La anotación descriptiva es libre y opcional; los prefijos históricos `PRUEBA-`/`QA-` solo se leen para conciliación histórica.
 
 
 ## Capas y responsabilidades
@@ -62,7 +62,7 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 ## Invariantes
 
 1. Un único código y contrato de dominio para desarrollo, pruebas y producción. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
-2. No usar interruptores globales que bloqueen writers por entorno. Cada operación valida precondiciones concretas. Se permiten gates estrechos por dominio para efectos externos explícitamente autorizados (p. ej. anotaciones QA), sin habilitar el writer general ni bloquear otras operaciones.
+2. No usar gates globales para lógica interna ni para bloquear operaciones de negocio no relacionadas. Los writers externos (SharePoint/Graph, AEAT, notificaciones y automatizaciones) conservan gates explícitos fail-closed y solo se habilitan con autorización y preflight específico. No existe writer CMS de anotaciones QA: el generador de marcadores, la colección `QAE2ESimulaciones` y su writer están retirados.
 3. Una condición incumplida devuelve error explícito y estable; no se omite validación ni se convierte en éxito parcial silencioso.
 4. Wix CMS se escribe mediante DAL, hooks y writers canónicos. Prohibido saltárselos con REST/CMS directo.
 5. No se borran registros ni se purga evidencia física. Los controles efímeros solo se retiran lógicamente bajo su contrato y autorización.
@@ -101,7 +101,7 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 - El significado del repositorio, integridad, responsabilidades y separación fuente/derivados lo gobierna [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md); el plan operativo está en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - La referencia física de estructura, metadatos condicionales y capacidades es [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` es antecedente limitado a columnas opcionales/metadatos por tipo; no define la naturaleza del dato ni autoriza transformaciones.
-- La integración documental es unidireccional Wix SSOT → Graph → SharePoint; nunca hay write-back a Wix. Los dominios de negocio no exportan payloads hasta aprobar DTOs específicos; el worker actual emite solo metadatos opacos. QA exporta manualmente únicamente anotaciones sintéticas allowlisted desde `QAE2ESimulaciones`.
+- La integración documental prevista es unidireccional Wix SSOT → Graph → SharePoint; nunca hay write-back a Wix. Los dominios de negocio no exportan payloads hasta aprobar DTOs específicos. Los writers app-only Wix y de trazabilidad permanecen deshabilitados; la anotación delegada manual del operador es un canal distinto. No existe exportación QA desde `QAE2ESimulaciones`, ni debe recrearse.
 - Ingesta, validadores, creación de carpetas, Purview y DLP no se consideran implementados hasta evidencia de ejecución.
 - SharePoint es custodia documental; no certifica Veri*Factu, no acredita remisión AEAT ni sustituye los sistemas fuente.
 

@@ -1,14 +1,14 @@
 # Guía operativa rápida — Marian Madrid
 
-**Revisión:** 2026-12-23. **Estado y secuencia únicos:** [STATE-NOW](STATE-NOW.md).  
-Esta guía resume invariantes operativos. No mantiene snapshots propios de SHA, PR, tenant, automatizaciones ni permisos: esos datos se consultan en STATE-NOW y en las lecturas fechadas enlazadas.
+**Revisión:** 2026-12-31. **Estado y secuencia únicos:** [STATE-NOW](STATE-NOW.md).  
+Esta guía resume invariantes; no mantiene snapshots independientes de SHA, PR, tenant, automatizaciones ni permisos.
 
 ## Autoridad y arquitectura
 
 - Wix Apps gobierna sus entidades nativas; Wix CMS, las entidades y proyecciones propias.
 - GitHub `main` + SHA gobierna el código versionado; no acredita la revisión instalada en Wix.
 - SharePoint es custodia documental/evidencial; no es ledger ni fuente transaccional.
-- Wix backend → Microsoft Graph → SharePoint es el único writer previsto. Power Automate solo alertas y conciliación auxiliar.
+- Wix backend → Microsoft Graph → SharePoint es el writer previsto. Power Automate se limita a alertas y conciliación auxiliar.
 - RawSourceOutbox y el circuito RAW paralelo están retirados; no recrearlos ni introducir writers alternativos.
 
 ## Reservas F1/F2
@@ -23,16 +23,17 @@ Esta guía resume invariantes operativos. No mantiene snapshots propios de SHA, 
 
 - TPV MVP: efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones en efectivo, movimientos, arqueo X, cierre Z e histórico.
 - Tarjeta/Bizum son confirmaciones externas anotadas por el operador; no captura PSP.
-- Acceso: roles Wix exactos STAFF/PROPIETARIO; backend central valida roles MEMBER server-side y mantiene ruta USER Bookings Staff. STAFF no ejecuta operaciones manager-only.
-- Caja de referencia de apertura: 300 EUR. `tpvCierres.web.js` es el único writer de cierre Z. `HistoricoCierresZ` es read-only. Segundo recuento completo prevalece.
+- Acceso: roles Wix exactos STAFF/PROPIETARIO; backend central valida roles MEMBER server-side y mantiene ruta USER. STAFF no ejecuta operaciones manager-only.
+- `tpvCierres.web.js` es el único writer de cierre Z. `HistoricoCierresZ` es read-only. Segundo recuento completo prevalece.
 - No asumir que Sandbox/Preview aísla todas las colecciones o efectos. Verificar el data plane y el read-back según STATE-NOW.
 
-## CMS QA y SharePoint
+## CMS, anotaciones y SharePoint
 
-- El contrato de anotaciones usa la colección NATIVE real `QAE2ESimulaciones`, con `testRunId`, marcador QA y esquema sintético allowlisted; no crear colecciones QA paralelas. La escritura E2E solo procede cuando Sandbox CMS esté confirmado visualmente y los efectos externos estén contenidos.
-- No clasificar registros por fecha, importe o estado. No borrar filas heredadas sin identidad QA demostrable y scope exacto.
-- La bandera global `SHAREPOINT_SYNC_CONFIG.ENABLED` fue retirada en PR #2074. El cron horario `syncSharePointRegistryJob` invoca el runner incremental sin esa bandera; `QA_ANNOTATIONS_SYNC_ENABLED=false` sigue cerrando el writer QA manual. La ejecución en Wix Runtime y el permiso Graph app-only de escritura/read-back siguen sin acreditarse.
-- El preflight Graph es read-only. La ruta normal de sync ya está habilitada en código; antes de declarar aceptación operativa deben verificarse ruta/ACL app-only, upload/read-back/checksum desde Wix Runtime y conciliación E2E. En Preview, Wix App collections permanecen LIVE; no realizar escrituras sobre Bookings, Orders o Payments.
+- El generador de marcadores QA, el prefijado automático, la colección `QAE2ESimulaciones` y su writer CMS están retirados. No recrearlos ni crear colecciones/bibliotecas QA paralelas.
+- La clasificación de operaciones nuevas corresponde al operador humano. La anotación descriptiva es libre y opcional; los prefijos históricos `PRUEBA-` y `QA-` solo se leen para conciliación histórica.
+- Las escrituras SharePoint desde Wix permanecen cerradas: `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`. El cron declarado no implica ejecución ni habilitación; el runner debe fallar cerrado antes de leer/escribir Graph.
+- La anotación delegada SharePoint realizada por el operador es independiente del writer app-only Wix. No habilita cron, Graph app-only, sync de negocio ni writers de trazabilidad.
+- No modificar ni borrar registros históricos por heurísticas. No realizar escrituras en Bookings, Orders o Payments desde un supuesto Preview/Test Site compartido.
 
 ## Fiscalidad y efectos externos
 
@@ -43,6 +44,6 @@ Esta guía resume invariantes operativos. No mantiene snapshots propios de SHA, 
 
 1. Consultar [STATE-NOW](STATE-NOW.md) y confirmar HEAD, PR, issues, checks y estado tenant.
 2. Seguir el plan único de aceptación y los bloqueos en STATE-NOW.
-3. Usar [contrato QA CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md), [contrato TPV](TPV-UNIFIED-FLOW.md), [plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) y [matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
-4. Registrar evidencia con SHA, entorno, identidad, testRunId, traceId, persistencia/read-back y resultado.
+3. Usar [contrato QA CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md) solo como evidencia histórica de retirada; no ejecutar sus antiguos writers. Usar [contrato TPV](TPV-UNIFIED-FLOW.md) y [plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
+4. Registrar evidencia con SHA, entorno, identidad, traceId, persistencia/read-back y resultado. La clasificación PRUEBA la realiza el operador, no un generador.
 5. Actualizar STATE-NOW solo con evidencia observada. CI, lectura tenant y Runtime son capas distintas.
