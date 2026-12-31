@@ -59,3 +59,12 @@ La última auditoría tenant documentada (#2291) observó Wix Editor clásico, V
 5. Obtener permisos de administración GitHub para proteger `main` y verificar required checks.
 
 **Regla:** ningún PASS offline equivale a Runtime/E2E. No declarar release GO sin read-back y aceptación operativa.
+
+
+## Referencia funcional histórica exigida por contrato
+
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Es una referencia histórica contractual; no es HEAD actual ni evidencia de publicación o Runtime.
+
+TPV y lectores operan sobre la **misma colección física `MovimientosCaja`**. **No hay dos colecciones físicas ni una caja unificada**; distinguir ledger físico, proyecciones y fuentes nativas por contrato.
+
+Release comercial permanece **NO-GO** hasta completar aceptación Runtime/E2E, conciliación y criterios del propietario.
