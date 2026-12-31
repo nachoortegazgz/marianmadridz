@@ -22,7 +22,7 @@ Se revalidaron GitHub, Wix REST/CMS read-only y código. No se ejecutaron Wix Ru
 ## Wix live — solo lectura
 - Stores: 24 productos, todos 21% (23 heredan Productos; uno tiene asignación explícita). Bookings: 94 servicios, 70 visibles/24 ocultos; grupo predeterminado Servicios 21%.
 - ControlOperativo=199: 5 COMPENSATION COMPLETED, 2 WEBHOOK_CLAIM FAILED_RETRYABLE, 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
-- CitasF2=25; 19 bookings nativos CANCELED/PAID no tienen proyección. CajaActual=1 singleton OPEN con apertura 300 EUR.
+- CitasF2=25; 19 bookings nativos CANCELED/PAID no tienen proyección. CajaActual=1 singleton OPEN con cash/expected/counted=300 EUR, difference=0 y posIntegrationStatus=PENDING_RECONCILIATION; MovimientosCaja=1 QA sintético y TransaccionesTPV=14 QA simuladas.
 - Issue #523 reabierta P0 por 19 cancelaciones pagadas sin proyección/ledger. No se realizaron escrituras.
 - Rol de Members Area propietario: el conector no expone el GUID; no se inventa ni se cambia el contrato.
 
