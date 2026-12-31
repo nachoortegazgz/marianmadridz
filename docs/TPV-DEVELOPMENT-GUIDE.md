@@ -279,3 +279,24 @@ No fusionar, publicar ni activar pagos, automatizaciones, notificaciones o remis
 [ESPECIFICACIONES TPV 2.md](../ESPECIFICACIONES%20TPV%202.md) se conserva como fuente de entrada histórica para trazabilidad, pero no es SSOT ni guía ejecutable. Sus requisitos útiles quedan incorporados aquí; las propuestas incompatibles o no demostradas quedan identificadas en §17. No borrar el archivo original sin autorización y política de archivo.
 
 **Regla de mantenimiento:** esta guía define el cómo y los contratos TPV. [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) mantiene la decisión canónica de flujo/errores y el backlog ordena trabajo; [src/backend/tpv/README.md](../src/backend/tpv/README.md) mantiene el mapa del código; [STATE-NOW](STATE-NOW.md) mantiene estados y evidencias. No duplicar estado operativo en este documento.
+
+
+## 19. Interfaz táctil, teclado numérico y conciliación nativa — 2026-12-31
+
+La UI de `#htmlTPV.txt` sigue el principio del wireframe de [Domestika — Interfaz de usuario para terminal de punto de venta](https://www.domestika.org/es/projects/98659-interfaz-de-usuario-para-terminal-de-punto-de-venta-tpv): retícula modular, botones grandes aptos para tacto y módulos reubicables según resolución. El tema actual usa cabecera grafito, superficies gris claro, botones de acción primaria verdes, catálogo en mosaico y totales con jerarquía reforzada. Es una adaptación de los principios, no una copia de recursos gráficos.
+
+El teclado numérico de pago:
+- Escribe únicamente en `#paymentAmount`; no crea operaciones, pagos ni escrituras CMS.
+- Ofrece dígitos, coma decimal, retroceso y limpiar; limita a dos decimales y mantiene entrada física.
+- Se habilita/oculta con el mismo predicado `canPreparePayment` que gobierna el importe y `addPayment`.
+- Conserva la ruta existente `renderPaymentSummary` → `addPayment` → `SALE_REGISTER`; no elude cotización fiscal, sesión abierta, permisos, confirmación externa o idempotencia.
+- Tiene etiquetas accesibles, controles táctiles de 48–64 px, foco visible y reduced-motion.
+
+La conciliación de código y tenant del 2026-12-31 se documenta en [auditoría de UI, wiring y Wix](audits/2026-12-31-tpv-ui-native-wix-reconciliation.md). Puntos clave:
+- Servicios vendibles se leen de Wix Bookings Services V2; productos/variantes de Stores Catalog V3; precios e impuestos se vuelven a verificar en backend.
+- Clientes se consultan en Wix CRM Contacts V5; pedidos y anotaciones de pago usan Wix eCommerce Orders/Order Transactions; impuestos usan `taxCalculation.calculateTax`.
+- `ServiciosCatalogo` y `ComplementosCatalogo` son espejos/auxiliares propios, no autoridad de catálogo vendible. La lectura actual encontró 70 servicios visibles Bookings con 70/70 IDs presentes en CMS, más 24 IDs CMS fuera del catálogo visible; 34 add-ons nativos coincidentes y 37 IDs CMS adicionales.
+- Los 8 registros actuales de `TransaccionesTPV` son QA simulados; el registro actual de `MovimientosCaja` también está marcado QA. Los recuentos no demuestran una venta real ni conciliación E2E.
+- No se habilitan BONO, TARJETA_REGALO ni OTROS; tarjeta/Bizum requieren confirmación del proveedor externo y el TPV no realiza captura PSP.
+
+La aceptación estática del wiring y del teclado se cubre en `src/backend/tests/tpv-widget.contract.test.mjs`. Continúan pendientes Runtime Wix autenticado, accesibilidad con lector real y conciliación E2E de una operación autorizada. El estado release permanece NO-GO hasta esas pruebas.
