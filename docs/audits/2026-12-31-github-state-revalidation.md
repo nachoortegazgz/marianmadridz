@@ -4,36 +4,36 @@
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Rama: `main`.
-- Último HEAD documental: `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
-- Último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
-- PR abiertas: **0** (consulta GitHub API `GET /pulls?state=open`).
-- Issues abiertas: **32** (consulta GitHub API `GET /issues?state=open`, excluyendo PR).
-- Último commit de código: `fix(tpv): improve modal accessibility and verify Wix Apps contracts`; los commits #2292, #2293 y #2294 posteriores solo modifican documentación.
+- Último HEAD documental verificado antes de esta PR: `3375b4aaf5ecd2023f79608843df71c7775c5593`.
+- Último baseline de código funcional validado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- PR abiertas: **0**; issues abiertas: **32**.
 - RELEASE: **NO-GO**.
 
-## CI del código y del HEAD documental
+## CI
 
-- Baseline de código `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`: Backend [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226), Documentation [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190) y Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283): SUCCESS.
-- HEAD documental `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`: Backend [52896919941](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919941) y Documentation [52896919919](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919919): SUCCESS. Wix platform guards no se reejecutó porque los commits posteriores solo modifican documentación.
-
-Estos runs acreditan validación offline/documental y guardas de plataforma en el SHA funcional indicado; no acreditan sincronización Wix, publicación, Runtime autenticado ni E2E.
+- Backend offline quality gates — HEAD documental `3375b4aaf5ecd2023f79608843df71c7775c5593`: [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) — SUCCESS.
+- Documentation quality — HEAD documental `3375b4aaf5ecd2023f79608843df71c7775c5593`: [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876) — SUCCESS.
+- Wix platform guards: PASS en baseline funcional `7cf91d1...`, run 52893779283; no se reejecutó en los commits documentales.
+- Branch protection: no verificada (último endpoint consultado devolvió HTTP 403).
 
 ## Integraciones recientes confirmadas
 
 | PR | Resultado | Merge SHA |
 |---|---|---|
-| #2279 — retirar generación de marcadores QA de runners E2E | MERGED | `7953b32627ab17558e38f2d091b1a636ed1e1800` |
-| #2280 — ventana 15 días y pago NO_FEE | MERGED | `6fe9029a1ea6034a17d904818fc0d51b6d5594f3` |
-| #2281 — retirar Pricing Plans del flujo público de reservas | MERGED | `8a827dabedbcc07c12312708dc97e7d544fa4454` |
-| #2282 — contrato TPV V1 de medios de pago | MERGED | `961a029fa4cf6e558e4fc8cfe43bc66984e545cb` |
-| #2285 — contratos Capa 1, trazas y retirada de generación automática QA | MERGED | `855dee45b0151dfb150d1a435d7b697109989865` |
-| #2288 — capacidades explícitas de interfaz TPV | MERGED | `12495ad222f637987e48ce63c731685bba47663e` |
-| #2289 — actualización documental post-Capa 1 | MERGED | `b5900b38386850d2f7b1e0261669c51ef2a0006b` |
-| #2293 — consolidación documental y deuda | MERGED | `75a065040a33759c3993ecd241a49e50e8a68b45` |
-| #2292 — retirada de contratos QA obsoletos y alineación de canon/trazabilidad | MERGED | `b82e90f14de7989912c5fb930a6990121fe1dd4f` |
-| #2294 — consolidación de STATE-NOW sin snapshots duplicados | MERGED | `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e` |
+| #2279 | MERGED | `7953b32627ab17558e38f2d091b1a636ed1e1800` |
+| #2280 | MERGED | `6fe9029a1ea6034a17d904818fc0d51b6d5594f3` |
+| #2281 | MERGED | `8a827dabedbcc07c12312708dc97e7d544fa4454` |
+| #2282 | MERGED | `961a029fa4cf6e558e4fc8cfe43bc66984e545cb` |
+| #2285 | MERGED | `855dee45b0151dfb150d1a435d7b697109989865` |
+| #2288 | MERGED | `12495ad222f637987e48ce63c731685bba47663e` |
+| #2289 | MERGED | `b5900b38386850d2f7b1e0261669c51ef2a0006b` |
+| #2293 | MERGED | `75a065040a33759c3993ecd241a49e50e8a68b45` |
+| #2292 | MERGED | `b82e90f14de7989912c5fb930a6990121fe1dd4f` |
+| #2294 | MERGED | `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e` |
+| #2295 | MERGED | `59e2ae255076f025fb8c0940555434ab01b1e868` |
+| #2297 | MERGED | `3375b4aaf5ecd2023f79608843df71c7775c5593` |
 
-La PR #2279, pendiente en el informe anterior, ya está integrada. Las PR documentales #2293/#2292/#2294 están integradas. La última consulta de PR abiertas está vacía.
+PR #2296 se cerró sin merge por supersesión; su contenido se trasladó a #2297. La consulta posterior a #2297 confirmó cero PR abiertas.
 
 ## Revisión de código y deuda
 
