@@ -448,7 +448,9 @@ try {
     assert.ok(phoneValue.trim().length >= 6, "BOOKING_QA_MEMBER_PHONE_MISSING");
 
     const preferences = frame.locator("#inputPreferences");
-    if (humanAnnotation && await preferences.count()) await preferences.fill(humanAnnotation);
+    assert.equal(await preferences.count(), 1, "BOOKING_QA_HUMAN_ANNOTATION_FIELD_MISSING");
+    await preferences.fill(humanAnnotation);
+    assert.equal(await preferences.inputValue(), humanAnnotation, "BOOKING_QA_HUMAN_ANNOTATION_NOT_RETAINED");
 
     const payment = frame.locator("input[name='channelType']:checked");
     report.paymentChannel = await payment.getAttribute("value");
