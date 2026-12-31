@@ -3,8 +3,8 @@
 **Corte:** 2026-12-31 · **Fuente canónica:** [docs/STATE-NOW.md](docs/STATE-NOW.md).
 
 ## GitHub verificado
-- HEAD `main`: `91c199e07ec04331a8c47c0fa699a2551ee4b661` (PR #2337, #2338, #2339, #2341, #2342, #2343, #2344, #2348, #2349 y #2350 integradas).
-- PR #2339, #2343, #2348, #2349 y #2350: CI Backend/Wix guards PR y post-merge SUCCESS. PR #2344: Backend/Documentation PR y post-merge SUCCESS.
+- Base funcional `main`: `91c199e07ec04331a8c47c0fa699a2551ee4b661`; PR #2351 documental fusionada en `3bb1e4c602715e966c6f12269ef83ed304b2b8ef`. PR funcionales #2337, #2338, #2339, #2341, #2342, #2343, #2344, #2348, #2349 y #2350 integradas.
+- PR #2339, #2343, #2348, #2349 y #2350: CI Backend/Wix guards PR y post-merge SUCCESS. PR #2344: Backend/Documentation PR y post-merge SUCCESS. PR #2351: Backend/Documentation PR y post-merge SUCCESS.
 - PR #2337/#2338/#2341/#2342 también integradas; ramas duplicadas #2340/#2345–#2347 cerradas sin merge.
 - RELEASE: **NO-GO**.
 
