@@ -267,11 +267,7 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
 }
 
 function buildEditorPreviewPageUrl(rootValue, pagePath) {
-    const url = new URL(rootValue);
-    const rootPath = url.pathname.replace(/\/+$/, "");
-    url.pathname = rootPath + "/" + String(pagePath || "").replace(/^\/+/, "");
-    url.hash = "";
-    return url.toString();
+    return resolvePreviewUrl(rootValue, pagePath);
 }
 
 async function navigateEditorPreviewToPage(page, rootUrl, pagePath, label) {
