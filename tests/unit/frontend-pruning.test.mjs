@@ -72,3 +72,11 @@ test("legacy money helper is the canonical exact-rounding function", () => {
     assert.equal(_roundMoney(1.005), roundMoney(1.005));
     assert.equal(_roundMoney(-12.345), roundMoney(-12.345));
 });
+
+test("service page supports Bookings services only and has no Pricing Plans purchase path", async () => {
+    const servicePage = await read("../../src/pages/Pagina de servicio 2.xnfr4.js");
+    assert.ok(!servicePage.includes("@wix/site-pricing-plans"));
+    assert.ok(!servicePage.includes("handlePricingPlanPurchase"));
+    assert.ok(!servicePage.includes("PRICING_PLAN"));
+    assert.ok(!servicePage.includes("Comprar bono"));
+});

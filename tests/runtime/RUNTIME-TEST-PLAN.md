@@ -101,7 +101,7 @@ La existencia de workflows no es evidencia Runtime. Un resultado read-only acred
 Suite: `src/backend/tests/frontend.editor-preflight.contract.test.mjs`, registrada en `src/backend/tests/run-layer2.mjs`.
 
 - IDs de elementos Wix: `#htmlWidgetCustomService`, `#errorBanner`, `#html1`, `#html2`, `#htmlTPV`, y los selectores de administración `#htmlAdministracion` / `#htmlAdmin`.
-- Compra de bono: `checkout.startOnlinePurchase(pricingPlanId)` con `catalogEntryType="PRICING_PLAN"`.
+- La página de servicio acepta exclusivamente `catalogEntryType="SERVICE"` con `serviceId`; las entradas heredadas `PRICING_PLAN` se rechazan y no tienen CTA ni checkout en el flujo público.
 - Reserva ONLINE: `requiresPayment=true` navega a `checkoutUrl`; reserva PRESENCIAL abre `ConfirmacionReserva` mediante lightbox. No intercambiar ambos canales.
 - Query de Preview: `mergeLocationQuery` conserva `rc=test-site` y los parámetros funcionales `serviceId`, `slug` y `addOnIds` al pasar de página de servicio al calendario.
 - Cinco widgets HTML: protocolo v1, bridgeId, nonce CSPRNG de 256 bits (64 hex), validación de origen HTTPS permitido y envío al origen padre exacto. Los controles de origen se verifican según el transporte real de cada iframe; no se degrada a wildcard.
@@ -110,7 +110,6 @@ Suite: `src/backend/tests/frontend.editor-preflight.contract.test.mjs`, registra
 
 | Caso | Preparación / ejecución permitida | Evidencia y límite |
 |---|---|---|
-| E3-PV-01 — compra de bono `PRICING_PLAN` | Verificar en Preview el catálogo/CTA y la ruta de compra sin confirmar un pedido ni completar checkout. Para ejecutar la compra funcional se requiere autorización QA independiente, sandbox de pagos confirmado, plan de prueba y automatizaciones/notificaciones externas auditadas. | Guardar captura y traceId. No usar tarjetas reales ni activar compra en este preflight. |
 | E3-PV-02 — reserva dual F1 + F2 | Verificar selección de dos fases, exposición de slots y DTO esperado sin enviar `MM_BOOK`. La reserva real requiere autorización QA independiente, identidad QA y confirmación de aislamiento CMS Sandbox. | Contratos offline no demuestran creación F1/F2 en Runtime. No generar reservas durante E3.0 estático. |
 | E3-PV-03 — query `?rc=test-site` | Abrir la URL Preview aprobada `https://www.marianmadrid.es/tpv?rc=test-site` y navegar por rutas de servicio/calendario en modo read-only. Comprobar `rc`, `serviceId`, `slug` y `addOnIds` en la URL/estado resultante. | No alterar catálogo ni CMS. Si Wix Editor Preview no conserva el parámetro, registrar URL y traceId; no corregirlo con una navegación que elimine query. |
 | E3-PV-04 — devoluciones TPV | Solo inspección de disponibilidad de UI/guards y estado actual en modo read-only. No enviar `REFUND`, no invocar proveedor y no crear compensación. | QA-040 Runtime sigue pendiente; la devolución externa requiere una transacción QA identificada y autorización explícita separada. |

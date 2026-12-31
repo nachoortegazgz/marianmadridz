@@ -46,12 +46,12 @@ test('SERVICE-ROUTE-02 canonical route remains a safe absolute site path', () =>
   assert.ok(!match[1].startsWith('//'), 'route is not protocol-relative');
 });
 
-test("SERVICE-ROUTE-03 pricing plan purchase requires an authenticated member session", () => {
-  assert.match(pageSource, /import wixMembersFrontend from "wix-members-frontend"/);
-  assert.match(pageSource, /async function ensureMemberSession\(\)/);
-  assert.match(pageSource, /const memberReady = await ensureMemberSession\(\)/);
-  assert.match(pageSource, /checkout\.startOnlinePurchase/);
-  assert.ok(pageSource.indexOf("const memberReady = await ensureMemberSession()") < pageSource.indexOf("checkout.startOnlinePurchase"));
+test("SERVICE-ROUTE-03 service page has no Pricing Plans purchase or member-checkout path", () => {
+  assert.doesNotMatch(pageSource, /@wix\/site-pricing-plans/);
+  assert.doesNotMatch(pageSource, /wixMembersFrontend/);
+  assert.doesNotMatch(pageSource, /handlePricingPlanPurchase/);
+  assert.doesNotMatch(pageSource, /checkout\.startOnlinePurchase/);
+  assert.doesNotMatch(pageSource, /PRICING_PLAN|pricingPlanId|Comprar bono/);
 });
 
 

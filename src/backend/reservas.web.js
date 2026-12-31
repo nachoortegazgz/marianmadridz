@@ -524,9 +524,13 @@ export async function _getServiceBySlugOrIdInternal(slugOrId, externalTraceId = 
         const nextVisited = new Set(visited);
         nextVisited.add(cycleKey);
         const catalogEntryType = _safeTrim(_readField(service, "catalogEntryType")).toUpperCase();
-        const mapped = catalogEntryType === "PRICING_PLAN"
-            ? _mapPricingPlanToDTO(service)
-            : await _mapServiceImport2ToUX(service, traceId, nextVisited);
+        if (catalogEntryType && catalogEntryType !== "SERVICE") {
+            return {
+                status: "ERROR", data: null,
+                error: { code: "SERVICE_NOT_AVAILABLE", message: "Catalog entry is not a bookable service." },
+            };
+        }
+        const mapped = await _mapServiceImport2ToUX(service, traceId, nextVisited);
         _cacheSetBounded(serviceCatalogRAM, clean, { data: mapped, timestamp: Date.now() }, CACHE_MAX_SIZE);
         if (mapped.serviceId) _cacheSetBounded(serviceCatalogRAM, mapped.serviceId, { data: mapped, timestamp: Date.now() }, CACHE_MAX_SIZE);
         if (mapped.slug) _cacheSetBounded(serviceCatalogRAM, mapped.slug, { data: mapped, timestamp: Date.now() }, CACHE_MAX_SIZE);
@@ -792,9 +796,6 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
 
 function _isPublicOnlineBookableService(service) {
     if (!service || service.clientHidden === true) return false;
-    // Pricing Plans are a separate purchasable catalog entry, not a Bookings
-    // service; they do not carry the native onlineBooking.enabled flag.
-    if (service.catalogEntryType === "PRICING_PLAN") return true;
     return service.nativeOnlineBookingEnabled === true;
 }
 
@@ -805,61 +806,6 @@ function _normalizeRecommendations(value) {
         .split(/\r?\n/)
         .map((line) => _safeTrim(line).replace(/^[•·▪*-]\s*/, ""))
         .filter(Boolean);
-}
-
-function _mapPricingPlanToDTO(row) {
-    const pricingPlanId = _safeTrim(_readField(row, "pricingPlanId"));
-    const rawSessionCount = Number(_readField(row, "sessionCount"));
-    const slug = _safeSlugOrId(_readField(row, "slug"));
-    const title = _safeTrim(_readField(row, "title"));
-    const price = Number(_readField(row, "price"));
-    const currency = _safeTrim(_readField(row, "currency") || "EUR").toUpperCase();
-
-    if (!_looksLikeGuid(pricingPlanId)) {
-        throw new Error("ServiciosCatalogo invalid: pricingPlanId missing or not a GUID");
-    }
-    if (!Number.isSafeInteger(rawSessionCount) || rawSessionCount < 1) {
-        throw new Error("ServiciosCatalogo invalid: sessionCount must be a positive integer");
-    }
-    if (!slug || !_safeTrim(_readField(row, "slug"))) {
-        throw new Error("ServiciosCatalogo invalid: pricing plan slug missing or invalid");
-    }
-    if (!title) {
-        throw new Error("ServiciosCatalogo invalid: pricing plan title missing");
-    }
-    if (!Number.isFinite(price) || price < 0) {
-        throw new Error("ServiciosCatalogo invalid: pricing plan price missing or invalid");
-    }
-    if (!/^[A-Z]{3}$/.test(currency)) {
-        throw new Error("ServiciosCatalogo invalid: pricing plan currency must be ISO 4217");
-    }
-
-    const recommendations = _normalizeRecommendations(_readField(row, "recomendaciones"));
-    return {
-        catalogEntryType: "PRICING_PLAN",
-        pricingPlanId,
-        sessionCount: rawSessionCount,
-        slug,
-        title,
-        description: _safeTrim(_readField(row, "description")) || null,
-        tagLine: _safeTrim(_readField(row, "tagLine")) || null,
-        price,
-        currency,
-        location: _safeTrim(_readField(row, "location")) || null,
-        mainMedia: _extractMediaUrl(_readField(row, "mainMedia")),
-        recommendations,
-        clientHidden: _readField(row, "clientHidden") === true,
-        allowCombine: false,
-        linkedPhases: null,
-        totalDuration: 0,
-        phase1Duration: 0,
-        phase2Duration: 0,
-        exposureDuration: 0,
-        onlinePayment: true,
-        inPersonPayment: false,
-        addOnOptions: [],
-        primaryActionLabel: "Comprar bono",
-    };
 }
 
 export async function _mapServiceImport2ToUX(row, traceId = null, visited = new Set()) {
@@ -935,6 +881,11 @@ export function _toPublicService(service) {
     };
     const text = (value) => typeof value === "string" ? _safeTrim(value) : "";
     const catalogEntryType = text(service.catalogEntryType).toUpperCase() || "SERVICE";
+    if (catalogEntryType !== "SERVICE") {
+        const error = new Error("Public catalog DTO only supports Bookings services");
+        error.code = "SERVICE_NOT_AVAILABLE";
+        throw error;
+    }
     const recommendations = Array.isArray(service.recommendations)
         ? service.recommendations
             .filter((item) => typeof item === "string")
@@ -985,10 +936,6 @@ export function _toPublicService(service) {
             .filter((item) => item._valid)
             .map(({ _valid, ...item }) => item)
         : [];
-    const pricingPlanId = _looksLikeGuid(service.pricingPlanId)
-        ? _safeTrim(service.pricingPlanId)
-        : "";
-
     const common = {
         catalogEntryType,
         slug: text(service.slug),
@@ -1010,16 +957,6 @@ export function _toPublicService(service) {
         clientHidden: service.clientHidden === true,
         primaryActionLabel: text(service.primaryActionLabel),
     };
-
-    if (catalogEntryType === "PRICING_PLAN") {
-        return {
-            ...common,
-            pricingPlanId,
-            sessionCount: Number.isSafeInteger(Number(service.sessionCount)) && Number(service.sessionCount) > 0
-                ? Number(service.sessionCount)
-                : 0,
-        };
-    }
 
     const allowCombine = parseAllowCombine(service.allowCombine);
     if (allowCombine === null) {

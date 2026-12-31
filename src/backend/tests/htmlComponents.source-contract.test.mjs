@@ -456,9 +456,10 @@ test("service widget shows base service price and duration; add-ons remain in th
   assert.match(serviceHtml, /state\.baseDurationMinutes > 0/);
   assert.match(serviceHtml, /el\("servicePrice"\)\.textContent = formatPrice\(state\.price\)/);
   assert.match(serviceHtml, /service\.primaryActionLabel/);
-  assert.match(serviceHtml, /catalogEntryType === "PRICING_PLAN"[\s\S]*?Precio del bono/);
-  assert.match(serviceHtml, /state\.sessionCount === 1 \? "1 sesión incluida"/);
-  assert.match(serviceHtml, /Bono de sesiones para utilizar en Marian Madrid/);
+  assert.match(serviceHtml, /catalogEntryType !== "SERVICE" \|\| !serviceId/);
+  assert.match(serviceHtml, /"Precio desde"/);
+  assert.match(serviceHtml, /"Reservar cita"/);
+  assert.doesNotMatch(serviceHtml, /PRICING_PLAN|pricingPlanId|sessionCount|Comprar bono|Precio del bono/);
   assert.match(calendarHtml, /function renderAddons\(\)/);
   assert.match(calendarHtml, /function selectedAddOnSelections\(\)/);
 });
