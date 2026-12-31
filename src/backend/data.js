@@ -6,7 +6,7 @@ movements separately from fiscal invoice records.
 /*
 =============================================================================
 MODULE: backend/data.js
-VERSION: v5021-TPV-PHYSICAL-LEDGER-SEPARATED
+VERSION: v5022-CITAS-DATETIME-NORMALIZATION
 REPO: https://github.com/nachoortegazgz/marianmadridz.git
 RESPONSIBILITY: Validación de esquemas CMS con rutas físicas TPV separadas
                 de las validaciones fiscales de documentos.
