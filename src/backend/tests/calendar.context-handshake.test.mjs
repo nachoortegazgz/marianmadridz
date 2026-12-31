@@ -79,11 +79,15 @@ test("booking widgets retain responsive single-column layouts on narrow viewport
     assert.match(calendarWidget, /@media \(max-width:768px\)/);
     assert.match(calendarWidget, /@media \(max-width:480px\)/);
     assert.match(calendarWidget, /\.booking-hero, \.layout \{ grid-template-columns:1fr; \}/);
-    assert.match(calendarWidget, /#root\.widget-container \{ height:auto; max-height:none; overflow:visible/);
+    assert.match(calendarWidget, /#root\.widget-container \{ width:100%; max-width:1440px; min-height:100dvh; height:auto; max-height:none; overflow:visible/);
+    assert.match(calendarWidget, /body \{ min-height:100dvh; height:auto; overflow:visible; \}/);
+    assert.doesNotMatch(calendarWidget, /body \{ height:100dvh; overflow:hidden; \}/);
     assert.match(serviceWidget, /@media \(max-width:900px\)/);
     assert.match(serviceWidget, /@media \(max-width:600px\)/);
     assert.match(serviceWidget, /\.hero, \.service-grid \{ grid-template-columns:1fr; \}/);
-    assert.match(serviceWidget, /\.widget \{ height:auto; max-height:none; min-height:100dvh; overflow:visible/);
+    assert.match(serviceWidget, /\.widget \{ width:100%; max-width:1440px; min-height:100dvh; height:auto; max-height:none; overflow:visible/);
+    assert.match(serviceWidget, /body \{ min-height:100dvh; height:auto; overflow:visible; \}/);
+    assert.doesNotMatch(serviceWidget, /body \{ height:100dvh; overflow:hidden; \}/);
 });
 
 test("changing calendar service invalidates outstanding availability responses without resetting sequence IDs", async () => {
@@ -100,4 +104,26 @@ test("calendar time slots do not create a nested scroll area", async () => {
         widget.indexOf("</style>", widget.indexOf('<style id="mm-viewport-layout">'))
     );
     assert.match(viewportCss, /\.slots-grid \{ max-height:none; overflow:visible; \}/);
+});
+
+test("booking widgets use natural document height and do not nest scroll containers", async () => {
+    const [serviceWidget, calendarWidget] = await Promise.all([
+        readFile(resolve(repositoryRoot, "#htmlWidgetCustomService.txt"), "utf8"),
+        readFile(resolve(repositoryRoot, "#html1.txt"), "utf8")
+    ]);
+    for (const [label, widget, rootSelector] of [
+        ["service", serviceWidget, "\\.widget"],
+        ["calendar", calendarWidget, "#root\\.widget-container"]
+    ]) {
+        const viewportCss = widget.slice(
+            widget.indexOf('<style id="mm-viewport-layout">'),
+            widget.indexOf("</style>", widget.indexOf('<style id="mm-viewport-layout">'))
+        );
+        assert.match(viewportCss, new RegExp(rootSelector + " \\{[^}]*height:auto; max-height:none; overflow:visible"));
+        assert.match(viewportCss, /body \\{ min-height:100dvh; height:auto; overflow:visible; \\}/);
+        assert.doesNotMatch(viewportCss, /body \\{ height:100dvh; overflow:hidden; \\}/);
+    }
+    const calendarBase = calendarWidget.slice(0, calendarWidget.indexOf('<style id="mm-viewport-layout">'));
+    assert.match(calendarBase, /\\.slots-grid\\s*\\{[^}]*max-height:260px; overflow:auto/);
+    assert.match(calendarWidget, /\\.slots-grid \\{ max-height:none; overflow:visible; \\}/);
 });
