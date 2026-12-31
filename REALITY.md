@@ -1,25 +1,34 @@
 # REALITY — observación consolidada
 
-**Corte GitHub:** 2026-12-31 · **Fuente canónica:** [docs/STATE-NOW.md](docs/STATE-NOW.md).
+**Corte:** 2026-12-31 · **Fuente canónica:** [docs/STATE-NOW.md](docs/STATE-NOW.md).
 
-## GitHub verificado en este corte
-- Último HEAD documental: `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
-- Último baseline funcional: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (PR #2300).
-- PR abiertas al corte: 0; issues abiertas: 32.
-- CI del SHA exacto: Backend [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) y Wix platform guards [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714): SUCCESS.
-- PR #2300, #2304 y #2306 integradas; PR #2303 cerrada por fallo de su test; #2305 cerrada por snapshot obsoleto.
+## GitHub verificado
+- HEAD `main`: `91c199e07ec04331a8c47c0fa699a2551ee4b661` (PR #2337, #2338, #2339, #2341, #2342, #2343, #2344, #2348, #2349 y #2350 integradas).
+- PR #2339, #2343, #2348, #2349 y #2350: CI Backend/Wix guards PR y post-merge SUCCESS. PR #2344: Backend/Documentation PR y post-merge SUCCESS.
+- PR #2337/#2338/#2341/#2342 también integradas; ramas duplicadas #2340/#2345–#2347 cerradas sin merge.
 - RELEASE: **NO-GO**.
 
 ## Límites de la observación
-En este corte solo se revalidó GitHub y el código del repositorio. No se consultó Wix Runtime/tenant ni Microsoft 365. Por tanto, las secciones históricas inferiores conservan su fecha y no describen una lectura live posterior. RELEASE sigue NO-GO.
+Se revalidaron GitHub, Wix REST/CMS read-only y código. No se ejecutaron Wix Runtime, cobros, reservas, refunds, escritura CMS, Graph upload ni remisiones AEAT. Las lecturas live no acreditan conciliación financiera externa.
 
 ## Invariantes de código reconsultadas
-- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
-- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`.
-- La sincronización SharePoint general no tiene gate global; el cron horario invoca el runner incremental.
-- `EXECUTION_TRACES_SYNC_ENABLED=false` permanece como gate independiente.
-- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
-- El acceso CMS propio se centraliza en `src/backend/dataAccess.js` con `@wix/data` y `auth.elevate`.
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`.
+- `AEAT_ENVIRONMENT_CONFIG.DEFAULT_ENVIRONMENT="TEST_EXTERNAL"`, `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`, `PRODUCTION_APPROVED=false`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `runSharePointSync()` retorna `SKIPPED/SHAREPOINT_SYNC_DISABLED` antes de efectos; dryRun es lectura.
+- `EXECUTION_TRACES_SYNC_ENABLED=false`; `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- `PROTOCOL_VERSION=1`; pagos TPV V1: EFECTIVO/TARJETA/BIZUM.
+- Acceso CMS propio centralizado en `src/backend/dataAccess.js` con `@wix/data` y `auth.elevate`.
+
+## Wix live — solo lectura
+- Stores: 24 productos, todos 21% (23 heredan Productos; uno tiene asignación explícita). Bookings: 94 servicios, 70 visibles/24 ocultos; grupo predeterminado Servicios 21%.
+- ControlOperativo=199: 5 COMPENSATION COMPLETED, 2 WEBHOOK_CLAIM FAILED_RETRYABLE, 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
+- CitasF2=25; 19 bookings nativos CANCELED/PAID no tienen proyección. CajaActual=1 singleton OPEN con cash/expected/counted=300 EUR, difference=0 y posIntegrationStatus=PENDING_RECONCILIATION; MovimientosCaja=1 QA sintético y TransaccionesTPV=14 QA simuladas.
+- Issue #523 reabierta P0 por 19 cancelaciones pagadas sin proyección/ledger. No se realizaron escrituras.
+- Members/FullData=13 y Members/PublicData=9 con read=ANYONE; `custom_alergias-med` defaultPrivacy PRIVATE, email custom PUBLIC; perfiles visibles a miembros autenticados (9 PUBLIC/4 PRIVATE). Issue #2254 P0 para prueba Runtime; no se leyeron valores.
+- Rol de Members Area propietario: el conector no expone el GUID; no se inventa ni se cambia el contrato.
+
+## AEAT Render
+Blueprint `exs-dcr6ng3l550s73ead2rg` creado en Nacho's workspace, `autoSync=false`, `existingResources=create_new`; plan `need_payment_info` en DB/API/worker y `resources=[]`. No se desplegaron recursos, no se cargaron certificados ni se invocó AEAT.
 
 ---
 
