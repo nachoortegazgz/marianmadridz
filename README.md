@@ -13,7 +13,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Última consolidación Git
 
-El estado operativo, deuda y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). Último HEAD documental verificado antes de esta PR: `3375b4aaf5ecd2023f79608843df71c7775c5593`; último baseline de código funcional validado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`. PR abiertas: 0. CI post-merge de Backend y Documentation SUCCESS en el SHA documental. Wix platform guards conserva PASS en el SHA funcional. Detalle en [auditoría de consolidación 2026-12-31](docs/audits/2026-12-31-github-state-revalidation.md).
+El estado operativo, deuda y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). Último HEAD documental verificado: `bdccc78335c834b34be36af6ce34c3b37b2526e5`; último baseline de código funcional: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`. PR #2300, #2304 y #2306 integradas; CI Backend offline quality gates y Wix platform guards SUCCESS en el SHA documental. Detalle en [auditoría de consolidación 2026-12-31](docs/audits/2026-12-31-github-state-revalidation.md).
 
 No usar SHA históricos como HEAD actual. CI no demuestra sincronización con Wix, publicación, Runtime autenticado ni aceptación E2E.
 ## Estado de release

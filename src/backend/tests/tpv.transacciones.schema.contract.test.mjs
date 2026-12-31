@@ -80,9 +80,6 @@ test("TransaccionesTPV writer supplies every required CMS business field", async
         /createdDate:\s*operationTimestamp\.toISOString\(\)/,
         "payment intents must reuse the sale operation timestamp");
     assert.notEqual(recordIndex, -1, "sale writer record object must exist");
-    assert.match(source.slice(timestampIndex, recordIndex),
-        /createdDate:\s*operationTimestamp\.toISOString\(\)/,
-        "payment intents must reuse the sale operation timestamp");
     const endIndex = source.indexOf("\n                };", recordIndex);
     assert.notEqual(endIndex, -1, "sale writer record object must close");
     const block = source.slice(recordIndex, endIndex);

@@ -3,12 +3,11 @@
 **Corte GitHub:** 2026-12-31 · **Fuente canónica:** [docs/STATE-NOW.md](docs/STATE-NOW.md).
 
 ## GitHub verificado en este corte
-- Último HEAD documental verificado antes de esta PR: `3375b4aaf5ecd2023f79608843df71c7775c5593`.
-- Último baseline de código funcional validado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
-- PR abiertas: **0**; issues abiertas: **32**.
-- CI post-merge: Backend [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876): SUCCESS.
-- Wix platform guards: PASS en el último baseline de código; no reejecutado en commits solo documentales.
-- PR #2293, #2292, #2294, #2295 y #2297 integradas; #2296 cerrada sin merge.
+- Último HEAD documental: `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
+- Último baseline funcional: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (PR #2300).
+- PR abiertas al corte: 0; issues abiertas: 32.
+- CI del SHA exacto: Backend [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) y Wix platform guards [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714): SUCCESS.
+- PR #2300, #2304 y #2306 integradas; PR #2303 cerrada por fallo de su test; #2305 cerrada por snapshot obsoleto.
 - RELEASE: **NO-GO**.
 
 ## Límites de la observación
