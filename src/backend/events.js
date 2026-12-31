@@ -4241,7 +4241,7 @@ export async function wixBookings_onBookingRescheduled(eventPayload) {
     );
 }
 
-export async function wixBookings_onBookingUpdated(eventPayload) {
+export async function wixBookingsV2_onBookingUpdated(eventPayload) {
     return _runClaimedWixEvent(
         eventPayload,
         "BOOKING_UPDATED",
