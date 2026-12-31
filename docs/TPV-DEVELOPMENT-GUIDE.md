@@ -303,3 +303,199 @@ La conciliación de código y tenant del 2026-12-31 se documenta en [auditoría 
 - No se habilitan BONO, TARJETA_REGALO ni OTROS; tarjeta/Bizum requieren confirmación del proveedor externo y el TPV no realiza captura PSP.
 
 La aceptación estática del wiring y del teclado se cubre en `src/backend/tests/tpv-widget.contract.test.mjs`. Continúan pendientes Runtime Wix autenticado, accesibilidad con lector real y conciliación E2E de una operación autorizada. El estado release permanece NO-GO hasta esas pruebas.
+
+
+## 20. TPV personalizada como orquestador de Wix POS y conciliación por dominio — 2026-12-31
+
+### 20.1 Principio arquitectónico
+
+La TPV personalizada no replica ni sustituye Wix POS. Actúa como **orquestador de la operación comercial y de caja**; Wix Apps conserva la autoridad de cada dominio nativo. La TPV conserva su ledger append-only, correlaciones, auditoría y hechos físicos de caja. No mantener un segundo catálogo, inventario, motor de pedidos, procesador de pagos, saldo de gift cards, lifecycle de Pricing Plans ni estado de Bookings.
+
+```text
+TPV personalizada (#htmlTPV)
+   ↓ intención / bridge con correlación
+Backend WebMethods + guards
+   ↓
+Orquestador de ventas TPV
+   ├─ Wix Stores: catálogo, variantes e inventario
+   ├─ Wix Bookings: servicios, reservas y profesionales
+   ├─ Wix Gift Cards: emisión, saldo y redención (cuando API/flujo disponible)
+   ├─ Wix Pricing Plans: planes, suscripciones y lifecycle
+   ├─ Wix eCommerce Orders / Order Transactions / Payments: pedidos y pagos
+   ├─ Wix Invoices: facturación disponible, sin presumir suficiencia fiscal
+   └─ Ledger TPV: caja física, auditoría, correlación y conciliación
+```
+
+El POS nativo y sus capacidades de checkout son una referencia de comportamiento e integración, no una invitación a duplicar su lógica. Las capacidades, restricciones por país, APIs y métodos de pago disponibles deben verificarse contra la versión de Wix Apps/API y el proveedor instalado en el tenant. La disponibilidad de terminales POS nativos y captura presencial con tarjeta puede variar por geografía; para España, evaluar proveedor externo compatible (por ejemplo, SumUp) solo después de verificar disponibilidad, contrato, cuenta y confirmación técnica. No afirmar que una integración está activa por aparecer en la documentación.
+
+### 20.2 Fuente de verdad y responsabilidades
+
+| Dominio | Fuente de verdad | Responsabilidad TPV |
+|---|---|---|
+| Productos, variantes, precios e inventario | Wix Stores / Catalog | Consultar, preparar carrito y solicitar operación nativa; nunca mantener stock paralelo |
+| Servicios, reservas y profesionales | Wix Bookings | Consultar disponibilidad/booking, relacionar profesional y solicitar cobro permitido |
+| Tarjetas regalo | Wix Gift Cards y operación de pago asociada | Mostrar/solicitar emisión, validar saldo/redención y registrar referencias; no inventar saldo |
+| Suscripciones, planes y bonos | Wix Pricing Plans | Mostrar estado y solicitar altas/cambios soportados; no simular lifecycle con líneas de venta |
+| Pedidos y transacciones | Wix eCommerce Orders / Order Transactions | Crear/consultar pedido y verificar estado nativo |
+| Captura/confirmación de pago | Wix Payments o PSP/terminal autorizado | Guardar referencia y estado confirmado por el propietario del pago |
+| Facturas | Wix Invoices V1 cuando aplique | Consultar/relacionar documentos; no presumir que resuelve requisitos fiscales españoles |
+| Caja, cierres y auditoría | Ledger TPV canónico (incl. MovimientosCaja y contratos actuales) | Registrar hechos físicos y de control append-only, con reconciliación |
+
+**No hay una transacción atómica entre Wix Apps y CMS TPV.** Todo flujo distribuido necesita idempotencia, persistencia de intención/resultado, manejo de timeout incierto, compensación cuando proceda y read-back desde cada sistema propietario.
+
+### 20.3 Registro maestro de correlación TPV
+
+Cada operación comercial debe disponer de un registro maestro de TPV, usando el writer/colección canónicos existentes y sin crear colecciones paralelas. El registro correlaciona, cuando existan, identificadores nativos:
+
+```js
+{
+  saleId,
+  orderId,
+  bookingId,
+  giftCardId,
+  pricingPlanOrderId,
+  invoiceId,
+  paymentId,
+  customerId,
+  operatorId,
+  professionalId,
+  cashSessionId,
+  status,
+  total,
+  tax,
+  payments: [],
+  createdAt,
+  traceId,
+  idempotencyKey
+}
+```
+
+El esquema es conceptual y no autoriza a añadir campos o colecciones sin verificar schema y writer. Guardar identificadores reales y semánticamente correctos: Order ID, Order Transaction ID, Payments transaction ID, Booking ID y Gift Card ID no son intercambiables. Minimizar datos personales y nunca almacenar datos sensibles de tarjeta.
+
+Estados de orquestación recomendados: `DRAFT`, `PENDING`, `PAID`, `PARTIALLY_PAID`, `REFUNDED`, `CANCELLED`, `RECONCILIATION_REQUIRED`, `ERROR`. Deben mapearse a estados nativos reales; no sustituirlos ni forzar una transición que Wix/PSP no haya confirmado. Los pagos manuales declarados no son pagos técnicamente confirmados.
+
+### 20.4 Flujo de venta y pedido
+
+1. La TPV prepara el carrito con referencias Wix de producto/variante, servicio o cargo personalizado permitido.
+2. El backend resuelve identidad y permisos, vuelve a leer catálogo/precio/impuestos aplicables, valida cantidades, cliente, disponibilidad y restricciones.
+3. El orquestador crea o recupera una única operación nativa, con clave de idempotencia estable para la intención.
+4. Si el pedido ya existe, consulta su saldo pendiente y estado desde Wix. Solo solicita cobrar el saldo pendiente verificado; no confía en un importe calculado por el navegador.
+5. Procesa el pago por un único propietario (Wix o PSP externo autorizado). No crear un segundo pago paralelo desde la TPV.
+6. Guarda IDs y respuesta nativa, hace read-back del pedido/transacción/pago y valida el estado final.
+7. Registra el hecho comercial y, solo cuando corresponda, el movimiento físico de caja en el ledger TPV.
+8. Si el resultado es incierto, no reintenta creando otra operación: consulta por idempotency key/referencia y deriva a reconciliación si no puede demostrar el resultado.
+
+Un clic, una respuesta del HTML o una confirmación manual de operador no convierten un pedido en `PAID`. El estado pagado requiere confirmación del sistema propietario.
+
+### 20.5 Recibos, facturas y documentos
+
+El recibo operativo se genera o habilita **después del read-back de pago confirmado**. Debe mostrar, según el documento y los datos disponibles: referencia de pedido/venta, cliente, líneas, cantidades, impuestos, método de pago, operador, fecha/hora, referencia de pago y referencia de gift card/plan cuando aplique. La reimpresión recupera el documento original y no crea otra venta ni pago.
+
+Separar recibo comercial, factura y documento fiscal. No inventar una API Wix Receipts ni afirmar que Invoices V1 satisface por sí sola todas las obligaciones fiscales españolas. Numeración, NIF, series, rectificativas, QR y cualquier flujo Veri*Factu dependen del sistema fiscal autorizado y de sus gates; AEAT permanece aislada conforme a STATE-NOW. La personalización visual del recibo POS solo se atribuye a la configuración nativa si está disponible en el tenant y se ha verificado.
+
+### 20.6 Tarjetas regalo
+
+Separar cuatro operaciones que no son equivalentes:
+- **Venta/emisión:** crear la gift card mediante flujo nativo autorizado, cobrar la venta y leer de nuevo el identificador/saldo emitido.
+- **Uso/redención:** validar código, estado, vencimiento y saldo en Wix; aplicar solo el importe permitido y confirmar el resultado.
+- **Devolución/reintegro:** operación rectificativa vinculada a venta/pago original, con política de devolución y soporte nativo comprobados.
+- **Consulta de saldo:** solo lectura, sin mutar caja ni saldo.
+
+Una gift card no es efectivo ni tarjeta bancaria. No sumar su valor al efectivo esperado ni habilitar `TARJETA_REGALO` como método de cobro hasta disponer de adaptador real, validación de saldo, writer backend, idempotencia, read-back y tests. En el corte actual, STATE-NOW registra que no hay adapter de saldo: la función sigue bloqueada/no disponible.
+
+### 20.7 Pricing Plans, suscripciones y bonos
+
+Los planes/suscripciones pertenecen a Wix Pricing Plans. Distinguir alta/compra inicial, estado vigente, renovación, pausa, cancelación, expiración y consumo de sesiones/créditos. La TPV puede mostrar el estado nativo y relacionarlo con venta/reserva; no debe crear una suscripción simulada como una línea genérica ni inferir créditos disponibles.
+
+La venta inicial se integra solo mediante el flujo de pedido/checkout soportado por Wix. El lifecycle y las renovaciones se consultan en Pricing Plans; no duplicar cobros recurrentes. El consumo de créditos con Bookings requiere validar la API y el contrato de entitlement disponibles en el tenant. Hasta esa verificación, el consumo queda read-only/bloqueado y no se descuenta saldo en un ledger inventado.
+
+### 20.8 Bookings y servicios
+
+Distinguir cliente, profesional que presta el servicio, operador de caja, reserva y pago. Para una reserva existente: leer Booking y saldo/estado de pago nativo; solicitar el cobro pendiente permitido; verificar pago y reserva mediante read-back; emitir recibo operativo y registrar el movimiento de caja solo cuando se haya recibido el medio físico correspondiente.
+
+Para una venta directa de servicio: seleccionar servicio nativo; comprobar disponibilidad y reglas de Bookings; crear una reserva o cargo únicamente por un flujo permitido; confirmar la operación nativa antes de comunicar éxito. No crear una reserva duplicada para cobrar una ya existente ni liquidar F2/servicios protegidos fuera de sus reglas.
+
+### 20.9 Caja y conciliación por método
+
+El ledger TPV es append-only. Registra apertura, ventas, entradas, salidas, devoluciones, cambio entregado, retirada de efectivo, Ticket X, Cierre Z, diferencias y usuario responsable. Rectificar mediante eventos vinculados; nunca borrar o sobrescribir el hecho original.
+
+El efectivo esperado se calcula solo con hechos en efectivo:
+
+```text
+Efectivo esperado =
+  fondo inicial
+  + ventas en efectivo
+  + entradas de efectivo
+  - salidas de efectivo
+  - devoluciones en efectivo
+  - efectivo retirado
+```
+
+El cambio debe modelarse una sola vez (importe entregado y cambio, o efectivo neto ingresado), sin descontarlo doblemente. Tarjeta, Bizum, gift card y otros medios se concilian separadamente:
+
+```text
+Total TPV por método y estado
+vs.
+Pagos confirmados en Wix / PSP por referencia nativa
+```
+
+No convertir tarjeta/Bizum en efectivo. Conforme al contrato V1 documentado, los métodos admitidos hoy son EFECTIVO, TARJETA y BIZUM; tarjeta/Bizum requieren referencia externa y la confirmación manual actual no equivale a settlement PSP. Gift Card/bono siguen sin habilitar. Pagos parciales son secuenciales; no asumir batch multi-medio soportado.
+
+### 20.10 Idempotencia y recuperación
+
+Toda acción de cobro usa clave única persistida y reproducible, con ámbito de sitio y operación. La clave lógica debe incluir referencias estables (site, order/sale, tipo de operación, importe/moneda y token de idempotencia), pero no reemplaza el mecanismo idempotente que soporte el proveedor.
+
+Antes de crear:
+1. Buscar la intención/resultado por idempotency key y referencias nativas.
+2. Si existe resultado confirmado, devolverlo sin repetir el efecto.
+3. Si está pendiente o el resultado es incierto, consultar al propietario y reconciliar; no crear un pago nuevo.
+4. Si no existe y todas las validaciones pasan, crear una sola operación.
+5. Persistir respuesta/IDs y realizar read-back.
+6. Si Wix/PSP y ledger divergen, marcar `RECONCILIATION_REQUIRED`, conservar evidencia y ejecutar compensación aprobada; no falsificar estado pagado.
+
+### 20.11 Matriz de integración y estado de habilitación
+
+| Área | Sistema de referencia | Lectura TPV | Acción permitida objetivo | Gate para habilitar |
+|---|---|---|---|---|
+| Gift Card emisión | Gift Cards + Orders/Payments | Estado/identificador | Emitir y cobrar una vez | API/checkout soportado, adapter, idempotencia, read-back |
+| Gift Card uso/saldo | Gift Cards | Código, estado y saldo | Validar/redimir | Adapter saldo/redención, concurrencia, read-back; actualmente no disponible |
+| Gift Card devolución | Gift Cards + pedido/pago original | Venta y saldo | Rectificación autorizada | Política/API nativa, permisos y conciliación |
+| Pricing Plans compra | Pricing Plans + Orders/Payments | Plan y precio | Alta/compra inicial | Flujo nativo confirmado y referencia de orden |
+| Pricing Plans lifecycle | Pricing Plans | Estado, ciclo y fechas | Pausar/cancelar cuando soporte | API y permiso verificados; lectura primero |
+| Créditos/sesiones | Pricing Plans + Bookings | Entitlement/saldo | Consumir crédito | Contrato de entitlement real, idempotencia y read-back |
+| Bookings | Bookings + Orders/Payments | Reserva, servicio, profesional y pago | Cobrar saldo o reservar | Booking y saldo verificados; no duplicar reserva |
+| Stores | Stores Catalog + Orders | Producto, variante, precio/stock | Crear pedido/venta | Validación nativa y read-back inventario/orden |
+| Pagos | eCommerce / Wix Payments o PSP | Estado y referencias | Cobrar una vez | Proveedor habilitado, confirmación técnica y webhook/read-back |
+| Recibos | Pedido/pago confirmado | Datos de venta | Emitir/reimprimir | Pago confirmado; documento y numeración válidos |
+| Facturas | Wix Invoices V1 / sistema fiscal | Documento y estado | Crear/consultar según contrato | API, privacidad y validación fiscal; AEAT aislada |
+| Ledger/caja | CMS TPV canónico | Movimientos/sesión | Registrar hechos físicos | Writer canónico, guard, idempotencia, append-only y conciliación |
+
+### 20.12 Orden de implementación y aceptación
+
+1. Unificar identidad, roles y permisos en backend.
+2. Confirmar schema/writer del registro maestro y ledger existente; no crear colecciones paralelas.
+3. Integrar pedidos y pagos Wix con idempotencia, read-back y estados inciertos.
+4. Integrar catálogo Stores, Bookings y clientes.
+5. Investigar y conectar Gift Cards mediante APIs realmente disponibles; mantener bloqueado hasta cerrar contrato.
+6. Integrar Pricing Plans y entitlements; lifecycle primero read-only.
+7. Habilitar recibos tras confirmación de pago.
+8. Consolidar Control X, Cierre Z y conciliación por método.
+9. Añadir exportaciones de solo datos conciliados.
+10. Ejecutar pruebas read-only y contractuales offline.
+11. Ejecutar cobros sintéticos solo en entorno aislado demostrado para CMS, Wix Apps, PSP y automatizaciones.
+12. Activar operaciones reales únicamente tras autorización, aceptación Runtime, pruebas de permisos/idempotencia, read-back y conciliación.
+
+Criterio de aceptación: cada venta tiene una referencia nativa verificable en Wix; cada pago tiene confirmación del propietario (Wix o PSP); cada movimiento físico está registrado en el ledger correcto; los totales por método y el efectivo esperado se reconstruyen desde hechos persistidos; no existen pagos, pedidos, reservas, gift cards ni renovaciones duplicadas. La UI nunca es la evidencia de éxito.
+
+### 20.13 Límites y compatibilidad con el estado vigente
+
+Esta sección define arquitectura objetivo y gates, no declara implementadas las integraciones. En el corte documentado en STATE-NOW:
+- Gift Cards está instalada, pero no existe adapter de saldo y la TPV no la habilita como tender.
+- Wix Payments está instalado, pero no se usa como captura TPV; tarjeta/Bizum se tratan como pagos externos/manuales declarados hasta confirmación del proveedor.
+- Invoices V1 está instalada, pero no existe writer TPV que acredite una emisión fiscal completa.
+- Bookings, Stores V3, CRM y eCommerce son las integraciones nativas ya usadas en las rutas documentadas, sujetas a read-back Runtime.
+- Pricing Plans debe validarse contra APIs y permisos del tenant antes de habilitar compra/lifecycle/consumo.
+- No se ejecutan pagos reales, automatizaciones externas, notificaciones ni escrituras fiscales en QA.
+- AEAT/Veri*Factu permanece aislada; esta arquitectura no cambia sus gates ni autoriza remisiones fiscales.
+
+**Mantenimiento:** la guía define el contrato de orquestación; la matriz TPV y STATE-NOW deben reflejar por separado requisitos, evidencia y estado de cada integración. No marcar una fila como integrada por estar descrita aquí.
