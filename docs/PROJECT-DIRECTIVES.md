@@ -21,7 +21,7 @@
 - **TPV MVP:** efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones en efectivo, movimientos, arqueo X y cierre Z. No convertir pagos mixtos en batch atómico.
 - **Caja:** 300 EUR es referencia de apertura, no autorización para inicializar. Requiere recuento físico y confirmación del efectivo real.
 - **Cierre Z:** `tpvCierres.web.js` es responsable único; `MovimientosCaja` es fuente canónica de movimientos; `HistoricoCierresZ` es read-only. Ante discrepancia prevalece el segundo recuento.
-- **Roles TPV:** `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; autorización en servidor. No confiar en roles enviados por cliente ni duplicar guards.
+- **Roles TPV:** la ACL de página usa roles nativos Wix Members `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. En backend, MEMBER STAFF se identifica por el ID Wix inmutable `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`; MEMBER propietario por título exacto; USER colaborador por Bookings Staff `CONNECTED` y rol website allowlisted. No confiar en roles enviados por cliente ni duplicar guards.
 
 ## 3. Desarrollo, QA y clasificación de datos
 - Una sola lógica de negocio para simulacros y operación real. Fixtures/adaptadores aíslan dependencias y efectos externos; no sustituyen reglas, validaciones, permisos, persistencia, idempotencia, auditoría ni conciliación.
