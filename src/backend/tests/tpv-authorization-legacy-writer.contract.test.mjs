@@ -16,9 +16,10 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
     const catalog = controller.slice(catalogStart, envelopeStart);
 
     for (const code of ["AUTH_REQUIRED", "UNAUTHORIZED", "FORBIDDEN", "ACCESS_DENIED"]) {
-        const entry = catalog.match(new RegExp(code + ": Object\.freeze\(\{[\s\S]*?\n    \}\),"));
-        assert.ok(entry, `ERROR_CATALOG must define ${code}`);
-        assert.match(entry[0], /requiresReconciliation: false/);
+        const start = catalog.indexOf(code + ": Object.freeze({");
+        const end = catalog.indexOf("\n    }),", start);
+        assert.ok(start >= 0 && end > start, `ERROR_CATALOG must define ${code}`);
+        assert.match(catalog.slice(start, end), /requiresReconciliation: false/);
     }
 
     assert.ok(catalog.includes("FORBIDDEN: Object.freeze({"));
