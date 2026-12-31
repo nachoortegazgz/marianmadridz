@@ -50,3 +50,17 @@ test("CUTOVER-03 invalid explicit date is rejected", () => {
   assert.equal(result.pass, false);
   assert.deepEqual(result.failures, ["RELEASE_CUTOVER_DATE_INVALID"]);
 });
+
+test("CUTOVER-04 canonical policy constants are mandatory and fail closed", () => {
+  const sources = {
+    ...validSources,
+    internalConfig: validSources.internalConfig.replace('UNIVERSAL_CHANNELS_ENABLED: true', 'UNIVERSAL_CHANNELS_ENABLED: false'),
+  };
+  const result = evaluatePreCutoverGate({
+    cutoverDate: "2026-12-27",
+    today: "2026-12-27",
+    sources,
+  });
+  assert.equal(result.pass, false);
+  assert.deepEqual(result.failures, ["DEPOSIT_POLICY_CHANNELS_NOT_UNIVERSALLY_ENABLED"]);
+});
