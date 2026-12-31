@@ -330,6 +330,7 @@ export const exportarCierresZCsv = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-z-closures-csv");
         try {
+            // Retain the TPV manager contract, then match the stricter ZONA MARIAN entry gate.
             await requireTpvMarianManager(traceId);
             await requireAdminPortalAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
