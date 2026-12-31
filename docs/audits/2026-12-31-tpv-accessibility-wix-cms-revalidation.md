@@ -63,6 +63,15 @@ La integración del código respeta la autoridad de cada app:
 - Reservas y saldos Bookings: `@wix/bookings` (`bookings`, `extendedBookings`).
 - No se debe convertir una colección `WIX_APP` en colección CMS de escritura TPV; su app nativa sigue siendo la autoridad.
 
+## Respuesta actual de catálogos nativos
+
+Consultas paginadas de solo lectura contra las APIs nativas (HTTP 200):
+
+- Wix Stores Catalog V3: **24 productos visibles**, una página de 100; no se devolvieron datos de producto al informe.
+- Wix Bookings Services V2: **94 servicios**, total informado por Wix y `tooManyToCount=false`.
+
+Esto confirma que los catálogos nativos consultados responden y que el TPV puede leer los catálogos con las versiones instaladas. No se modificaron productos, variantes, precios, servicios, staff ni inventario.
+
 ## Configuración nativa de pedidos e inventario
 
 Lectura actual de Orders Settings (GET):
