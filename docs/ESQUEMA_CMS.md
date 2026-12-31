@@ -372,14 +372,14 @@ Esta lectura posterior se realizó directamente contra el tenant Wix con Data It
 | `CitasF2` | 24 | Proyección de reservas; la lectura no ejecutó liquidaciones. |
 | `ServiciosCatalogo` | 95 | 94 IDs `serviceId`; 1 fila sin `serviceId`; 94 entradas de tipo SERVICE y 1 PRICING_PLAN. |
 | `ComplementosCatalogo` | 71 | 71 IDs `addonId`. |
-| Wix Bookings Services V2 (`hidden=false`) | 70 | Los 70 IDs nativos están presentes en `ServiciosCatalogo`; 24 IDs CMS adicionales no aparecen en el catálogo visible actual. |
+| Wix Bookings Services V2 (`hidden=false`) | 70 | Los 70 IDs nativos están presentes en `ServiciosCatalogo`; 24 IDs CMS adicionales no aparecen en el catálogo visible actual y los 24 tienen `clientHidden=true`. |
 | Wix Stores Catalog V3 | 24 | Catálogo nativo de productos que consume el TPV. |
 | Bookings add-ons | 34 | Los 34 IDs nativos observados están presentes en `ComplementosCatalogo`; 37 IDs CMS adicionales no aparecen en los grupos/add-on details de servicios visibles. |
 
 ### Interpretación
 
 - La UI y `tpvCatalogo.web.js` consumen Bookings Services V2 y Stores Catalog V3; los catálogos CMS propios no son la autoridad de precios/venta del TPV.
-- No faltan IDs de servicios ni add-ons nativos en sus colecciones CMS de referencia. Los IDs CMS adicionales pueden ser entradas históricas, ocultas o fuera de catálogo; no se infiere su estado comercial solo por la diferencia.
+- No faltan IDs de servicios ni add-ons nativos en sus colecciones CMS de referencia. Los 24 servicios CMS adicionales están marcados `clientHidden=true`; los 37 add-ons CMS no están referenciados por los servicios visibles. No se infiere su estado comercial ni se modifican.
 - Los 8 registros de `TransaccionesTPV` y el registro de `MovimientosCaja` observado son evidencia QA, no ventas o cobros reales. No prueban el ciclo de conciliación comercial/físico.
 - `CajaActual=0` y `HistoricoCierresZ=0` reflejan el resultado de esta consulta; no se crean singleton ni cierre como parte de una auditoría de solo lectura.
 - No se borraron, actualizaron ni migraron filas CMS; tampoco se cambiaron ACL, productos, servicios, inventario, reservas o pedidos.
