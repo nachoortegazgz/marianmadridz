@@ -4,17 +4,19 @@
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Base verificada tras PR #2332: `main` = `bbf72dbcbeb4b76354f235e4e24f708fd54d2d66`.
 - PR #2332 fusionada: navegación de Bookings Preview, enmascarado de email en runner y contratos explícitos de pre-cutover.
-- En la última consulta: PR #2331 abierta (`fix(booking): hydrate Wix Editor Preview service route before E2E`), base `43656cc0b6628b008978c00715fbe343bc9a7cfb`. Revisar si queda obsoleta/si su cambio sigue siendo necesario antes de fusionarla; no cerrarla ni fusionarla automáticamente.
-- PRs abiertas en última lectura: 1 (#2331).
+- PR #2331 sigue abierta sobre base antigua `43656cc0b6628b008978c00715fbe343bc9a7cfb`; evaluar si su cambio quedó superado por #2332/#2333 antes de cualquier fusión.
+- PR #2333 abierta sobre HEAD actual: `Wait for Wix Editor Preview service hydration in booking E2E` (head `998a45acc6e302a0e325dbc3825b54ee4102cd17`). Revisar su diff/checks frente a #2331; evitar duplicar o fusionar ambas sin comparación.
+- PR #2334 contiene este documento y está pendiente de CI.
+- Última lectura: 3 PR abiertas (#2331, #2333, #2334).
 
 ## CI de main en SHA bbF72
 | Workflow | Run | Estado |
 |---|---:|---|
-| Backend offline quality gates | 52958843566 | IN_PROGRESS en última lectura |
+| Backend offline quality gates | 52958843566 | SUCCESS |
 | Wix platform guards | 52958843560 | SUCCESS |
 | Documentation quality | 52958843565 | SUCCESS |
 
-No declarar CI completo hasta que el run 52958843566 termine en SUCCESS y se compruebe que los tres workflows corresponden al mismo SHA de main.
+Los tres workflows requeridos terminaron SUCCESS sobre el mismo SHA `bbf72dbcbeb4b76354f235e4e24f708fd54d2d66`.
 
 ## Cambios consolidados por PR #2332
 - `scripts/wix-booking-preview-route-discovery.mjs`: acepta enlaces/rótulos de catálogo y reserva online y fallback a `/reserva-online`.
@@ -35,10 +37,10 @@ No declarar CI completo hasta que el run 52958843566 termine en SUCCESS y se com
 ## Checklist de cierre
 
 ### A. GitHub / CI
-- [ ] Consultar run 52958843566; exigir SUCCESS.
-- [ ] Verificar los tres workflows requeridos sobre el mismo SHA `bbf72dbcbeb4b76354f235e4e24f708fd54d2d66`.
-- [ ] Revisar PR #2331: comparar cambios con PR #2332 y validar si sigue aportando hidratación de ruta no cubierta; comprobar checks, diff y posibles conflictos.
-- [ ] Tras resolver #2331, confirmar SHA de main y 0 PR abiertas.
+- [x] Run 52958843566: SUCCESS.
+- [x] Backend, Wix platform guards y Documentation quality: SUCCESS sobre el mismo SHA `bbf72dbcbeb4b76354f235e4e24f708fd54d2d66`.
+- [ ] Comparar PR #2331 y #2333; decidir cuál contiene la solución necesaria de hidratación Preview, comprobar checks/diff/conflictos y resolver duplicidad.
+- [ ] Fusionar o cerrar PR #2331/#2333 según evidencia; después resolver PR documental #2334 y confirmar 0 PR abiertas.
 - [ ] Mantener protección de rama pendiente: `main.protected=false` en última verificación histórica; volver a consultar y habilitar mediante administración si está disponible.
 
 ### B. Bookings Preview / E2E
@@ -77,4 +79,4 @@ No declarar CI completo hasta que el run 52958843566 termine en SUCCESS y se com
 - No hay evidencia de un Run ID TPV válido en la última auditoría; por tanto handshake/autenticación runtime siguen sin certificar.
 
 ## Criterio de salida
-**NO-GO** hasta: CI completo sobre HEAD actual; PR #2331 resuelta; Bookings E2E y TPV Runtime válidos con artefactos sin PII; aceptación manual de Wix Editor; verificación de datos/read-back y caja; y aprobación explícita de release. AEAT debe permanecer aislado durante todo el proceso.
+**NO-GO** hasta: CI completo sobre HEAD actual; PR #2331/#2333 evaluadas y resueltas; Bookings E2E y TPV Runtime válidos con artefactos sin PII; aceptación manual de Wix Editor; verificación de datos/read-back y caja; y aprobación explícita de release. AEAT debe permanecer aislado durante todo el proceso.
