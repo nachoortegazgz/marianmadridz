@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveServicePageLookup } from "../servicePageLookupCore.js";
+import { resolveServicePageLookup } from "../../public/servicePageLookupCore.js";
 
 const GUID = "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc";
 const GUID_OTHER = "b4fc42f3-1013-4ad6-bdda-8e66ce1b62dc";
