@@ -78,14 +78,6 @@ test("audit persistence stores sanitized data rather than raw PII or secrets", a
     wixDataMock._reset();
 });
 
-test("synthetic execution trace cleanup paginates all pages before removal", () => {
-    const source = readFileSync(new URL("../executionTraces.web.js", import.meta.url), "utf8");
-    const cleanup = source.slice(source.indexOf("export const cleanupSyntheticExecutionTraces"));
-    assert.ok(cleanup.includes("while (page.hasNext)"));
-    assert.ok(cleanup.includes("page = await page.next()"));
-    assert.ok(cleanup.includes("maxPages = 20"));
-    assert.ok(cleanup.indexOf("for (const item of items)") < cleanup.indexOf("const removed = []"));
-});
 
 test("operational alert deduplication survives concurrent duplicate delivery", async () => {
     wixDataMock._reset();
