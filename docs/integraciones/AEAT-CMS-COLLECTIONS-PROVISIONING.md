@@ -108,3 +108,27 @@ Wix informa `indexLimits`: 3 regulares, 1 único y 4 totales por colección. Se 
 
 El flag `AEAT_TPV_FISCAL_WRITES_ENABLED` permanece `false`. No se habilitó gateway/worker/cron, no hubo firma ni envío AEAT. La provisión estructural no es una certificación AEAT ni una autorización de escrituras fiscales.
 
+
+
+## 7. Revalidación de solo lectura — 2026-12-31
+
+Se reconsultó el sitio Wix **Marian Madrid Peluquería y Estética** (siteId `188bed94-177c-4bc9-a9f0-35080d874f3e`), que Wix identifica como **Published**. La inspección fue exclusivamente de lectura; no se insertaron ni actualizaron items, no se cambiaron permisos, esquemas, índices ni configuración.
+
+### Resultado verificado
+
+- El listado de colecciones devolvió **45** colecciones y confirmó `AeatFiscalLedger` y `AeatFiscalOutbox` como colecciones `NATIVE`.
+- Ambas colecciones tienen revisión `2` y las definiciones esperadas por el contrato de ledger/outbox. `AeatFiscalLedger` devuelve 20 campos; `AeatFiscalOutbox`, 29.
+- Permisos efectivos declarados en la definición de ambas: `read=ADMIN`, `insert=ADMIN`, `update=ADMIN`, `remove=ADMIN`.
+- Los tres índices personalizados de cada colección están `ACTIVE`:
+  - Ledger: único `transactionId`; regulares `ledgerRecordId` y `sequenceNumber`.
+  - Outbox: único `ledgerRecordId`; compuestos `transactionId + numSerie` y `deliveryStatus + consultationStatus`.
+- Conteo de items con lectura consistente: **0** en `AeatFiscalLedger` y **0** en `AeatFiscalOutbox`.
+
+### Bloqueos que permanecen
+
+1. **No se ha acreditado aislamiento QA del CMS.** El sitio que contiene las definiciones aparece como Published. La existencia de colecciones vacías no demuestra que sus operaciones estén aisladas de Live ni que Wix Sandbox aísle Wix Apps. No se insertarán fixtures en este sitio hasta acreditar un entorno de datos aislado.
+2. **Cifrado de campos no activado en el esquema.** Wix devolvió `encrypted=false` en los campos inspeccionados, incluidos `snapshot`, `aeatHashFields`, `payloadXml` y los resúmenes de respuesta. Esto no demuestra por sí solo ausencia de cifrado de plataforma en reposo, pero sí que no está activada la opción de cifrado a nivel de campo. Antes de guardar datos fiscales, verificar garantías de cifrado/retención de Wix y decidir si se requiere cifrado de campo o minimizar/cifrar el payload antes de persistirlo.
+3. **Hooks y ACL runtime sin prueba de despliegue.** Las definiciones ADMIN se han leído, pero no se ha podido correlacionar el código publicado de `data.js`/hooks y DAL con un SHA de GitHub ni ejecutar pruebas de permisos con visitante, miembro, colaborador y administrador.
+4. **No hay escrituras QA.** El conteo cero confirma que no hay items; no acredita insert/read-back, append-only, idempotencia, concurrencia ni transiciones de outbox.
+
+**Decisión:** estructura e índices quedan verificados; el gate de persistencia Wix Runtime sigue **NO-GO**. Mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false` y no ejecutar cron ni writers hasta tener sitio/entorno QA realmente aislado, política de cifrado resuelta y hooks Runtime verificados.
