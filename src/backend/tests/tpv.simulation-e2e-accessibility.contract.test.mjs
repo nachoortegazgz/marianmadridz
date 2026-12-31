@@ -16,15 +16,16 @@ test("TPV keyboard and assistive-technology contract stays present across modal 
         "aria-describedby=", ":focus-visible", "prefers-reduced-motion",
         "function handleModalKeydown", "modalReturnFocus",
     ]) assert.ok(html.includes(token), "missing accessibility contract: " + token);
-    assert.match(html, /addEventListener\(["']keydown["']/);
-    assert.match(html, /event\.key\s*===\s*["']Escape["']/);
-    assert.match(html, /event\.key\s*!==\s*["']Tab["']/);
-    assert.match(html, /focus\(\)/);
+    assert.match(scripts, /addEventListener\(["']keydown["']/);
+    assert.match(scripts, /event\.key\s*===\s*["']Escape["']/);
+    // The modal traps Tab using an early-return guard rather than an equality branch.
+    assert.match(scripts, /event\.key\s*!==\s*["']Tab["']/);
+    assert.match(scripts, /focus\(\)/);
     assert.match(html, /min-height:\s*48px/);
     assert.match(html, /:focus-visible\s*\{/);
 });
 
-test("TPV bridge has one-to-one allowlist, dispatcher and response contract for all business actions", async () => {
+test("TPV bridge has one-to-one allowlist, dispatcher and response contract for business actions", async () => {
     const controller = await read("src/public/tpvPageController.js");
     const bridge = await read("src/public/widgetBridge.js");
     const html = await read("#htmlTPV.txt");
@@ -37,7 +38,12 @@ test("TPV bridge has one-to-one allowlist, dispatcher and response contract for 
     assert.match(bridge, /MAX_PAYLOAD_KEYS/);
     assert.match(bridge, /requireNonce/);
     assert.match(bridge, /requireBridgeId/);
-    assert.ok(types.includes("FISCAL_BOOK_EXPORT"), "controller-owned fiscal export remains an explicit allowlisted action");
+    // FISCAL_BOOK_EXPORT is an internal controller capability, not a visible widget button/action.
+    for (const type of types.filter((type) => type !== "FISCAL_BOOK_EXPORT")) {
+        assert.ok(html.includes(type), "widget must declare/use " + type);
+    }
+    assert.ok(types.includes("FISCAL_BOOK_EXPORT"), "controller keeps the guarded fiscal export route");
+    assert.ok(!html.includes("FISCAL_BOOK_EXPORT"), "fiscal export remains outside the visible widget surface");
 });
 
 test("realistic TPV E2E scenario is synthetic, idempotent and reconciles every persisted ledger reference", async () => {
