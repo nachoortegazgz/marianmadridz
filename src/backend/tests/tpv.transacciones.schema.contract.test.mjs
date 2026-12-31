@@ -77,7 +77,7 @@ test("TransaccionesTPV writer supplies every required CMS business field", async
     assert.ok(paymentSelectionIndex > metadataIndex && recordIndex > paymentSelectionIndex,
         "sale writer must prepare payment intents before the transaction record");
     assert.match(source.slice(paymentSelectionIndex, recordIndex),
-        /createdDate:\\s*operationTimestamp\\.toISOString\\(\\)/,
+        /createdDate:\s*operationTimestamp\.toISOString\(\)/,
         "payment intents must reuse the sale operation timestamp");
     assert.notEqual(recordIndex, -1, "sale writer record object must exist");
     const endIndex = source.indexOf("\n                };", recordIndex);
