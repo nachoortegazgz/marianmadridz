@@ -447,7 +447,7 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
     assert.match(controller, /getTpvAccessContext/);
     assert.match(controller, /access: accessResult/);
-    assert.match(html, /MANAGER_ONLY_CONTROLS/);
+    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
     assert.match(html, /state\.access\?\.authorized === true/);
     assert.match(html, /state\.access\?\.isManager === true/);
     assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
@@ -986,7 +986,9 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 
     // The page has no secondary capability/role endpoint; controls depend on session and domain state.
     assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
-    assert.doesNotMatch(html, /accessState|canOperate|operationalWritesAvailable|BUTTON_CAPABILITIES/);
+    assert.doesNotMatch(html, /accessState|operationalWritesAvailable|BUTTON_CAPABILITIES/);
+    assert.match(html, /canOperateTpv: capabilities\?\.canOperateTpv === true/);
+    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
     assert.match(html, /SESSION_REQUIRED_CONTROLS/);
     assert.match(html, /"printLast"/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
