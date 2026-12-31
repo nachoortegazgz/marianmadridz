@@ -83,6 +83,7 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
     .slots-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
     .summary-image { height:180px; }
   }
+  .slots-grid { max-height:none; overflow:visible; }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; } }
 </style>
 
@@ -510,7 +511,7 @@ function handleMessage(e){
     }
     if(state.contextServiceId&&incomingServiceId!==state.contextServiceId){
       state.days=[];state.slots=[];state.selectedDay="";state.selectedSlot=null;
-      state.addons.clear();state.addonsServiceId="";state.requestSequence=0;state.latestAvailability=0;
+      state.addons.clear();state.addonsServiceId="";state.requestSequence+=1;state.latestAvailability=state.requestSequence;
     }
     state.contextServiceId=incomingServiceId;
     state.service=p;renderService();requestDays()
