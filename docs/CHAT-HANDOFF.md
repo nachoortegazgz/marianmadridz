@@ -1,11 +1,24 @@
-# HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2300
+# HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2306
 
 ## Estado GitHub
 - Repositorio `nachoortegazgz/marianmadridz`, rama `main`.
-- HEAD verificado: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`.
-- PR #2300 fusionada: fix de `operationTimestamp` en `src/backend/tpv/tpvVentas.web.js`.
-- CI del SHA exacto: Wix platform guards [52898537115](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537115) y Backend offline quality gates [52898537118](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537118): SUCCESS.
-- PR #2304 abierta con prueba contractual adicional; pendiente verificar head SHA y checks antes de fusionar.
+- HEAD verificado: `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
+- PR #2300, #2304 y #2306 fusionadas; PR #2305 es la única abierta al corte.
+- CI exacto: Backend [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) y Wix platform guards [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714): SUCCESS.
+- RELEASE: **NO-GO**.
+
+## Trabajo consolidado
+- Reservas: 15 días futuros, máximo 3 add-ons, NO_FEE compatible con online nativo.
+- Pricing Plans retirado del flujo público de reservas; la dependencia en lockfiles Wix y la validación del registro legado quedan como deuda delimitada.
+- Marcadores automáticos QA retirados; la clasificación de nuevas operaciones corresponde al operador.
+- TPV: contrato de pago V1, capacidades UI por rol y mejoras de accesibilidad.
+- TPV sale timestamp: una sola fecha de servidor alimenta metadatos de venta y payment intents; prueba contractual integrada.
+
+## Invariantes
+- AEAT writes false; producción no aprobada; entorno fiscal TEST_EXTERNAL.
+- SharePoint sync y execution trace sync deshabilitados.
+- Fichajes writes deshabilitados.
+- Acceso CMS por dataAccess.js con auth.elevate.
 - RELEASE: **NO-GO**.
 
 ## Trabajo consolidado
