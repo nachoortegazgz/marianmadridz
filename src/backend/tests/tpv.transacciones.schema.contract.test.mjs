@@ -67,9 +67,18 @@ test("TransaccionesTPV rejects missing or empty required operatorId", () => {
 
 test("TransaccionesTPV writer supplies every required CMS business field", async () => {
     const source = await readFile(new URL("../tpv/tpvVentas.web.js", import.meta.url), "utf8");
+    const timestampIndex = source.indexOf("const operationTimestamp = new Date();");
     const metadataIndex = source.indexOf("const recordMetadata = createTpvRecordMetadata");
+    assert.ok(timestampIndex >= 0 && timestampIndex < metadataIndex,
+        "sale writer must initialize one server timestamp before using it");
     assert.notEqual(metadataIndex, -1, "sale writer must create timestamp metadata");
-    const recordIndex = source.indexOf("const record = {", metadataIndex);
+    const paymentSelectionIndex = source.indexOf("const paymentSelection", metadataIndex);
+    const recordIndex = source.indexOf("const record = {", paymentSelectionIndex);
+    assert.ok(paymentSelectionIndex > metadataIndex && recordIndex > paymentSelectionIndex,
+        "sale writer must prepare payment intents before the transaction record");
+    assert.match(source.slice(paymentSelectionIndex, recordIndex),
+        /createdDate:\\s*operationTimestamp\\.toISOString\\(\\)/,
+        "payment intents must reuse the sale operation timestamp");
     assert.notEqual(recordIndex, -1, "sale writer record object must exist");
     const endIndex = source.indexOf("\n                };", recordIndex);
     assert.notEqual(endIndex, -1, "sale writer record object must close");
