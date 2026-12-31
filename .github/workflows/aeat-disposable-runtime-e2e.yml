@@ -2,6 +2,15 @@ name: AEAT disposable Runtime E2E (no Render, no AEAT traffic)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ci/aeat-runtime-e2e-hardening-20261231]
+    paths:
+      - .github/workflows/aeat-disposable-runtime-e2e.yml
+      - services/aeat_gateway/**
+      - services/aeat_validator/**
+      - scripts/generate-ubl-xsd-fixtures.mjs
+      - src/backend/fiscal/ublEn16931Builder.js
+      - docs/integraciones/aeat-artifacts/2026-12-08/official/**
   pull_request:
     branches: [main]
     paths:
