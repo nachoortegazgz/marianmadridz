@@ -1411,12 +1411,6 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     quoteSequence: 0,
     cashStateSyncStatus: "UNKNOWN",
     cashStateSyncError: null,
-    access: Object.freeze({
-      authorized: false, isManager: false, isStaff: false,
-      canOperateTpv: false, canOpenCash: false, canRegisterSales: false,
-      canRegisterCashMovements: false, canRefund: false, canViewAudit: false,
-      canExport: false, canCloseCash: false
-    }),
   };
 
   const TPV_CONTROL_IDS = Object.freeze([
@@ -1428,18 +1422,6 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
     "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
   ]);
-  const CONTROL_CAPABILITY_BY_ID = Object.freeze({
-    cashIn: "canRegisterCashMovements",
-    cashOut: "canRegisterCashMovements",
-    refund: "canRefund",
-    ticketZ: "canCloseCash",
-    audit: "canViewAudit",
-    exportMovements: "canExport",
-    exportAudit: "canExport",
-    exportZCurrent: "canExport",
-    exportZMonthly: "canExport",
-  });
-
   /* ---------- Toast ---------- */
   let toastTimer;
   function toast(msg, options = {}) {
@@ -1589,7 +1571,7 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     $("cashSyncMessage").textContent = accessDenied
       ? "Wix ha rechazado el acceso. Verifica que la cuenta tenga una identidad Wix activa y un rol TPV autorizado. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones."
       : "Caja no consultada. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones de sesión.";
-    $("cashSyncBanner").hidden = !state.access?.authorized;
+    $("cashSyncBanner").hidden = false;
   }
 
   function clearCashSyncError() {
@@ -1994,54 +1976,47 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     const isOpen = operationalStatus === "ABIERTA";
     const isClosePending = operationalStatus === "CIERRE_PENDIENTE" || state.session?.closePending === true;
     const canOpenSession = state.session?.canOpenSession === true;
-    const hasAccess = state.access?.authorized === true;
-    const canOpenCash = state.access?.canOpenCash === true;
-    const canRegisterSales = state.access?.canRegisterSales === true;
-    const canCloseCash = state.access?.canCloseCash === true;
     const sessionBar = $("tpvApp")?.querySelector(".session-bar");
     const mainGrid = $("tpvApp")?.querySelector(".grid");
-    if (sessionBar) sessionBar.hidden = !hasAccess;
-    if (mainGrid) mainGrid.hidden = !hasAccess;
-    $("openCash").hidden = !hasAccess;
-    $("openCash").disabled = !canOpenCash || state.busy || isOpen || !canOpenSession;
+    if (sessionBar) sessionBar.hidden = false;
+    if (mainGrid) mainGrid.hidden = false;
+    $("openCash").hidden = false;
+    $("openCash").disabled = state.busy || isOpen || !canOpenSession;
     TPV_CONTROL_IDS.forEach((id) => {
       const element = $(id);
       if (!element) return;
-      const capability = CONTROL_CAPABILITY_BY_ID[id];
-      const capabilityGranted = !capability || state.access?.[capability] === true;
-      element.hidden = !hasAccess || !capabilityGranted;
+      element.hidden = false;
       const requiresSession = SESSION_REQUIRED_CONTROLS.has(id);
       const closePendingAction = id === "ticketZ" && isClosePending;
-      element.disabled = !hasAccess || !capabilityGranted || state.busy ||
-        (requiresSession && !isOpen && !closePendingAction);
+      element.disabled = state.busy || (requiresSession && !isOpen && !closePendingAction);
     });
-    $("saveSale").hidden = !hasAccess;
-    $("saveSale").disabled = !canRegisterSales || state.busy ||
-      !isOpen || !state.session?.sessionId || state.items.length === 0 ||
-      state.quoteLoading === true || state.saleQuote?.saleReady !== true;
-    $("retryCashState").disabled = !hasAccess || state.busy;
+    $("saveSale").hidden = false;
+    $("saveSale").disabled = state.busy || !isOpen || !state.session?.sessionId ||
+      state.items.length === 0 || state.quoteLoading === true ||
+      state.saleQuote?.saleReady !== true;
+    $("retryCashState").disabled = state.busy;
     const zExportMonth = $("zExportMonth");
     if (zExportMonth && !zExportMonth.value) {
       const now = new Date();
       zExportMonth.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
     }
-    if (zExportMonth) zExportMonth.disabled = state.access?.canExport !== true || state.busy;
+    if (zExportMonth) zExportMonth.disabled = state.busy;
     const zExportMonthGroup = $("zExportMonthGroup");
-    if (zExportMonthGroup) zExportMonthGroup.hidden = state.access?.canExport !== true;
+    if (zExportMonthGroup) zExportMonthGroup.hidden = false;
     const exportZCurrent = $("exportZCurrent");
     if (exportZCurrent) {
-      exportZCurrent.disabled = state.access?.canExport !== true || state.busy || !state.session?.sessionId;
+      exportZCurrent.disabled = state.busy || !state.session?.sessionId;
     }
     const exportZMonthly = $("exportZMonthly");
     if (exportZMonthly) {
-      exportZMonthly.disabled = state.access?.canExport !== true || state.busy || !/^\d{4}-\d{2}$/.test(zExportMonth?.value || "");
+      exportZMonthly.disabled = state.busy || !/^\d{4}-\d{2}$/.test(zExportMonth?.value || "");
     }
     const printTicketZ = $("printTicketZ");
     if (printTicketZ) {
-      printTicketZ.hidden = state.access?.canCloseCash !== true;
-      printTicketZ.disabled = state.access?.canCloseCash !== true || state.busy;
+      printTicketZ.hidden = false;
+      printTicketZ.disabled = state.busy;
     }
-    syncBookingBalanceControls(isOpen && hasAccess);
+    syncBookingBalanceControls(isOpen);
   }
 
   function renderSession(session) {
@@ -2132,16 +2107,15 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
   }
 
   function syncBookingBalanceControls(isOpen = (state.session?.operationalStatus || state.session?.status) === "ABIERTA") {
-    const hasAccess = state.access?.canOperateTpv === true;
     const refresh = $("refreshBookingBalances");
     if (refresh) {
-      refresh.hidden = !hasAccess;
-      refresh.disabled = !hasAccess || state.busy;
+      refresh.hidden = false;
+      refresh.disabled = state.busy;
     }
     const search = $("bookingBalancesSearch");
-    if (search) search.disabled = !hasAccess;
+    if (search) search.disabled = state.busy;
     $("bookingBalancesList")?.querySelectorAll("[data-settle-booking]").forEach((button) => {
-      button.disabled = !hasAccess || state.busy || !isOpen || !state.session?.sessionId;
+      button.disabled = state.busy || !isOpen || !state.session?.sessionId;
     });
   }
 
@@ -3105,8 +3079,6 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     const isCash = state.paymentMethod === "EFECTIVO";
     const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
     const canPreparePayment =
-      state.access?.authorized === true &&
-      state.access?.canRegisterSales === true &&
       Boolean(state.session?.sessionId) &&
       state.session?.operationalStatus === "ABIERTA" &&
       state.quoteLoading !== true &&
@@ -4636,70 +4608,9 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     if (document.visibilityState === "visible") refreshContextOnReturn();
   });
 
-  // MM_CONTEXT carries minimal server-resolved role capabilities; backend guards remain authoritative.
-  function clearUnauthorizedUiState() {
-    state.session = null;
-    state.bootstrap = null;
-    state.items = [];
-    state.payments = [];
-    state.lastSale = null;
-    state.saleQuote = null;
-    state.quoteLoading = false;
-    state.quoteError = null;
-    state.quoteSequence += 1;
-    state.customerIdentityId = null;
-    state.customerLabel = null;
-    state.cashStateSyncStatus = "UNKNOWN";
-    state.cashStateSyncError = null;
-    modalReturnFocus = null;
-    closeModal();
-    $("modalBody").replaceChildren();
-    $("modalTitle").textContent = "";
-    $("modalConfirm").onclick = closeModal;
-    $("modalCancel").onclick = closeModal;
-    $("customerResults")?.replaceChildren();
-    const customerSearch = $("customerSearch");
-    if (customerSearch) customerSearch.value = "";
-    try {
-      sessionStorage.removeItem("tpv_last_sale");
-      sessionStorage.removeItem("tpv_last_receipt");
-    } catch (storageError) {
-      console.warn("TPV_LOCAL_CACHE_CLEAR_FAILED");
-    }
-    renderTicket();
-    renderSelectedCustomer();
-  }
-
-  function clearManagerOnlyUiState() {
-    modalReturnFocus = null;
-    closeModal();
-    $("modalBody").replaceChildren();
-    $("modalTitle").textContent = "";
-    $("modalConfirm").onclick = closeModal;
-    $("modalCancel").onclick = closeModal;
-  }
-
-  function applyNativeWixContext(context) {
-    const data = context?.payload || context?.data || context || {};
-    const hadAccess = state.access?.authorized === true;
-    const hadManager = state.access?.isManager === true;
-    const accessResult = data.bootstrap?.access;
-    const capabilities = accessResult?.status === "SUCCESS" ? accessResult.data : null;
-    state.access = Object.freeze({
-      authorized: capabilities?.authorized === true,
-      isManager: capabilities?.isManager === true,
-      isStaff: capabilities?.isStaff === true,
-      canOperateTpv: capabilities?.canOperateTpv === true,
-      canOpenCash: capabilities?.canOpenCash === true,
-      canRegisterSales: capabilities?.canRegisterSales === true,
-      canRegisterCashMovements: capabilities?.canRegisterCashMovements === true,
-      canRefund: capabilities?.canRefund === true,
-      canViewAudit: capabilities?.canViewAudit === true,
-      canExport: capabilities?.canExport === true,
-      canCloseCash: capabilities?.canCloseCash === true,
-    });
-    if (hadAccess && !state.access.authorized) clearUnauthorizedUiState();
-    else if (hadManager && !state.access.isManager) clearManagerOnlyUiState();
+  // Wix page ACL is the sole UI entry/visibility boundary. The HTML does not
+  // consume role capabilities or hide/disable controls based on authorization.
+  function applyNativeWixContext() {
     renderPaymentSummary();
     updateControlAvailability();
   }
@@ -4750,23 +4661,15 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     const connected = context.status === "SUCCESS" &&
       context.data?.component === "htmlTPV" &&
       context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION;
-    const accessResult = context.data?.bootstrap?.access;
-    const accessVerified = state.access.authorized === true;
-    $("connStatus").className = "dot " + (connected && accessVerified ? "ok" : "error");
+    $("connStatus").className = "dot " + (connected ? "ok" : "error");
     const configurationUnavailable = context.data?.configurationStatus === "ERROR";
     $("connLabel").textContent = connected
-      ? (!accessVerified
-        ? (accessResult?.status === "SUCCESS" ? "Acceso TPV no autorizado" : "Acceso TPV no verificado")
-        : (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · TPV lista"))
+      ? (configurationUnavailable ? "Conectado · configuración parcial" : "Conectado · TPV lista")
       : "Conectando con Wix";
     // Keep controls aligned with session state even when optional bootstrap data is degraded.
     updateControlAvailability();
 
     if (connected && context.data?.contextRefresh === true) {
-      if (!state.access.authorized) {
-        updateControlAvailability();
-        return;
-      }
       const bootstrap = context.data?.bootstrap || {};
       state.bootstrap = bootstrap;
       applyCatalogBootstrap(bootstrap);
