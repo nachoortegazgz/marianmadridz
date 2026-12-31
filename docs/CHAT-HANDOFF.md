@@ -2,10 +2,11 @@
 
 ## Estado GitHub
 - Repositorio `nachoortegazgz/marianmadridz`, rama `main`.
-- Último HEAD verificado: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
+- Último HEAD documental: `59e2ae255076f025fb8c0940555434ab01b1e868`.
+- Último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
 - PR abiertas: **0**. Issues abiertas: **32**.
-- CI post-merge exacto: Backend [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) y Documentation [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696): SUCCESS.
-- PR #2293 y #2292 fusionadas. #2293: `75a065040a33759c3993ecd241a49e50e8a68b45`; #2292: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
+- CI post-merge exacto: Backend [52897338536](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897338536) y Documentation [52897338618](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897338618): SUCCESS. Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) SUCCESS en el último SHA funcional; no se reejecutó en commits documentales.
+- PR #2292, #2293, #2294 y #2295 fusionadas; 0 PR abiertas.
 
 ## Trabajo consolidado
 - Reservas: 15 días futuros, máximo 3 add-ons, NO_FEE con pago online solo si la opción nativa online está activa.
