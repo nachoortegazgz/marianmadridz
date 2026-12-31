@@ -5,6 +5,8 @@ import {
     collectBookingPreviewLinks,
     isPreviewAuthenticationRequired,
     openCatalogNavigation,
+    isEditorPreviewUrl,
+    resolvePreviewUrl,
 } from "../../scripts/wix-booking-preview-route-discovery.mjs";
 
 test("booking route discovery scans every frame and prioritizes catalog, service-page and booking-calendar routes", async () => {
@@ -144,4 +146,24 @@ test("read-only battery jobs are independent and Booking write E2E is manually a
     assert.match(manualWorkflow, /if: inputs\.authorize_shared_cms_write == true/);
     assert.match(manualWorkflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION/);
     assert.match(manualWorkflow, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
+});
+
+test("Editor Preview route resolution preserves the document URL and appends the requested Wix page route", () => {
+    const root = "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview";
+    assert.equal(isEditorPreviewUrl(root), true);
+    const target = new URL(resolvePreviewUrl(root, "/service-page/balayage-signature-degradado-natural"));
+    assert.equal(target.pathname, "/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53/service-page/balayage-signature-degradado-natural");
+    assert.equal(target.searchParams.get("metaSiteId"), "188bed94-177c-4bc9-a9f0-35080d874f3e");
+    assert.equal(target.searchParams.get("dsOrigin"), "externalPreview");
+    assert.equal(resolvePreviewUrl(root, ""), root);
+    assert.equal(resolvePreviewUrl("https://www.example.com/", "/service-page/demo"), "https://www.example.com/service-page/demo");
+    assert.equal(resolvePreviewUrl("", "/service-page/demo"), null);
+});
+
+test("authenticated booking runner waits for the hydrated service title and reservation CTA", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const runner = await readFile(new URL("../../scripts/wix-booking-editor-preview-qa-e2e.mjs", import.meta.url), "utf8");
+    assert.match(runner, /import \\{ resolvePreviewUrl \\} from ".\\/wix-booking-preview-route-discovery\\.mjs"/);
+    assert.match(runner, /await waitForServicePageHydration\\(page, expectedServiceName, 45000\\)/);
+    assert.ok(runner.indexOf("waitForServicePageHydration(page, expectedServiceName") < runner.indexOf('clickPreviewText(page, /cat[aá]logo|reserva\\s*online|reservar/i'));
 });
