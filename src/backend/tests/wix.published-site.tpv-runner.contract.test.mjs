@@ -102,7 +102,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.doesNotMatch(source, /executionMode === "session-open"/);
     assert.ok(source.includes('["bridge-smoke", "read-only", "e2e"]'));
-    assert.ok(source.includes("createQaRecordMarker"));
+    assert.doesNotMatch(source, /createQaRecordMarker|createRecordMarker|recordMarker|PRUEBA-AAAAMMDD|persistExecutionTrace|EXECUTION_TRACE_CREATE/);
     assert.ok(source.includes('report.result = "PASS";'));
     assert.ok(source.includes('tpvPageIdentity: "NOT_VERIFIED"'));
     assert.ok(source.includes('report.tpvPageIdentity = "WIX_TPV_WIDGET"'));
@@ -119,9 +119,6 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
     assert.ok(source.includes("wixAppLiveWritesAcknowledged"));
     assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED/);
-    assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
-    assert.equal((source.match(/recordMarker: ticketZMarker/g) || []).length, 2,
-        "both Ticket Z count attempts must carry the same QA marker");
     assert.match(source, /externalPaymentsInvoked: 0/);
     assert.match(source, /manualOfflinePaymentsInvoked: 0/);
     assert.ok(source.includes("report.externalPaymentsInvoked === 0"));
@@ -131,8 +128,6 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("concurrentIdempotencyVerified: report.concurrentIdempotency?.tested === true"));
     assert.equal((source.match(/await runQa001NonStaff\(browser\)/g) || []).length, 1,
         "read-only QA-001 must run exactly once");
-    assert.ok(source.includes("safeExecutionTrace"));
-    assert.match(source, /markerFormat: "PRUEBA-AAAAMMDD-XXXXXXX"/);
     assert.doesNotMatch(source, /const marker\s*=/);
     assert.doesNotMatch(source, /qaRole/);
 });
