@@ -75,11 +75,12 @@ test("P1-CLOCK-01 timeclock writes and adjustments remain disabled before signin
   assert.ok(adjustment.indexOf("insert(REGISTROS_COL") > adjustmentGuard);
 });
 test("P0-CMS-02 fiscal issuer and MapaStaff reads use Wix Secrets Manager", async () => {
-  const [config, hooks, events, eventLog, fiscalAggregator, exportService] = await Promise.all([
+  const [config, hooks, events, eventLog, crons, fiscalAggregator, exportService] = await Promise.all([
     read("internalConfig.js"),
     read("data.js"),
     read("events.js"),
     read("eventLog.js"),
+    read("crons.js"),
     read("fiscalAggregator.web.js"),
     read("exports/exportService.web.js"),
   ]);
