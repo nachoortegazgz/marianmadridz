@@ -1,24 +1,57 @@
-# STATE NOW — Marian Madrid
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2297)
 
-**Corte:** 2026-12-31 · **main HEAD observado antes de esta PR documental:** `b82e90f14de7989912c5fb930a6990121fe1dd4f`.  
-**Último baseline de código validado:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2` (los commits posteriores #2292 y #2293 son solo documentación).  
-**PR abiertas al corte pre-PR:** 0 · **Issues abiertas:** 32 · **RELEASE:** **NO-GO**.
+**main HEAD:** `3375b4aaf5ecd2023f79608843df71c7775c5593` (último HEAD documental verificado antes de esta PR).
+**Último baseline de código funcional validado:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+**PR abiertas:** **0**. **Issues abiertas:** 32. **RELEASE: NO-GO.**
 
 ## GitHub y CI
 
-PR #2292 y #2293 están fusionadas; también #2291, #2290, #2288, #2285, #2282, #2281, #2280 y #2279. La consulta actual devuelve cero PR abiertas.
+- PR #2293: MERGED en `75a065040a33759c3993ecd241a49e50e8a68b45`.
+- PR #2292: MERGED en `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
+- PR #2294: MERGED en `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
+- PR #2295: MERGED en `59e2ae255076f025fb8c0940555434ab01b1e868`.
+- PR #2297: MERGED en `3375b4aaf5ecd2023f79608843df71c7775c5593`.
+- PR #2296: cerrada sin merge, supersedida por #2297.
+- Consulta GitHub API `GET /pulls?state=open` tras #2297: **0 PR abiertas**.
+- CI post-merge exacto de `3375b4aaf5ecd2023f79608843df71c7775c5593`: Backend [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876): SUCCESS.
+- Wix platform guards: último PASS del baseline funcional `7cf91d1...` (run 52893779283); no se reejecutó en commits exclusivamente documentales.
+- Protección de `main`: no verificada; último registro disponible HTTP 403 al consultar branch protection.
 
-CI del último código funcional `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`:
-- Backend offline quality gates: [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226) — SUCCESS.
-- Documentation quality: [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190) — SUCCESS.
-- Wix platform guards: [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) — SUCCESS.
+## Cambios funcionales ya integrados
 
-CI post-merge del HEAD documental `b82e90f14de7989912c5fb930a6990121fe1dd4f`:
-- Backend offline quality gates: [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) — SUCCESS.
-- Documentation quality: [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696) — SUCCESS.
-- Wix platform guards no se reejecutó en este commit documental; el último PASS corresponde al SHA funcional `7cf91d1...`.
+- Reservas: ventana 15 días desde mañana, máximo 3 add-ons y NO_FEE con pago ONLINE solo si Wix declara `online=true`.
+- Pricing Plans retirado del flujo público de reservas; la dependencia en lockfiles Wix y la validación del registro legado quedan como deuda delimitada.
+- Generación automática de marcadores QA, prefijado y writer CMS QA retirados; la clasificación de nuevas operaciones corresponde al operador humano.
+- TPV: contrato V1 de pagos, capacidades UI por rol y mejoras de accesibilidad.
+- Canon, quick reference, matriz de trazabilidad y handoff actualizados para no invocar colecciones ni writers QA retirados.
 
-La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
+## Invariantes de código
+
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; único entorno permitido `TEST_EXTERNAL`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
+- `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- CMS propio centralizado en `src/backend/dataAccess.js`, mediante `@wix/data` y `auth.elevate`.
+
+## Alcance no demostrado
+
+No se revalidó Wix Runtime/tenant, CMS real, Members ACL, automatizaciones, pagos, checkout, publicación, sincronización GitHub–Wix ni writer Graph app-only. La evidencia externa previa conserva su fecha; no es lectura live.
+
+## Bloqueadores prioritarios
+
+- #1212 / #1210 / #1204: checkout Bookings no productivo y lifecycle F2/Cart V2.
+- #416 / #525: CajaActual y conciliación/serialización de escritores.
+- #290: recuperación de claims webhook.
+- #520: historial y efectos de automatizaciones.
+- #2254 / #2255: privacidad Members y verificación visual Wix Editor.
+- #1616: RBAC TPV Runtime.
+- #210: branch protection, no acreditada.
+- #1931: actualización compatible de SDK y dependencias.
+
+El SHA documental que resulte del merge de esta PR debe verificarse directamente en GitHub. Este bloque registra el último corte previo y distingue el baseline de código del historial de commits documentales.
+
+---
 
 ## Cambios de código integrados
 

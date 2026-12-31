@@ -1,12 +1,12 @@
-# HANDOFF OPERATIVO — 2026-12-31 · CORTE ACTUAL
+# HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2297
 
 ## Estado GitHub
 - Repositorio `nachoortegazgz/marianmadridz`, rama `main`.
-- Último HEAD documental: `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
-- Último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- Último HEAD documental verificado antes de esta PR: `3375b4aaf5ecd2023f79608843df71c7775c5593`.
+- Último baseline de código funcional validado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
 - PR abiertas: **0**. Issues abiertas: **32**.
-- CI post-merge de HEAD documental: Backend [52896919941](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919941) y Documentation [52896919919](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919919): SUCCESS. Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) SUCCESS en el último SHA funcional; no se reejecutó en commits documentales.
-- PR #2293, #2292 y #2294 fusionadas; 0 PR abiertas.
+- CI post-merge exacto: Backend [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876): SUCCESS.
+- PR #2293, #2292, #2294, #2295 y #2297 fusionadas. #2296 cerrada sin merge por supersesión.
 
 ## Trabajo consolidado
 - Reservas: 15 días futuros, máximo 3 add-ons, servicios NO_FEE compatibles con online nativo.
