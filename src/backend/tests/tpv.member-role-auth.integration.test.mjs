@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mocks } from "./loader.mjs";
-const { getTpvStaffCollaboratorAccessContext, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } = await import("../security.js");
+const { getTpvStaffCollaboratorAccessContext, getTpvAccessCapabilities, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } = await import("../security.js");
 
 const MEMBER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const CONTACT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -48,6 +48,41 @@ test("TPV MEMBER owner role is authorized for staff and manager operations", asy
         assert.equal(context.memberRole, "ROL MIEMBROS PROPIETARIO");
         await requireTpvStaffCollaboratorAccess("tpv-member-owner-guard");
         assert.equal(await requireTpvMarianManager("tpv-member-owner-manager"), true);
+    } finally {
+        reset();
+    }
+});
+
+test("TPV MEMBER STAFF capabilities allow cashier and sales work but deny manager-only actions", async () => {
+    setMemberRole({ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" });
+    try {
+        const capabilities = await getTpvAccessCapabilities("tpv-member-staff-capabilities");
+        assert.equal(capabilities.authorized, true);
+        assert.equal(capabilities.isStaff, true);
+        assert.equal(capabilities.canOperateTpv, true);
+        assert.equal(capabilities.canOpenCash, true);
+        assert.equal(capabilities.canRegisterSales, true);
+        assert.equal(capabilities.canRegisterCashMovements, true);
+        assert.equal(capabilities.canRefund, false);
+        assert.equal(capabilities.canViewAudit, false);
+        assert.equal(capabilities.canExport, false);
+        assert.equal(capabilities.canCloseCash, false);
+    } finally {
+        reset();
+    }
+});
+
+test("TPV MEMBER owner capabilities include manager-only operations", async () => {
+    setMemberRole({ title: "ROL MIEMBROS PROPIETARIO" });
+    try {
+        const capabilities = await getTpvAccessCapabilities("tpv-member-owner-capabilities");
+        assert.equal(capabilities.authorized, true);
+        assert.equal(capabilities.isManager, true);
+        for (const capability of [
+            "canOperateTpv", "canOpenCash", "canRegisterSales",
+            "canRegisterCashMovements", "canRefund", "canViewAudit",
+            "canExport", "canCloseCash",
+        ]) assert.equal(capabilities[capability], true, capability);
     } finally {
         reset();
     }
