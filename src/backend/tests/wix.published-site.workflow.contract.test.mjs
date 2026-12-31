@@ -238,7 +238,9 @@ test("Editor Preview Bookings write E2E allows optional human annotation and kee
     assert.match(workflow, /test "\$WIX_BOOKING_QA_WRITE_AUTHORIZED" = "true"/);
     assert.match(runner, /!humanAnnotation \|\| \(humanAnnotation\.length >= 3 && humanAnnotation\.length <= 200\)/);
     assert.match(runner, /if \(humanAnnotation\) \{[\s\S]*?preferences\.fill\(humanAnnotation\)/);
-    assert.doesNotMatch(runner, /WIX_BOOKING_QA_WRITE_AUTHORIZED|PRUEBA_ONLY/);
+    assert.match(runner, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
+    assert.match(workflow, /authorize_shared_cms_write:[\\s\\S]*required:\\s*true[\\s\\S]*default:\\s*false/);
+    assert.match(workflow, /if: inputs\\.authorize_shared_cms_write == true/);
     assert.match(runner, /BOOKING_QA_PRESENCIAL_MUST_BE_DEFAULT/);
     assert.match(runner, /BOOKING_QA_THREE_ADDONS_NOT_SELECTED/);
     assert.match(runner, /BOOKING_QA_CONFIRM_BUTTON_DISABLED/);
