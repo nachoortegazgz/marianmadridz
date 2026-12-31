@@ -437,7 +437,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             const guard = block.indexOf("await requireAdminPortalAccess(traceId)");
             assert.notEqual(guard, -1, methodName + " must enforce the same admin portal identity as its page");
             assert.equal(guard, block.indexOf("await "), methodName + " must authorize before any awaited read");
-            assert.match(block, /await getTpvIdentityContext\\(traceId\\)/, methodName + " must resolve operator attribution after authorization");
+            assert.match(block, /await getTpvIdentityContext\(traceId\)/, methodName + " must resolve operator attribution after authorization");
         }
 
         for (const methodName of policy.informational || []) {
