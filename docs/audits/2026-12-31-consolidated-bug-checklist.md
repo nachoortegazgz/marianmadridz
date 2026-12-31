@@ -37,7 +37,7 @@
 | ID | Sev. | Estado | Hallazgo y evidencia actual | Resolución / criterio restante |
 |---|---:|---|---|---|
 | WIX-01 | P0 | BLOQUEADO | No se acredita SHA/branch sincronizado de Wix Editor ni cotejo byte a byte de los cinco HTML. | Comparar Editor con main y revisar/publicar los cinco HTML con aprobación. |
-| WIX-02 | P0 | PARCIAL · CMS LIVE VERIFICADO | `CajaActual` contiene una fila singleton `SINGLE_ITEM_ID`, `OPEN`, apertura 300 EUR. | No demuestra arqueo físico ni conciliación de movimientos; no cerrar caja sin evidencia. |
+| WIX-02 | P0 | BLOQUEADO · INTEGRACIÓN PENDIENTE | `CajaActual/SINGLE_ITEM_ID` está OPEN, environment OPERATIVO, apertura/cash/expected/counted=300 EUR y difference=0; `posIntegrationStatus=PENDING_RECONCILIATION`, salesCount=0, ticketSequence=0. El único movimiento es QA sintético y las 14 transacciones son simuladas. | Verificar conexión/read-after-write TPV y conciliación real de movimientos antes de declarar caja sincronizada o cerrar sesión. |
 | WIX-03 | P0 | BLOQUEADO | Privacidad/visibilidad efectiva de `custom_alergias-med` requiere Dashboard/Runtime. | Probar lectura anónima y por perfil; aplicar mínimo privilegio. |
 | WIX-04 | P0 | PARCIAL | No se ha inspeccionado visualmente Home, Twipla, Chaty, BestChat ni textos de notificación en Editor/Dashboard. | Revisar sitio publicado y automatizaciones sin disparar comunicaciones. |
 | WIX-05 | P0 | BLOQUEADO | La protección real de `main` no está acreditada; CI SUCCESS no demuestra checks obligatorios. | Consultar branch protection y exigir PR/checks, sin force-push. |
