@@ -1,10 +1,15 @@
-# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2297)
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2300)
 
-**main HEAD:** `3375b4aaf5ecd2023f79608843df71c7775c5593` (último HEAD documental verificado antes de esta PR).
-**Último baseline de código funcional validado:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
-**PR abiertas:** **0**. **Issues abiertas:** 32. **RELEASE: NO-GO.**
+**main HEAD verificado:** `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`.
+**Último baseline funcional TPV corregido:** `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (PR #2300).
+**PR abiertas al corte:** **1 (#2304)**. **Issues abiertas:** 32 (último recuento documental; no reconsultado en este corte). **RELEASE: NO-GO.**
 
 ## GitHub y CI
+
+- PR #2300: MERGED; commit integrado `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`. Corrección de `operationTimestamp` en `src/backend/tpv/tpvVentas.web.js`: una única instancia `new Date()` alimenta metadatos de venta y fechas de payment intents.
+- CI exacto del SHA #2300: Wix platform guards [52898537115](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537115) y Backend offline quality gates [52898537118](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537118): SUCCESS.
+- PR #2304: abierta; añade 6 líneas de aserción contractual en `src/backend/tests/tpv.transacciones.schema.contract.test.mjs` para proteger la inicialización y reutilización del timestamp. No fusionada en este corte: no se pudo obtener y verificar el head SHA ni los checks propios de la PR mediante las lecturas disponibles. No atribuirle PASS.
+- Consulta GitHub de PR abiertas: una PR (#2304).
 
 - PR #2293: MERGED en `75a065040a33759c3993ecd241a49e50e8a68b45`.
 - PR #2292: MERGED en `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
