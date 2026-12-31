@@ -138,6 +138,8 @@ resourceId:TEXT, workDate:DATE, memberId:TEXT, laborRecordId:TEXT, fechaEnvioAEA
 ### MapaStaff — MAPA_STAFF
 Revisión 144 · 52 campos · 7 items (lectura consistente 08-12) · permisos CMS ADMIN para read/insert/update/remove · plugin EDITABLE_PAGE_LINK.
 
+**Fuente de lectura runtime propuesta en PR #2335:** los consumidores backend dejan de consultar esta colección y leen el snapshot JSON desde el secreto Wix `MAPA_STAFF`. La colección física, su esquema y hooks se conservan; no se migran ni eliminan filas CMS. La colección no es la fuente de lectura de EventLog ni del chequeo de salud tras integrar la PR.
+
 ~~~text
 displayName:TEXT, productionActivationAt:DATETIME, phoneFiscal:TEXT, phonePersonal:TEXT, emailFiscal:EMAIL, emailPersonal:EMAIL, contactAddress:OBJECT, province:TEXT, postalCode:TEXT, streetNumber:TEXT, businessDescription:TEXT, currency:TEXT, legalName:TEXT, address:TEXT, traceId:TEXT, staffMemberId:TEXT, scheduleId:TEXT, memberId:TEXT, resourceId:TEXT, _id:TEXT, _createdDate:DATETIME, _updatedDate:DATETIME, _owner:TEXT, verificationSource:TEXT, sourceSystem:TEXT, identityStatus:TEXT, identityType:TEXT, recordType:TEXT, schemaVersion:NUMBER, rolWebsite:TEXT, rolBookings:TEXT, ServiciosCatalogo_staffMembers:MULTI_REFERENCE->ServiciosCatalogo, fiscalIdType:TEXT, fiscalCountry:TEXT, fechaInicioVerifactu:DATE, taxId:TEXT, taxRegime:TEXT, verifactuEnabled:BOOLEAN, verifactuVersion:TEXT, operationalScope:ARRAY_STRING, legalEntityType:TEXT, isPrimaryIdentity:BOOLEAN, thirdPartyType:TEXT, tipoUsoPosibleMultiOT:BOOLEAN, email:EMAIL, resourceTypeId:TEXT, locationId:TEXT, sistemaInformaticoNombre:TEXT, idSistemaInformatico:TEXT, numeroInstalacion:TEXT, tipoUsoPosibleSoloVerifactu:BOOLEAN, indicadorMultiplesOT:BOOLEAN
 ~~~
