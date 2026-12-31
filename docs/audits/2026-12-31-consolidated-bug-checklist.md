@@ -78,6 +78,7 @@ PR #2340 y #2345–#2347 quedaron cerradas sin merge por duplicación/sustituci�
 - SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; runner retorna SKIPPED antes de efectos. `EXECUTION_TRACES_SYNC_ENABLED=false` independiente. DryRun sigue siendo lectura.
 - Bridge: `PROTOCOL_VERSION=1`.
 - Pagos TPV V1: solo `EFECTIVO`, `TARJETA`, `BIZUM`. Invoices V1, Gift Cards y Pricing Plans no están activos como flujos TPV V1.
+- **Brecha funcional adicional:** `tpvValidation.normalizePayments()` rechaza `pagos.length>1` con `TPV_PAYMENT_BATCH_UNSUPPORTED`; por tanto el pago fraccionado con varios medios EFECTIVO/TARJETA/BIZUM solicitado en el proyecto no está implementado en main. No confundir whitelist de tres medios con soporte multi-tender. Requiere contrato/ledger/caja/Cierre Z/UI y pruebas atómicas antes de habilitar.
 - Acceso CMS centralizado mediante `@wix/data` y `auth.elevate`; los workflows Wix platform guards pasan. No se han habilitado escrituras directas ni `suppressAuth` como bypass.
 - No se ejecutaron cobros, reservas, devoluciones, escrituras CMS, sincronización externa, remisiones fiscales ni cambios de ACL.
 
