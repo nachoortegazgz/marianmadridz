@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { mergeLocationQuery } from '../../public/mmUtils.js';
 
 const pageSource = readFileSync(
@@ -11,8 +13,9 @@ const bridgeSource = readFileSync(
   new URL('../../public/widgetBridge.js', import.meta.url),
   'utf8',
 );
+const repositoryRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const serviceWidgetSource = readFileSync(
-  new URL('../../../#htmlWidgetCustomService.txt', import.meta.url),
+  resolve(repositoryRoot, '#htmlWidgetCustomService.txt'),
   'utf8',
 );
 
