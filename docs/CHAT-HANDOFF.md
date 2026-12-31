@@ -1,42 +1,36 @@
-# HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2306
+# HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2310 / #2308
 
 ## Estado GitHub
-- Repositorio `nachoortegazgz/marianmadridz`, rama `main`.
-- Último HEAD documental: `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
-- Último baseline funcional: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (fix `operationTimestamp`).
-- PR abiertas al corte: **0**. Issues abiertas: **32**.
-- CI exacto: Backend [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) y Wix platform guards [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714): SUCCESS.
-- PR #2300, #2304 y #2306 integradas; #2303 y #2305 cerradas sin merge.
-- RELEASE: **NO-GO**.
+- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`.
+- HEAD revalidado: `bbc9f084e6f1972b7db549257889d8b9f7c4374a` (merge PR #2308; incluye #2310 en padre `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`).
+- PR #2310 integrada; PR #2308 integrada. Búsqueda GitHub de PR abiertas: **0**.
+- CI en main HEAD: Backend quality gates, platform-guards y Markdown local links **SUCCESS**. PR #2310 head y merge SHA: los tres checks **SUCCESS**.
+- Estos checks son evidencia offline/estática; no acreditan Runtime Wix, ACL efectiva, despliegue, Graph ni E2E.
+- Issues abiertas observadas: 32. RELEASE: **NO-GO**.
 
 ## Trabajo consolidado
-- Reservas: 15 días futuros, máximo 3 add-ons, servicios NO_FEE compatibles con online nativo.
-- Pricing Plans retirado del flujo público de compra/reserva. Queda la dependencia en el lock generado de Wix y el validador del tipo de catálogo legado; no borrarlos sin reconciliación del módulo instalado y read-back del registro.
-- Marcadores automáticos QA retirados de runners; trazas sintéticas históricas no se borraron.
-- TPV: contrato de pago V1, capacidades de UI por rol y mejoras de accesibilidad.
-- No se han publicado cambios Wix ni modificado CMS/tenant en esta consolidación.
+- TPV #2310: ACL nativa Wix como único filtro de acceso/visibilidad de página; HTML sin gating de rol/capacidad. Guards de WebMethods permanecen en backend; precondiciones operativas de sesión/quote/importe siguen aplicando.
+- TPV #2309: teclado numérico accesible, interfaz táctil modular y conciliación contractual.
+- SharePoint #2308: retirado el gate global `SHAREPOINT_SYNC_CONFIG.ENABLED`; cron horario delega en runner incremental. Se mantienen privacidad/proyección, permisos Graph, lock, idempotencia, CAS y gate independiente `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- No se ejecutaron cobros, devoluciones, cierres Z, sincronización Graph real, cambios ACL/secretos, automatizaciones ni publicación Wix en esta fase.
 
-## Invariantes
-- AEAT writes false; producción no aprobada; entorno fiscal TEST_EXTERNAL.
-- SharePoint sync y execution trace sync deshabilitados.
-- Fichajes writes deshabilitados.
-- Acceso CMS por dataAccess.js con auth.elevate.
-- RELEASE: **NO-GO**.
+## Validación externa
+- Wix Editor/Runtime, ACL efectiva por tipo de cuenta, sincronización Git→Editor, accesibilidad con lector real y E2E TPV: **NOT RUN / pendientes**.
+- SharePoint app-only Runtime, ACL/grant efectiva, upload/read-back hash y conciliación E2E: **NOT RUN / pendientes**.
+- No se consultó tenant en este corte; evidencias históricas mantienen su fecha y no se presentan como revalidación.
+- Branch protection/required checks: no verificado; consulta previa devolvió HTTP 403.
 
 ## Pendientes críticos
-- #1212 / #1210 / #1204 — Bookings checkout no productivo y lifecycle F2/Cart V2.
-- #416 / #525 — conciliación de CajaActual y serialización de escritores.
-- #290 — recuperación segura de claims webhook.
-- #520 — historial/efectos de automatizaciones.
-- #2254 / #2255 — privacidad Members y verificación visual Wix Editor.
-- #1616 — RBAC TPV Runtime.
-- #210 — protección de main sin verificar.
-- #1931 — compatibilidad de SDK/dependencias.
+- P0 #525/#416 integridad CajaActual, CAS y compensaciones; #290 claims webhook; #520 historial/efectos de automatizaciones.
+- P0 #1212/#1210/#1204 checkout y lifecycle F2/Cart V2 en entorno no productivo aislado.
+- P1 #1616 aceptación de roles/ACL TPV Runtime; #2254 privacidad Members; #2255 sincronización visual Wix Editor; #1918 pagos offline/mixtos.
+- P1 #210 branch protection; #173 SharePoint/Graph y conciliación de documentación heredada.
+- P2 #1931 SDK/lockfile y catálogo legado, sin purgas sin read-back.
 
-## Evidencia y continuidad
-- Fuente de estado: [STATE-NOW](STATE-NOW.md).
-- Auditoría de consolidación: [GitHub, limpieza y deuda](audits/2026-12-31-github-state-revalidation.md).
-- No confundir CI offline con Runtime, tenant, E2E o publicación. Las evidencias Wix/M365 previas conservan su fecha y no se revalidaron en este corte.
+## Continuidad
+- Fuente de estado vivo: [STATE-NOW](STATE-NOW.md).
+- Release sigue **NO-GO** hasta aceptación Runtime/E2E, read-back y conciliación.
+- Siguiente lote: validación externa read-only Wix y M365 cuando la cuenta/sitio objetivo esté inequívocamente seleccionado; después pruebas E2E únicamente en entornos aislados y autorizados.
 
 ---
 

@@ -24,7 +24,7 @@ CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
 
 CI post-merge `main@88657755b1bb4f209a207f6c9fc43da851838b8d`: Backend offline quality gates [52911475063](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52911475063), Documentation quality [52911475006](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52911475006) y Wix platform guards [52911474958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52911474958): los tres completed/success. Backend: Layer 1, Layer 2, suite offline completa, P0, SDK Wix y ESLint correctos.
 
-La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
+La protección de `main` sigue sin verificar: la consulta previa devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios. La búsqueda GitHub `repo:nachoortegazgz/marianmadridz is:open` devolvió cero PR abiertas en esta revalidación.
 
 ## Código y deuda
 
@@ -69,11 +69,12 @@ GetSiteContext revalidado el 2026-12-31: sitio Marian Madrid Peluquería y Esté
 
 ## Siguiente trabajo
 
-1. Resolver integridad #525/#290/#416 con pruebas controladas y read-back en entorno autorizado.
+1. Resolver integridad #525/#290/#416 con pruebas controladas, correlación y read-back en entorno realmente aislado.
 2. Obtener entorno Bookings no productivo realmente aislado y resolver #1212/#1204/#1210.
-3. Completar aceptación Runtime de roles TPV, F1/F2, pagos offline y accesibilidad.
-4. Reconciliar Wix Editor, Members y documentación SharePoint heredada.
-5. Obtener permisos de administración GitHub para proteger `main` y verificar required checks.
+3. Completar aceptación Wix Runtime de ACL de página/roles backend, TPV, F1/F2, pagos offline y accesibilidad asistiva.
+4. Verificar por lectura autenticada el estado actual de Wix Editor/Published, Apps, ACL y conciliación CMS; documentar SHA sincronizado. No publicar ni ejecutar escrituras comerciales como parte de esta fase.
+5. Reconciliar SharePoint/Graph: identidad app-only efectiva, grant/ACL, upload/read-back hash, cursores/idempotencia y conciliación E2E; `EXECUTION_TRACES_SYNC_ENABLED=false` sigue excluyendo trazas.
+6. Obtener permisos de administración GitHub para verificar/proteger `main` y required checks.
 
 **Regla:** ningún PASS offline equivale a Runtime/E2E. No declarar release GO sin read-back y aceptación operativa.
 

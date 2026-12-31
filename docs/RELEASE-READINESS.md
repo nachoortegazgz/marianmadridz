@@ -5,7 +5,16 @@
 **Base histórica:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`. Para el corte vigente consulta [STATE-NOW](STATE-NOW.md); el último baseline de código/runner verificado tras PR #1668 es `339e61a9b422064d74da5c0d28b55df3d9bf01c6`; el último corte documental tras PR #1669 es `17d2a53f5025de84b95c83cc362797c9944ed2b1`.  
 **Veredicto:** **NO-GO**. No autoriza publicación Wix, producción, pagos reales, notificaciones, escritores fiscales ni activación automática de Power Automate.
 
-## Addendum vigente — corte 2026-12-30 (supersede snapshots anteriores)
+## Addendum vigente — corte 2026-12-31 post PR #2310 / #2308
+
+- **[VERIFICADO EN GITHUB]** PR #2310 integrada en `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`; PR #2308 integrada en `bbc9f084e6f1972b7db549257889d8b9f7c4374a`. PR abiertas verificadas: **0**.
+- **[VERIFICADO EN CI]** Backend quality gates, platform-guards y Markdown local links terminaron SUCCESS en `main@bbc9f084e6f1972b7db549257889d8b9f7c4374a`; los tres checks también SUCCESS en el head y merge SHA de #2310.
+- **TPV #2310:** ACL nativa de Wix Members como único filtro de acceso/visibilidad de la página; `#htmlTPV` no aplica gating de rol/capacidad. Los guards backend de WebMethods se mantienen. No se acredita ACL efectiva, Runtime, accesibilidad asistiva ni E2E.
+- **SharePoint #2308:** retirado `SHAREPOINT_SYNC_CONFIG.ENABLED`; cron horario invoca runner incremental con controles de privacidad/proyección, Graph, lock, idempotencia y CAS. `EXECUTION_TRACES_SYNC_ENABLED=false` permanece independiente. No se acredita Runtime/Graph, ACL efectiva, upload/read-back ni conciliación E2E.
+- **[NO VERIFICADO]** No se realizó nueva lectura autenticada Wix/M365, despliegue, Preview/Runtime, sincronización real, pagos, escrituras comerciales ni publicación. Branch protection/required checks sigue sin verificar (consulta de API previa HTTP 403).
+- **Veredicto: NO-GO.** CI offline/estático no sustituye Runtime, tenant, E2E, read-back ni aceptación operativa. El estado actual y las prioridades se mantienen en [STATE-NOW](STATE-NOW.md).
+
+## Addendum histórico — corte 2026-12-30 (superseded by the 2026-12-31 addendum above)
 
 - **[VERIFICADO EN CÓDIGO]** `src/backend/internalConfig.js`: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`. El writer SharePoint permanece cerrado; la infraestructura aprovisionada no implica sincronización activa.
 - **[OPERADOR — evidencia externa aportada]** Entra `Sites.Selected` exclusivo, grant sitio `write`, preflight app-only Wix Runtime PASS y 28 particiones mensuales 2026/12 + 2027/01 PRESENT. **[VERIFICADO EN API M365 en read-back previo]** carpetas 03_Cierres_Z_Diarios/2026/12 y /2027/01, 07_Facturas/2026/12 y /2027/01, y 08_Documentos/Ejecuciones/2026/12 y /2027/01 existen y son legibles. La consulta de ChatGPT no inspeccionó las 28 rutas individualmente ni la consola Entra.
