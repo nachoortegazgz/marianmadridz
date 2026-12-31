@@ -17,7 +17,7 @@ assert.equal(process.env.WIX_BOOKING_QA_WRITE_AUTHORIZED, "PRUEBA_ONLY", "BOOKIN
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(storageStatePath, "WIX_BOOKING_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(expectedMemberName, "WIX_BOOKING_QA_EXPECTED_MEMBER_NAME_REQUIRED");
-assert.ok(humanAnnotation.length <= 200, "WIX_BOOKING_QA_HUMAN_ANNOTATION_TOO_LONG");
+assert.ok(humanAnnotation.length >= 3 && humanAnnotation.length <= 200, "WIX_BOOKING_QA_HUMAN_ANNOTATION_REQUIRED_OR_TOO_LONG");
 
 function validateEditorPreviewUrl(value, label) {
     const url = new URL(value);
