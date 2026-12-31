@@ -6,6 +6,7 @@ const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
 const storageStatePath = String(process.env.WIX_BOOKING_STORAGE_STATE_PATH || "").trim();
 const editorPreviewUrl = String(process.env.WIX_BOOKING_QA_EDITOR_PREVIEW_URL || "").trim();
 const expectedMemberName = String(process.env.WIX_BOOKING_QA_EXPECTED_MEMBER_NAME || "").trim();
+const humanAnnotation = String(process.env.WIX_BOOKING_QA_HUMAN_ANNOTATION || "").trim();
 const expectedServiceName = "Balayage Signature (Degradado Natural)";
 const expectedF2Name = "F2-Balayage Signature (Degradado Natural)";
 const runId = String(process.env.GITHUB_RUN_ID || "local-run").replace(/[^a-zA-Z0-9-]/g, "");
@@ -16,6 +17,7 @@ assert.equal(process.env.WIX_BOOKING_QA_WRITE_AUTHORIZED, "PRUEBA_ONLY", "BOOKIN
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(storageStatePath, "WIX_BOOKING_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(expectedMemberName, "WIX_BOOKING_QA_EXPECTED_MEMBER_NAME_REQUIRED");
+assert.ok(humanAnnotation.length >= 3 && humanAnnotation.length <= 200, "WIX_BOOKING_QA_HUMAN_ANNOTATION_REQUIRED");
 
 function validateEditorPreviewUrl(value, label) {
     const url = new URL(value);
@@ -54,6 +56,7 @@ const report = {
     participantNotificationsRequested: false,
     paymentChannel: null,
     service: expectedServiceName,
+    humanAnnotation,
     selectedAddOnCount: 0,
     selectedDate: null,
     selectedStartTime: null,
@@ -444,6 +447,9 @@ try {
     const phoneValue = await frame.locator("#inputPhone").inputValue();
     assert.ok(emailValue.includes("@"), "BOOKING_QA_MEMBER_EMAIL_MISSING");
     assert.ok(phoneValue.trim().length >= 6, "BOOKING_QA_MEMBER_PHONE_MISSING");
+
+    const preferences = frame.locator("#inputPreferences");
+    if (await preferences.count()) await preferences.fill(humanAnnotation);
 
     const payment = frame.locator("input[name='channelType']:checked");
     report.paymentChannel = await payment.getAttribute("value");
