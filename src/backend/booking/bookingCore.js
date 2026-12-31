@@ -1,6 +1,6 @@
 /*
 MODULE: backend/booking/bookingCore.js
-VERSION: v5022-CONTROL-SERVICE-ID
+VERSION: v5023-CITAS-DATETIME-SLOT-QUERY
 BASE: v5020-CART-V2-ITEM-VALIDATION
 RESPONSIBILITY: Primitivas atomicas de reserva (simple y dual con gap),
 Bookings Writer V2, checkout Cart V2 de F1, locks, idempotencia,
