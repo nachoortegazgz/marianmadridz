@@ -16,7 +16,7 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
     const catalog = controller.slice(catalogStart, envelopeStart);
 
     for (const code of ["AUTH_REQUIRED", "UNAUTHORIZED", "FORBIDDEN", "ACCESS_DENIED"]) {
-        const entry = catalog.match(new RegExp(code + ": Object\\.freeze\\(\\{[\\s\\S]*?\\n    \\}\\),"));
+        const entry = catalog.match(new RegExp(code + ": Object\.freeze\(\{[\s\S]*?\n    \}\),"));
         assert.ok(entry, `ERROR_CATALOG must define ${code}`);
         assert.match(entry[0], /requiresReconciliation: false/);
     }
@@ -28,7 +28,7 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
         const start = catalog.indexOf(code + ": Object.freeze({");
         const end = catalog.indexOf("\n    }),", start);
         const entry = catalog.slice(start, end);
-        assert.doesNotMatch(entry, /rol TPV Staff\\/Propietaria|rol Wix TPV Staff o Propietaria|colaborador con rol TPV de Bookings|Dirección/);
+        assert.doesNotMatch(entry, /rol TPV Staff\/Propietaria|rol Wix TPV Staff o Propietaria|colaborador con rol TPV de Bookings|Dirección/);
     }
     assert.ok(catalog.includes("ACCESS_DENIED: Object.freeze({"));
     assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
