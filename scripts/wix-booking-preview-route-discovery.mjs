@@ -122,8 +122,8 @@ export function resolvePreviewUrl(rootUrl, route) {
 
     const root = new URL(rootUrl);
     if (isEditorPreviewUrl(rootUrl)) {
-        const rootPath = root.pathname.replace(/\/+$/, "");
-        const routePath = cleanRoute.replace(/^\/+/, "").replace(/\\/+$/, "");
+        const rootPath = root.pathname.replace(/\\/+$/, "");
+        const routePath = cleanRoute.replace(/^\\/+/, "").replace(/\\/+$/, "");
         root.pathname = rootPath + "/" + routePath;
         root.hash = "";
         return root.toString();
