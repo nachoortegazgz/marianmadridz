@@ -4,7 +4,7 @@
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Rama: `main`.
-- Último HEAD documental: `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
+- Último HEAD documental: `3375b4aaf5ecd2023f79608843df71c7775c5593`.
 - Último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
 - PR abiertas: **0** (consulta GitHub API `GET /pulls?state=open`).
 - Issues abiertas: **32** (consulta GitHub API `GET /issues?state=open`, excluyendo PR).
@@ -14,7 +14,7 @@
 ## CI del código y del HEAD documental
 
 - Baseline de código `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`: Backend [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226), Documentation [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190) y Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283): SUCCESS.
-- HEAD documental `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`: Backend [52896919941](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919941) y Documentation [52896919919](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919919): SUCCESS. Wix platform guards no se reejecutó porque los commits posteriores solo modifican documentación.
+- HEAD documental `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`: Backend [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876): SUCCESS. Wix platform guards no se reejecutó porque los commits posteriores solo modifican documentación.
 
 Estos runs acreditan validación offline/documental y guardas de plataforma en el SHA funcional indicado; no acreditan sincronización Wix, publicación, Runtime autenticado ni E2E.
 
