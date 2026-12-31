@@ -27,13 +27,17 @@
 | #2285 | MERGED | `855dee45b0151dfb150d1a435d7b697109989865` |
 | #2288 | MERGED | `12495ad222f637987e48ce63c731685bba47663e` |
 | #2289 | MERGED | `b5900b38386850d2f7b1e0261669c51ef2a0006b` |
-| #2293 | MERGED | `75a065040a33759c3993ecd241a49e50e8a68b45` |
 | #2292 | MERGED | `b82e90f14de7989912c5fb930a6990121fe1dd4f` |
+| #2293 | MERGED | `75a065040a33759c3993ecd241a49e50e8a68b45` |
 | #2294 | MERGED | `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e` |
 | #2295 | MERGED | `59e2ae255076f025fb8c0940555434ab01b1e868` |
 | #2297 | MERGED | `3375b4aaf5ecd2023f79608843df71c7775c5593` |
+| #2299 | MERGED | `347e0b5aba4a8471955b6f4f48cdc8c253e83f56` |
+| #2300 | MERGED | `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` |
+| #2304 | MERGED | `1c65574bd2e6131d7a01cae35c542c25f638147f` |
+| #2306 | MERGED | `bdccc78335c834b34be36af6ce34c3b37b2526e5` |
 
-PR #2296 se cerró sin merge por supersesión; su contenido se trasladó a #2297. La consulta posterior a #2297 confirmó cero PR abiertas.
+Las PR #2303 y #2305 se cerraron sin merge por fallo de test y snapshot obsoleto. Las PR duplicadas #2301/#2302/#2296/#2298 también se cerraron sin merge. La última consulta de PR abiertas antes de esta PR documental devolvió 0.
 
 ## Revisión de código y deuda
 
