@@ -67,7 +67,7 @@ function extractMapaStaffRows(parsed, traceId) {
             : Array.isArray(parsed?.records) ? parsed.records
                 : Array.isArray(parsed?.dataItems) ? parsed.dataItems
                     : null;
-    if (!rows || rows.length > 5000) {
+    if (!rows || rows.length === 0 || rows.length > 5000) {
         throw mapaStaffError("MAPA_STAFF_SECRET_SHAPE_INVALID", traceId);
     }
 
