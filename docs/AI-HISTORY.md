@@ -250,3 +250,12 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PRs TPV verificadas por API GitHub como mergeadas: #2145 `25baf472...`, #2144 `ee5b78a...`, #2133 `8ccb46c...`, #1868 `14f5718...`.
 - Nueva guarda de plataforma pasa y bloquea reintroducción de `RawSourceOutbox`, llamadas directas `wix-data` y `suppressAuth` en backend.
 - Tras el merge #2244, API GitHub devolvió cero PRs abiertas. Push CI de main pendiente en el momento del corte; release continúa NO-GO por binding Wix y acciones físicas de operador.
+
+
+## 2026-12-31 — integración PR #2310 y #2308; reconciliación de estado
+- PR #2310 integrada por squash en `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`: ACL nativa Wix como único filtro de acceso/visibilidad de la página TPV; `#htmlTPV` no consume roles/capacidades ni oculta controles por identidad. Los guards backend permanecen.
+- PR #2308 integrada por squash en `bbc9f084e6f1972b7db549257889d8b9f7c4374a`: retirada del interruptor global SharePoint; el cron horario invoca runner incremental. Controles de privacidad, permisos Graph, lock, idempotencia y CAS preservados; gate `EXECUTION_TRACES_SYNC_ENABLED=false` independiente.
+- Revalidación GitHub: main HEAD `bbc9f084e6f1972b7db549257889d8b9f7c4374a`; PR abiertas = 0. Backend quality gates, platform-guards y Markdown local links terminaron SUCCESS en main; los mismos checks SUCCESS en el head y merge SHA de #2310.
+- No se realizó nueva lectura Wix/SharePoint tenant, Preview/Runtime, Graph upload/read-back, E2E, pagos ni publicación. Esos niveles quedan NOT RUN/BLOCKED por falta de validación externa inequívoca; release permanece NO-GO.
+- Protección de main/required checks no verificada (consulta previa HTTP 403). La CI exitosa no demuestra obligatoriedad de checks ni aceptación productiva.
+- Fuente viva: [STATE-NOW](STATE-NOW.md). Handoff actualizado: [CHAT-HANDOFF](CHAT-HANDOFF.md).
