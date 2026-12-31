@@ -2889,21 +2889,24 @@ export async function _persistBooking(params, traceId) {
 export async function _findExistingCitasForSlot(params) {
     const p = params || {};
     const serviceId = _safeTrim(p.serviceId);
-    const dateYmd = _safeTrim(p.dateYmd);
     const startDate = _toDateSafe(p.startDate);
     const endDate = _toDateSafe(p.endDate);
     const email = _safeTrim(p.email).toLowerCase();
     const memberId = _safeTrim(p.memberId);
     const contactId = _safeTrim(p.contactId);
 
-    if (!serviceId || !dateYmd || !startDate || !endDate || (!email && !memberId && !contactId)) {
+    if (!serviceId || !startDate || !endDate || (!email && !memberId && !contactId)) {
         return [];
     }
 
     const result = await elevatedQueryFind(CITAS_COL, function (q) {
+        // dateYmd is a legacy mixed-type CMS field (TEXT and DATETIME rows).
+        // Exact slot boundaries are canonical DATETIME fields and avoid missing
+        // existing projections when the stored dateYmd representation differs.
         return q
             .eq(BOOKING_FIELDS.SERVICE_ID, serviceId)
-            .eq(BOOKING_FIELDS.DATE_YMD, dateYmd)
+            .eq(BOOKING_FIELDS.SLOT_START, startDate)
+            .eq(BOOKING_FIELDS.SLOT_END, endDate)
             .limit(100);
     });
     const items = Array.isArray(result?.items) ? result.items : [];
