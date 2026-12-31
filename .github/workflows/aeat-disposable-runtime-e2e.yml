@@ -65,8 +65,8 @@ jobs:
           echo "::add-mask::$hmac_secret"
           echo "::add-mask::$fernet_key"
           {
-            printf 'GATEWAY_HMAC_SECRET=%s\\n' "$hmac_secret"
-            printf 'PAYLOAD_FERNET_KEY=%s\\n' "$fernet_key"
+            printf 'GATEWAY_HMAC_SECRET=%s\n' "$hmac_secret"
+            printf 'PAYLOAD_FERNET_KEY=%s\n' "$fernet_key"
           } >> "$GITHUB_ENV"
           unset hmac_secret fernet_key
       - name: Verify pinned AEAT schemas and offline contracts
