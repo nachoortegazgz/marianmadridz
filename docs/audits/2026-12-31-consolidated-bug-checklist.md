@@ -38,7 +38,7 @@
 |---|---:|---|---|---|
 | WIX-01 | P0 | BLOQUEADO | No se acredita SHA/branch sincronizado de Wix Editor ni cotejo byte a byte de los cinco HTML. | Comparar Editor con main y revisar/publicar los cinco HTML con aprobación. |
 | WIX-02 | P0 | BLOQUEADO · INTEGRACIÓN PENDIENTE | `CajaActual/SINGLE_ITEM_ID` está OPEN, environment OPERATIVO, apertura/cash/expected/counted=300 EUR y difference=0; `posIntegrationStatus=PENDING_RECONCILIATION`, salesCount=0, ticketSequence=0. El único movimiento es QA sintético y las 14 transacciones son simuladas. | Verificar conexión/read-after-write TPV y conciliación real de movimientos antes de declarar caja sincronizada o cerrar sesión. |
-| WIX-03 | P0 | BLOQUEADO | Privacidad/visibilidad efectiva de `custom_alergias-med` requiere Dashboard/Runtime. | Probar lectura anónima y por perfil; aplicar mínimo privilegio. |
+| WIX-03 | P0 | EXPOSICIÓN CONFIRMADA · ISSUE #2254 | `custom_alergias-med` es campo de `Members/FullData` (13 filas, read=ANYONE, sin specialPermissions); el mismo schema incluye dirección, email/loginEmail, teléfono, cumpleaños, check-in ID y otros campos sensibles. `Members/PublicData` (9 filas) también read=ANYONE e incluye email. No se leyeron valores. | No cambiar ACL por API: Wix Members system collections tienen permisos fijos. En Dashboard → Site Members → Manage Member Info, ocultar/retirar campos sensibles del perfil y validar dependencias; luego prueba anónima/miembro en Runtime. |
 | WIX-04 | P0 | PARCIAL | No se ha inspeccionado visualmente Home, Twipla, Chaty, BestChat ni textos de notificación en Editor/Dashboard. | Revisar sitio publicado y automatizaciones sin disparar comunicaciones. |
 | WIX-05 | P0 | BLOQUEADO | La protección real de `main` no está acreditada; CI SUCCESS no demuestra checks obligatorios. | Consultar branch protection y exigir PR/checks, sin force-push. |
 | WIX-06 | P1 | BLOQUEADO | ACL de `/tpv`, `/zona-marian` y visibilidad F2 en `/my-bookings` requieren Runtime. | Pruebas separadas de STAFF/OWNER/miembro/no autenticado. |
@@ -52,6 +52,7 @@
 - **CajaActual:** 1 singleton OPEN, apertura/cash/expected/counted=300 EUR, difference=0, pero `posIntegrationStatus=PENDING_RECONCILIATION`, salesCount=0 y ticketSequence=0. No se infiere conexión TPV conciliada. AeatFiscalLedger=0, AeatFiscalOutbox=0 y LibroAsientosContablesDetalle=0.
 - **Cancelaciones pagadas:** detalle de los 19 IDs, 5 pedidos y límites de conciliación en [issue #523](https://github.com/nachoortegazgz/marianmadridz/issues/523), reabierta como P0. No se hicieron escrituras.
 - **Rol propietario:** Wix connector no expone el GUID del rol de Members Area; no se sustituye el identificador de título por uno supuesto.
+- **Privacidad Members:** `Members/FullData`=13 y `Members/PublicData`=9, ambas read ANYONE; FullData incluye `custom_alergias-med` y campos de contacto/salud. Issue #2254 elevada a P0. No se consultaron valores ni se cambiaron permisos.
 - **Servicios:** duración de Terapia de Alisado Espejo Premium = 45 minutos.
 
 ## D. Cambios fusionados y CI
