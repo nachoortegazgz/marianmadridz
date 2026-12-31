@@ -13,7 +13,7 @@ PR integradas:
 - #2304 test contractual `1c65574bd2e6131d7a01cae35c542c25f638147f`.
 - #2306 test contractual acotado `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
 - #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
-- #2310 (abierta): acceso MEMBER/USER, matriz de capacidades y botones, ACL CMS live y anotaciones; añade gate explícito de `authorized` + `canRegisterSales` al importe/teclado TPV y tests de matriz.
+- #2310 (abierta): auditoría TPV, ACL CMS live y conciliación de botones. Corrección posterior: `#htmlTPV` ya no consume roles/capacidades ni filtra visibilidad/uso por identidad; la ACL nativa de Wix es el único filtro de acceso a la página. Se conservan precondiciones operativas y guards backend de WebMethods.
 
 CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
 - Backend offline quality gates: [52903907508](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907508) — SUCCESS (Layer 1, Layer 2, suite offline completa, P0, verificadores SDK Wix y ESLint).
@@ -27,15 +27,15 @@ La protección de `main` no está verificada: la integración GitHub devolvió H
 ## Código y deuda
 
 - PR #2285 retiró la generación/eliminación de trazas sintéticas y los marcadores QA automáticos; se conserva lectura histórica.
-- PR #2288 incorporó capacidades de interfaz TPV derivadas en backend; los WebMethods conservan autorización server-side independiente.
+- PR #2288 incorporó capacidades derivadas en backend; corrección posterior en PR #2310 retira su consumo desde `#htmlTPV`. Los guards server-side permanecen independientes de la visibilidad de página.
 - PR #2291 añadió nombres accesibles a seis controles dinámicos TPV y contratos de accesibilidad/Wix Apps.
 - PR #2309 auditó 56 botones estáticos (33 IDs únicos); el único ID sin listener es `tabPersonalizada`, deshabilitado deliberadamente. Añadió teclado numérico accesible para `#paymentAmount` y rediseño táctil modular.
 - PR #2300 declara un único `operationTimestamp` en `registrarVentaCore`; metadatos de venta y payment intents reutilizan esa instancia.
 - PR #2304/#2306 añadieron contrato para el timestamp compartido. La prueba duplicó una aserción equivalente en dos rangos; esta PR documental/test elimina la aserción redundante y conserva la más estricta, dentro de `paymentSelection`.
 - PR #1959/#1962: tender offline/mixto/no conciliado deriva a `MANUAL_REVIEW_REQUIRED`; #1918 sigue pendiente de Runtime/read-after-write, retry incierto, idempotencia y conciliación end-to-end.
 - La deuda de SDK Wix/lockfile y catálogo legado permanece delimitada; no eliminar paquetes sin reconciliación con módulos instalados y read-back CMS.
-- Auditoría TPV de acceso/roles/botones/colecciones: [2026-12-31](audits/2026-12-31-tpv-access-roles-buttons-cms.md). ACL live: seis colecciones operativas PRIVILEGED (read/insert/update/remove), `ServiciosCatalogo` y `ComplementosCatalogo` CMS_EDITOR; sin specialPermissions. Datos leídos: `TransaccionesTPV=8` QA simulados, `MovimientosCaja=1` QA, `CajaActual=0`, `HistoricoCierresZ=0`, `CitasF2=24` (una SYNTHETIC_TEST; todas NOT_PAID), `ControlOperativo=194`; cero `TPV_AUDIT_EVENT` y locks TPV.
-- Contrato de identidad alineado: MEMBER STAFF por ID Wix `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` y propietario/Admin; USER por allowlist o Bookings Staff CONNECTED + `wixUserId`/recurso/rol website allowlisted. `currentMember.getRoles()` no autoriza tokens USER. Página Wix ACL y acceso de colaborador USER no están verificados en Runtime.
+- Auditoría TPV de acceso/roles/botones/colecciones: [2026-12-31](audits/2026-12-31-tpv-access-roles-buttons-cms.md). Corrección posterior: HTML sin `state.access`, `CONTROL_CAPABILITY_BY_ID` ni condiciones de rol; el teclado/pagos dependen solo de sesión, quote y estado operativo. ACL live: seis colecciones operativas PRIVILEGED (read/insert/update/remove), `ServiciosCatalogo` y `ComplementosCatalogo` CMS_EDITOR; sin specialPermissions. Datos leídos: `TransaccionesTPV=8` QA simulados, `MovimientosCaja=1` QA, `CajaActual=0`, `HistoricoCierresZ=0`, `CitasF2=24` (una SYNTHETIC_TEST; todas NOT_PAID), `ControlOperativo=194`; cero `TPV_AUDIT_EVENT` y locks TPV.
+- Contrato backend de identidad se conserva para proteger WebMethods. En la UI TPV no hay filtros por identidad/rol/capacidad; la entrada/visibilidad de la página corresponde exclusivamente a Wix Members nativo. La ACL efectiva y el acceso de cada tipo de cuenta siguen pendientes de Runtime.
 - Conciliación live Wix 2026-12-31: Bookings Services V2 70 visibles (70/70 IDs en `ServiciosCatalogo`; 24 adicionales CMS marcados `clientHidden=true`); Stores Catalog V3 24 productos; 34 add-ons nativos coincidentes y 37 IDs CMS no referenciados por servicios visibles. `TransaccionesTPV` contiene 8 filas QA simuladas; `MovimientosCaja` 1 evidencia QA; `CajaActual` y `HistoricoCierresZ` devolvieron 0; `ControlOperativo` 194; `CitasF2` 24. Detalle: [auditoría TPV UI / Wix 2026-12-31](audits/2026-12-31-tpv-ui-native-wix-reconciliation.md).
 
 ## Estado Wix y aceptación
