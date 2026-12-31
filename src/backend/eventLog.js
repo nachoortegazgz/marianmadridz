@@ -66,7 +66,7 @@ import {
 } from "backend/internalConfig";
 
 import { readMovementField, readMovementHash } from "backend/data";
-import { getFiscalIssuerConfig } from "backend/secretAccess";
+import { findMapaStaffRecord, getFiscalIssuerConfig } from "backend/secretAccess";
 import { assertFiscalMovementInputEnums } from "backend/validation";
 
 import { hashChain } from "backend/securityEngine";
@@ -152,7 +152,6 @@ const VAT_ACCRUAL_DEVENGADO = "DEVENGADO";
 const VAT_ACCRUAL_APLICACION_ANTICIPO = "APLICACION_ANTICIPO";
 
 const MOVIMIENTOS_CAJA_COL = BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA;
-const MAPA_STAFF_COL = BUSINESS_COLLECTIONS.MAPA_STAFF;
 const SERVICIOS_CATALOGO_COL = BUSINESS_COLLECTIONS.SERVICIOS_CATALOGO;
 
 const LEDGER_SCHEMA_VERSION = "LEDGER_V5_FISCAL";
@@ -283,29 +282,28 @@ async function _getLastCashEvent() {
 // SECCION 3 - MAESTROS
 // ============================================================================
 
-async function _upsertMapaStaff({ taxId, legalName, thirdPartyType, address }, traceId) {
+async function _resolveMapaStaffThirdParty({ taxId, legalName, thirdPartyType, address }, traceId) {
     const normalizedTaxId = _safeTrim(taxId).toUpperCase();
     if (!normalizedTaxId) return null;
 
-    const existing = await dalQuery(MAPA_STAFF_COL)
-        .eq("recordType", RECORD_TYPE.TERCERO)
-        .eq("taxId", normalizedTaxId)
-        .limit(1)
-        .find();
+    // MapaStaff is read only from the backend-only MAPA_STAFF JSON secret.
+    // New counterparties are represented in this transaction only; this flow
+    // never queries or inserts the CMS collection and never mutates the secret.
+    const existing = await findMapaStaffRecord({
+        recordType: "TERCERO",
+        taxId: normalizedTaxId,
+    }, traceId);
+    if (existing) return existing;
 
-    if (existing?.items?.[0]) return existing.items[0];
-
-    // `MapaStaff.address` is the declared TEXT field for the fiscal address.
-    return await dalInsert(MAPA_STAFF_COL, {
-        recordType: RECORD_TYPE.TERCERO,
+    return Object.freeze({
+        _id: null,
+        recordType: "TERCERO",
         taxId: normalizedTaxId,
         legalName: _safeTrim(legalName).toUpperCase() || "SIN NOMBRE",
-        thirdPartyType: thirdPartyType || (taxId ? THIRD_PARTY_TYPE.CLIENTE : THIRD_PARTY_TYPE.EMISOR),
+        thirdPartyType: thirdPartyType || THIRD_PARTY_TYPE.CLIENTE,
         address: address == null ? null : (
             typeof address === "string" ? address : JSON.stringify(address)
         ),
-        schemaVersion: 1,
-        traceId: _safeTrim(traceId),
     });
 }
 
@@ -522,7 +520,7 @@ export async function registrarEventoEconomico(input) {
     const sistemaInformatico = await _getFiscalSystemConfig(traceId);
 
     // 3. Resolver tercero solo despues de validar el SIF.
-    const thirdParty = await _upsertMapaStaff({
+    const thirdParty = await _resolveMapaStaffThirdParty({
         taxId: input.nifDestinatario || input.nifEmisor,
         legalName: input.recipientLegalName || input.issuerLegalName,
         thirdPartyType: input.thirdPartyType || (
