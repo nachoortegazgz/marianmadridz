@@ -57,7 +57,7 @@ test("booking route discovery opens visible Catálogo or Reserva online menu ite
 
     assert.equal(await openCatalogNavigation(page), true);
     assert.deepEqual(calls, [
-        { role: "menuitem", name: "/cat[aá]logo|reserva\\\\s*online|reservar/i" },
+        { role: "menuitem", name: "/cat[aá]logo|reserva\\s*online|reservar/i" },
         "clicked",
     ]);
 });
