@@ -29,14 +29,19 @@ test("operational TPV, Bookings and controller paths do not generate or require 
 });
 
 test("legacy marker recognition is read-only and retained for historical exclusions", async () => {
-    const [legacy, repository, exports] = await Promise.all([
+    const [legacy, repository, exports, facade, aeatSnapshot] = await Promise.all([
         read("src/backend/legacySyntheticClassification.js"),
         read("src/backend/tpv/tpvRepository.js"),
         read("src/backend/exports/exportContract.js"),
+        read("src/backend/qaRecordMarker.js"),
+        read("src/backend/aeatFiscalSnapshot.js"),
     ]);
     assert.match(legacy, /export function getPruebaMarker/);
     assert.match(legacy, /export function hasPruebaMarker/);
     assert.doesNotMatch(legacy, /createQaRecordMarker|resolveQaRecordMarker|withPruebaPrefix/);
     assert.match(repository, /from "backend\/legacySyntheticClassification"/);
     assert.match(exports, /from "backend\/legacySyntheticClassification"/);
+    assert.match(facade, /export \{ getPruebaMarker, hasPruebaMarker \}/);
+    assert.doesNotMatch(facade, /createQaRecordMarker|resolveQaRecordMarker|withPruebaPrefix/);
+    assert.match(aeatSnapshot, /from "\.\/qaRecordMarker\.js"/);
 });
