@@ -1,3 +1,26 @@
+# REVALIDACIÓN DEL ESTADO — 2026-12-31 (post TPV capabilities)
+
+**HEAD de `main`:** `12495ad222f637987e48ce63c731685bba47663e`.
+
+- **PR abiertas: 0** tras fusionar #2289 (documentación de estado) y #2288 (capacidades explícitas de interfaz TPV).
+- **PR #2288** fusionada por squash en el HEAD actual. El backend calcula capacidades de presentación desde la identidad/rol canónico; el widget las utiliza para mostrar/habilitar controles. Cada WebMethod mantiene su autorización backend independiente.
+- **CI sobre el SHA exacto de main:** Backend offline quality gates SUCCESS (run [52891456769](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52891456769)); Wix platform guards SUCCESS (run [52891456743](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52891456743)).
+- **CI de PR #2288 sobre su head final** `4a99670cd425c589c5fa7ea33849373f3a0957b1`: Backend offline quality gates SUCCESS (run [52891228613](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52891228613)); Wix platform guards SUCCESS (run [52891228639](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52891228639)).
+- **Issues abiertas: 32** según la lectura GitHub del corte. #520 recibió comentario de revalidación: Wix no expone públicamente un endpoint de historial de activaciones; requiere lectura manual del Activity/Run log del Dashboard. No se disparó ni reintentó ninguna automatización.
+- **Protección de `main`: NO VERIFICADA.** La API de branch protection devuelve HTTP 403 a la integración; no se puede certificar ni cambiar con la conexión disponible.
+- **RELEASE = NO-GO.** El CI verde acredita integración/offline, no aceptación Wix Runtime, checkout, roles reales, caja física ni aprobación fiscal.
+
+### Invariantes preservados
+
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `PRODUCTION_APPROVED=false`; entorno permitido solo `TEST_EXTERNAL`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- No se publicaron cambios Wix ni se modificaron pagos, CMS, reservas, caja, automatizaciones, secretos, permisos o SharePoint durante esta consolidación.
+
+> Este bloque supersede el corte GitHub anterior del 2026-12-31 y todos los SHA/recuentos de PR/checks anteriores en este documento. La evidencia de cada sistema externo conserva su fecha; no se interpreta como una lectura live posterior.
+
+---
+
 # REVALIDACIÓN DEL ESTADO — 2026-12-31 (autoridad más reciente)
 
 **HEAD de `main`:** `855dee45b0151dfb150d1a435d7b697109989865`.
