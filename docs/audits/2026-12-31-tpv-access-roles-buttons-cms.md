@@ -124,13 +124,13 @@ Se ejecutaron consultas de recuento y lecturas acotadas a IDs, naturaleza, estad
 | `MovimientosCaja` | 1 | Registro `recordNature=qa-evidence`, `recordSource=qa`; sin `transactionId` ni `sessionId`. No es evidencia de una venta real. |
 | `TransaccionesTPV` | 8 | Las 8 filas son `qa-evidence`, `sourceType=qa`, `status=simulated`; sus referencias `orderId` son claves `TPV-*`, no GUID de Wix Orders. No son ventas reales. |
 | `HistoricoCierresZ` | 0 | Sin cierres Z persistidos. |
-| `CitasF2` | 24 | Todas las filas leídas tienen `paymentStatus=NOT_PAID`; una está marcada `SYNTHETIC_TEST` y 23 tienen `recordNature=null`. No se clasifican como reales ni se modifican. |
+| `CitasF2` | 24 | Todas las filas leídas tienen `paymentStatus=NOT_PAID`; una está marcada `SYNTHETIC_TEST` y 23 tienen `recordNature=null`. `dateYmd` es físicamente DATETIME pero los 24 registros contienen valores mixtos: 10 strings `YYYY-MM-DD` y 14 objetos DateTime. No se clasifican como reales ni se modifican. |
 | `ServiciosCatalogo` | 95 | Colección auxiliar; la fuente operativa de servicios sigue siendo Bookings Services V2. |
 | `ComplementosCatalogo` | 71 | Colección auxiliar; no sustituye los add-ons nativos de Bookings ni el catálogo de Stores. |
 | `RegistroIntegracion` | 1 | Único registro observado: `tpv.qa.completed`, `tpv-test-runner`, `not-sent-simulated`; no acredita entrega a un sistema externo. |
 | `MapaStaff` | 7 | Recuento de maestro; no se leyeron datos personales ni fiscales. |
 
-La TPV lee candidatos de saldo desde `CitasF2`, pero `tpvReservas.web.js` vuelve a consultar Bookings Extended Bookings y Orders/transactions, verifica el pedido original, el total y los pagos antes de presentar/liquidar el saldo. Por tanto, `CitasF2` es proyección/correlación, no autoridad de saldo. Las 23 filas sin `recordNature` siguen siendo deuda de clasificación y requieren conciliación read-only contra Bookings antes de cualquier migración o limpieza.
+La TPV lee candidatos de saldo desde `CitasF2`, pero `tpvReservas.web.js` vuelve a consultar Bookings Extended Bookings y Orders/transactions, verifica el pedido original, el total y los pagos antes de presentar/liquidar el saldo. Por tanto, `CitasF2` es proyección/correlación, no autoridad de saldo. Las 23 filas sin `recordNature` siguen siendo deuda de clasificación y requieren conciliación read-only contra Bookings antes de cualquier migración o limpieza. Además, el filtro por `dateYmd` devolvió 6 items al comparar con la cadena `2026-12-31` y 5 al comparar con el DateTime `2026-12-30T23:00:00Z`, demostrando que el campo mixto produce resultados parciales. Se corrigió el writer de hooks para normalizar nuevos `dateYmd` a Date UTC-midnight y validar fecha calendario; `_findExistingCitasForSlot` ahora busca por `serviceId + slotStart + slotEnd` (campos DATETIME canónicos), no por el campo mixto. Las filas históricas no se han migrado ni reescrito. Se añadieron regresiones en `data.hooks.test.mjs` y `booking.core.concurrency.test.mjs`.
 
 ## 7. Impacto en archivos y alineación
 
