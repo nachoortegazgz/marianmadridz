@@ -38,6 +38,11 @@ jobs:
       GATEWAY_KEY_ID: wix-test
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.22.1"
+      - name: Generate deterministic UBL builder fixtures
+        run: node scripts/generate-ubl-xsd-fixtures.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -46,12 +51,15 @@ jobs:
       - name: Generate ephemeral QA-only cryptographic secrets
         shell: bash
         run: |
-          python - <<'PY' >> "$GITHUB_ENV"
-          import secrets
-          from cryptography.fernet import Fernet
-          print('GATEWAY_HMAC_SECRET=' + secrets.token_urlsafe(48))
-          print('PAYLOAD_FERNET_KEY=' + Fernet.generate_key().decode())
-          PY
+          hmac_secret="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          fernet_key="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+          echo "::add-mask::$hmac_secret"
+          echo "::add-mask::$fernet_key"
+          {
+            printf 'GATEWAY_HMAC_SECRET=%s\\n' "$hmac_secret"
+            printf 'PAYLOAD_FERNET_KEY=%s\\n' "$fernet_key"
+          } >> "$GITHUB_ENV"
+          unset hmac_secret fernet_key
       - name: Verify pinned AEAT schemas and offline contracts
         run: |
           python scripts/validate_aeat_xsd_bundle.py
