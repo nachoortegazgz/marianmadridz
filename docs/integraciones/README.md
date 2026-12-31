@@ -1,6 +1,6 @@
 # Integraciones — alcance y vigencia
 
-**Revisión:** 2026-12-30.  
+**Revisión:** 2026-12-31.  
 **Estado de aceptación:** NO-GO / Runtime y conciliación externos no aceptados.
 
 > Este documento describe configuración observada y código versionado; no autoriza activar automatizaciones, jobs, writers, conexiones ni efectos externos. [STATE-NOW](../STATE-NOW.md) es la fuente única del estado operativo.
@@ -78,4 +78,8 @@ Los documentos de arquitectura, runbooks y auditorías antiguas se conservan com
 - [ ] Git → Wix Editor/Preview sincronizado y verificado.
 - [ ] Publicación, pagos reales, notificaciones, automatizaciones y remisiones fiscales solo tras gates y autorización específicos.
 
-**Resultado actual:** configuración Wix parcialmente inventariada; SharePoint writer fail-closed en código; Power Automate sin inventario actual; AEAT bloqueado para producción. RELEASE permanece NO-GO.
+**Resultado actual:** configuración Wix parcialmente inventariada; writer SharePoint presente en código y cron horario declarado, pero despliegue Wix Runtime, identidad app-only, permisos, read-back y conciliación no aceptados; Power Automate sin inventario actual; AEAT bloqueado para producción. RELEASE permanece NO-GO.
+
+## 8. Plan operativo de sincronización
+
+Consultar [Plan operativo Wix → SharePoint (2026-12-31)](../architecture/WIX-SHAREPOINT-SYNC-OPERATING-PLAN-2026-12-31.md) para el contrato de datos, dominios, formato JSON, rutas, periodicidad horaria, lotes, ventanas de solape, reintentos, idempotencia, pruebas y gates de aceptación. Este plan documenta la configuración de código y las decisiones; no es una orden de activación.
