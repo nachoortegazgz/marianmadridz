@@ -1,0 +1,114 @@
+name: AEAT disposable Runtime E2E (no Render, no AEAT traffic)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/aeat-disposable-runtime-e2e.yml
+      - services/aeat_gateway/**
+      - services/aeat_validator/**
+      - docs/integraciones/aeat-artifacts/2026-12-08/official/**
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: aeat_qa
+          POSTGRES_USER: aeat_qa
+          POSTGRES_PASSWORD: qa_only_not_a_secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aeat_qa -d aeat_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://aeat_qa:qa_only_not_a_secret@127.0.0.1:5432/aeat_qa
+      AEAT_GATEWAY_ENVIRONMENT: TEST_EXTERNAL
+      AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: "false"
+      GATEWAY_KEY_ID: wix-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate ephemeral QA-only cryptographic secrets
+        shell: bash
+        run: |
+          python - <<'PY' >> "$GITHUB_ENV"
+          import secrets
+          from cryptography.fernet import Fernet
+          print('GATEWAY_HMAC_SECRET=' + secrets.token_urlsafe(48))
+          print('PAYLOAD_FERNET_KEY=' + Fernet.generate_key().decode())
+          PY
+      - name: Install pinned gateway dependencies
+        run: python -m pip install --disable-pip-version-check -r services/aeat_gateway/requirements.txt -r services/aeat_validator/requirements-qr.txt
+      - name: Verify pinned AEAT schemas and offline contracts
+        run: |
+          python scripts/validate_aeat_xsd_bundle.py
+          python -m unittest discover -s services/aeat_validator/tests -v
+          python -m unittest discover -s services/aeat_gateway/tests -v
+          python -m compileall -q services scripts
+      - name: Build the same gateway Docker image used by hosted deployments
+        run: docker build -f services/aeat_gateway/Dockerfile -t mm-aeat-gateway:qa .
+      - name: Start API in disposable container against real PostgreSQL service
+        run: |
+          docker run -d --network host --name mm-aeat-api-qa \
+            -e DATABASE_URL="$DATABASE_URL" \
+            -e AEAT_GATEWAY_ENVIRONMENT="$AEAT_GATEWAY_ENVIRONMENT" \
+            -e AEAT_EXTERNAL_COMMUNICATIONS_ENABLED="$AEAT_EXTERNAL_COMMUNICATIONS_ENABLED" \
+            -e GATEWAY_KEY_ID="$GATEWAY_KEY_ID" \
+            -e GATEWAY_HMAC_SECRET="$GATEWAY_HMAC_SECRET" \
+            -e PAYLOAD_FERNET_KEY="$PAYLOAD_FERNET_KEY" \
+            mm-aeat-gateway:qa
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:10000/healthz > /tmp/aeat-health.json; then break; fi
+            sleep 2
+          done
+          python -c "import json; d=json.load(open('/tmp/aeat-health.json')); assert d == {'ok': True, 'environment': 'TEST_EXTERNAL'}, d"
+      - name: Verify API refuses every external submission while transport is disabled
+        run: |
+          status=$(curl --silent --output /tmp/aeat-disabled.json --write-out '%{http_code}' -X POST http://127.0.0.1:10000/v1/jobs)
+          test "$status" = "503"
+          grep -q 'AEAT_EXTERNAL_COMMUNICATIONS_DISABLED' /tmp/aeat-disabled.json
+      - name: Verify database schema was initialized by the live API
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ['DATABASE_URL']) as conn:
+              names = {r[0] for r in conn.execute("SELECT tablename FROM pg_tables WHERE schemaname='public'")}
+          assert {'gateway_jobs', 'gateway_nonces', 'gateway_pacing'} <= names, names
+          print('QA database schema initialized:', ', '.join(sorted(names)))
+          PY
+      - name: Start real worker process and verify it remains idle with outbound transport disabled
+        run: |
+          docker run -d --network host --name mm-aeat-worker-qa \
+            -e DATABASE_URL="$DATABASE_URL" \
+            -e AEAT_GATEWAY_ENVIRONMENT="$AEAT_GATEWAY_ENVIRONMENT" \
+            -e AEAT_EXTERNAL_COMMUNICATIONS_ENABLED="$AEAT_EXTERNAL_COMMUNICATIONS_ENABLED" \
+            -e PAYLOAD_FERNET_KEY="$PAYLOAD_FERNET_KEY" \
+            -e AEAT_CLIENT_CERT_FILE=/qa-not-provisioned/client.crt \
+            -e AEAT_CLIENT_KEY_FILE=/qa-not-provisioned/client.key \
+            mm-aeat-gateway:qa python -m services.aeat_gateway.worker
+          sleep 4
+          test "$(docker inspect -f '{{.State.Running}}' mm-aeat-worker-qa)" = "true"
+          docker stop mm-aeat-worker-qa
+      - name: Runtime cleanup
+        if: always()
+        run: |
+          docker logs mm-aeat-api-qa 2>/dev/null | sed -E 's/(secret|token|password)=[^ ]+/\\1=[REDACTED]/Ig' || true
+          docker rm -f mm-aeat-api-qa mm-aeat-worker-qa 2>/dev/null || true
+
+# This job proves disposable API+PostgreSQL+worker runtime and the outbound-off guard.
+# It deliberately does not install an AEAT client certificate, enable outbound transport,
+# contact AEAT, or claim Wix-to-AEAT external E2E acceptance.
