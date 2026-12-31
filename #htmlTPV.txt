@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- Acceso: el contexto server-side autoriza visibilidad (USER desarrollador/Admin, MEMBER Staff/Propietaria); Cierre Z, devoluciones, auditoría y exportaciones solo se muestran a gerencia. Cada WebMethod vuelve a autorizar en backend. La ACL nativa de página se verifica aparte en Wix Preview/Runtime. -->
+<!-- Acceso y visibilidad: exclusivamente ACL nativa de Wix Members. El HTML no filtra por roles ni capacidades; los WebMethods conservan validaciones de seguridad backend. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -4610,7 +4610,7 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
 
   // Wix page ACL is the sole UI entry/visibility boundary. The HTML does not
   // consume role capabilities or hide/disable controls based on authorization.
-  function applyNativeWixContext() {
+  function applyNativeWixContext(context) {
     renderPaymentSummary();
     updateControlAvailability();
   }
