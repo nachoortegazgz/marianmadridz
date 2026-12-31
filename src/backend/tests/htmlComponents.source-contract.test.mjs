@@ -451,13 +451,16 @@ test("TPV opening session idempotency key is retained until projection and recei
 });
 
 
-test("service widget updates total duration with selected add-ons and renders Pricing Plan copy", () => {
-  assert.match(serviceHtml, /durationMinutes: Math\.max\(0, number\(addon\.durationMinutes\)\)/);
-  assert.match(serviceHtml, /state\.selectedAddOns\.reduce\(\(total, addon\) => total \+ addon\.durationMinutes, 0\)/);
+test("service widget shows base service price and duration; add-ons remain in the calendar", () => {
+  assert.doesNotMatch(serviceHtml, /addonsSection|addonsContainer|selectedAddonIds|selectedAddOns|addOnOptions/);
+  assert.match(serviceHtml, /state\.baseDurationMinutes > 0/);
+  assert.match(serviceHtml, /el\("servicePrice"\)\.textContent = formatPrice\(state\.price\)/);
   assert.match(serviceHtml, /service\.primaryActionLabel/);
   assert.match(serviceHtml, /catalogEntryType === "PRICING_PLAN"[\s\S]*?Precio del bono/);
   assert.match(serviceHtml, /state\.sessionCount === 1 \? "1 sesión incluida"/);
   assert.match(serviceHtml, /Bono de sesiones para utilizar en Marian Madrid/);
+  assert.match(calendarHtml, /function renderAddons\(\)/);
+  assert.match(calendarHtml, /function selectedAddOnSelections\(\)/);
 });
 
 test("service widget validates bridgeId, source, origin, nonce and response correlation", () => {
@@ -614,7 +617,8 @@ test("booking payments use optional fixed CMS deposits and default to in-person"
   assert.match(calendarHtml, /onlineDepositBreakdown/);
   assert.match(calendarHtml, /maxAddOns:3/);
   assert.match(calendarHtml, /selectedAddons\(\)\.length>=CONFIG\.maxAddOns/);
-  assert.match(servicePage, /MAX_ADDONS_PER_BOOKING/);
+  assert.doesNotMatch(servicePage, /MAX_ADDONS_PER_BOOKING|addOnIds/);
+  assert.match(calendarHtml, /selectedAddOnSelections\(\)/);
   assert.match(bookingSaga, /MAX_ADDONS_PER_BOOKING = Number\(BOOKINGS_ADDON_CONFIG\?\.MAX_POR_RESERVA\) \|\| 3/);
   assert.match(bookingUtils, /maxPerBooking = 3/);
   assert.match(bookingUtils, /: 3;/);

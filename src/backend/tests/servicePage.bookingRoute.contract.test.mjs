@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { mergeLocationQuery } from '../../public/mmUtils.js';
 
 const pageSource = readFileSync(
@@ -9,6 +11,11 @@ const pageSource = readFileSync(
 );
 const bridgeSource = readFileSync(
   new URL('../../public/widgetBridge.js', import.meta.url),
+  'utf8',
+);
+const repositoryRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
+const serviceWidgetSource = readFileSync(
+  resolve(repositoryRoot, '#htmlWidgetCustomService.txt'),
   'utf8',
 );
 
@@ -80,4 +87,29 @@ test('SERVICE-ROUTE-06 service iframe uses nonce-bound Wix HtmlComponent transpo
   assert.match(pageSource, /onContextReady: async \(readyMessage\)/);
   assert.match(pageSource, /nonce: readyMessage\?\.payload\?\.nonce/);
   assert.doesNotMatch(pageSource, /allowOpaqueOrigin:\s*true/);
+});
+
+test('SERVICE-ROUTE-07 add-on selection belongs exclusively to Calendario de reservas 2', () => {
+  assert.doesNotMatch(pageSource, /getValidatedAddOnIds|addOnIds/);
+  assert.match(pageSource, /function buildBookingUrl\(service\)/);
+  assert.match(pageSource, /serviceId,\s*referral:\s*"service_list_widget"/);
+  assert.doesNotMatch(serviceWidgetSource, /addonsSection|addonsContainer|selectedAddonIds|addOnIds:/);
+  assert.match(serviceWidgetSource, /state\.serviceId/);
+});
+
+test('SERVICE-ROUTE-08 repeated booking messages cannot navigate to the calendar twice', () => {
+  assert.match(pageSource, /let bookingNavigationInProgress = false/);
+  assert.match(pageSource, /activeBookingNavigationMessageId/);
+  assert.match(pageSource, /messageId === activeBookingNavigationMessageId/);
+  assert.match(pageSource, /BOOKING_NAVIGATION_IN_PROGRESS/);
+});
+
+test('SERVICE-ROUTE-09 current dynamic-page slug takes precedence over stale Wix query values', () => {
+  const explicitUrlIndex = pageSource.indexOf('const urlParams = new URL(location.url).searchParams');
+  const pathIndex = pageSource.indexOf('const path = await location.path()', explicitUrlIndex);
+  const queryFallbackIndex = pageSource.indexOf('const queryServiceId = text(query?.serviceId)', pathIndex);
+  assert.ok(explicitUrlIndex >= 0);
+  assert.ok(pathIndex > explicitUrlIndex);
+  assert.ok(queryFallbackIndex > pathIndex);
+  assert.match(pageSource, /"pagina-de-servicio-2"/);
 });

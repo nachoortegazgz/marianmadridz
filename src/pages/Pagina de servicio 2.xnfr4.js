@@ -11,7 +11,6 @@ import { getServiceBySlugOrId } from "backend/reservas.web.js";
 import {
     MESSAGE_TYPES,
     URLS,
-    BOOKINGS_ADDON_CONFIG,
     makeTraceId,
     _safeTrim,
     _looksLikeGuid,
@@ -29,15 +28,17 @@ const EXCLUDED_PATHS = new Set([
     "service",
     "servicio",
     "servicio-2",
-    "service-page"
+    "pagina-de-servicio-2",
+    "pagina-de-servicio",
+    "service-page",
+    "service-page-2"
 ]);
-
-const MAX_ADDONS_PER_BOOKING =
-    Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 3;
 
 let bridge = null;
 let resolvedService = null;
 let purchaseInProgress = false;
+let bookingNavigationInProgress = false;
+let activeBookingNavigationMessageId = "";
 
 function text(value, fallback = "") {
     return _safeTrim(value) || fallback;
@@ -119,18 +120,6 @@ function getServiceId(service) {
 
 function getServiceSlug(service) {
     return normalizeLookupValue(service?.slug || "");
-}
-
-function getAddonId(item) {
-    if (typeof item === "string") {
-        return text(item);
-    }
-
-    if (item && typeof item === "object") {
-        return text(item.addonId);
-    }
-
-    return "";
 }
 
 function normalizeCatalogEntry(data) {
@@ -248,11 +237,6 @@ function normalizeCatalogEntry(data) {
             0,
             toFiniteNumber(data.totalDuration)
         ),
-        addOnOptions: Array.isArray(
-            data.addOnOptions
-        )
-            ? data.addOnOptions
-            : [],
         allowCombine: data.allowCombine === true,
         phase1Duration: Math.max(
             0,
@@ -299,108 +283,51 @@ async function resolveServiceLookup() {
         );
     }
 
-    const queryServiceId = text(query?.serviceId);
+    // Explicit URL parameters are authoritative. Wix's query object can also
+    // contain route/query values supplied by the editor; do not let those
+    // shadow the current dynamic service-page slug.
+    try {
+        if (typeof location.url === "string" && location.url.trim()) {
+            const urlParams = new URL(location.url).searchParams;
+            const explicitServiceId = text(urlParams.get("serviceId"));
+            if (explicitServiceId && _looksLikeGuid(explicitServiceId)) {
+                return explicitServiceId.toLowerCase();
+            }
+            const explicitSlug = normalizeLookupValue(urlParams.get("slug"));
+            if (explicitSlug) {
+                return explicitSlug;
+            }
+        }
+    } catch (error) {
+        console.warn("[servicio-2] No se pudieron resolver los parámetros explícitos de URL", {
+            message: error?.message
+        });
+    }
 
-    if (
-        queryServiceId &&
-        _looksLikeGuid(queryServiceId)
-    ) {
+    // Dynamic page path identifies the currently selected catalog item. It
+    // takes precedence over query() fallback values that may belong to a
+    // previous Wix route.
+    const path = await location.path();
+    const segments = Array.isArray(path) ? path : [];
+    const lastSegment = normalizeLookupValue(segments[segments.length - 1]);
+    if (lastSegment) {
+        const excludedValue = lastSegment.toLowerCase().trim();
+        if (!EXCLUDED_PATHS.has(excludedValue)) {
+            return lastSegment;
+        }
+    }
+
+    // Keep Wix query fallback for Preview/editor routes that do not expose
+    // the dynamic item slug in location.path().
+    const queryServiceId = text(query?.serviceId);
+    if (queryServiceId && _looksLikeGuid(queryServiceId)) {
         return queryServiceId.toLowerCase();
     }
 
-    const querySlug = normalizeLookupValue(
-        query?.slug
-    );
-
-    if (querySlug) {
-        return querySlug;
-    }
-
-    const path = await location.path();
-
-    const segments = Array.isArray(path)
-        ? path
-        : [];
-
-    const lastSegment = normalizeLookupValue(
-        segments[segments.length - 1]
-    );
-
-    if (!lastSegment) {
-        return null;
-    }
-
-    const excludedValue =
-        lastSegment.toLowerCase().trim();
-
-    if (EXCLUDED_PATHS.has(excludedValue)) {
-        return null;
-    }
-
-    return lastSegment;
+    const querySlug = normalizeLookupValue(query?.slug);
+    return querySlug || null;
 }
-function getAllowedAddOnIds(service) {
-    const options = Array.isArray(
-        service?.addOnOptions
-    )
-        ? service.addOnOptions
-        : [];
-
-    return new Set(
-        options
-            .map(getAddonId)
-            .filter(Boolean)
-    );
-}
-
-function getValidatedAddOnIds(
-    payload,
-    service
-) {
-    if (!Array.isArray(payload?.addOnIds)) {
-        return [];
-    }
-
-    const requestedIds = Array.from(
-        new Set(
-            payload.addOnIds
-                .map(getAddonId)
-                .filter(Boolean)
-        )
-    );
-
-    if (
-        requestedIds.length >
-        MAX_ADDONS_PER_BOOKING
-    ) {
-        const error = new Error(
-            "Se ha superado el número máximo de complementos."
-        );
-
-        error.code = "TOO_MANY_ADDONS";
-        throw error;
-    }
-
-    const allowedIds =
-        getAllowedAddOnIds(service);
-
-    const invalidIds = requestedIds.filter(
-        (id) => !allowedIds.has(id)
-    );
-
-    if (invalidIds.length > 0) {
-        const error = new Error(
-            "Uno o más complementos no están disponibles para este servicio."
-        );
-
-        error.code = "INVALID_ADDON_SELECTION";
-        throw error;
-    }
-
-    return requestedIds;
-}
-
-function buildBookingUrl(service, payload) {
+function buildBookingUrl(service) {
     if (
         service.catalogEntryType !== "SERVICE" ||
         !_looksLikeGuid(getServiceId(service))
@@ -424,18 +351,6 @@ function buildBookingUrl(service, payload) {
         referral: "service_list_widget"
     });
     if (slug) query.set("slug", slug);
-
-    const addOnIds = getValidatedAddOnIds(
-        payload,
-        service
-    );
-
-    if (addOnIds.length > 0) {
-        query.set(
-            "addOnIds",
-            addOnIds.join(",")
-        );
-    }
 
     return `${base}?${query.toString()}`;
 }
@@ -749,12 +664,25 @@ $w.onReady(async () => {
                         }
 
                         try {
-                            const bookingUrl =
-                                buildBookingUrl(
-                                    resolvedService,
-                                    payload
-                                );
+                            const bookingUrl = buildBookingUrl(resolvedService);
+                            const messageId = text(message?.messageId || message?.requestId);
 
+                            if (bookingNavigationInProgress) {
+                                if (messageId && messageId === activeBookingNavigationMessageId) {
+                                    return;
+                                }
+                                reply(MESSAGE_TYPES.BOOK, {
+                                    status: "ERROR",
+                                    error: {
+                                        code: "BOOKING_NAVIGATION_IN_PROGRESS",
+                                        message: "La apertura del calendario ya está en curso."
+                                    }
+                                });
+                                return;
+                            }
+
+                            bookingNavigationInProgress = true;
+                            activeBookingNavigationMessageId = messageId;
                             reply(MESSAGE_TYPES.BOOK, {
                                 status: "SUCCESS",
                                 data: {
@@ -763,9 +691,13 @@ $w.onReady(async () => {
                                 }
                             });
 
-                            await location.to(
-                                bookingUrl
-                            );
+                            try {
+                                await location.to(bookingUrl);
+                            } catch (navigationError) {
+                                bookingNavigationInProgress = false;
+                                activeBookingNavigationMessageId = "";
+                                throw navigationError;
+                            }
                         } catch (error) {
                             console.warn(
                                 "[servicio-2] Reserva inválida",
