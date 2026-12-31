@@ -1,5 +1,8 @@
 # Consolidación GitHub — 2026-12-28
 
+
+> **Nota de vigencia (2026-12-31):** este informe conserva el estado y la interpretación vigentes en su fecha. Para el contrato actual de autorización TPV, consulta `docs/TPV-UNIFIED-FLOW.md` y `docs/audits/2026-12-31-tpv-access-roles-buttons-cms.md`; en la rama USER la autorización actual se resuelve por allowlist o Bookings Staff CONNECTED, no por `currentMember.getRoles()`.
+
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Rama de referencia:** `main`  
 **HEAD inspeccionado:** `8a599e3da0d0b8deefd015f090d626b7a6b0fb1d`  
