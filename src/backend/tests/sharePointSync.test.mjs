@@ -24,7 +24,7 @@ function makeDeps(overrides = {}) {
     const alerts = [];
     let clock = 0;
     const deps = {
-        sharePointSyncEnabled: true, // Explicit test-only override; production config remains disabled.
+        sharePointSyncEnabled: true, // Legacy test fixture property; production runner does not read a global enable switch.
         executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
@@ -79,6 +79,8 @@ test("SharePoint registry sync has no global enable switch and runs through the 
     assert.doesNotMatch(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,100}ENABLED/);
     assert.doesNotMatch(runnerSource, /SHAREPOINT_SYNC_DISABLED|sharePointSyncEnabled/);
     assert.doesNotMatch(cronSource, /SHAREPOINT_SYNC_CONFIG|SHAREPOINT_SYNC_DISABLED/);
+    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\.freeze\(\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\]\);/);
+    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\.freeze\(\[[^\]]+\]\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
     assert.match(cronSource, /export async function syncSharePointRegistryJob\(\) \{\s*return runSharePointSync\(\);/);
 
     const deps = makeDeps();
@@ -943,18 +945,17 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
     });
 
     const result = await runSharePointSync({
-        domains: ["tpv", "cash", "invoices"],
+        domains: ["tpv", "cash"],
         deps,
     });
 
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(result.synced, 3);
-    assert.equal(queries.length, 3);
-    assert.equal(deps._uploads.length, 3);
+    assert.equal(result.synced, 2);
+    assert.equal(queries.length, 2);
+    assert.equal(deps._uploads.length, 2);
     assert.deepEqual(
         deps._uploads.map((artifact) => artifact.content.sourceCollection).sort(),
         [
-            BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
             BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
             BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
         ].sort(),
@@ -988,7 +989,6 @@ test("Wix CMS SSOT domains project QA-marked records to the canonical SharePoint
     });
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "QA-SSOT-TPV-001");
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "QA-SSOT-CASH-001");
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_invoices").payload.id, "QA-SSOT-LEDGER-001");
 });
 
 test("Wix staff time records remain blocked until a non-personal allowlist is approved", async () => {
