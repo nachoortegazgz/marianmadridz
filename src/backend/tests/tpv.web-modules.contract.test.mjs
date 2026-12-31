@@ -1549,7 +1549,7 @@ test("Wix deployment files declare ES2021 globals and retain only the read-only 
     assert.match(widget, /^\/\* global globalThis \*\//);
     assert.match(ubl, /^\/\* global BigInt \*\//);
     assert.doesNotMatch(marker, /BigInt|createQaRecordMarker|resolveQaRecordMarker|withPruebaPrefix/);
-    assert.match(marker, /export \\{ getPruebaMarker, hasPruebaMarker \}/);
+    assert.ok(marker.includes("export { getPruebaMarker, hasPruebaMarker }"));
     assert.match(fiscalSnapshot, /^\/\* global BigInt \*\//);
 });
 
