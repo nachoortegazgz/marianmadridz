@@ -20,7 +20,7 @@ import {
 
 import { createWidgetBridge } from "public/widgetBridge";
 import { decodeUrlValue, normalizeLookupValue } from "public/bookingPageUtils";
-import { resolveServicePageLookup } from "backend/servicePageLookupCore";
+import { resolveServicePageLookup } from "public/servicePageLookupCore";
 
 const EXCLUDED_PATHS = new Set([
     "servicios",
