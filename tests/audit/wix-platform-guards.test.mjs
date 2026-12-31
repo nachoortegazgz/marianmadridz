@@ -205,3 +205,14 @@ test("consent guard recognizes default and namespace wix-window-frontend imports
     assert.match(text, /(?:consentPolicy|getCurrentConsentPolicy|setConsentPolicy)/);
   }
 });
+
+
+test("Wix Editor Preview booking E2E resolves page routes and waits for service hydration", () => {
+  const routeDiscovery = readFileSync(path.join(root, "scripts/wix-booking-preview-route-discovery.mjs"), "utf8");
+  const runner = readFileSync(path.join(root, "scripts/wix-booking-editor-preview-qa-e2e.mjs"), "utf8");
+  assert.ok(routeDiscovery.includes("export function resolvePreviewUrl(rootUrl, route)"));
+  assert.ok(routeDiscovery.includes("isEditorPreviewUrl(rootUrl)"));
+  assert.ok(runner.includes('import { resolvePreviewUrl } from "./wix-booking-preview-route-discovery.mjs"'));
+  assert.ok(runner.includes("waitForServicePageHydration(page, expectedServiceName, 45000)"));
+  assert.ok(runner.indexOf("waitForServicePageHydration(page, expectedServiceName") < runner.indexOf('clickPreviewText(page, /cat[aá]logo|reserva\\s*online|reservar/i'));
+});
