@@ -87,7 +87,7 @@ body, body * {
 <button id="btnBack" class="back-button" type="button">&larr; Volver a servicios</button>
 <div id="errorBanner" class="error-banner" role="alert" aria-live="polite"></div>
 <section class="hero"><div class="hero-media"><img id="serviceImage" class="hero-image" alt="Imagen del servicio"><div class="media-overlay"></div><span class="media-badge">MARIAN MADRID</span></div><div class="hero-content"><p class="eyebrow">Reserva online</p><h1 id="serviceTitle">Cargando servicio...</h1><p id="serviceSummary" class="summary">Estamos preparando los detalles de tu cita.</p><div class="meta-list"><div class="meta-item"><span class="meta-label">Localización</span><span id="serviceLocation" class="meta-value">-</span></div><div class="meta-item"><span class="meta-label">Duración aprox.</span><span id="serviceDuration" class="meta-value">-</span></div></div></div></section>
-<section class="service-grid"><div class="content-stack"><article class="card"><p class="card-kicker">El servicio</p><h2>Detalles y cuidado</h2><p id="serviceDescription" class="description">Cargando descripción detallada...</p></article><article id="addonsSection" class="card" hidden><p class="card-kicker">Personaliza tu reserva</p><h2>Complementos</h2><div id="addonsContainer" class="addons-list"></div></article><article id="recommendationsSection" class="card" hidden><p class="card-kicker">Recomendación profesional</p><h2>Para prolongar el resultado</h2><div id="recommendationsContainer" class="recommendations"></div></article></div><aside class="booking-card"><p class="booking-label">Precio desde</p><div id="servicePrice" class="booking-price">-</div><p id="bookingDuration" class="booking-note">Duración aproximada: -</p><div id="extrasSummary" class="total-extras"></div><button id="btnBookNow" class="booking-button" type="button" disabled>Continuar reserva</button><p class="booking-assurance">Cancelación sin coste hasta 24 h antes.</p></aside></section>
+<section class="service-grid"><div class="content-stack"><article class="card"><p class="card-kicker">El servicio</p><h2>Detalles y cuidado</h2><p id="serviceDescription" class="description">Cargando descripción detallada...</p></article><article id="recommendationsSection" class="card" hidden><p class="card-kicker">Recomendación profesional</p><h2>Para prolongar el resultado</h2><div id="recommendationsContainer" class="recommendations"></div></article></div><aside class="booking-card"><p class="booking-label">Precio desde</p><div id="servicePrice" class="booking-price">-</div><p id="bookingDuration" class="booking-note">Duración aproximada: -</p><button id="btnBookNow" class="booking-button" type="button" disabled>Continuar reserva</button><p class="booking-assurance">Cancelación sin coste hasta 24 h antes.</p></aside></section>
 </main>
 
 
@@ -111,7 +111,6 @@ const CONFIG = Object.freeze({
   BOOK_NOTICE_TIMEOUT_MS: 90000,
   DEFAULT_CURRENCY: "EUR",
   DEFAULT_LOCATION: "Marian Madrid",
-  MAX_ADDONS: 5,
   DEFAULT_IMAGE: "https://static.wixstatic.com/media/ab7708_588ab0ed2d7f42f4a63edb9e9c76da1c~mv2.jpg",
 
   ALLOWED_ORIGIN_SUFFIXES: Object.freeze([
@@ -141,9 +140,6 @@ const state = {
   baseDurationMinutes: 0,
   sessionCount: 0,
   primaryActionLabel: "Reservar cita",
-  addOnOptions: [],
-  selectedAddonIds: new Set(),
-  selectedAddOns: [],
   contextReceived: false,
   bookingStarted: false
 };
@@ -352,33 +348,6 @@ function applyImage(value, title) {
   image.src = normalizeImage(value);
 }
 
-function normalizeAddOn(addon) {
-  if (!addon || typeof addon !== "object") return null;
-  const cmsId = refId(addon._id);
-  const mirroredId = refId(addon.addonId);
-  if (cmsId && mirroredId && cmsId !== mirroredId) return null;
-  const addonId = cmsId || mirroredId || refId(addon.id);
-  if (!addonId) return null;
-  // PATCH C: ComplementosCatalogo.description es RICH_TEXT en CMS.
-  // Strip defensivo de tags bien formados (<p>, </p>, <br/>, <!---->) y
-  // colapso de espacios residuales. El regex excluye comparaciones
-  // literales tipo "5 < 10 y > 3" (no empiezan por letra, "/" ni "!").
-  const rawDescription = clean(addon.description);
-  const cleanDescription = rawDescription
-    .replace(/<[a-zA-Z\/!][^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return {
-    addonId,
-    name: clean(addon.name || addon.nombreComplemento, "Complemento"),
-    description: cleanDescription,
-    durationMinutes: Math.max(0, number(addon.durationMinutes)),
-    price: Math.max(0, number(addon.price)),
-    taxIncluded: addon.taxIncluded === true,
-    tipoImpositivo: number(addon.tipoImpositivo)
-  };
-}
-
 function normalizeRecommendation(value) {
   if (value && typeof value === "object") {
     return clean(value.name || value.title || value.text || value.description, "Producto recomendado");
@@ -387,66 +356,14 @@ function normalizeRecommendation(value) {
 }
 
 function updatePrice() {
-  const extras = state.selectedAddOns.reduce((total, addon) => total + addon.price, 0);
-  const totalDuration = state.baseDurationMinutes +
-    state.selectedAddOns.reduce((total, addon) => total + addon.durationMinutes, 0);
   const durationLabel = state.catalogEntryType === "PRICING_PLAN"
-    ? (state.sessionCount === 1 ? "1 sesión incluida" : `${state.sessionCount} sesiones incluidas`)
-    : (totalDuration > 0 ? `${totalDuration} min` : "Consultar");
+    ? (state.sessionCount === 1 ? "1 sesión incluida" : String(state.sessionCount) + " sesiones incluidas")
+    : (state.baseDurationMinutes > 0 ? String(state.baseDurationMinutes) + " min" : "Consultar");
   el("serviceDuration").textContent = durationLabel;
   el("bookingDuration").textContent = state.catalogEntryType === "PRICING_PLAN"
     ? durationLabel
-    : `Duración aproximada: ${durationLabel}`;
-  el("servicePrice").textContent = formatPrice(state.price + extras);
-  const summary = el("extrasSummary");
-  if (!state.selectedAddOns.length) {
-    summary.textContent = "";
-    summary.style.display = "none";
-    return;
-  }
-  summary.textContent = `Complementos seleccionados: +${formatPrice(extras)}`;
-  summary.style.display = "block";
-}
-
-function renderAddOns() {
-  const section = el("addonsSection");
-  const container = el("addonsContainer");
-  container.replaceChildren();
-  state.selectedAddonIds.clear();
-  state.selectedAddOns = [];
-  section.hidden = !state.addOnOptions.length;
-  if (section.hidden) {
-    updatePrice();
-    return;
-  }
-
-  state.addOnOptions.forEach((addon) => {
-    const row = document.createElement("label");
-    const checkbox = document.createElement("input");
-    const name = document.createElement("span");
-    const price = document.createElement("span");
-    row.className = "addon";
-    checkbox.type = "checkbox";
-    checkbox.value = addon.addonId;
-    checkbox.setAttribute("aria-label", `Añadir ${addon.name}`);
-    name.className = "addon-name";
-    name.textContent = addon.name;
-    price.className = "addon-price";
-    price.textContent = `+${formatPrice(addon.price)}`;
-    checkbox.addEventListener("change", () => {
-      if (checkbox.checked && state.selectedAddonIds.size >= CONFIG.MAX_ADDONS) {
-        checkbox.checked = false;
-        showError(`Puedes seleccionar un máximo de ${CONFIG.MAX_ADDONS} complementos.`);
-        return;
-      }
-      if (checkbox.checked) state.selectedAddonIds.add(addon.addonId);
-      else state.selectedAddonIds.delete(addon.addonId);
-      state.selectedAddOns = state.addOnOptions.filter((item) => state.selectedAddonIds.has(item.addonId));
-      updatePrice();
-    });
-    row.append(checkbox, name, price);
-    container.appendChild(row);
-  });
+    : "Duración aproximada: " + durationLabel;
+  el("servicePrice").textContent = formatPrice(state.price);
 }
 
 function renderRecommendations(items) {
@@ -532,11 +449,6 @@ function renderService(service) {
     service.primaryActionLabel,
     catalogEntryType === "PRICING_PLAN" ? "Comprar bono" : "Reservar cita"
   );
-  state.addOnOptions = (Array.isArray(service.addOnOptions) ? service.addOnOptions : [])
-    .slice(0, CONFIG.MAX_ADDONS)
-    .map(normalizeAddOn)
-    .filter(Boolean);
-
   el("serviceTitle").textContent = title;
   el("serviceSummary").textContent = clean(service.tagLine, "Descubre una experiencia personalizada en Marian Madrid.");
   el("serviceDescription").textContent = clean(service.description, "Detalles del servicio no disponibles.");
@@ -555,7 +467,6 @@ function renderService(service) {
   // El backend lee ServiciosCatalogo.mainMedia y normalmente lo proyecta a URL.
   // normalizeImage también resuelve el formato wix:image://v1/... cuando llega sin convertir.
   applyImage(service.mainMedia, title);
-  renderAddOns();
   renderRecommendations(recommendations);
   updatePrice();
 
@@ -834,8 +745,6 @@ function initialize() {
     const bookPayload = {
       serviceId: state.serviceId,
       slug: state.slug,
-      addOnIds: Array.from(state.selectedAddonIds)
-        .slice(0, CONFIG.MAX_ADDONS)
     };
 
     if (
