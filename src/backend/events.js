@@ -2052,7 +2052,7 @@ async function _handleWixBookingsV2_onBookingUpdated(eventPayload) {
         await _invalidateBookingAvailabilityCaches([previousCita, booking], traceId);
         return { status: "OK", eventId, bookingId, cacheInvalidated: true };
     } catch (error) {
-        _handleError(error, "wixBookings_onBookingUpdated", traceId);
+        _handleError(error, "wixBookingsV2_onBookingUpdated", traceId);
         throw error;
     }
 }
