@@ -3,15 +3,13 @@
 **Corte GitHub:** 2026-12-31 · **Fuente canónica:** [docs/STATE-NOW.md](docs/STATE-NOW.md).
 
 ## GitHub verificado en este corte
-- Repositorio: `nachoortegazgz/marianmadridz`.
-- Rama: `main`.
-- Último HEAD documental: `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
-- Último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2` (los merges posteriores #2292/#2293/#2294 solo modifican documentación).
-- PR abiertas: **0**.
-- Issues abiertas: **32**.
-- CI post-merge del HEAD documental: Backend [52896919941](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919941) y Documentation [52896919919](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919919): SUCCESS.
-- Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283): SUCCESS en el SHA funcional `7cf91d1...`; no se reejecutó en commits documentales.
-- PR #2293, #2292 y #2294 integradas; 0 PR abiertas al corte.
+- Último HEAD documental verificado antes de esta PR: `3375b4aaf5ecd2023f79608843df71c7775c5593`.
+- Último baseline de código funcional validado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- PR abiertas: **0**; issues abiertas: **32**.
+- CI post-merge: Backend [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876): SUCCESS.
+- Wix platform guards: PASS en el último baseline de código; no reejecutado en commits solo documentales.
+- PR #2293, #2292, #2294, #2295 y #2297 integradas; #2296 cerrada sin merge.
+- RELEASE: **NO-GO**.
 
 ## Límites de la observación
 En este corte solo se revalidó GitHub y el código del repositorio. No se consultó Wix Runtime/tenant ni Microsoft 365. Por tanto, las secciones históricas inferiores conservan su fecha y no describen una lectura live posterior. RELEASE sigue NO-GO.
