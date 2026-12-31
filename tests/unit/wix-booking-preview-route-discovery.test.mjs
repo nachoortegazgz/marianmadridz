@@ -106,7 +106,7 @@ test("read-only battery jobs are independent and Booking write E2E is manually a
     const battery = await readFile(new URL("../../.github/workflows/wix-preview-readonly-battery.yml", import.meta.url), "utf8");
     const manualWorkflow = await readFile(new URL("../../.github/workflows/wix-booking-editor-preview-qa-e2e.yml", import.meta.url), "utf8");
     await assert.rejects(
-        readFile(new URL("../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url), "utf8"),
+        async () => readFile(new URL("../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url), "utf8"),
         (error) => error?.code === "ENOENT",
     );
 
