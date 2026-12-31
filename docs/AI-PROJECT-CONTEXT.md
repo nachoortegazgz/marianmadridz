@@ -79,7 +79,7 @@ Alcance funcional de referencia del MVP:
 - Idempotencia, correlación, control de concurrencia, read-back y conciliación.
 
 Reglas canónicas no negociables:
-- Roles Wix autorizados: `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. El código consultado documenta un identificador Wix configurado para STAFF (`a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`); no inferir que el nombre visible, el ID y la asignación efectiva del tenant están validados entre sí hasta realizar read-back autorizado. La autorización se decide en backend, sin duplicar guards ni confiar en la visibilidad de página. La lectura independiente del tenant y las pruebas Runtime siguen pendientes.
+- ACL nativa de página: roles Wix Members `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; su asignación efectiva requiere read-back en Editor/Runtime. Backend MEMBER STAFF se autoriza por ID Wix `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`; MEMBER propietario por título exacto y Admin de sistema; USER colaborador por Bookings Staff `CONNECTED` y rol website allowlisted. No aplicar `currentMember.getRoles()` a USER ni confiar en la visibilidad de página como guard de WebMethods.
 - `tpvCierres.web.js` es el único responsable del cierre Z.
 - `HistoricoCierresZ` es histórico de solo lectura.
 - Ante discrepancia de arqueo prevalece el segundo recuento conforme al contrato.
