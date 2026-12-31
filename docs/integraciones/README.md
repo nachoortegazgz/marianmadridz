@@ -32,10 +32,11 @@ El estado Draft actual prevalece sobre snapshots históricos que describían Pub
 ## 3. SharePoint / Microsoft Graph
 
 **Código de main verificado:**
-- src/backend/internalConfig.js: SHAREPOINT_SYNC_CONFIG.ENABLED=false.
-- src/backend/exports/sharePointSync.js::runSharePointSync(): si el gate no está habilitado y dryRun !== true, retorna { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 } antes de ejecutar writers.
-- src/backend/jobs.config: syncSharePointRegistryJob sigue declarado con cronExpression: "9 * * * *".
-- El cron programado no equivale a writer habilitado: el runner tiene salida temprana fail-closed. No se ha observado una ejecución Runtime de ese job en esta intervención.
+- Se retiró `SHAREPOINT_SYNC_CONFIG.ENABLED` de `src/backend/internalConfig.js`; `SHAREPOINT_SYNC_CONFIG` conserva únicamente límites operativos (presupuesto, lote, ventana incremental y TTL del lock).
+- `runSharePointSync()` no tiene interruptor global y ejecuta la sincronización de los dominios solicitados, sujeto a sus proyecciones allowlisted, revisión de privacidad, permisos Graph, lock/idempotencia y cursores CAS.
+- `syncSharePointRegistryJob()` delega directamente en `runSharePointSync()` y continúa programado cada hora (`9 * * * *`).
+- `EXECUTION_TRACES_SYNC_ENABLED` permanece independiente: `executionTraces` sigue devolviendo `SKIPPED` cuando ese gate está cerrado; retirar el interruptor general no lo habilita.
+- El cambio habilita el camino normal en código, no acredita que el cron esté desplegado/ejecutándose en Wix Runtime ni que Graph/ACL/upload/read-back estén aceptados. No se ejecutó una sincronización real en esta intervención.
 
 **Aceptación externa pendiente:** identidad app-only efectiva, grant Sites.Selected, ACL efectiva, upload/read-back SHA-256, idempotencia y conciliación extremo a extremo. Las atestaciones históricas del operador no se presentan como una nueva lectura API independiente.
 
