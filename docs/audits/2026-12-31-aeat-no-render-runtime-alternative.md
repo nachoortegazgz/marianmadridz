@@ -1,7 +1,7 @@
 # Alternativa de Runtime AEAT QA sin Render
 
 **Fecha:** 2026-12-31  
-**Estado:** alternativa de CI implementada en PR #2354; ejecución CI aún no observada en el momento de esta auditoría.
+**Estado:** alternativa de CI implementada en PR #2355; ejecución CI aún no observada en el momento de esta auditoría.
 
 ## Decisión
 Usar GitHub Actions + service containers para la batería QA y el Runtime interno efímero. Es la única vía inspeccionada que aprovecha la infraestructura ya conectada al repositorio y no requiere crear cuenta de proveedor, añadir tarjeta ni contratar recursos persistentes.
@@ -24,7 +24,7 @@ Railway es la alternativa con menor fricción de alta para un siguiente paso: su
 Fly.io ofrece Machines y Postgres administrado por el usuario, pero su oferta gratuita requiere tarjeta para el crédito de $5 y el consumo de máquinas/almacenamiento se factura. No resuelve el bloqueo de billing sin un método de pago.
 
 ## Secuencia recomendada
-1. Validar primero PR #2354 en GitHub Actions: Runtime API+Postgres+worker idle, sin Render.
+1. Validar primero PR #2355 en GitHub Actions: Runtime API+Postgres+worker idle, sin Render.
 2. Ejecutar el flujo Wix con mocks/contratos y dejar explícita la frontera de Runtime externo.
 3. Si se exige URL pública para Wix QA, crear un proyecto separado en Railway Free solo después de confirmar elegibilidad de cuenta y límites; desplegar API y Postgres en QA, mantener worker dormido/aislado o con control estricto de consumo. No desplegar ni configurar Wix hasta revisar URL, red, secretos, retención y coste.
 4. Obtener certificado mTLS oficial de pruebas y autorización específica antes de cualquier comunicación con AEAT TEST_EXTERNAL.
