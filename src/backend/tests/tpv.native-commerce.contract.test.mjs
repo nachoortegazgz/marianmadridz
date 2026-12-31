@@ -229,3 +229,21 @@ test("created Wix Orders must pass native tax read-back before TPV order accepta
     assert.match(source, /async function verifyCreatedTpvOrder\(orderId,\s*externalOrderId,\s*prepared\)/);
 });
 
+
+test("TPV catalog and commerce adapters use Wix native Apps APIs as their system of record", async () => {
+    const catalogSource = await readFile(new URL("../tpv/tpvCatalogo.web.js", import.meta.url), "utf8");
+    const commerceSource = await readFile(adapterUrl, "utf8");
+
+    assert.match(catalogSource, /from "@wix\/bookings"/);
+    assert.match(catalogSource, /services\.queryServices/);
+    assert.match(catalogSource, /from "@wix\/stores"/);
+    assert.match(catalogSource, /productsV3\.queryProducts/);
+    assert.doesNotMatch(catalogSource, /from "backend\/dataAccess"/);
+
+    assert.match(commerceSource, /from "@wix\/ecom"/);
+    assert.match(commerceSource, /orders\.createOrder/);
+    assert.match(commerceSource, /orderTransactions\.addPayments/);
+    assert.match(commerceSource, /ordersSettings\.getOrdersSettings/);
+    assert.match(commerceSource, /orderBilling\.refundPayments/);
+    assert.doesNotMatch(commerceSource, /from "backend\/dataAccess"/);
+});
