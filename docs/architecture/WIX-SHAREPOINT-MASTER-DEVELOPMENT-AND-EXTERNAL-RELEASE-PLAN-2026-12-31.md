@@ -77,7 +77,7 @@ SharePoint MarianMadrid_RegistroFiscal
 - Partición: `AAAA/MM`, derivada de la fecha del hecho en `Europe/Madrid`; laboral conserva su estructura anual/mensual específica.
 - El resolver del writer debe fallar cerrado si falta una carpeta. No crear carpetas por Power Automate ni asumir que la biblioteca raíz equivale a todas las rutas.
 
-**Limitación comprobada:** el intento anterior de listar el contenido del drive devolvió Graph `ObjectHandle is Invalid` (400). El site y drive ID están identificados, pero no se ha demostrado el inventario físico completo de carpetas. Antes de activar writer hay que resolver el browse con item IDs o endpoint/path correcto y validar todas las rutas necesarias.
+**Inventario físico revalidado:** el browse de SharePoint con `list_folder_items` ha respondido correctamente en el drive exacto. La raíz contiene `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `05_Paquetes_Gestoria_Trimestral`, `06_Inventario_y_Stock`, `07_Laboral_RD8_2019`, `08_Auditoria_y_Trazabilidad` y `2026`. Dentro de `08_Auditoria_y_Trazabilidad` existen `01_Fuentes_Atomicas_Raw`, `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema` y `Logs_Integridad_HashChain`; bajo `01_Fuentes_Atomicas_Raw` existen las ocho rutas de dominio numeradas más un archivo QA histórico. Dentro de `08_Documentos` se verificaron `2026`, `2027`, `Ejecuciones` y `QA_Annotations`; bajo `QA_Annotations/2026/12` se localizó el archivo `PRUEBA-20261231-WIX-SP-ANNOT-001.json`. Un intento anterior con otro método de browse devolvió `ObjectHandle is Invalid` (400); queda superado para el inventario de carpetas por esta lectura delegada. Esta inspección acredita existencia y navegación, no ACL efectiva del writer app-only ni permisos por carpeta.
 
 ## 5. Contrato de archivo, identidad e integridad
 
@@ -122,7 +122,7 @@ Desfase normal estimado ≈ 1 h 15 min, no SLA garantizado. Los valores son los 
 | Writer Wix | código y contrato documentados | desplegar solo tras app-only preflight, rutas y proyecciones aprobadas |
 | Cron job | código documentado | verificar configuración publicada y scheduler real |
 | Power Automate | no configurado ni requerido para writer | opcional alertas/conciliación después del writer; no duplicar extracción |
-| Read-back SHA | prueba app-only pendiente | canario sintético en carpeta QA aislada y verificación hash |
+| Read-back SHA | archivo QA existente leído de vuelta con Graph delegado | contenido JSON legible; hash calculado sobre bytes de respuesta: `1f98671391b445c0da322f4773352ba22ece74b337c36c75127852aed84e68ce`; no equivale a writer app-only |
 | ACL/retención | no acreditadas | revisión M365 de sitio, biblioteca, herencia, etiquetas y retención |
 | Aprobación privacidad/gestoría | pendiente por dominio | aprobar explícitamente matriz y minimización antes de datos personales/fiscales |
 
@@ -172,7 +172,7 @@ Ninguna fase habilita automáticamente la siguiente. Laboral, fiscal, contabilid
 | Power Automate alerts | M365 | alerta sin escribir CMS/archivos fuente | NOT RUN |
 | Privacy review | gobernanza | aprobación por carpeta/campo | pendiente |
 
-La anotación sintética creada previamente en `TrazabilidadEjecuciones` fue leída de vuelta en Wix CMS (HTTP 200, totalCount 1). Esa colección tiene `EXECUTION_TRACES_SYNC_ENABLED=false`; por tanto, no es prueba de exportación automática. Un JSON local preparado con SHA-256 no es prueba de upload/read-back en SharePoint. El canario app-only sigue pendiente.
+La anotación sintética creada previamente en `TrazabilidadEjecuciones` fue leída de vuelta en Wix CMS (HTTP 200, totalCount 1). Esa colección tiene `EXECUTION_TRACES_SYNC_ENABLED=false`; por tanto, no es prueba de exportación automática. Un JSON local preparado con SHA-256 no es prueba de upload/read-back en SharePoint. El archivo `PRUEBA-20261231-WIX-SP-ANNOT-001.json` ya existe en `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12` y se recuperó correctamente mediante Graph delegado; el contenido marca `SYNTHETIC_TEST`, `testOnly=true`, `businessData=false` y `CREATED_PENDING_SHAREPOINT_READBACK`. El artefacto tiene versión Graph 2.0. Este read-back delegado acredita el archivo y la ruta, pero no demuestra que lo haya creado el writer Wix app-only, ni que se haya comparado el hash de bytes en el mismo proceso de escritura. El canario app-only sigue pendiente.
 
 ## 10. Datos ausentes, deuda y bloqueos
 
