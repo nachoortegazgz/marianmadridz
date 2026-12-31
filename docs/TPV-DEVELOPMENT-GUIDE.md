@@ -295,7 +295,7 @@ El teclado numérico de pago:
 La conciliación de código y tenant del 2026-12-31 se documenta en [auditoría de UI, wiring y Wix](audits/2026-12-31-tpv-ui-native-wix-reconciliation.md). Puntos clave:
 - Servicios vendibles se leen de Wix Bookings Services V2; productos/variantes de Stores Catalog V3; precios e impuestos se vuelven a verificar en backend.
 - Clientes se consultan en Wix CRM Contacts V5; pedidos y anotaciones de pago usan Wix eCommerce Orders/Order Transactions; impuestos usan `taxCalculation.calculateTax`.
-- `ServiciosCatalogo` y `ComplementosCatalogo` son espejos/auxiliares propios, no autoridad de catálogo vendible. La lectura actual encontró 70 servicios visibles Bookings con 70/70 IDs presentes en CMS, más 24 IDs CMS fuera del catálogo visible; 34 add-ons nativos coincidentes y 37 IDs CMS adicionales.
+- `ServiciosCatalogo` y `ComplementosCatalogo` son espejos/auxiliares propios, no autoridad de catálogo vendible. La lectura actual encontró 70 servicios visibles Bookings con 70/70 IDs presentes en CMS, más 24 IDs CMS fuera del catálogo visible, todos marcados `clientHidden=true`; 34 add-ons nativos coincidentes y 37 IDs CMS adicionales.
 - Los 8 registros actuales de `TransaccionesTPV` son QA simulados; el registro actual de `MovimientosCaja` también está marcado QA. Los recuentos no demuestran una venta real ni conciliación E2E.
 - No se habilitan BONO, TARJETA_REGALO ni OTROS; tarjeta/Bizum requieren confirmación del proveedor externo y el TPV no realiza captura PSP.
 
