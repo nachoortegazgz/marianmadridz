@@ -1,3 +1,45 @@
+# HANDOFF OPERATIVO — 2026-12-31 · CORTE ACTUAL
+
+## Estado GitHub
+- Repositorio `nachoortegazgz/marianmadridz`, rama `main`.
+- HEAD verificado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- PR abiertas: **0**. Issues abiertas: **32**.
+- CI exacto de main: Backend [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226), Documentation [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190), Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283): los tres SUCCESS.
+- PR #2279 ya fusionada. También están integradas #2280, #2281, #2282, #2285, #2288 y #2289.
+
+## Trabajo consolidado
+- Reservas: 15 días futuros, máximo 3 add-ons, servicios NO_FEE compatibles con online nativo.
+- Pricing Plans retirado del flujo público de compra/reserva. Queda la dependencia en el lock generado de Wix y el validador del tipo de catálogo legado; no borrarlos sin reconciliación del módulo instalado y read-back del registro.
+- Marcadores automáticos QA retirados de runners; trazas sintéticas históricas no se borraron.
+- TPV: contrato de pago V1, capacidades de UI por rol y mejoras de accesibilidad.
+- No se han publicado cambios Wix ni modificado CMS/tenant en esta consolidación.
+
+## Invariantes
+- AEAT writes false; producción no aprobada; entorno fiscal TEST_EXTERNAL.
+- SharePoint sync y execution trace sync deshabilitados.
+- Fichajes writes deshabilitados.
+- Acceso CMS por dataAccess.js con auth.elevate.
+- RELEASE: **NO-GO**.
+
+## Pendientes críticos
+- #1212 / #1210 / #1204 — Bookings checkout no productivo y lifecycle F2/Cart V2.
+- #416 / #525 — conciliación de CajaActual y serialización de escritores.
+- #290 — recuperación segura de claims webhook.
+- #520 — historial/efectos de automatizaciones.
+- #2254 / #2255 — privacidad Members y verificación visual Wix Editor.
+- #1616 — RBAC TPV Runtime.
+- #210 — protección de main sin verificar.
+- #1931 — compatibilidad de SDK/dependencias.
+
+## Evidencia y continuidad
+- Fuente de estado: [STATE-NOW](STATE-NOW.md).
+- Auditoría de consolidación: [GitHub, limpieza y deuda](audits/2026-12-31-github-state-revalidation.md).
+- No confundir CI offline con Runtime, tenant, E2E o publicación. Las evidencias Wix/M365 previas conservan su fecha y no se revalidaron en este corte.
+
+---
+
+## Snapshot histórico del handoff 2026-12-30
+
 # HANDOFF OPERATIVO — 2026-12-30
 
 ## Objetivo activo
