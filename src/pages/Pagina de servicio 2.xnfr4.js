@@ -28,7 +28,10 @@ const EXCLUDED_PATHS = new Set([
     "service",
     "servicio",
     "servicio-2",
-    "service-page"
+    "pagina-de-servicio-2",
+    "pagina-de-servicio",
+    "service-page",
+    "service-page-2"
 ]);
 
 let bridge = null;
@@ -280,45 +283,49 @@ async function resolveServiceLookup() {
         );
     }
 
-    const queryServiceId = text(query?.serviceId);
+    // Explicit URL parameters are authoritative. Wix's query object can also
+    // contain route/query values supplied by the editor; do not let those
+    // shadow the current dynamic service-page slug.
+    try {
+        if (typeof location.url === "string" && location.url.trim()) {
+            const urlParams = new URL(location.url).searchParams;
+            const explicitServiceId = text(urlParams.get("serviceId"));
+            if (explicitServiceId && _looksLikeGuid(explicitServiceId)) {
+                return explicitServiceId.toLowerCase();
+            }
+            const explicitSlug = normalizeLookupValue(urlParams.get("slug"));
+            if (explicitSlug) {
+                return explicitSlug;
+            }
+        }
+    } catch (error) {
+        console.warn("[servicio-2] No se pudieron resolver los parámetros explícitos de URL", {
+            message: error?.message
+        });
+    }
 
-    if (
-        queryServiceId &&
-        _looksLikeGuid(queryServiceId)
-    ) {
+    // Dynamic page path identifies the currently selected catalog item. It
+    // takes precedence over query() fallback values that may belong to a
+    // previous Wix route.
+    const path = await location.path();
+    const segments = Array.isArray(path) ? path : [];
+    const lastSegment = normalizeLookupValue(segments[segments.length - 1]);
+    if (lastSegment) {
+        const excludedValue = lastSegment.toLowerCase().trim();
+        if (!EXCLUDED_PATHS.has(excludedValue)) {
+            return lastSegment;
+        }
+    }
+
+    // Keep Wix query fallback for Preview/editor routes that do not expose
+    // the dynamic item slug in location.path().
+    const queryServiceId = text(query?.serviceId);
+    if (queryServiceId && _looksLikeGuid(queryServiceId)) {
         return queryServiceId.toLowerCase();
     }
 
-    const querySlug = normalizeLookupValue(
-        query?.slug
-    );
-
-    if (querySlug) {
-        return querySlug;
-    }
-
-    const path = await location.path();
-
-    const segments = Array.isArray(path)
-        ? path
-        : [];
-
-    const lastSegment = normalizeLookupValue(
-        segments[segments.length - 1]
-    );
-
-    if (!lastSegment) {
-        return null;
-    }
-
-    const excludedValue =
-        lastSegment.toLowerCase().trim();
-
-    if (EXCLUDED_PATHS.has(excludedValue)) {
-        return null;
-    }
-
-    return lastSegment;
+    const querySlug = normalizeLookupValue(query?.slug);
+    return querySlug || null;
 }
 function buildBookingUrl(service) {
     if (
