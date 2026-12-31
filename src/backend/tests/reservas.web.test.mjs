@@ -717,6 +717,12 @@ test("MVP payment channels allow optional CMS fixed deposits and no-deposit full
       options: { online: false, inPerson: true },
       expected: { online: false, inPerson: true },
     },
+    {
+      price: 0,
+      rateType: "NO_FEE",
+      options: { online: true, inPerson: true },
+      expected: { online: true, inPerson: true },
+    },
   ];
 
   for (const [index, scenario] of cases.entries()) {
