@@ -30,7 +30,7 @@ Estos runs acreditan validación offline/documental y guardas de plataforma en e
 | #2288 — capacidades explícitas de interfaz TPV | MERGED | `12495ad222f637987e48ce63c731685bba47663e` |
 | #2289 — actualización documental post-Capa 1 | MERGED | `b5900b38386850d2f7b1e0261669c51ef2a0006b` |
 | #2293 — consolidación documental y deuda | MERGED | `75a065040a33759c3993ecd241a49e50e8a68b45` |
-| #2292 — retirada de contratos QA obsoletos y alineación de canon/trazabilidad | MERGED | `b82e90f14de7989912c5fb930a6990121fe1dd4f` |
+| #2292 — retirada de contratos QA obsoletos y alineación de canon/trazabilidad | MERGED | `3375b4aaf5ecd2023f79608843df71c7775c5593` |
 | #2294 — consolidación de STATE-NOW sin snapshots duplicados | MERGED | `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e` |
 
 La PR #2279, pendiente en el informe anterior, ya está integrada. Las PR documentales #2293/#2292/#2294 están integradas. La última consulta de PR abiertas está vacía.
