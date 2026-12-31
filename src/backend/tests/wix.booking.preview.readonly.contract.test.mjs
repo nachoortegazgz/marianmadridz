@@ -99,12 +99,12 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
 });
 
 test("obsolete Test Site write workflow is retired and Editor Preview writes require explicit human authorization", async () => {
-    await assert.rejects(
-        access(new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url)),
+    assert.throws(
+        () => readFileSync(new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url), "utf8"),
         { code: "ENOENT" },
     );
-    await assert.rejects(
-        access(new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url)),
+    assert.throws(
+        () => readFileSync(new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url), "utf8"),
         { code: "ENOENT" },
     );
     const manualWorkflow = readFileSync(new URL("../../../.github/workflows/wix-booking-editor-preview-qa-e2e.yml", import.meta.url), "utf8");
