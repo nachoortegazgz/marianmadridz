@@ -20,7 +20,7 @@ PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2
 ## Gates e invariantes
 - AEAT: TEST_EXTERNAL únicamente; producción no aprobada; escrituras fiscales y comunicaciones externas false.
 - SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; runner hace early-return SKIPPED antes de efectos; dryRun solo lectura.
-- Bridge `PROTOCOL_VERSION=1`; pagos TPV V1 EFECTIVO/TARJETA/BIZUM. Invoices V1, Gift Cards y Pricing Plans no activos en TPV V1.
+- Bridge `PROTOCOL_VERSION=1`; pagos TPV V1 EFECTIVO/TARJETA/BIZUM. Invoices V1, Gift Cards y Pricing Plans no activos en TPV V1. `tpvValidation.normalizePayments()` aún rechaza más de un pago por venta (`TPV_PAYMENT_BATCH_UNSUPPORTED`); multi-tender solicitado no está implementado.
 - Release **NO-GO**: faltan Runtime Wix, sincronización/publicación Editor, ACL efectivas, conciliación económica de los 19 bookings y gates operativos.
 
 ---
