@@ -18,7 +18,7 @@
 |---|---:|---|---|---|
 | BUG-01 | P0 | BLOQUEADO | El último fallo E2E citado por el informe no se puede dar por resuelto por tests offline. Los runners actuales de Bookings son manuales y requieren evidencia de ejecución Preview. | Ejecutar workflow manual con anotación y corregir hasta PASS real; conservar artefactos sin PII. |
 | BUG-02 | P0 | BLOQUEADO | No hay evidencia Runtime TPV aportada en esta auditoría. Los gates offline no prueban handshake, RBAC ni HTTP 403 en Preview. | Ejecutar batería readonly en Preview fresco con storage state autorizado; PASS de handshake y permisos. |
-| BUG-03 | P0 | CONFIRMADO | `syncSharePointRegistryJob()` llama directamente a `runSharePointSync()`. El runner solo tiene un gate para el dominio executionTraces; no se observa un kill-switch global de SharePoint. | Añadir gate global explícito y fail-closed antes de publicar; test que pruebe cero lecturas/escrituras cuando está deshabilitado. |
+| BUG-03 | P0 | CORREGIDO EN PR #2337 · CI PENDIENTE | `runSharePointSync()` ahora consulta `SHAREPOINT_SYNC_CONFIG.ENABLED` antes de lock, CMS, Graph, cursor o alertas. El cron no inyecta override; el test adapter permite probar el writer aislado. PR #2337 añade prueba de cero side effects con gate false. | Aceptar solo tras CI SUCCESS y revisión; no activar el writer en producción. |
 | BUG-04 | P0 | PARCIAL | `wixTaxSettingsCore.taxRate()` rechaza tasas <=0 y la configuración exige mapping por taxGroupId. Evita cobrar 0% por esa ruta, pero no acredita auditoría exhaustiva de los 24 productos + 70 servicios ni que todos los caminos de venta pasen por el cálculo. | Inventariar 94 ítems desde Wix; exigir mapping positivo y tax calculation concordante en cada ruta de venta; exportar evidencia por ítem. |
 | BUG-05 | P0 | CONFIRMADO | `tpvMemberRolesCore.js` identifica STAFF por GUID, pero OWNER por título mutable `ROL MIEMBROS PROPIETARIO`. | Obtener GUID real desde Wix autenticado; introducir OWNER_ID; tests ID válido, título renombrado, GUID ajeno y rol ausente. No inventar el GUID. |
 | BUG-06 | P0 | PARCIAL | `ConfirmacionReserva.q5vps.js` acepta `bookingId` y `displayToken` y llama a `getConfirmedBookingForDisplay`; no hay evidencia de compra ONLINE real ni de retorno F1/F2 en Runtime. | Verificar webhook/confirmación y retorno con una operación autorizada de prueba; comprobar F1/F2 nativas, Order PAID, proyecciones y ausencia de duplicados. |
@@ -47,7 +47,7 @@
 ## C. Correcciones prioritarias por batería
 
 ### Batería 1 — Seguridad y guardas P0 (código)
-1. BUG-03: kill-switch global de SharePoint fail-closed.
+1. BUG-03: verificar CI y revisión de PR #2337; el gate fail-closed ya está propuesto.
 2. BUG-05: OWNER_ID inmutable, tras recuperar GUID desde Wix.
 3. BUG-04: cobertura completa de taxGroupId en 94 ítems y todas las rutas de venta.
 4. BUG-06: completar pruebas de retorno ONLINE/F1/F2; no simular pago real sin autorización.
