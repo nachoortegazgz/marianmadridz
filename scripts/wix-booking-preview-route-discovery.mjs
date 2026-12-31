@@ -1,4 +1,4 @@
-const CATALOG_LABEL = /^cat[aá]logo$/i;
+const CATALOG_LABEL = /cat[aá]logo|reserva\\s*online|reservar/i;
 const AUTH_REQUIRED_HOSTS = new Set(["users.wix.com", "manage.wix.com"]);
 const ACCESS_DENIED_TEXT = /(?:access denied|access is denied|permission denied|you do not have permission|you don't have permission|not authorized|unauthorized|forbidden|acceso denegado|permiso denegado|no tienes permiso|no está autorizado|no autorizado)/i;
 const LOGIN_PAGE_TITLE = /^(?:(?:wix|account)\s*[-|:]\s*)?(?:sign in|log in|login|iniciar sesión|acceder)(?:\s*[-|:].*)?$/i;
@@ -54,16 +54,26 @@ export async function collectBookingPreviewLinks(page) {
 
 export async function openCatalogNavigation(page) {
     for (const frame of page.frames()) {
+        const hrefLocator = frame.locator('a[href*="/reserva-online"]');
+        const hrefCount = await hrefLocator.count().catch(() => 0);
+        const hrefMatches = [];
+        for (let index = 0; index < hrefCount; index += 1) {
+            const item = hrefLocator.nth(index);
+            if (await item.isVisible().catch(() => false)) hrefMatches.push(item);
+        }
+        if (hrefMatches.length === 1) {
+            await hrefMatches[0].click({ timeout: 5000 });
+            return true;
+        }
+
         for (const role of ["menuitem", "link", "button"]) {
             const locator = frame.getByRole(role, { name: CATALOG_LABEL });
             const count = await locator.count().catch(() => 0);
             const visible = [];
-
             for (let index = 0; index < count; index += 1) {
                 const item = locator.nth(index);
                 if (await item.isVisible().catch(() => false)) visible.push(item);
             }
-
             if (visible.length === 1) {
                 await visible[0].click({ timeout: 5000 });
                 return true;
@@ -71,5 +81,23 @@ export async function openCatalogNavigation(page) {
         }
     }
 
+    // Preview fallback: navigate only within the current Marian Madrid origin,
+    // preserving rc=test-site (or other Preview query parameters).
+    if (typeof page.goto === "function") {
+        try {
+            const current = new URL(page.url());
+            if (current.protocol === "https:" && current.hostname === "www.marianmadrid.es") {
+                current.pathname = "/reserva-online";
+                current.hash = "";
+                const response = await page.goto(current.toString(), {
+                    waitUntil: "domcontentloaded",
+                    timeout: 20000,
+                });
+                return Boolean(response && response.status() < 400);
+            }
+        } catch {
+            // The caller can continue link discovery if direct Preview navigation is unavailable.
+        }
+    }
     return false;
 }
