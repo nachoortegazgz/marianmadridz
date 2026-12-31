@@ -52,3 +52,34 @@ test("availability requests fail closed until the service context is ready", () 
     assert.ok(source.includes("if (!currentServiceId || !currentService)"));
     assert.ok(source.includes('resultError("SERVICE_NOT_READY")'));
 });
+
+test("valid serviceId is authoritative and a failed ID lookup cannot fall back to a stale slug", () => {
+    const candidateBlock = source.slice(
+        source.indexOf("async function loadServiceContext"),
+        source.indexOf("const uniqueCandidates", source.indexOf("async function loadServiceContext"))
+    );
+    assert.match(candidateBlock, /if \(_looksLikeGuid\(params\?\.serviceId\)\)[\s\S]*?else if \(params\?\.slug\)/);
+    assert.doesNotMatch(candidateBlock, /if \(params\?\.slug\)/);
+});
+
+test("calendar widget ignores a repeated context for the same service and resets state on service change", async () => {
+    const widget = await readFile(new URL("../../../#html1.txt", import.meta.url), "utf8");
+    assert.match(widget, /contextServiceId:""/);
+    assert.match(widget, /state\.connected&&incomingServiceId&&incomingServiceId===state\.contextServiceId/);
+    assert.match(widget, /MM_CONTEXT duplicado ignorado/);
+    assert.match(widget, /state\.addons\.clear\(\)/);
+    assert.match(widget, /state\.selectedDay="";state\.selectedSlot=null/);
+});
+
+test("booking widgets retain responsive single-column layouts on narrow viewports", async () => {
+    const calendarWidget = await readFile(new URL("../../../#html1.txt", import.meta.url), "utf8");
+    const serviceWidget = await readFile(new URL("../../../#htmlWidgetCustomService.txt", import.meta.url), "utf8");
+    assert.match(calendarWidget, /@media \(max-width:768px\)/);
+    assert.match(calendarWidget, /@media \(max-width:480px\)/);
+    assert.match(calendarWidget, /\.booking-hero, \.layout \{ grid-template-columns:1fr; \}/);
+    assert.match(calendarWidget, /#root\.widget-container \{ height:auto; max-height:none; overflow:visible/);
+    assert.match(serviceWidget, /@media \(max-width:900px\)/);
+    assert.match(serviceWidget, /@media \(max-width:600px\)/);
+    assert.match(serviceWidget, /\.hero, \.service-grid \{ grid-template-columns:1fr; \}/);
+    assert.match(serviceWidget, /\.widget \{ height:auto; max-height:none; min-height:100dvh; overflow:visible/);
+});
