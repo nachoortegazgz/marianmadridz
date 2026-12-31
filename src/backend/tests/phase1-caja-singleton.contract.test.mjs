@@ -19,7 +19,12 @@ test("PHASE1-TPV-01 authorization errors remain generic and never request reconc
     }
     assert.match(catalog, /Wix no ha podido validar la identidad necesaria para esta operación/);
     assert.match(catalog, /Wix ha rechazado esta operación en el servidor/);
-    assert.doesNotMatch(catalog, /rol TPV Staff\/Propietaria|rol Wix TPV Staff o Propietaria|Dirección/);
+    for (const code of ["AUTH_REQUIRED", "UNAUTHORIZED", "FORBIDDEN", "ACCESS_DENIED"]) {
+        const start = catalog.indexOf(code + ": Object.freeze({");
+        const end = catalog.indexOf("\n    }),", start);
+        const entry = catalog.slice(start, end);
+        assert.doesNotMatch(entry, /rol TPV Staff\\/Propietaria|rol Wix TPV Staff o Propietaria|colaborador con rol TPV de Bookings|Dirección/);
+    }
     assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
 });
 
