@@ -1,8 +1,8 @@
 # ESTADO CONSOLIDADO — 2026-12-31 (post PR #2310 y #2308)
 
-**main HEAD verificado (post PR #2310 y #2308):** `bbc9f084e6f1972b7db549257889d8b9f7c4374a`.
-**HEAD funcional consolidado:** `bbc9f084e6f1972b7db549257889d8b9f7c4374a` (incluye teclado numérico, PR #2310 para ACL nativa de página y PR #2308 para retirar el gate global de SharePoint).
-**PR abiertas al corte:** ninguna. PR #2310 y #2308 integradas. **Issues abiertas:** 32. **RELEASE: NO-GO.**
+**main HEAD verificado (post PR #2311):** `88657755b1bb4f209a207f6c9fc43da851838b8d`.
+**HEAD funcional consolidado:** `88657755b1bb4f209a207f6c9fc43da851838b8d` (incluye PR #2310, #2308 y #2311: ACL nativa, gate SharePoint retirado y auditoría TPV/CitasF2).
+**PR abiertas al corte:** **#2312** (documentación handoff/release, base anterior `bbc9f084`; requiere reconciliarse con el merge #2311). PR #2310, #2308 y #2311 integradas. **Issues abiertas:** 32. **RELEASE: NO-GO.**
 
 ## GitHub y CI
 
@@ -15,13 +15,14 @@ PR integradas:
 - #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
 - #2310 elimina el filtro UI por roles/capacidades; Wix Members ACL nativa es la única frontera de acceso/visibilidad de la página. Merge `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`.
 - #2308 elimina `SHAREPOINT_SYNC_CONFIG.ENABLED`; el runner incremental de SharePoint queda sin gate global. Merge `bbc9f084e6f1972b7db549257889d8b9f7c4374a`.
+- #2311 audita TPV, Wix Apps y colecciones; añade contratos de botones/bridge y corrige `CitasF2.dateYmd` DATETIME y lookup por slot. Merge `88657755b1bb4f209a207f6c9fc43da851838b8d`.
 
 CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
 - Backend offline quality gates: [52903907508](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907508) — SUCCESS (Layer 1, Layer 2, suite offline completa, P0, verificadores SDK Wix y ESLint).
 - Wix platform guards: [52903907580](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907580) — SUCCESS.
 - Documentation quality: [52903907493](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907493) — SUCCESS.
 
-CI del último push `bbc9f084e6f1972b7db549257889d8b9f7c4374a`: Documentation quality [52909806108](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806108) SUCCESS; Wix platform guards [52909806061](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806061) SUCCESS; Backend offline quality gates [52909806060](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806060) SUCCESS.
+CI post-merge `main@88657755b1bb4f209a207f6c9fc43da851838b8d`: Backend offline quality gates [52911475063](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52911475063), Documentation quality [52911475006](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52911475006) y Wix platform guards [52911474958](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52911474958): los tres completed/success. Backend: Layer 1, Layer 2, suite offline completa, P0, SDK Wix y ESLint correctos.
 
 La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
 
