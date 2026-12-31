@@ -1,3 +1,35 @@
+# REVALIDACIÓN DEL ESTADO — 2026-12-31 (autoridad más reciente)
+
+**HEAD de `main`:** `855dee45b0151dfb150d1a435d7b697109989865`.
+
+- **PR abiertas: 0.** PR #2279, #2282 y #2285 fusionadas; #2284, #2286 y #2287 cerradas sin merge por duplicación/supersesión o conflicto. #2283 fue solo sincronización temporal.
+- **PR #2285** consolida las correcciones de Capa 1: retirada de escrituras sintéticas de trazabilidad y marcadores QA, contratos de reservas y limpieza asociada. Merge commit = HEAD actual.
+- **PR #2282** aplica el contrato de pagos TPV V1: EFECTIVO, TARJETA y BIZUM. Merge commit `961a029fa4cf6e558e4fc8cfe43bc66984e545cb`.
+- **CI sobre HEAD actual:** Backend offline quality gates SUCCESS (run [52889868278](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52889868278)); Wix platform guards SUCCESS (run [52889868217](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52889868217)); Documentation quality SUCCESS (run [52889868241](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52889868241)).
+- El commit tiene tres checks completados y SUCCESS: Backend quality gates, platform-guards y Markdown local links.
+- **Issues abiertas: 32** según búsqueda GitHub del corte. El backlog no está cerrado por el hecho de no haber PR abiertas.
+- **Protección de `main`: NO VERIFICADA.** La consulta de branch protection devuelve HTTP 403 `Resource not accessible by integration`; no se puede certificar ni cambiar el ruleset con los permisos disponibles.
+- **RELEASE = NO-GO.** CI verde y PR=0 acreditan integración de código, no aceptación Wix Runtime, checkout, datos operativos ni aprobación fiscal.
+
+### Siguiente prioridad de ejecución
+
+1. **#416 / #525 / #290:** preservar fail-closed y completar conciliación/validación Runtime únicamente en entorno aislado; no reintentar compensaciones, no cerrar caja y no crear movimientos para justificar saldos.
+2. **#1212 / #1210 / #1204:** obtener una vía oficial y aislada de prueba Bookings Cart V2; hasta entonces no probar pagos reales, no confirmar F2 manualmente y no cancelar ante liquidación ambigua.
+3. **#210:** obtener sesión/token con permisos de administración para exigir PR, checks y bloqueo de force-push/borrado en `main`.
+4. **#2255 / #2254 / #1616 / #2236:** completar verificaciones manuales Wix Editor/Dashboard y pruebas autenticadas Runtime sin modificar datos reales ni publicar.
+5. Mantener todos los gates AEAT, SharePoint y fichajes cerrados hasta aceptación específica.
+
+### Invariantes preservados
+
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `PRODUCTION_APPROVED=false`; entorno permitido solo `TEST_EXTERNAL`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- No se hicieron escrituras en Wix CMS, pagos, reservas, caja, automatizaciones, SharePoint, secretos ni publicación durante esta revalidación GitHub.
+
+> Este bloque supersede cualquier SHA, recuento de PR, resultado CI o baseline de main anterior descrito más abajo. Los estados de Wix/tenant que siguen en el cuerpo conservan su fecha y solo deben tratarse como la última evidencia de ese sistema, no como una lectura live del 2026-12-31.
+
+---
+
 # ESTADO OPERATIVO VIGENTE — 2026-12-31
 
 > **main HEAD:** resolver en vivo con GitHub (`GET /repos/nachoortegazgz/marianmadridz/commits/main`); último baseline de código de aplicación validado antes del PR documental #2270: `602e89e1ee5fd1d6770a95005022a00401c40dba` (este SHA no es el HEAD actual). Corte revalidado el 2026-12-30. Evidencias: [audits/2026-12-30-execution-revalidation.md](audits/2026-12-30-execution-revalidation.md). No usar SHA ni recuentos históricos como estado vivo.
