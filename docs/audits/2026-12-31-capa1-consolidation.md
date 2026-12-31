@@ -25,6 +25,14 @@ Estos puntos se verificaron en el HEAD de main usado como base de esta consolida
 - Las nuevas inserciones en `TrazabilidadEjecuciones` admiten exclusivamente `OPERATIONAL_TRACE`. El writer backend `appendOperationalExecutionTrace` permanece como productor legítimo.
 - Los registros históricos `SYNTHETIC_TEST` no se eliminan; siguen siendo proyectables/consultables como evidencia histórica. Esta intervención no ejecuta escrituras ni borrados CMS.
 
+## Marcadores QA — eliminación de generación y fricción
+
+- Se eliminan el generador `scripts/qaRecordMarker.js`, el prefijado automático de conceptos y la exigencia de `recordMarker` en los flujos TPV/Bookings.
+- Se retiran el campo de marcador del widget TPV y los mensajes de simulacro condicionados por ese marcador. Los pagos y cierres conservan sus flujos operativos; no se añade una vía alternativa.
+- La clasificación de una operación nueva corresponde al humano. La anotación libre en campos descriptivos es opcional.
+- `legacySyntheticClassification.js` conserva la lectura histórica de prefijos explícitos. `qaRecordMarker.js` queda como fachada de compatibilidad de solo lectura para `aeatFiscalSnapshot.js`; no genera, valida ni prefija nuevas operaciones.
+- Los registros históricos no se borran ni reclasifican. Las nuevas inserciones de `TrazabilidadEjecuciones` admiten solo `OPERATIONAL_TRACE`.
+
 ## Seguridad y límites de validación
 
 - Acceso CMS permanece centralizado en `src/backend/dataAccess.js` mediante el wrapper elevado existente; no se añaden llamadas directas a `wix-data`.
