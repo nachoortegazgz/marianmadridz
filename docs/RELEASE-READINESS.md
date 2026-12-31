@@ -5,7 +5,7 @@
 - **AEAT:** TEST_EXTERNAL únicamente; producción no aprobada; escrituras fiscales y comunicaciones externas deshabilitadas. PR #2344 documenta Render Blueprint aislado, no aplicado: bloqueo `need_payment_info`, cero recursos desplegados y cero llamadas AEAT.
 - **Wix live read-only:** 24 productos (21%); 94 servicios (70 visibles, 24 ocultos; default Servicios 21%). ControlOperativo=199 (5 COMPENSATION COMPLETED, 2 claims FAILED_RETRYABLE, 21 ALERT sin expiresAt); CitasF2=25; CajaActual=1 OPEN con 300 EUR, difference=0 pero `posIntegrationStatus=PENDING_RECONCILIATION`.
 - **Bloqueo de integridad:** 19 reservas nativas CANCELED/PAID no tienen proyección CitasF2; 5 pedidos eCommerce PAID con pagos APPROVED y cero refunds, 14 sin pedido PAID correlacionado. Issue #523 reabierta P0. Issue #416 actualizada por falta de ledger/outbox y reconciliación de caja.
-- **Privacidad P0:** Members/FullData (13 filas) y Members/PublicData (9 filas) tienen read=ANYONE; FullData schema incluye `custom_alergias-med` y campos personales. Issue #2254 elevada a P0. No se leyeron valores ni se modificaron permisos.
+- **Privacidad P0 en verificación:** Members/FullData=13 y Members/PublicData=9, ambas read=ANYONE; `custom_alergias-med` defaultPrivacy PRIVATE, email custom PUBLIC; perfiles visibles a miembros autenticados (9 PUBLIC/4 PRIVATE). Issue #2254 elevada a P0; no se leyeron valores ni se modificaron permisos.
 - **Release:** **NO-GO**. No se han ejecutado cobros, reservas, refunds, escrituras CMS, sincronización Graph, remisiones AEAT ni cambios de ACL. Los snapshots inferiores son históricos y no deben ejecutarse como checklists vigentes.
 
 # Release readiness — evidencias históricas y gates
