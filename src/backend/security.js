@@ -904,6 +904,16 @@ export async function getTpvAccessCapabilities(traceId = null) {
         authorized,
         isManager,
         isStaff: authorized && !isManager,
+        // Presentation capabilities are server-derived from the canonical Wix identity/role.
+        // Every operation still re-runs its own backend authorization guard.
+        canOperateTpv: authorized,
+        canOpenCash: authorized,
+        canRegisterSales: authorized,
+        canRegisterCashMovements: authorized,
+        canRefund: isManager,
+        canViewAudit: isManager,
+        canExport: isManager,
+        canCloseCash: isManager,
     });
 }
 

@@ -447,10 +447,10 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
     assert.match(controller, /getTpvAccessContext/);
     assert.match(controller, /access: accessResult/);
-    assert.match(html, /MANAGER_ONLY_CONTROLS/);
+    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
     assert.match(html, /state\.access\?\.authorized === true/);
     assert.match(html, /state\.access\?\.isManager === true/);
-    assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
+    assert.match(html, /element\.hidden = !hasAccess \|\| !capabilityGranted/);
     assert.match(html, /\.cash-sync-banner\[hidden\], \.session-bar\[hidden\], \.grid\[hidden\] \{ display: none !important; \}/);
     assert.match(html, /if \(mainGrid\) mainGrid\.hidden = !hasAccess/);
     assert.match(html, /if \(hadAccess && !state\.access\.authorized\) clearUnauthorizedUiState\(\)/);
@@ -465,12 +465,12 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /exportZMonthly/);
     assert.match(html, /exportZCurrent"\)\.onclick[\s\S]*?Z_CLOSURES_EXPORT/);
     assert.match(html, /exportZMonthly"\)\.onclick[\s\S]*?Z_MONTHLY_EXPORT/);
-    assert.match(html, /zExportMonthGroup\.hidden = !isManager/);
+    assert.match(html, /zExportMonthGroup\.hidden = state\.access\?\.canExport !== true/);
     const sessionRequiredStart = html.indexOf("const SESSION_REQUIRED_CONTROLS");
-    const managerOnlyStart = html.indexOf("const MANAGER_ONLY_CONTROLS", sessionRequiredStart);
+    const managerOnlyStart = html.indexOf("const CONTROL_CAPABILITY_BY_ID", sessionRequiredStart);
     assert.ok(sessionRequiredStart >= 0 && managerOnlyStart > sessionRequiredStart);
     assert.doesNotMatch(html.slice(sessionRequiredStart, managerOnlyStart), /exportZCurrent/);
-    assert.match(html, /exportZCurrent\.disabled = !isManager \|\| state\.busy \|\| !state\.session\?\.sessionId/);
+    assert.match(html, /exportZCurrent\.disabled = state\.access\?\.canExport !== true \|\| state\.busy \|\| !state\.session\?\.sessionId/);
     assert.ok(html.includes('!/^\\d{4}-\\d{2}$/.test'));
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
@@ -480,7 +480,7 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /closePendingAction = id === "ticketZ" && isClosePending/);
-    assert.match(html, /element\.disabled = !hasAccess \|\| state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
+    assert.match(html, /element\.disabled = !hasAccess \|\| !capabilityGranted \|\| state\.busy/);
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
@@ -499,7 +499,8 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /Cash requires physical receipt; card\/Bizum require an external reference and explicit operator confirmation/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
-    assert.doesNotMatch(html, /MODO CONSULTA|accessState|canOperate/);
+    assert.doesNotMatch(html, /MODO CONSULTA|accessState/);
+    assert.match(html, /canOperateTpv/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);
     assert.match(sales, /PENDING_PAYMENT/);
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
@@ -986,7 +987,9 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 
     // The page has no secondary capability/role endpoint; controls depend on session and domain state.
     assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
-    assert.doesNotMatch(html, /accessState|canOperate|operationalWritesAvailable|BUTTON_CAPABILITIES/);
+    assert.doesNotMatch(html, /accessState|operationalWritesAvailable|BUTTON_CAPABILITIES/);
+    assert.match(html, /canOperateTpv: capabilities\?\.canOperateTpv === true/);
+    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
     assert.match(html, /SESSION_REQUIRED_CONTROLS/);
     assert.match(html, /"printLast"/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
@@ -1057,7 +1060,7 @@ test("TPV clears an open manager-only modal when manager capability is revoked w
     assert.match(apply, /const hadManager = state\.access\?\.isManager === true/);
     assert.match(apply, /else if \(hadManager && !state\.access\.isManager\) clearManagerOnlyUiState\(\)/);
     assert.match(apply, /renderPaymentSummary\(\)[\s\S]*?updateControlAvailability\(\)/);
-    assert.match(html, /MANAGER_ONLY_CONTROLS/);
+    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
 });
 
 test("TPV applies native Wix context before starting bootstrap", async () => {
