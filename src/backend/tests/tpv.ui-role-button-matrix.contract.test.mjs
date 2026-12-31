@@ -90,6 +90,6 @@ test("TPV read, cash movement and booking balance controls remain staff-visible 
         }
     }
 
-    assert.match(closes, /export const generarTicketX = webMethod\([\s\S]*?requireTpvStaffCollaboratorAccess\(traceId\)/);
+    assert.match(closes, /export const generarTicketX = webMethod\([\s\S]*?resolveTpvContext\(traceId\)/);
     assert.match(closes, /export const generarCierreZ = webMethod\([\s\S]*?requireTpvZCloseManagerAccess\(traceId\)/);
 });
