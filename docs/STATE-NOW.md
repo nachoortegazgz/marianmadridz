@@ -1,6 +1,6 @@
 # ESTADO CONSOLIDADO — 2026-12-31 (post PR #2309)
 
-**main HEAD verificado tras PR #2309:** `86623f506ea51396929de44bc23b3015a53d36e3`.
+**main HEAD verificado:** `33a3810e0b33f1bb2e0fa93c9564de4403e0c1ea` (merge PR #2309 y actualización de estado).
 **HEAD funcional consolidado:** `86623f506ea51396929de44bc23b3015a53d36e3` (PR #2309 integra teclado numérico, interfaz táctil modular y conciliación documental).
 **PR abiertas al corte:** **0**. **Issues abiertas:** 32. **RELEASE: NO-GO.**
 
@@ -14,9 +14,12 @@ PR integradas:
 - #2306 test contractual acotado `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
 - #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
 
-CI del HEAD exacto `bdccc78335c834b34be36af6ce34c3b37b2526e5`:
-- Backend offline quality gates: [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) — SUCCESS (push main).
-- Wix platform guards: [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714) — SUCCESS.
+CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
+- Backend offline quality gates: [52903907508](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907508) — SUCCESS (Layer 1, Layer 2, suite offline completa, P0, verificadores SDK Wix y ESLint).
+- Wix platform guards: [52903907580](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907580) — SUCCESS.
+- Documentation quality: [52903907493](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907493) — SUCCESS.
+
+Tras merge, el push de `86623f506ea51396929de44bc23b3015a53d36e3` y la actualización documental `33a3810e0b33f1bb2e0fa93c9564de4403e0c1ea` han generado nuevas ejecuciones main; el estado de esas ejecuciones se debe consultar antes de declarar CI de main concluido.
 
 La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
 
