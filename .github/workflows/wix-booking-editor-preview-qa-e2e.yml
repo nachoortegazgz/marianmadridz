@@ -1,13 +1,13 @@
-name: Wix Bookings authenticated Editor Preview QA E2E — PRUEBA only
-run-name: "Wix Bookings Editor Preview QA E2E — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
+name: Wix Bookings authenticated Editor Preview E2E — manual operator annotation
+run-name: "Wix Bookings Editor Preview E2E — ${{ inputs.human_annotation }}"
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "scripts/wix-booking-editor-preview-qa-e2e.mjs"
-      - ".github/workflows/wix-booking-editor-preview-qa-e2e.yml"
+  workflow_dispatch:
+    inputs:
+      human_annotation:
+        description: "Anotación manual del operador para identificar la reserva de prueba"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -22,13 +22,14 @@ concurrency:
 
 jobs:
   booking-editor-preview-qa-e2e:
-    name: Wix Bookings dual F1/F2 — Nacho Ortega — PRUEBA only
+    name: Wix Bookings dual F1/F2 — Nacho Ortega — manual annotation
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
       WIX_BOOKING_RUNTIME_MODE: qa-write
       WIX_BOOKING_QA_WRITE_AUTHORIZED: PRUEBA_ONLY
       WIX_BOOKING_QA_EXPECTED_MEMBER_NAME: "Nacho Ortega"
+      WIX_BOOKING_QA_HUMAN_ANNOTATION: ${{ inputs.human_annotation }}
       WIX_BOOKING_QA_EDITOR_PREVIEW_URL: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
       WIX_BOOKING_QA_REPORT: marian-runtime-booking-editor-preview-qa-e2e-report.json
       PLAYWRIGHT_CHANNEL: msedge
@@ -125,7 +126,7 @@ jobs:
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
           const r = JSON.parse(await readFile("marian-runtime-booking-editor-preview-qa-e2e-report.json", "utf8"));
-          console.log("## Wix Bookings Editor Preview QA E2E — PRUEBA only");
+          console.log("## Wix Bookings Editor Preview E2E — manual annotation");
           console.log("- Result: " + r.result);
           console.log("- Booking result: " + r.bookingResult);
           console.log("- Service: " + r.service);
@@ -139,7 +140,7 @@ jobs:
           console.log("- External payment requests blocked: " + r.externalPaymentRequestsBlocked);
           console.log("- Participant notifications requested: " + r.participantNotificationsRequested);
           console.log("- Cleanup required: " + r.cleanupRequired);
-          console.log("- Scope: owner-attested isolated Editor Preview, one annotated dual booking, three add-ons, presencial, no payment or participant notification.");
+          console.log("- Scope: owner-attested isolated Editor Preview, one human-annotated dual booking, three add-ons, presencial, no payment or participant notification.");
           NODE
           else
             echo "## Wix Bookings Editor Preview QA E2E — PRUEBA only" >> "$GITHUB_STEP_SUMMARY"
