@@ -97,6 +97,6 @@ test("Z closure CSV exporters use the same exact admin portal gate as the ZONA M
         assert.ok(method.block.indexOf("await requireAdminPortalAccess(traceId)") > method.block.indexOf("await requireTpvMarianManager(traceId)"), name + " must additionally enforce the exact admin portal gate");
     }
     assert.match(page, /import \{ checkAdminPortalAccess \} from "backend\/security\.web\.js"/);
-    assert.match(page, /Z_EXPORT_SESSION: \\({ payload \\}\\) => exportarCierresZCsv/);
-    assert.match(page, /Z_EXPORT_MONTH: \\({ payload \\}\\) => getMonthlyZClosuresCsv/);
+    assert.ok(page.includes("Z_EXPORT_SESSION: ({ payload }) => exportarCierresZCsv"));
+    assert.ok(page.includes("Z_EXPORT_MONTH: ({ payload }) => getMonthlyZClosuresCsv"));
 });
