@@ -318,7 +318,7 @@ async function _invalidateBookingAvailabilityCaches(sources, traceId) {
     const unique = new Map();
     for (const source of (Array.isArray(sources) ? sources : [sources])) {
         const context = _bookingAvailabilityCacheContext(source);
-        if (!_looksLikeGuid(context.serviceId) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(context.dateYmd)) {
+        if (!_looksLikeGuid(context.serviceId) || !/^\d{4}-\d{2}-\d{2}$/.test(context.dateYmd)) {
             continue;
         }
         const key = [context.serviceId, context.dateYmd, context.resourceId].join("|");
