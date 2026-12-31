@@ -1,8 +1,7 @@
-# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2309)
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2310 y #2308)
 
-**main HEAD verificado (base de PR #2310):** `e8a28011b465f99ff79c159aa774d9a905bfa2f1`.
-**HEAD funcional consolidado:** `86623f506ea51396929de44bc23b3015a53d36e3` (PR #2309 integra teclado numérico, interfaz táctil modular y conciliación documental).
-**PR abiertas al corte:** **#2310** (auditoría de acceso/roles/botones TPV; CI pendiente). **Issues abiertas:** 32. **RELEASE: NO-GO.**
+**main HEAD verificado:** `bbc9f084e6f1972b7db549257889d8b9f7c4374a` (merge #2308; incorpora como padre el merge #2310 `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`).
+**HEAD funcional TPV:** `86623f506ea51396929de44bc23b3015a53d36e3` (#2309); corrección de ACL/UI TPV integrada en #2310. **PR abiertas verificadas:** 0. **Issues abiertas observadas:** 32. **RELEASE: NO-GO.**
 
 ## GitHub y CI
 
@@ -13,16 +12,16 @@ PR integradas:
 - #2304 test contractual `1c65574bd2e6131d7a01cae35c542c25f638147f`.
 - #2306 test contractual acotado `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
 - #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
-- #2310 (abierta): auditoría TPV, ACL CMS live y conciliación de botones. Corrección posterior: `#htmlTPV` ya no consume roles/capacidades ni filtra visibilidad/uso por identidad; la ACL nativa de Wix es el único filtro de acceso a la página. Se conservan precondiciones operativas y guards backend de WebMethods.
+- #2310 integrada por squash en `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`: ACL nativa Wix como único filtro de acceso/visibilidad de la página TPV; `#htmlTPV` sin gating de roles/capacidades, conservando precondiciones operativas y guards backend.
 
 CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
 - Backend offline quality gates: [52903907508](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907508) — SUCCESS (Layer 1, Layer 2, suite offline completa, P0, verificadores SDK Wix y ESLint).
 - Wix platform guards: [52903907580](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907580) — SUCCESS.
 - Documentation quality: [52903907493](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907493) — SUCCESS.
 
-Tras merge, el push de `86623f506ea51396929de44bc23b3015a53d36e3` y la actualización documental `33a3810e0b33f1bb2e0fa93c9564de4403e0c1ea` han generado nuevas ejecuciones main; el estado de esas ejecuciones se debe consultar antes de declarar CI de main concluido.
+CI post-merge reconsultado sobre `main@bbc9f084e6f1972b7db549257889d8b9f7c4374a`: Backend quality gates, platform-guards y Markdown local links, los tres `completed/success`. Para #2310, los mismos tres checks también terminaron `success` tanto en su head `a751d5eff4dc8e71c4a130c67599b60a8366910f` como en su merge commit `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`. Estos resultados acreditan CI offline/plataforma estática, no Wix Runtime ni aceptación externa.
 
-La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
+La protección de `main` sigue sin verificar: la consulta previa devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios. La búsqueda GitHub `repo:nachoortegazgz/marianmadridz is:open` devolvió cero PR abiertas en esta revalidación.
 
 ## Código y deuda
 
@@ -40,7 +39,7 @@ La protección de `main` no está verificada: la integración GitHub devolvió H
 
 ## Estado Wix y aceptación
 
-La última auditoría tenant documentada (#2291) observó Wix Editor clásico, Velo, EUR y Europe/Madrid; GetSiteContext devolvió Draft en esa consulta. No demuestra el commit sincronizado en Wix Editor ni el estado de publicación actual. No se ha ejecutado Preview/Runtime ni E2E autenticado. La verificación de accesibilidad es estática/contractual, no con lector de pantalla real.
+No se realizó una nueva lectura autenticada de Wix en este corte; la lectura documentada en auditoría #2291 y snapshots anteriores no se reutiliza como estado actual. No se ha demostrado sincronización Git→Editor, ACL efectiva de página para cada tipo de miembro, Preview/Runtime, E2E autenticado ni lector de pantalla real. La verificación TPV incorporada en #2310 es estática/contractual. **Estado externo: NOT RUN / pendiente**, no PASS.
 
 ## Gates e invariantes
 
@@ -61,11 +60,12 @@ La última auditoría tenant documentada (#2291) observó Wix Editor clásico, V
 
 ## Siguiente trabajo
 
-1. Resolver integridad #525/#290/#416 con pruebas controladas y read-back en entorno autorizado.
+1. Resolver integridad #525/#290/#416 con pruebas controladas, correlación y read-back en entorno realmente aislado.
 2. Obtener entorno Bookings no productivo realmente aislado y resolver #1212/#1204/#1210.
-3. Completar aceptación Runtime de roles TPV, F1/F2, pagos offline y accesibilidad.
-4. Reconciliar Wix Editor, Members y documentación SharePoint heredada.
-5. Obtener permisos de administración GitHub para proteger `main` y verificar required checks.
+3. Completar aceptación Wix Runtime de ACL de página/roles backend, TPV, F1/F2, pagos offline y accesibilidad asistiva.
+4. Verificar por lectura autenticada el estado actual de Wix Editor/Published, Apps, ACL y conciliación CMS; documentar SHA sincronizado. No publicar ni ejecutar escrituras comerciales como parte de esta fase.
+5. Reconciliar SharePoint/Graph: identidad app-only efectiva, grant/ACL, upload/read-back hash, cursores/idempotencia y conciliación E2E; `EXECUTION_TRACES_SYNC_ENABLED=false` sigue excluyendo trazas.
+6. Obtener permisos de administración GitHub para verificar/proteger `main` y required checks.
 
 **Regla:** ningún PASS offline equivale a Runtime/E2E. No declarar release GO sin read-back y aceptación operativa.
 
