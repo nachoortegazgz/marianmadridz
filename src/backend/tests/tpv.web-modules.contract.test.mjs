@@ -1650,3 +1650,16 @@ test("TPV page guards widget lookup and awaits controller initialization with sa
     assert.match(page, /traceId: String\(error\?\.traceId \|\| error\?\.details\?\.traceId \|\| ""\)/);
     assert.doesNotMatch(page, /error\?\.message/);
 });
+
+
+test("TPV page controller initialization is idempotent for the same Wix HTML Component", async () => {
+    const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
+    const start = controller.indexOf("export function initializeTpvPage(widget) {");
+    const end = controller.indexOf("\n    const bridge = createWidgetBridge(widget", start);
+    assert.ok(start >= 0 && end > start, "initializer implementation boundaries exist");
+    const initializer = controller.slice(start, end);
+    assert.match(initializer, /if \(!widget \|\| \(typeof widget !== "object" && typeof widget !== "function"\)\)/);
+    assert.match(initializer, /const previous = activeBridges\.get\(widget\)/);
+    assert.match(initializer, /if \(previous\) return previous/);
+    assert.doesNotMatch(initializer, /previous\.destroy\(\)/);
+});

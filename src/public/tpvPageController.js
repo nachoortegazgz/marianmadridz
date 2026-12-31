@@ -1201,8 +1201,13 @@ async function dispatch(message) {
 }
 
 export function initializeTpvPage(widget) {
+    if (!widget || (typeof widget !== "object" && typeof widget !== "function")) {
+        throw new Error("TPV_HTML_COMPONENT_MISSING");
+    }
     const previous = activeBridges.get(widget);
-    if (previous) previous.destroy();
+    // Wix may re-run page-ready code for the same HTML Component. Reuse the
+    // live bridge so MM_READY/MM_CONTEXT and request listeners are not reset.
+    if (previous) return previous;
 
     const bridge = createWidgetBridge(widget, {
                    component: "htmlTPV",
