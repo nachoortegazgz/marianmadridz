@@ -787,6 +787,141 @@ body, body * {
   font-family: "Avenir Light", "Avenir Next", Avenir, sans-serif !important;
   text-transform: uppercase !important;
 }
+
+/* TPV táctil modular: inspiración de retícula, jerarquía y controles grandes del wireframe de referencia. */
+:root {
+  --bg: #e9ecef;
+  --surface: #f8f9fa;
+  --line: #cbd1d6;
+  --ink: #20252b;
+  --muted: #65717c;
+  --brand: #239b62;
+  --ok: #239b62;
+  --radius: 8px;
+}
+body {
+  background: #e9ecef;
+  color: #20252b;
+  font-family: Arial, Helvetica, sans-serif !important;
+  letter-spacing: 0;
+  text-transform: none !important;
+}
+body * { text-transform: none !important; }
+.shell { max-width: 1720px; }
+.top {
+  background: #20252b;
+  border-color: #111820;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.top .brand strong { font-family: Arial, Helvetica, sans-serif; font-size: 19px; }
+.top .logo { background: #239b62; color: #fff; border: 0; border-radius: 5px; box-shadow: none; }
+.bar, .panel {
+  background: #f8f9fa;
+  border: 1px solid #cbd1d6;
+  border-radius: 7px;
+  box-shadow: 0 2px 5px rgba(22,31,40,.07);
+}
+.panel { padding: clamp(14px, 1.5vw, 22px); }
+.panel h2 { font: 700 18px/1.25 Arial, Helvetica, sans-serif; color: #28313a; }
+.field { border-radius: 5px; border-color: #bfc7ce; }
+.btn {
+  min-height: 52px;
+  border-radius: 5px;
+  border: 1px solid #b9c1c8;
+  background: #e1e5e9;
+  color: #27313a;
+  box-shadow: none;
+  font-weight: 700;
+}
+.btn:hover:not(:disabled) { background: #d3d9de; border-color: #87939e; transform: none; box-shadow: none; }
+.btn.primary { background: #239b62; border-color: #198452; color: #fff; box-shadow: none; }
+.btn.primary:hover:not(:disabled) { background: #188452; border-color: #126d43; }
+.btn.danger { background: #f7dfe0; color: #8d292f; border-color: #e8bfc2; }
+.btn.warning { background: #fff0c8; color: #76520c; border-color: #e7d29c; }
+.grid { gap: 12px; grid-template-columns: minmax(280px, .92fr) minmax(360px, 1.08fr); }
+.catalog-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  align-content: start;
+  max-height: 430px;
+  gap: 8px;
+}
+.catalog-item {
+  min-height: 76px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 6px;
+  border: 1px solid #c5cdd3;
+  background: #eef1f3;
+  text-align: left;
+}
+.catalog-item:hover { background: #e3f2e9; border-color: #239b62; transform: none; }
+.catalog-item .price { color: #198452; font-size: 16px; }
+.ticket-line { border-radius: 5px; border-color: #d7dde2; background: #fff; }
+.ticket-line .qty button { width: 40px; height: 40px; border-radius: 5px; background: #e2e7eb; border-color: #bfc7ce; }
+.totals .total { color: #20252b; font: 700 28px/1.2 Arial, Helvetica, sans-serif; }
+.payment-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.payment-methods .btn.active, .tabs .btn.active { background: #20252b; border-color: #20252b; color: #fff; }
+.quick-cash { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.quick-cash .btn { min-width: 0; }
+.numeric-pad-panel {
+  margin: 12px 0;
+  padding: 13px;
+  border: 1px solid #cbd1d6;
+  border-radius: 7px;
+  background: #e6eaed;
+}
+.numeric-pad-panel[hidden] { display: none !important; }
+.numeric-pad-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.numeric-pad-heading h3 { margin: 0; color: #303942; font: 700 15px Arial, Helvetica, sans-serif; }
+.numeric-pad-heading span { color: #687580; font-size: 12px; }
+.numeric-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.numeric-pad[hidden] { display: none !important; }
+.numeric-key {
+  min-height: clamp(48px, 6vw, 64px);
+  border: 1px solid #c0c8cf;
+  border-radius: 5px;
+  background: #303943;
+  color: #fff;
+  font: 700 22px/1 Arial, Helvetica, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 #b5bdc4;
+}
+.numeric-key:hover:not(:disabled) { background: #202a33; }
+.numeric-key:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.numeric-key-secondary { background: #66737e; }
+.numeric-key-clear { grid-column: 1 / -1; min-height: 44px; background: #cbd2d8; color: #29323b; font-size: 14px; }
+.numeric-key:focus-visible { outline: 3px solid #239b62; outline-offset: 2px; }
+.numeric-key:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; }
+.operations-grid { gap: 8px; }
+.operations-grid .btn { min-height: 54px; }
+.bottom-bar { gap: 8px; }
+.bottom-bar .btn { min-height: 56px; }
+#modalBackdrop { background: rgba(18,25,31,.62); backdrop-filter: none; }
+.modal { border-radius: 8px; border-color: #cbd1d6; }
+.toast { border-radius: 6px; }
+@media (max-width: 900px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .catalog-list { max-height: 360px; }
+}
+@media (max-width: 560px) {
+  .payment-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-cash { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .numeric-key { min-height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .numeric-key, .btn, .catalog-item { transition: none !important; }
+}
 </style>
 </head>
 <body>
@@ -933,12 +1068,34 @@ body, body * {
           <small class="status">Introduce solo la referencia de operación. No introduzcas número de tarjeta, caducidad ni CVV.</small>
         </div>
 
-        <div class="quick-cash" id="quickCash">
+        <div class="quick-cash" id="quickCash" aria-label="Importes rápidos de efectivo">
           <button type="button" class="btn" data-cash="10" disabled>10 €</button>
           <button type="button" class="btn" data-cash="20" disabled>20 €</button>
           <button type="button" class="btn" data-cash="50" disabled>50 €</button>
           <button type="button" class="btn" data-cash="exact" disabled>Exacto</button>
         </div>
+
+        <section class="numeric-pad-panel" aria-labelledby="numericPadTitle">
+          <div class="numeric-pad-heading">
+            <h3 id="numericPadTitle">Importe recibido</h3>
+            <span>Teclado táctil</span>
+          </div>
+          <div id="numericPad" class="numeric-pad" role="group" aria-label="Teclado numérico del importe">
+            <button type="button" class="numeric-key" data-payment-key="7" disabled>7</button>
+            <button type="button" class="numeric-key" data-payment-key="8" disabled>8</button>
+            <button type="button" class="numeric-key" data-payment-key="9" disabled>9</button>
+            <button type="button" class="numeric-key" data-payment-key="4" disabled>4</button>
+            <button type="button" class="numeric-key" data-payment-key="5" disabled>5</button>
+            <button type="button" class="numeric-key" data-payment-key="6" disabled>6</button>
+            <button type="button" class="numeric-key" data-payment-key="1" disabled>1</button>
+            <button type="button" class="numeric-key" data-payment-key="2" disabled>2</button>
+            <button type="button" class="numeric-key" data-payment-key="3" disabled>3</button>
+            <button type="button" class="numeric-key" data-payment-key="0" disabled>0</button>
+            <button type="button" class="numeric-key numeric-key-secondary" data-payment-key="decimal" aria-label="Separador decimal" disabled>,</button>
+            <button type="button" class="numeric-key numeric-key-secondary" data-payment-key="backspace" aria-label="Borrar último dígito" disabled>⌫</button>
+            <button type="button" class="numeric-key numeric-key-clear" data-payment-key="clear" disabled>Limpiar importe</button>
+          </div>
+        </section>
 
         <div id="paymentList" style="margin-bottom:12px;color:var(--muted);">
           Sin pagos añadidos.
@@ -2963,6 +3120,10 @@ body, body * {
 
     $("paymentAmount").style.display = "";
     $("paymentAmount").disabled = !canPreparePayment;
+    $("numericPad").querySelectorAll("button[data-payment-key]").forEach((button) => {
+      button.disabled = !canPreparePayment;
+    });
+    $("numericPad").hidden = !canPreparePayment;
     $("externalPaymentDetails").style.display = isExternal ? "" : "none";
     $("externalPaymentReference").disabled = !canPreparePayment || !isExternal;
     $("externalPaymentConfirmed").disabled = !canPreparePayment || !isExternal;
@@ -3094,6 +3255,31 @@ body, body * {
       }
       renderPaymentSummary();
     };
+  });
+
+  $("numericPad").querySelectorAll("button[data-payment-key]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (button.disabled || state.busy || state.payments.length !== 0) return;
+      const key = button.dataset.paymentKey;
+      const input = $("paymentAmount");
+      let value = String(input.value || "").replace(/[^0-9,\.]/g, "").replace(/\./g, ",");
+      if (key === "clear") {
+        value = "";
+      } else if (key === "backspace") {
+        value = value.slice(0, -1);
+      } else if (key === "decimal") {
+        if (!value) value = "0,";
+        else if (!value.includes(",")) value += ",";
+      } else if (/^\d$/.test(key)) {
+        const separatorIndex = value.indexOf(",");
+        if (separatorIndex >= 0 && value.length - separatorIndex > 2) return;
+        if (value.length >= 12) return;
+        value += key;
+      }
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus({ preventScroll: true });
+    });
   });
 
   $("paymentAmount").addEventListener("input", renderPaymentSummary);
