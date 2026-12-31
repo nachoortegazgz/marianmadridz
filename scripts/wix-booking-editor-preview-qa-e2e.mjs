@@ -1,22 +1,23 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
-import { createQaRecordMarker } from "./qaRecordMarker.js";
 
 const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
 const storageStatePath = String(process.env.WIX_BOOKING_STORAGE_STATE_PATH || "").trim();
 const editorPreviewUrl = String(process.env.WIX_BOOKING_QA_EDITOR_PREVIEW_URL || "").trim();
 const expectedMemberName = String(process.env.WIX_BOOKING_QA_EXPECTED_MEMBER_NAME || "").trim();
+const humanAnnotation = String(process.env.WIX_BOOKING_QA_HUMAN_ANNOTATION || "").trim();
 const expectedServiceName = "Balayage Signature (Degradado Natural)";
 const expectedF2Name = "F2-Balayage Signature (Degradado Natural)";
 const runId = String(process.env.GITHUB_RUN_ID || "local-run").replace(/[^a-zA-Z0-9-]/g, "");
 const reportPath = process.env.WIX_BOOKING_QA_REPORT || "marian-runtime-booking-qa-e2e-report.json";
 
 assert.equal(process.env.WIX_BOOKING_RUNTIME_MODE, "qa-write", "BOOKING_QA_RUNTIME_MODE_REQUIRED");
-assert.equal(process.env.WIX_BOOKING_QA_WRITE_AUTHORIZED, "PRUEBA_ONLY", "BOOKING_QA_WRITE_AUTHORIZATION_REQUIRED");
+assert.equal(process.env.WIX_BOOKING_QA_WRITE_AUTHORIZED, "true", "BOOKING_SHARED_CMS_WRITE_AUTHORIZATION_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(storageStatePath, "WIX_BOOKING_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(expectedMemberName, "WIX_BOOKING_QA_EXPECTED_MEMBER_NAME_REQUIRED");
+assert.ok(!humanAnnotation || (humanAnnotation.length >= 3 && humanAnnotation.length <= 200), "WIX_BOOKING_QA_HUMAN_ANNOTATION_TOO_SHORT_OR_TOO_LONG");
 
 function validateEditorPreviewUrl(value, label) {
     const url = new URL(value);
@@ -39,17 +40,12 @@ const storageState = JSON.parse(await readFile(storageStatePath, "utf8"));
 assert.ok(Array.isArray(storageState.cookies) && storageState.cookies.length > 0, "BOOKING_MEMBER_COOKIES_REQUIRED");
 assert.ok(Array.isArray(storageState.origins), "BOOKING_MEMBER_ORIGINS_REQUIRED");
 
-const marker = createQaRecordMarker({
-    idempotencyKey: "marian-booking-qa-e2e:" + runId + ":dual-f1-f2",
-    occurredAt: new Date(),
-});
 const require = createRequire(moduleRoot + "/@playwright/test/index.js");
 const { chromium } = require("playwright");
 
 const report = {
     result: "FAIL",
     runId,
-    marker,
     target: "WIX_EDITOR_EXTERNAL_PREVIEW_OWNER_ATTESTED_QA",
     editorSiteStateAtPreflight: "DRAFT",
     executionMode: "qa-write",
@@ -60,6 +56,7 @@ const report = {
     participantNotificationsRequested: false,
     paymentChannel: null,
     service: expectedServiceName,
+    humanAnnotation: humanAnnotation || null,
     selectedAddOnCount: 0,
     selectedDate: null,
     selectedStartTime: null,
@@ -451,6 +448,13 @@ try {
     assert.ok(emailValue.includes("@"), "BOOKING_QA_MEMBER_EMAIL_MISSING");
     assert.ok(phoneValue.trim().length >= 6, "BOOKING_QA_MEMBER_PHONE_MISSING");
 
+    if (humanAnnotation) {
+        const preferences = frame.locator("#inputPreferences");
+        assert.equal(await preferences.count(), 1, "BOOKING_QA_HUMAN_ANNOTATION_FIELD_MISSING");
+        await preferences.fill(humanAnnotation);
+        assert.equal(await preferences.inputValue(), humanAnnotation, "BOOKING_QA_HUMAN_ANNOTATION_NOT_RETAINED");
+    }
+
     const payment = frame.locator("input[name='channelType']:checked");
     report.paymentChannel = await payment.getAttribute("value");
     assert.equal(report.paymentChannel, "PRESENCIAL", "BOOKING_QA_PRESENCIAL_MUST_BE_DEFAULT");
@@ -472,7 +476,6 @@ try {
     const todayUtc = Date.UTC(Number(todayParts.year), Number(todayParts.month) - 1, Number(todayParts.day));
     assert.ok(slot.date > todayUtc && slot.date <= todayUtc + 15 * 86400000, "BOOKING_QA_SLOT_OUTSIDE_15_DAY_WINDOW");
 
-    await frame.locator("#inputPreferences").fill(marker + " E2E dual F1/F2");
     await frame.locator("#inputRGPD").check();
     await frame.locator("#btnConfirm").waitFor({ state: "visible", timeout: 10000 });
     assert.equal(await frame.locator("#btnConfirm").isDisabled(), false, "BOOKING_QA_CONFIRM_BUTTON_DISABLED");

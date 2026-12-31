@@ -216,45 +216,36 @@ test("booking widget probe errors fail even when readiness check could not be re
 
 const bookingRuntimeWorkflowUrl = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
 const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url);
+const editorBookingWorkflowUrl = new URL("../../../.github/workflows/wix-booking-editor-preview-qa-e2e.yml", import.meta.url);
+const editorBookingRunnerUrl = new URL("../../../scripts/wix-booking-editor-preview-qa-e2e.mjs", import.meta.url);
 
-test("Bookings write workflow is fail-closed and cannot access credentials or Wix", async () => {
-    const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
-    assert.match(workflow, /DISABLED fail-closed/);
-    assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /BLOCKED — Wix Bookings write E2E is disabled/);
-    assert.match(workflow, /BOOKINGS_WRITE_E2E_DISABLED/);
-    assert.match(workflow, /exit 1/);
-    assert.match(workflow, /No repository checkout was performed/);
-    assert.match(workflow, /No secrets, member sessions, Playwright, or Wix APIs were accessed/);
-    assert.doesNotMatch(workflow, /actions\/checkout|secrets\.|WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE|node scripts\/wix-booking-preview-runtime-e2e\.mjs/);
+test("obsolete Sandbox-dependent Bookings write runner and fail-closed workflow are retired", async () => {
+    await assert.rejects(access(bookingRuntimeWorkflowUrl), { code: "ENOENT" });
+    await assert.rejects(access(bookingRuntimeRunnerUrl), { code: "ENOENT" });
 });
 
-test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
-    const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
-    assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
-    assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
-    assert.match(runner, /BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED/);
-    assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
-    assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
-    assert.match(runner, /async function discoverBookingRoutes/);
-    assert.match(runner, /SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED/);
-    assert.match(runner, /DUAL_BOOKING_ROUTE_NOT_DISCOVERED/);
-    assert.match(runner, /window === window\.parent/);
-    assert.match(runner, /event\.source !== window\.parent/);
-    assert.match(runner, /message\.status, "SUCCESS"/);
-    assert.match(runner, /message\.bookingIds\.length, testCase\.dual \? 2 : 1/);
-    assert.match(runner, /message\.requiresPayment, false/);
-    assert.match(runner, /message\.channelType, "PRESENCIAL"/);
-    assert.match(runner, /BOOKING_TEST_NAME_SECRET_REQUIRED/);
-    assert.match(runner, /BOOKING_TEST_EMAIL_SECRET_INVALID/);
-    assert.match(runner, /BOOKING_TEST_PHONE_SECRET_INVALID/);
-    assert.match(runner, /_QA_IDENTITY_MISMATCH/);
-    assert.match(runner, /paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE"/);
-    assert.match(runner, /PAYMENT_FLOW_NOT_TESTED/);
-    assert.match(runner, /MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED/);
-    assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
-    assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
-    assert.doesNotMatch(runner, /value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
+test("Editor Preview Bookings write E2E requires human annotation and keeps no-payment/no-notification gates", async () => {
+    const [workflow, runner] = await Promise.all([
+        readFile(editorBookingWorkflowUrl, "utf8"),
+        readFile(editorBookingRunnerUrl, "utf8"),
+    ]);
+    assert.match(workflow, /^  workflow_dispatch:/m);
+    assert.doesNotMatch(workflow, /^  pull_request:/m);
+    assert.match(workflow, /human_annotation:[\s\S]*required:\s*true/);
+    assert.match(workflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION:\s*\$\{\{\s*inputs\.human_annotation\s*\}\}/);
+    assert.match(workflow, /authorize_shared_cms_write:[\s\S]*required:\s*true[\s\S]*default:\s*false[\s\S]*type:\s*boolean/);
+    assert.match(workflow, /WIX_BOOKING_QA_WRITE_AUTHORIZED:\s*\$\{\{\s*inputs\.authorize_shared_cms_write\s*\}\}/);
+    assert.match(workflow, /test "\$WIX_BOOKING_QA_WRITE_AUTHORIZED" = "true"/);
+    assert.match(runner, /!humanAnnotation \|\| \(humanAnnotation\.length >= 3 && humanAnnotation\.length <= 200\)/);
+    assert.match(runner, /if \(humanAnnotation\) \{[\s\S]*?preferences\.fill\(humanAnnotation\)/);
+    assert.match(runner, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
+    assert.match(workflow, /authorize_shared_cms_write:[\s\S]*required:\s*true[\s\S]*default:\s*false/);
+    assert.match(workflow, /if: inputs\.authorize_shared_cms_write == true/);
+    assert.match(runner, /BOOKING_QA_PRESENCIAL_MUST_BE_DEFAULT/);
+    assert.match(runner, /BOOKING_QA_THREE_ADDONS_NOT_SELECTED/);
+    assert.match(runner, /BOOKING_QA_CONFIRM_BUTTON_DISABLED/);
+    assert.match(runner, /participantNotificationsRequested: false/);
+    assert.match(runner, /externalPaymentRequestsBlocked: 0/);
 });
 
 test("canonical npm test discovers offline test files only and never executes Runtime runners through Wix mocks", async () => {

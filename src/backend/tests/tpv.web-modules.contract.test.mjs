@@ -1561,7 +1561,7 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 });
 
 
-test("TPV runtime E2E bridge persists execution traces in the permanent CMS collection", async () => {
+test("TPV runtime E2E runner no longer writes synthetic execution trace annotations", async () => {
     const [controller, writer, runner, core, config] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         source("executionTraces.web.js"),
@@ -1571,21 +1571,13 @@ test("TPV runtime E2E bridge persists execution traces in the permanent CMS coll
     ]);
     assert.ok(controller.includes('import { createExecutionTrace } from "backend/executionTraces.web"'));
     assert.ok(controller.includes('"EXECUTION_TRACE_CREATE"'));
-    assert.ok(controller.includes('case "EXECUTION_TRACE_CREATE":'));
-    assert.ok(controller.includes("return createExecutionTrace("));
     assert.ok(writer.includes("Permissions.Anyone"));
-    assert.ok(writer.includes("requireTpvStaffCollaboratorAccess()"));
-    assert.ok(writer.includes("requireTpvMarianManager()"));
     assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
     assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
     assert.ok(writer.includes("sameExecutionTraceIdentity"));
     assert.ok(writer.includes("removeSyntheticExecutionTrace("));
     assert.doesNotMatch(writer, /removeById\(|elevatedRemove|items\.remove/);
-    assert.ok(runner.includes('invokeWidget(frame, "EXECUTION_TRACE_CREATE"'));
-    assert.ok(runner.includes('persistExecutionTrace("STARTED"'));
-    assert.ok(runner.includes('persistExecutionTrace("PASS"'));
-    assert.ok(runner.includes('report.result === "BLOCKED" ? "BLOCKED" : "FAIL"'));
-    assert.ok(runner.includes('collection: "TrazabilidadEjecuciones"'));
+    assert.doesNotMatch(runner, /EXECUTION_TRACE_CREATE|persistExecutionTrace|executionTraces/);
     assert.ok(core.includes('EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"'));
     assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
 });

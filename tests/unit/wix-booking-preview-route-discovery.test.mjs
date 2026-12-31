@@ -101,20 +101,24 @@ test("Wix login redirects and access-denied pages fail fast with PREVIEW_AUTH_RE
     }), false);
 });
 
-test("read-only battery jobs are independent and booking QA writes require manual dispatch", async () => {
+test("read-only battery jobs are independent and Booking write E2E is manually authorized", async () => {
     const { readFile } = await import("node:fs/promises");
     const battery = await readFile(new URL("../../.github/workflows/wix-preview-readonly-battery.yml", import.meta.url), "utf8");
-    const writeWorkflow = await readFile(new URL("../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url), "utf8");
+    const manualWorkflow = await readFile(new URL("../../.github/workflows/wix-booking-editor-preview-qa-e2e.yml", import.meta.url), "utf8");
+    await assert.rejects(
+        async () => readFile(new URL("../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url), "utf8"),
+        (error) => error?.code === "ENOENT",
+    );
 
     assert.match(battery, /name: Wix Preview — parallel read-only release battery/);
     assert.doesNotMatch(battery, /^\s*needs:\s*tpv-authenticated-readonly\s*$/m);
     assert.doesNotMatch(battery, /needs\.tpv-authenticated-readonly/);
     assert.doesNotMatch(battery, /run_bookings_after_tpv_failure/);
-    assert.match(writeWorkflow, /workflow_dispatch:/);
-    assert.doesNotMatch(writeWorkflow, /^\s+push:/m);
-    assert.match(writeWorkflow, /DISABLED fail-closed/);
-    assert.match(writeWorkflow, /BOOKINGS_WRITE_E2E_DISABLED/);
-    assert.match(writeWorkflow, /exit 1/);
-    assert.doesNotMatch(writeWorkflow, /actions\/checkout|secrets\.|playwright|wix-booking-preview-runtime-e2e/);
-    assert.doesNotMatch(writeWorkflow, /^\s+pull_request:/m);
+    assert.match(manualWorkflow, /^  workflow_dispatch:/m);
+    assert.doesNotMatch(manualWorkflow, /^\s+pull_request:/m);
+    assert.match(manualWorkflow, /human_annotation:[\s\S]*required:\s*true/);
+    assert.match(manualWorkflow, /authorize_shared_cms_write:[\s\S]*required:\s*true[\s\S]*default:\s*false/);
+    assert.match(manualWorkflow, /if: inputs\.authorize_shared_cms_write == true/);
+    assert.match(manualWorkflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION/);
+    assert.match(manualWorkflow, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
 });
