@@ -5,14 +5,16 @@
 ## GitHub verificado en este corte
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Rama: `main`.
-- Último HEAD verificado: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
+- Último HEAD documental: `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
+- Último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2` (los merges posteriores #2292/#2293/#2294 solo modifican documentación).
 - PR abiertas: **0**.
 - Issues abiertas: **32**.
-- CI post-merge en el SHA exacto: Backend [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) y Documentation [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696): SUCCESS.
-- PR #2293 y #2292 integradas. RELEASE sigue NO-GO.
+- CI post-merge del HEAD documental: Backend [52896919941](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919941) y Documentation [52896919919](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919919): SUCCESS.
+- Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283): SUCCESS en el SHA funcional `7cf91d1...`; no se reejecutó en commits documentales.
+- PR #2293, #2292 y #2294 integradas; 0 PR abiertas al corte.
 
 ## Límites de la observación
-En este corte se revalidó GitHub y código/documentación del repositorio. No se consultó Wix Runtime/tenant ni Microsoft 365. Por tanto, las secciones históricas inferiores conservan su fecha y no describen una lectura live posterior.
+En este corte solo se revalidó GitHub y el código del repositorio. No se consultó Wix Runtime/tenant ni Microsoft 365. Por tanto, las secciones históricas inferiores conservan su fecha y no describen una lectura live posterior. RELEASE sigue NO-GO.
 
 ## Invariantes de código reconsultadas
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.

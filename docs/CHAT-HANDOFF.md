@@ -1,18 +1,19 @@
-# HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2292
+# HANDOFF OPERATIVO — 2026-12-31 · CORTE ACTUAL
 
 ## Estado GitHub
 - Repositorio `nachoortegazgz/marianmadridz`, rama `main`.
-- Último HEAD verificado: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
+- Último HEAD documental: `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
+- Último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
 - PR abiertas: **0**. Issues abiertas: **32**.
-- CI post-merge exacto: Backend [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) y Documentation [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696): SUCCESS.
-- PR #2293 y #2292 fusionadas. #2293: `75a065040a33759c3993ecd241a49e50e8a68b45`; #2292: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
+- CI post-merge de HEAD documental: Backend [52896919941](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919941) y Documentation [52896919919](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919919): SUCCESS. Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) SUCCESS en el último SHA funcional; no se reejecutó en commits documentales.
+- PR #2293, #2292 y #2294 fusionadas; 0 PR abiertas.
 
 ## Trabajo consolidado
-- Reservas: 15 días futuros, máximo 3 add-ons, NO_FEE con pago online solo si la opción nativa online está activa.
-- Pricing Plans retirado del flujo público. El paquete en lockfiles Wix y la validación del registro legado quedan como deuda delimitada, no se borran a mano.
-- Marcadores automáticos QA, prefijado y writer CMS QA retirados. La clasificación de nuevas operaciones corresponde al operador.
-- TPV: contrato V1 de pagos, capacidades UI por rol y mejoras de accesibilidad.
-- Canon, quick reference y matriz de trazabilidad actualizados; no invocar los antiguos writers QA.
+- Reservas: 15 días futuros, máximo 3 add-ons, servicios NO_FEE compatibles con online nativo.
+- Pricing Plans retirado del flujo público de compra/reserva. Queda la dependencia en el lock generado de Wix y el validador del tipo de catálogo legado; no borrarlos sin reconciliación del módulo instalado y read-back del registro.
+- Marcadores automáticos QA retirados de runners; trazas sintéticas históricas no se borraron.
+- TPV: contrato de pago V1, capacidades de UI por rol y mejoras de accesibilidad.
+- No se han publicado cambios Wix ni modificado CMS/tenant en esta consolidación.
 
 ## Invariantes
 - AEAT writes false; producción no aprobada; entorno fiscal TEST_EXTERNAL.
