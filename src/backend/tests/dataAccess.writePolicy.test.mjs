@@ -369,6 +369,27 @@ test("PR1: historical terminal ALERT without expiresAt retires from valid CMS da
     ), { code: "CONTROL_OPERATIVO_PURGE_RETIREMENT_NOT_OLD_ENOUGH" }, "recent legacy ALERT must not be purged");
 });
 
+test("PR1: expired expiresAt is purged at its deadline without a second retention window", () => {
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+    const expired = {
+        _id: "ALERT_EXPIRED_AT_DEADLINE",
+        controlType: T.ALERT,
+        status: "CLOSED",
+        expiresAt: new Date(now.getTime() - 1000),
+        _createdDate: new Date(now.getTime() - 91 * 24 * 60 * 60 * 1000),
+    };
+    assert.equal(assertControlOperativoPurgeAllowed(
+        C.CONTROL_OPERATIVO, expired._id, expired,
+        { expectedControlType: T.ALERT, cutoff }
+    ), true);
+    const active = { ...expired, _id: "ALERT_NOT_EXPIRED", expiresAt: new Date(now.getTime() + 1000) };
+    assert.throws(() => assertControlOperativoPurgeAllowed(
+        C.CONTROL_OPERATIVO, active._id, active,
+        { expectedControlType: T.ALERT, cutoff }
+    ), { code: "CONTROL_OPERATIVO_PURGE_NOT_EXPIRED" });
+});
+
 test("PR1: CitasF2 partial update normalizes physical DATETIME fields and validates supplied enums", () => {
     const normalized = assertCitasF2Update({
         _id: "citas-f2-prueba",
