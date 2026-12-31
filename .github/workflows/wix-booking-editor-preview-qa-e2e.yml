@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       human_annotation:
-        description: "Anotación manual opcional del operador para identificar la reserva de prueba"
-        required: false
+        description: "Anotación manual del operador para identificar la reserva de prueba"
+        required: true
         type: string
       authorize_shared_cms_write:
         description: "Autorizar expresamente una escritura de reserva en el CMS compartido de Preview"
@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   booking-editor-preview-qa-e2e:
+    if: inputs.authorize_shared_cms_write == true
     name: Wix Bookings dual F1/F2 — Nacho Ortega — manual annotation
     runs-on: ubuntu-latest
     timeout-minutes: 40
