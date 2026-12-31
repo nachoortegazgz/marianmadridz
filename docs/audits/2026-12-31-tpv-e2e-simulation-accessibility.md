@@ -65,3 +65,21 @@ La rama incorpora estas correcciones. La nueva ejecución CI es obligatoria ante
 
 
 En la segunda ejecución, los cuatro escenarios de la nueva suite llegaron a 3/4 PASS. El último fallo era otra expectativa demasiado estricta: el focus trap real usa `if (event.key !== "Tab") return`, mientras el test esperaba una comparación positiva `=== "Tab"`. Se ha ajustado el contrato para verificar la guarda real de Tab. La suite completa debe repetirse sobre el nuevo SHA; todavía no hay PASS final.
+
+
+## Resultado final de revisión y fusión — PR #2315
+
+La tercera corrección dejó la suite contractual en **4/4 PASS**. PR #2315 se fusionó por squash en `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`.
+
+Evidencia CI de la PR:
+- Backend offline quality gates: [52915566269](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915566269) — SUCCESS.
+- Wix platform guards: [52915566223](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915566223) — SUCCESS.
+- Documentation quality: [52915566218](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915566218) — SUCCESS.
+- Suite offline: 206 suites, 1.759 pruebas PASS, 0 FAIL. Layer 1: 62 suites / 856 pruebas; Layer 2: 42 suites / 430 pruebas. P0, SDK Wix y ESLint PASS.
+
+CI post-merge en main:
+- Backend offline quality gates: [52915764252](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915764252) — SUCCESS.
+- Wix platform guards: [52915764279](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915764279) — SUCCESS.
+- Documentation quality: [52915764239](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915764239) — SUCCESS.
+
+Estos resultados acreditan pruebas offline y contratos. **No** acreditan Playwright autenticado en Wix Preview, ACL efectiva, lector de pantalla físico, escrituras/read-back de CMS sandbox ni conciliación comercial real. Esos gates permanecen NOT RUN/BLOCKED y release sigue NO-GO.
