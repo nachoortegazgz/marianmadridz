@@ -36,3 +36,19 @@ Fly.io ofrece Machines y Postgres administrado por el usuario, pero su oferta gr
 - GitHub service containers: https://docs.github.com/en/actions/tutorials/use-containerized-services/use-docker-service-containers.
 - Railway Free: https://docs.railway.com/pricing/free-plan.
 - Fly.io pricing: https://fly.io/pricing/.
+
+## Runtime QA ampliado — 2026-12-31
+
+El workflow `aeat-disposable-runtime-e2e.yml` se amplió para ejecutar el flujo real del gateway dentro de un runner efímero, sin acceso a AEAT:
+
+- Con `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, la API devuelve `503 AEAT_EXTERNAL_COMMUNICATIONS_DISABLED`.
+- En una segunda instancia API efímera, el gate de aceptación TEST se abre únicamente dentro del runner. Se envía un `RegistroAlta` sintético `PRUEBA_ONLY` firmado con HMAC real y se verifica aceptación.
+- Reutilizar el mismo nonce se rechaza con HTTP 409.
+- Reintentar la misma clave idempotente con nonce nuevo devuelve el mismo `jobId` y `created=false`.
+- GET firmado devuelve el trabajo `PENDING` y PostgreSQL conserva un solo trabajo.
+- El worker se inicia con el gate TEST abierto pero con rutas mTLS deliberadamente inexistentes. Permanece vivo, no reclama el trabajo (`attempt_count=0`) y no puede realizar la llamada SOAP.
+- El runner se limpia al finalizar; no hay base de datos persistente.
+
+**Evidencia:** GitHub Actions run `53028538093` (PR #2358). Pasos del job `disposable-runtime` 1–17 completados correctamente; resultado Runtime interno PASS.
+
+**Límite:** esto acredita API→HMAC→nonce/replay→idempotencia→PostgreSQL→worker fail-closed sin certificado. No acredita Wix Runtime, persistencia Wix, mTLS real, llamada AEAT TEST ni reconciliación externa. No se debe etiquetar como E2E fiscal externo.
