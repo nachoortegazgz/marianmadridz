@@ -1702,7 +1702,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         taxAmount: 0,
         paymentMethod: String(record.paymentMethod || "OTROS").toUpperCase(),
         channelType: "PRESENCIAL",
-        operationDescription: String(record.concept || record.description || "Operación TPV").slice(0, 180),
+        operationDescription: String(record.concept || record.description || "Operación TPV").trim().slice(0, 180),
         staffResourceId: record.operatorResourceId || null,
         recordSource: TPV_LEDGER_SOURCE,
         payloadFiscal: envelope,
@@ -2163,7 +2163,7 @@ export async function appendTpvAudit({
         eventType: String(eventType || "TPV_AUDIT").slice(0, 80),
         processedAt: new Date(),
         status: "COMPLETED",
-        operationDescription: String(action || "UNKNOWN").slice(0, 180),
+        operationDescription: String(action || "UNKNOWN").trim().slice(0, 180),
         payload: {
             ...payload,
             action: String(action || "UNKNOWN").slice(0, 80),
