@@ -20,7 +20,7 @@ El código falla cerrado: identidad inactiva, miembro no coincidente, rol ausent
 | Tipo de identidad | Regla de autorización | Gerencia |
 |---|---|---|
 | Wix MEMBER | Token activo; subject exacto = miembro actual; `currentMember.getRoles()` en backend. STAFF por ID Wix `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`; propietario por título exacto `ROL MIEMBROS PROPIETARIO`. | Propietario y rol sistema `Admin` son manager. |
-| Wix USER colaborador | Desarrollador en allowlist del Site ID exacto, o Bookings Staff `CONNECTED` con `wixUserId` exacto, `resourceId` presente y rol website allowlisted en `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`. | Solo mapping website `ADMIN` o allowlist de desarrollador. |
+| Wix USER colaborador | Desarrollador en allowlist del Site ID exacto, o Bookings Staff `CONNECTED` con `wixUserId` exacto, `resourceId` presente y rol website allowlisted en `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`. El mapa actual contiene tres recursos: uno `ADMIN` y dos `ESTILISTA`; nuevos colaboradores requieren alta explícita y prueba. | Solo mapping website `ADMIN` o allowlist de desarrollador. |
 | Visitante / miembro sin rol / USER sin mapping | No autorizado. | Ninguna. |
 
 **Corrección documental:** `currentMember.getRoles()` aplica a MEMBER, no a USER. Un token USER no se vincula de forma segura a un miembro mediante esa API. En la rama USER, Bookings Staff conectado es el vínculo de identidad y el rol website proviene del mapa de recursos permitido. Se alinearon los documentos canónicos para retirar la descripción anterior incorrecta.
@@ -29,7 +29,7 @@ El código falla cerrado: identidad inactiva, miembro no coincidente, rol ausent
 
 `src/pages/TPV.yl5th.js` solo conecta `#htmlTPV` con `initializeTpvPage()`; no implementa por sí mismo un redirect/login ni ACL. La restricción de página debe permanecer en Wix Members nativo con los roles acordados `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`.
 
-La consulta actual de `GetSiteContext` devolvió **Draft**. La integración disponible no expone en este contexto una lectura autoritativa de la ACL de esa página y de las asignaciones efectivas de roles. Por ello no se afirma que la página esté publicada, que el login prompt se presente correctamente o que la ACL real coincida con los roles configurados en backend. Si la página se expusiera accidentalmente, el guard backend sigue devolviendo acceso denegado y el HTML no habilita operaciones; esto no sustituye la corrección de la ACL de página.
+La consulta actual de `GetSiteContext` devolvió **Draft**. La integración disponible no expone en este contexto una lectura autoritativa de la ACL de esa página y de las asignaciones efectivas de roles. Por ello no se afirma que la página esté publicada, que el login prompt se presente correctamente o que la ACL real coincida con los roles configurados en backend. La ACL de página debe seleccionar exactamente el mismo rol STAFF cuyo ID backend es `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`; una etiqueta parecida con otro ID puede permitir entrar a la página y, correctamente, ser denegada por backend. Además, la rama backend USER colaborador no garantiza por sí sola que una ACL de página de tipo Member deje cargar a un colaborador Wix: hay que probar ambas identidades en Runtime. Si la página se expusiera accidentalmente, el guard backend sigue denegando operaciones y el HTML no habilita el cobro; esto no sustituye la corrección de la ACL.
 
 ## 2. Matriz de capacidades
 
