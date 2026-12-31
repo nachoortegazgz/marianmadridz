@@ -32,11 +32,11 @@ El estado Draft actual prevalece sobre snapshots históricos que describían Pub
 ## 3. SharePoint / Microsoft Graph
 
 **Código de main verificado:**
-- Se retiró `SHAREPOINT_SYNC_CONFIG.ENABLED` de `src/backend/internalConfig.js`; `SHAREPOINT_SYNC_CONFIG` conserva únicamente límites operativos (presupuesto, lote, ventana incremental y TTL del lock).
-- `runSharePointSync()` no tiene interruptor global y ejecuta la sincronización de los dominios solicitados, sujeto a sus proyecciones allowlisted, revisión de privacidad, permisos Graph, lock/idempotencia y cursores CAS.
-- `syncSharePointRegistryJob()` delega directamente en `runSharePointSync()` y continúa programado cada hora (`9 * * * *`).
-- `EXECUTION_TRACES_SYNC_ENABLED` permanece independiente: `executionTraces` sigue devolviendo `SKIPPED` cuando ese gate está cerrado; retirar el interruptor general no lo habilita.
-- El cambio habilita el camino normal en código, no acredita que el cron esté desplegado/ejecutándose en Wix Runtime ni que Graph/ACL/upload/read-back estén aceptados. No se ejecutó una sincronización real en esta intervención.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` se mantiene en `src/backend/internalConfig.js`.
+- `runSharePointSync()` aplica el gate global antes de lock, CMS, Graph, cursores y alertas; con writer cerrado devuelve `SKIPPED/SHAREPOINT_SYNC_DISABLED`. `dryRun` permanece como lectura.
+- `syncSharePointRegistryJob()` sigue programado cada hora (`9 * * * *`), pero el runner no escribe mientras el gate siga cerrado.
+- `EXECUTION_TRACES_SYNC_ENABLED` permanece independiente: `executionTraces` también devuelve `SKIPPED` cuando ese gate está cerrado.
+- PR #2337 restableció el gate default-off y añadió prueba de ausencia de efectos laterales. El cambio no acredita Runtime/Graph/ACL/upload/read-back; no se ejecutó sincronización real.
 
 **Aceptación externa pendiente:** identidad app-only efectiva, grant Sites.Selected, ACL efectiva, upload/read-back SHA-256, idempotencia y conciliación extremo a extremo. Las atestaciones históricas del operador no se presentan como una nueva lectura API independiente.
 
