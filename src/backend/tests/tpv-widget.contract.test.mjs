@@ -499,7 +499,8 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
     assert.match(controller, /Cash requires physical receipt; card\/Bizum require an external reference and explicit operator confirmation/);
     assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
-    assert.doesNotMatch(html, /MODO CONSULTA|accessState|canOperate/);
+    assert.doesNotMatch(html, /MODO CONSULTA|accessState/);
+    assert.match(html, /canOperateTpv/);
     assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);
     assert.match(sales, /PENDING_PAYMENT/);
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
@@ -1059,7 +1060,7 @@ test("TPV clears an open manager-only modal when manager capability is revoked w
     assert.match(apply, /const hadManager = state\.access\?\.isManager === true/);
     assert.match(apply, /else if \(hadManager && !state\.access\.isManager\) clearManagerOnlyUiState\(\)/);
     assert.match(apply, /renderPaymentSummary\(\)[\s\S]*?updateControlAvailability\(\)/);
-    assert.match(html, /MANAGER_ONLY_CONTROLS/);
+    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
 });
 
 test("TPV applies native Wix context before starting bootstrap", async () => {
