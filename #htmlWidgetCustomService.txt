@@ -131,13 +131,10 @@ const state = {
   nonce: "",
   activeBookMessageId: "",
   serviceId: "",
-  pricingPlanId: "",
-  catalogEntryType: "SERVICE",
   slug: "",
   currency: CONFIG.DEFAULT_CURRENCY,
   price: 0,
   baseDurationMinutes: 0,
-  sessionCount: 0,
   primaryActionLabel: "Reservar cita",
   contextReceived: false,
   bookingStarted: false
@@ -355,13 +352,11 @@ function normalizeRecommendation(value) {
 }
 
 function updatePrice() {
-  const durationLabel = state.catalogEntryType === "PRICING_PLAN"
-    ? (state.sessionCount === 1 ? "1 sesión incluida" : String(state.sessionCount) + " sesiones incluidas")
-    : (state.baseDurationMinutes > 0 ? String(state.baseDurationMinutes) + " min" : "Consultar");
+  const durationLabel = state.baseDurationMinutes > 0
+    ? String(state.baseDurationMinutes) + " min"
+    : "Consultar";
   el("serviceDuration").textContent = durationLabel;
-  el("bookingDuration").textContent = state.catalogEntryType === "PRICING_PLAN"
-    ? durationLabel
-    : "Duración aproximada: " + durationLabel;
+  el("bookingDuration").textContent = "Duración aproximada: " + durationLabel;
   el("servicePrice").textContent = formatPrice(state.price);
 }
 
@@ -385,40 +380,22 @@ function renderService(service) {
     return false;
   }
 
-  // El backend puede entregar dos tipos de entrada de catálogo:
-  //  - SERVICE: servicio normal, con serviceId.
-  //  - PRICING_PLAN: plan de precios, con serviceId vacío y pricingPlanId.
+  // La página de servicio solo admite entradas reservables de Wix Bookings.
   const catalogEntryType = clean(service.catalogEntryType, "SERVICE").toUpperCase();
-
-  // Aceptar los distintos nombres con los que Wix puede exponer los
-  // identificadores del servicio y de su slug.
   const serviceId = firstRefId(
     service.serviceId,
     service.id,
     service._id,
     service.referenceId
   );
-
-  const pricingPlanId = firstRefId(
-    service.pricingPlanId
-  );
-
   const slug = clean(
     service.slug || service.serviceSlug || service.urlSlug
   );
 
-  // El identificador válido depende del tipo de entrada: los planes
-  // deliberadamente no llevan serviceId.
-  const validReference =
-    catalogEntryType === "PRICING_PLAN"
-      ? pricingPlanId
-      : serviceId;
-
-  if (!validReference || service.clientHidden === true) {
+  if (catalogEntryType !== "SERVICE" || !serviceId || service.clientHidden === true) {
     console.warn("[service-widget] SERVICE_CONTEXT_REJECTED", {
       catalogEntryType,
       hasServiceId: Boolean(serviceId),
-      hasPricingPlanId: Boolean(pricingPlanId),
       clientHidden: service.clientHidden === true
     });
     showError("El servicio no está disponible para reserva.");
@@ -434,20 +411,12 @@ function renderService(service) {
     ? service.recommendations
     : (Array.isArray(service.recomendaciones) ? service.recomendaciones : []);
 
-  state.catalogEntryType = catalogEntryType;
   state.serviceId = serviceId;
-  state.pricingPlanId = pricingPlanId;
   state.slug = slug;
   state.currency = /^[A-Z]{3}$/.test(currency) ? currency : CONFIG.DEFAULT_CURRENCY;
   state.price = Math.max(0, number(service.price));
   state.baseDurationMinutes = duration;
-  state.sessionCount = Number.isSafeInteger(Number(service.sessionCount)) && Number(service.sessionCount) > 0
-    ? Number(service.sessionCount)
-    : 0;
-  state.primaryActionLabel = clean(
-    service.primaryActionLabel,
-    catalogEntryType === "PRICING_PLAN" ? "Comprar bono" : "Reservar cita"
-  );
+  state.primaryActionLabel = clean(service.primaryActionLabel, "Reservar cita");
   el("serviceTitle").textContent = title;
   el("serviceSummary").textContent = clean(service.tagLine, "Descubre una experiencia personalizada en Marian Madrid.");
   el("serviceDescription").textContent = clean(service.description, "Detalles del servicio no disponibles.");
@@ -456,12 +425,8 @@ function renderService(service) {
   el("serviceDuration").textContent = durationLabel;
   el("bookingDuration").textContent = `Duración aproximada: ${durationLabel}`;
   el("btnBookNow").textContent = state.primaryActionLabel;
-  document.querySelector(".booking-label").textContent = catalogEntryType === "PRICING_PLAN"
-    ? "Precio del bono"
-    : "Precio desde";
-  document.querySelector(".booking-assurance").textContent = catalogEntryType === "PRICING_PLAN"
-    ? "Bono de sesiones para utilizar en Marian Madrid."
-    : "Cancelación sin coste hasta 24 h antes.";
+  document.querySelector(".booking-label").textContent = "Precio desde";
+  document.querySelector(".booking-assurance").textContent = "Cancelación sin coste hasta 24 h antes.";
 
   // El backend lee ServiciosCatalogo.mainMedia y normalmente lo proyecta a URL.
   // normalizeImage también resuelve el formato wix:image://v1/... cuando llega sin convertir.
@@ -575,10 +540,8 @@ function startHandshake() {
 }
 
 // Gestiona la respuesta del frontend a un MM_BOOK.
-// servicio-2.js SIEMPRE responde (SUCCESS al comprar un plan o al navegar a
-// la URL de reserva; ERROR si algo falla, incluido PRICING_PLAN_PURCHASE_FAILED,
-// BOOKING_URL_FAILED y SERVICE_NOT_READY). Si no se procesa, el usuario ve el
-// mensaje genérico de timeout a los 60 s en lugar del error real del backend.
+// servicio-2.js responde SUCCESS al navegar a la URL de reserva y ERROR
+// si algo falla, incluido BOOKING_URL_FAILED y SERVICE_NOT_READY.
 function handleBookReply(payload) {
   const button = el("btnBookNow");
   const data = (payload && typeof payload === "object") ? payload : {};
@@ -586,8 +549,8 @@ function handleBookReply(payload) {
   const error = data.error && typeof data.error === "object" ? data.error : {};
 
   if (status === "SUCCESS") {
-    // El frontend ya está navegando (checkout o wixLocation.to). Mantener el
-    // botón bloqueado y el texto "Abriendo calendario..." para no duplicar.
+    // El frontend ya está navegando al calendario. Mantener el botón bloqueado
+    // para evitar duplicar la navegación.
     clearTimeout(bookTimer);
     bookTimer = null;
     return;
@@ -745,13 +708,6 @@ function initialize() {
       serviceId: state.serviceId,
       slug: state.slug,
     };
-
-    if (
-      state.catalogEntryType === "PRICING_PLAN" &&
-      state.pricingPlanId
-    ) {
-      bookPayload.pricingPlanId = state.pricingPlanId;
-    }
 
     state.activeBookMessageId = createMessageId();
     if (!sendMessage(MESSAGE_TYPES.BOOK, bookPayload, state.activeBookMessageId)) {
