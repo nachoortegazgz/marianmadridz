@@ -1,8 +1,8 @@
 # ESTADO CONSOLIDADO — 2026-12-31 (post PR #2309)
 
-**main HEAD verificado (base de PR #2310):** `e8a28011b465f99ff79c159aa774d9a905bfa2f1`.
-**HEAD funcional consolidado:** `86623f506ea51396929de44bc23b3015a53d36e3` (PR #2309 integra teclado numérico, interfaz táctil modular y conciliación documental).
-**PR abiertas al corte:** **#2310** (auditoría de acceso/roles/botones TPV; CI pendiente). **Issues abiertas:** 32. **RELEASE: NO-GO.**
+**main HEAD verificado (post PR #2310 y #2308):** `bbc9f084e6f1972b7db549257889d8b9f7c4374a`.
+**HEAD funcional consolidado:** `bbc9f084e6f1972b7db549257889d8b9f7c4374a` (incluye teclado numérico, PR #2310 para ACL nativa de página y PR #2308 para retirar el gate global de SharePoint).
+**PR abiertas al corte:** ninguna. PR #2310 y #2308 integradas. **Issues abiertas:** 32. **RELEASE: NO-GO.**
 
 ## GitHub y CI
 
@@ -13,6 +13,8 @@ PR integradas:
 - #2304 test contractual `1c65574bd2e6131d7a01cae35c542c25f638147f`.
 - #2306 test contractual acotado `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
 - #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
+- #2310 elimina el filtro UI por roles/capacidades; Wix Members ACL nativa es la única frontera de acceso/visibilidad de la página. Merge `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`.
+- #2308 elimina `SHAREPOINT_SYNC_CONFIG.ENABLED`; el runner incremental de SharePoint queda sin gate global. Merge `bbc9f084e6f1972b7db549257889d8b9f7c4374a`.
 - #2310 (abierta): auditoría TPV, ACL CMS live y conciliación de botones. Corrección posterior: `#htmlTPV` ya no consume roles/capacidades ni filtra visibilidad/uso por identidad; la ACL nativa de Wix es el único filtro de acceso a la página. Se conservan precondiciones operativas y guards backend de WebMethods.
 
 CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
@@ -20,23 +22,28 @@ CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
 - Wix platform guards: [52903907580](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907580) — SUCCESS.
 - Documentation quality: [52903907493](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52903907493) — SUCCESS.
 
-Tras merge, el push de `86623f506ea51396929de44bc23b3015a53d36e3` y la actualización documental `33a3810e0b33f1bb2e0fa93c9564de4403e0c1ea` han generado nuevas ejecuciones main; el estado de esas ejecuciones se debe consultar antes de declarar CI de main concluido.
+CI del último push `bbc9f084e6f1972b7db549257889d8b9f7c4374a`: Documentation quality [52909806108](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806108) SUCCESS; Wix platform guards [52909806061](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806061) SUCCESS; Backend offline quality gates [52909806060](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52909806060) estaba IN_PROGRESS en la última lectura y debe comprobarse antes de cerrar.
 
 La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
 
 ## Código y deuda
 
 - PR #2285 retiró la generación/eliminación de trazas sintéticas y los marcadores QA automáticos; se conserva lectura histórica.
-- PR #2288 incorporó capacidades derivadas en backend; corrección posterior en PR #2310 retira su consumo desde `#htmlTPV`. Los guards server-side permanecen independientes de la visibilidad de página.
+- PR #2288 incorporó capacidades derivadas en backend; PR #2310 retiró su consumo desde `#htmlTPV`. Los guards server-side permanecen independientes de la visibilidad de página.
 - PR #2291 añadió nombres accesibles a seis controles dinámicos TPV y contratos de accesibilidad/Wix Apps.
 - PR #2309 auditó 56 botones estáticos (33 IDs únicos); el único ID sin listener es `tabPersonalizada`, deshabilitado deliberadamente. Añadió teclado numérico accesible para `#paymentAmount` y rediseño táctil modular.
+- PR #2310 consolidó UI sin filtros de roles/capacidades; Wix Members ACL nativa es el único filtro de acceso/visibilidad de la página. Se conservan precondiciones operativas y guards backend de WebMethods.
+- PR #2308 eliminó `SHAREPOINT_SYNC_CONFIG.ENABLED`; `syncSharePointRegistryJob` ejecuta el runner normal y `EXECUTION_TRACES_SYNC_ENABLED=false` continúa como gate independiente.
 - PR #2300 declara un único `operationTimestamp` en `registrarVentaCore`; metadatos de venta y payment intents reutilizan esa instancia.
-- PR #2304/#2306 añadieron contrato para el timestamp compartido. La prueba duplicó una aserción equivalente en dos rangos; esta PR documental/test elimina la aserción redundante y conserva la más estricta, dentro de `paymentSelection`.
+- PR #2304/#2306 añadieron contrato para el timestamp compartido. La prueba duplicó una aserción equivalente en dos rangos; el trabajo posterior conserva la más estricta, dentro de `paymentSelection`.
 - PR #1959/#1962: tender offline/mixto/no conciliado deriva a `MANUAL_REVIEW_REQUIRED`; #1918 sigue pendiente de Runtime/read-after-write, retry incierto, idempotencia y conciliación end-to-end.
 - La deuda de SDK Wix/lockfile y catálogo legado permanece delimitada; no eliminar paquetes sin reconciliación con módulos instalados y read-back CMS.
-- Auditoría TPV de acceso/roles/botones/colecciones: [2026-12-31](audits/2026-12-31-tpv-access-roles-buttons-cms.md). Corrección posterior: HTML sin `state.access`, `CONTROL_CAPABILITY_BY_ID` ni condiciones de rol; el teclado/pagos dependen solo de sesión, quote y estado operativo. ACL live: seis colecciones operativas PRIVILEGED (read/insert/update/remove), `ServiciosCatalogo` y `ComplementosCatalogo` CMS_EDITOR; sin specialPermissions. Datos leídos: `TransaccionesTPV=8` QA simulados, `MovimientosCaja=1` QA, `CajaActual=0`, `HistoricoCierresZ=0`, `CitasF2=24` (una SYNTHETIC_TEST; todas NOT_PAID), `ControlOperativo=194`; cero `TPV_AUDIT_EVENT` y locks TPV.
-- Contrato backend de identidad se conserva para proteger WebMethods. En la UI TPV no hay filtros por identidad/rol/capacidad; la entrada/visibilidad de la página corresponde exclusivamente a Wix Members nativo. La ACL efectiva y el acceso de cada tipo de cuenta siguen pendientes de Runtime.
-- Conciliación live Wix 2026-12-31: Bookings Services V2 70 visibles (70/70 IDs en `ServiciosCatalogo`; 24 adicionales CMS marcados `clientHidden=true`); Stores Catalog V3 24 productos; 34 add-ons nativos coincidentes y 37 IDs CMS no referenciados por servicios visibles. `TransaccionesTPV` contiene 8 filas QA simuladas; `MovimientosCaja` 1 evidencia QA; `CajaActual` y `HistoricoCierresZ` devolvieron 0; `ControlOperativo` 194; `CitasF2` 24. Detalle: [auditoría TPV UI / Wix 2026-12-31](audits/2026-12-31-tpv-ui-native-wix-reconciliation.md).
+- Auditoría revalidada: [2026-12-31 TPV access, operability and CMS/Wix reconciliation](audits/2026-12-31-tpv-access-roles-buttons-cms.md). Inventario: 56 botones, 33 IDs; único control ID no cableado es `tabPersonalizada`, deliberadamente disabled. Los controles dinámicos se enlazan por atributos `data-*`. Los 27 tipos de request del controlador tienen dispatch.
+- Relectura Wix CMS: 10 colecciones responden HTTP 200; nueve esquemas TPV consultados exponen permisos `ADMIN` para read/insert/update/remove. Esto sustituye la fotografía anterior `PRIVILEGED/CMS_EDITOR`. `dataAccess.js` usa `@wix/data` con `auth.elevate` centralizado y políticas backend.
+- Recuentos live: `CajaActual=0`, `ControlOperativo=194`, `MovimientosCaja=1`, `TransaccionesTPV=8`, `HistoricoCierresZ=0`, `CitasF2=24`, `ServiciosCatalogo=95`, `ComplementosCatalogo=71`, `RegistroIntegracion=1`, `MapaStaff=7`.
+- Lectura acotada: las ocho `TransaccionesTPV` son `qa-evidence` simuladas con claves `TPV-*`, no Orders reales. `MovimientosCaja` contiene una anotación QA aislada sin `transactionId/sessionId`. `CitasF2` tiene 24 no pagadas: una `SYNTHETIC_TEST`, 23 sin `recordNature`; requieren conciliación nativa antes de cualquier migración/limpieza/liquidación.
+- Catálogos nativos revalidados: Bookings Services V2 70 visibles; Stores Catalog V3 24 productos, con `V3_CATALOG`. `CitasF2` es proyección/candidato; `tpvReservas.web.js` verifica Extended Bookings, Orders y transacciones antes de presentar/liquidar saldos.
+- No se ejecutó venta, cobro, devolución, movimiento, reserva, Ticket X/Z, exportación ni escritura CMS. No se ha demostrado una conciliación transaccional real.
 
 ## Estado Wix y aceptación
 
