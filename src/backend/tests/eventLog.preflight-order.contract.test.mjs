@@ -16,11 +16,12 @@ test("FISCAL-PREFLIGHT-01 validates SIF configuration before resolving counterpa
   const lockAcquire = writer.indexOf("const ledgerLock = await acquireFiscalLedgerLock(traceId);");
 
   assert.ok(configRead >= 0, "canonical SIF preflight exists");
-  assert.match(source, /getFiscalIssuerConfig\(traceId\)/);
-  assert.doesNotMatch(source, /dalQuery\(MAPA_STAFF_COL\)[\s\S]{0,800}CONFIG_SISTEMA/);
+  assert.match(source, /getFiscalIssuerConfig\\(traceId\\)/);
+  assert.match(source, /findMapaStaffRecord/);
+  assert.doesNotMatch(source, /MAPA_STAFF_COL|dalQuery\\([^)]*MAPA_STAFF|dalInsert\\([^)]*MAPA_STAFF/);
   assert.ok(thirdPartyLookup > configRead, "third-party secret lookup must follow successful SIF validation");
   assert.ok(lockAcquire > thirdPartyLookup, "ledger lock and financial writes remain after preflight and third-party resolution");
-  const executableUpserts = [...writer.matchAll(/^\s*const thirdParty = await _upsertMapaStaff\(\{/gm)];
-  assert.equal(executableUpserts.length, 1, "exactly one executable third-party upsert is expected");
-  assert.ok(executableUpserts.every((match) => match.index > configRead), "no executable third-party write may precede SIF validation");
+  const executableLookups = [...writer.matchAll(/^\\s*const thirdParty = await _resolveMapaStaffThirdParty\\(\\{/gm)];
+  assert.equal(executableLookups.length, 1, "exactly one executable third-party secret lookup is expected");
+  assert.ok(executableLookups.every((match) => match.index > configRead), "no third-party lookup may precede SIF validation");
 });
