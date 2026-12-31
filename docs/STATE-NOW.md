@@ -1,66 +1,33 @@
-# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2297)
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2306)
 
-**main HEAD:** `3375b4aaf5ecd2023f79608843df71c7775c5593` (último HEAD documental verificado antes de esta PR).
-**Último baseline de código funcional validado:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
-**PR abiertas:** **0**. **Issues abiertas:** 32. **RELEASE: NO-GO.**
+**main HEAD observado antes de esta PR documental:** `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
+**Último baseline de código funcional:** `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (fix `operationTimestamp` PR #2300; PR #2304/#2306 añaden cobertura contractual).
+**PR abiertas al corte:** **0**. **Issues abiertas:** 32. **RELEASE: NO-GO.**
 
 ## GitHub y CI
 
-- PR #2293: MERGED en `75a065040a33759c3993ecd241a49e50e8a68b45`.
-- PR #2292: MERGED en `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
-- PR #2294: MERGED en `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`.
-- PR #2295: MERGED en `59e2ae255076f025fb8c0940555434ab01b1e868`.
-- PR #2297: MERGED en `3375b4aaf5ecd2023f79608843df71c7775c5593`.
-- PR #2296: cerrada sin merge, supersedida por #2297.
-- Consulta GitHub API `GET /pulls?state=open` tras #2297: **0 PR abiertas**.
-- CI post-merge exacto de `3375b4aaf5ecd2023f79608843df71c7775c5593`: Backend [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876): SUCCESS.
-- Wix platform guards: último PASS del baseline funcional `7cf91d1...` (run 52893779283); no se reejecutó en commits exclusivamente documentales.
-- Protección de `main`: no verificada; último registro disponible HTTP 403 al consultar branch protection.
+PR integradas:
+- #2292 `b82e90f14de7989912c5fb930a6990121fe1dd4f`, #2293 `75a065040a33759c3993ecd241a49e50e8a68b45`.
+- #2294 `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`, #2295 `59e2ae255076f025fb8c0940555434ab01b1e868`, #2297 `3375b4aaf5ecd2023f79608843df71c7775c5593`, #2299 `347e0b5aba4a8471955b6f4f48cdc8c253e83f56`.
+- #2300 fix de timestamp TPV `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`.
+- #2304 test contractual `1c65574bd2e6131d7a01cae35c542c25f638147f`.
+- #2306 test contractual acotado `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
 
-## Cambios funcionales ya integrados
+CI del HEAD exacto `bdccc78335c834b34be36af6ce34c3b37b2526e5`:
+- Backend offline quality gates: [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) — SUCCESS (push main).
+- Wix platform guards: [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714) — SUCCESS.
 
-- Reservas: ventana 15 días desde mañana, máximo 3 add-ons y NO_FEE con pago ONLINE solo si Wix declara `online=true`.
-- Pricing Plans retirado del flujo público de reservas; la dependencia en lockfiles Wix y la validación del registro legado quedan como deuda delimitada.
-- Generación automática de marcadores QA, prefijado y writer CMS QA retirados; la clasificación de nuevas operaciones corresponde al operador humano.
-- TPV: contrato V1 de pagos, capacidades UI por rol y mejoras de accesibilidad.
-- Canon, quick reference, matriz de trazabilidad y handoff actualizados para no invocar colecciones ni writers QA retirados.
+La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
 
-## Invariantes de código
+## Código y deuda
 
-- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
-- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; único entorno permitido `TEST_EXTERNAL`.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
-- `EXECUTION_TRACES_SYNC_ENABLED=false`.
-- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
-- CMS propio centralizado en `src/backend/dataAccess.js`, mediante `@wix/data` y `auth.elevate`.
-
-## Alcance no demostrado
-
-No se revalidó Wix Runtime/tenant, CMS real, Members ACL, automatizaciones, pagos, checkout, publicación, sincronización GitHub–Wix ni writer Graph app-only. La evidencia externa previa conserva su fecha; no es lectura live.
-
-## Bloqueadores prioritarios
-
-- #1212 / #1210 / #1204: checkout Bookings no productivo y lifecycle F2/Cart V2.
-- #416 / #525: CajaActual y conciliación/serialización de escritores.
-- #290: recuperación de claims webhook.
-- #520: historial y efectos de automatizaciones.
-- #2254 / #2255: privacidad Members y verificación visual Wix Editor.
-- #1616: RBAC TPV Runtime.
-- #210: branch protection, no acreditada.
-- #1931: actualización compatible de SDK y dependencias.
-
-El SHA documental que resulte del merge de esta PR debe verificarse directamente en GitHub. Este bloque registra el último corte previo y distingue el baseline de código del historial de commits documentales.
-
----
-
-## Cambios de código integrados
-
-- PR #2285: retirada de generación/eliminación de trazas sintéticas y marcadores QA automáticos; se conserva lectura histórica.
-- PR #2288: capacidades de interfaz TPV derivadas en backend; los WebMethods conservan autorización server-side independiente.
-- PR #2291: nombres accesibles en seis controles dinámicos TPV y contratos de accesibilidad/Wix Apps.
-- PR #1959/#1962: conciliación de tender e intent durable de pagos de saldo. Offline/mixto/no conciliado se deriva a `MANUAL_REVIEW_REQUIRED` sin writer fiscal automático; #1918 queda pendiente de Runtime/read-after-write, retry incierto, idempotencia y conciliación end-to-end.
-- PR #2280: ventana de reservas de 15 días, límite de 3 add-ons y compatibilidad online NO_FEE condicionada por Wix.
-- PR #2281: Pricing Plans retirado del flujo público de reservas. El paquete Wix/lockfile y el tipo de catálogo legado permanecen como deuda delimitada; no eliminarlos sin reconciliación del módulo instalado y read-back CMS.
+- PR #2285 retiró la generación/eliminación de trazas sintéticas y los marcadores QA automáticos; se conserva lectura histórica.
+- PR #2288 incorporó capacidades de interfaz TPV derivadas en backend; los WebMethods conservan autorización server-side independiente.
+- PR #2291 añadió nombres accesibles a seis controles dinámicos TPV y contratos de accesibilidad/Wix Apps.
+- PR #2300 declara un único `operationTimestamp` en `registrarVentaCore`; metadatos de venta y payment intents reutilizan esa instancia.
+- PR #2304/#2306 añadieron contrato para el timestamp compartido. La prueba duplicó una aserción equivalente en dos rangos; esta PR documental/test elimina la aserción redundante y conserva la más estricta, dentro de `paymentSelection`.
+- PR #1959/#1962: tender offline/mixto/no conciliado deriva a `MANUAL_REVIEW_REQUIRED`; #1918 sigue pendiente de Runtime/read-after-write, retry incierto, idempotencia y conciliación end-to-end.
+- La deuda de SDK Wix/lockfile y catálogo legado permanece delimitada; no eliminar paquetes sin reconciliación con módulos instalados y read-back CMS.
 
 ## Estado Wix y aceptación
 
@@ -92,17 +59,3 @@ La última auditoría tenant documentada (#2291) observó Wix Editor clásico, V
 5. Obtener permisos de administración GitHub para proteger `main` y verificar required checks.
 
 **Regla:** ningún PASS offline equivale a Runtime/E2E. No declarar release GO sin read-back y aceptación operativa.
-
-## Evidencia canónica
-
-- [Auditoría GitHub y deuda residual](audits/2026-12-31-github-state-revalidation.md).
-- [Revalidación TPV, CMS y Wix Apps](audits/2026-12-31-tpv-accessibility-wix-cms-revalidation.md).
-- [Algoritmo de ejecución](AGENT-EXECUTION-ALGORITHM.md), [canon de arquitectura](PROJECT-CANON.md), [política QA](QA-TESTING-POLICY.md).
-
-## Referencia funcional histórica exigida por contrato
-
-**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Es una referencia histórica contractual; no es HEAD actual ni evidencia de publicación o Runtime.
-
-TPV y lectores operan sobre la **misma colección física `MovimientosCaja`**. **No hay dos colecciones físicas ni una caja unificada**; distinguir ledger físico, proyecciones y fuentes nativas por contrato.
-
-Release comercial permanece **NO-GO** hasta completar aceptación Runtime/E2E, conciliación y criterios del propietario.
