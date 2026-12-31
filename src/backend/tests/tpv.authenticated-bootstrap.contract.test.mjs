@@ -23,7 +23,7 @@ test("TPV authenticated bootstrap delivers operational context after server iden
     assert.doesNotMatch(controller, /accessOnly|refreshScope/);
     assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
     assert.doesNotMatch(widget, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED|accessState/);
-    assert.match(widget, /canOperateTpv: capabilities\?\.canOperateTpv === true/);
+    assert.doesNotMatch(widget, /state\.access|canOperateTpv|canRegisterSales|CONTROL_CAPABILITY_BY_ID/);
 
     assert.match(widget, /async function loadCatalog\(kind\)/);
     assert.match(widget, /function applyCatalogBootstrap\(bootstrap\)/);
@@ -171,11 +171,8 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
 
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
-    assert.match(widget, /Cierre Z, devoluciones, auditoría y exportaciones solo se muestran a gerencia/);
-    assert.match(widget, /CONTROL_CAPABILITY_BY_ID/);
-    assert.match(widget, /accessResult\?\.status === "SUCCESS"/);
-    assert.match(widget, /state\.access\?\.isManager === true/);
-    assert.match(widget, /La ACL nativa de página se verifica aparte en Wix Preview\/Runtime/);
+    assert.match(widget, /Acceso y visibilidad: exclusivamente ACL nativa de Wix Members/);
+    assert.doesNotMatch(widget, /CONTROL_CAPABILITY_BY_ID|state\.access|accessResult|canOperateTpv|canRegisterSales/);
     assert.doesNotMatch(widget, /Permissions\.SiteMember/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
@@ -199,13 +196,11 @@ test("TPV access denial is data-free and never requests transaction reconciliati
     assert.match(handler, /error: \{[\s\S]*?requiresReconciliation: false/);
 });
 
-test("TPV authorization guidance does not require MEMBER roles to use Bookings Staff", async () => {
+test("TPV frontend error guidance does not implement a second page-role filter", async () => {
     const controller = await readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8");
-    assert.match(controller, /miembro con rol TPV Staff\/Propietaria/);
-    assert.ok(controller.includes("Se requiere una identidad Wix autorizada: Desarrollador configurado, miembro TPV Staff/Propietaria o colaborador con rol TPV de Bookings."));
-    assert.match(controller, /Tu cuenta no tiene un rol TPV autorizado/);
-    assert.doesNotMatch(controller, /cuenta Wix vinculada a Bookings Staff; para funciones de Dirección/);
-    assert.doesNotMatch(controller, /Tu cuenta no tiene permisos de colaborador Staff para esta operación/);
+    assert.match(controller, /Wix no ha podido validar la identidad necesaria para esta operación/);
+    assert.match(controller, /Wix ha rechazado esta operación en el servidor/);
+    assert.doesNotMatch(controller, /Tu cuenta no tiene un rol TPV autorizado|Solicita el rol Wix TPV Staff|miembro TPV Staff\/Propietaria/);
     assert.match(controller, /MEMBER TPV roles/);
 });
 
@@ -219,7 +214,7 @@ test("TPV initial cashier bootstrap preserves traceId and customer picker anchor
     assert.match(controller, /cashierState: cashierStateResult/);
     assert.match(widget, /cashier\?\.traceId \|\| cashier\?\.error\?\.traceId/);
     assert.match(widget, /renderCashSyncError\(state\.cashStateSyncError\)/);
-    assert.match(widget, /\$\("cashSyncBanner"\)\.hidden = !state\.access\?\.authorized/);
+    assert.match(widget, /\$\("cashSyncBanner"\)\.hidden = false/);
     assert.doesNotMatch(widget, /perfil activo de Bookings Staff autorizado/);
     assert.match(widget, /\$\("retryCashState"\)\.onclick/);
     assert.match(widget, /const selectorRect = \$\("selectClient"\)\.getBoundingClientRect\(\)/);
