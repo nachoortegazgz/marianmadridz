@@ -64,7 +64,7 @@ Revalidación del HTML actual tras la fusión de PR #2310:
 - En V1 solo son elegibles `EFECTIVO`, `TARJETA` y `BIZUM`. Los botones BONO, TARJETA_REGALO y OTROS se muestran explícitamente como no verificados/no habilitados; no deben activarse por un cambio visual.
 - El teclado numérico y los importes rápidos alimentan `paymentAmount` y `renderPaymentSummary`; no abren un writer alternativo ni escriben CMS.
 - `openCash` se habilita mediante `canOpenSession` devuelto por backend. La lectura de caja no crea el singleton: cuando `CajaActual` no está inicializada, `CASHIER_STATE` devuelve `NOT_INITIALIZED` y permite que la acción explícita `SESSION_OPEN` lo inicialice.
-- Los 27 tipos de solicitud permitidos por el controlador tienen caso de despacho; las operaciones de lectura/escritura declaradas por el HTML están dentro de esa allowlist.
+- Los 26 tipos de solicitud permitidos por el controlador tienen caso de despacho; las operaciones de lectura/escritura declaradas por el HTML están dentro de esa allowlist.
 
 | Área | Acción / ruta | Condición de operación |
 |---|---|---|
