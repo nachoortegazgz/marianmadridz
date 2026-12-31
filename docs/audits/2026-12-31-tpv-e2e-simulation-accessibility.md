@@ -62,3 +62,6 @@ El primer CI completo de la PR #2315 ejecutó 206 suites: 205 suites pasaron; la
 2. El test exigía que `FISCAL_BOOK_EXPORT` estuviera declarado en el widget HTML. Es una acción del controlador Velo, no una operación originada por el widget. Se eliminó esa falsa equivalencia; el contrato conserva la comparación exacta entre allowlist y dispatcher, y declara explícitamente la acción controller-owned.
 
 La rama incorpora estas correcciones. La nueva ejecución CI es obligatoria antes de fusionar. No se debe presentar la ejecución inicial como PASS: el estado de aceptación se actualiza únicamente con los resultados del nuevo SHA.
+
+
+En la segunda ejecución, los cuatro escenarios de la nueva suite llegaron a 3/4 PASS. El último fallo era otra expectativa demasiado estricta: el focus trap real usa `if (event.key !== "Tab") return`, mientras el test esperaba una comparación positiva `=== "Tab"`. Se ha ajustado el contrato para verificar la guarda real de Tab. La suite completa debe repetirse sobre el nuevo SHA; todavía no hay PASS final.
