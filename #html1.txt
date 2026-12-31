@@ -54,7 +54,6 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
   .layout > aside { position:sticky; top:10px; min-width:0; margin:0; padding:clamp(18px,2.2vw,26px); }
   .calendar-grid { gap:2px; }
   .day-cell { min-height:clamp(30px,4vh,40px); padding:4px 0; }
-  .slots-grid { max-height:clamp(110px,20vh,210px); }
   .summary-image { height:clamp(160px,17vw,205px); }
   .panel { min-width:0; padding:clamp(18px,2.2vw,26px); }
   @media (max-width:1000px) {
@@ -63,13 +62,11 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
   }
   @media (max-width:768px) {
     html, body { height:auto; min-height:100%; }
-    body { overflow-y:auto; }
     #root.widget-container { height:auto; max-height:none; overflow:visible; min-height:100dvh; padding:10px; }
     .booking-hero, .layout { grid-template-columns:1fr; }
     .booking-hero-copy { padding:clamp(18px,4vw,24px); }
     .booking-hero-image { height:clamp(180px,42vw,240px); min-height:0; }
     .layout > aside { position:static; }
-    .slots-grid { max-height:240px; }
   }
   @media (max-width:480px) {
     .booking-hero-copy { padding:clamp(18px,4vw,24px); }
