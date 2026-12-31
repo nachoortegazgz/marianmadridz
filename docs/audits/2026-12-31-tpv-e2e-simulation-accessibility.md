@@ -52,3 +52,13 @@ El runner mantiene por defecto `read-only`. El modo `e2e` solo se habilita en Wi
 ## Estado de esta intervención
 
 Esta ampliación añade contratos automatizados para proteger el estándar de accesibilidad y la integridad del runner E2E. No declara ejecutada la sesión Playwright autenticada ni una escritura Wix real. El informe de ejecución debe adjuntar el JSON del runner y confirmar que el entorno de datos y los efectos externos están aislados antes de cualquier mutación.
+
+
+## Incidencias detectadas en CI y corrección
+
+El primer CI completo de la PR #2315 ejecutó 206 suites: 205 suites pasaron; la nueva suite contractual tuvo 2 de 4 pruebas fallidas por defectos en los propios asserts, no por una regresión funcional TPV:
+
+1. El test extraía exclusivamente contenido de etiquetas `<script>`, aunque `#htmlTPV.txt` se mantiene como código fuente HTML Component y la lógica inline/serializada no se representa como ese fragmento esperado. Se corrigió para inspeccionar el documento fuente completo.
+2. El test exigía que `FISCAL_BOOK_EXPORT` estuviera declarado en el widget HTML. Es una acción del controlador Velo, no una operación originada por el widget. Se eliminó esa falsa equivalencia; el contrato conserva la comparación exacta entre allowlist y dispatcher, y declara explícitamente la acción controller-owned.
+
+La rama incorpora estas correcciones. La nueva ejecución CI es obligatoria antes de fusionar. No se debe presentar la ejecución inicial como PASS: el estado de aceptación se actualiza únicamente con los resultados del nuevo SHA.
