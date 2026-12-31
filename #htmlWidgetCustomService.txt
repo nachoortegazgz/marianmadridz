@@ -57,7 +57,6 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
   }
   @media (max-width:600px) {
     html, body { height:auto; min-height:100%; }
-    body { overflow-y:auto; }
     .widget { height:auto; max-height:none; min-height:100dvh; overflow:visible; padding:12px; }
     .hero { border-radius:16px; }
     .hero-content { padding:20px; }
