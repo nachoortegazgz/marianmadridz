@@ -1,7 +1,7 @@
-import { TPV_CATALOG_APP_IDS, TPV_PAYMENT_METHOD } from "backend/internalConfig";
+import { TPV_CATALOG_APP_IDS, TPV_PAYMENT_METHOD_V1 } from "backend/internalConfig";
 import { toMinorUnits } from "backend/tpv/tpvUtils";
 
-const PAYMENT_METHODS = Object.freeze(Object.values(TPV_PAYMENT_METHOD));
+const PAYMENT_METHODS = TPV_PAYMENT_METHOD_V1;
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function normalizeQuantity(value) {
@@ -124,7 +124,7 @@ function normalizePayments(pagos, totalMinor) {
     const normalized = pagos.map((pago) => {
         const medioPago = String(pago?.medioPago || "").trim().toUpperCase();
         if (!PAYMENT_METHODS.includes(medioPago)) {
-            throw new Error("TPV_INVALID_PAYMENT_METHOD");
+            throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED_V1");
         }
         const importeMinor = toMinorUnits(pago?.importe, "PAYMENT_AMOUNT");
         if (importeMinor <= 0) {

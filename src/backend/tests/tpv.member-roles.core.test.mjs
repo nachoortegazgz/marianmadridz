@@ -41,3 +41,10 @@ test("TPV manager roles take precedence over STAFF when Wix returns multiple rol
     assert.equal(isTpvMemberManagerRole(resolveTpvMemberRole([staff, owner])), true);
     assert.equal(isTpvMemberManagerRole(resolveTpvMemberRole([staff, owner, admin])), true);
 });
+
+
+test("TPV role resolution fails closed when Wix returns malformed role objects", () => {
+    const malformed = { get title() { throw new Error("WIX_ROLE_UNAVAILABLE"); } };
+    assert.equal(resolveTpvMemberRole([malformed]), null);
+    assert.equal(resolveTpvMemberRole(null), null);
+});

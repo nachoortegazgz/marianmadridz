@@ -88,7 +88,7 @@ function normalizeSalePayments(value) {
     return value.map((payment) => {
         const medioPago = optionalString(payment?.method, 32)?.toUpperCase();
         if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(medioPago)) {
-            throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
+            throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED_V1");
         }
         const importe = numeric(payment?.amount, "PAYMENT_AMOUNT", { allowZero: false });
         const importeCambio = numeric(payment?.change ?? 0, "PAYMENT_CHANGE");
