@@ -59,7 +59,22 @@ El widget valida protocolo, nonce, bridgeId y correlación. Wix `HtmlComponent.o
 - Los parciales sucesivos se registran secuencialmente sobre la misma venta/pedido. No enviar varios medios en un único array.
 - Devoluciones de tarjeta/Bizum no están habilitadas en este MVP; no presentar una anotación manual como reembolso externo confirmado.
 
-## 5. Evidencia disponible en el corte
+## 5. Pago fraccionado secuencial y presentación del widget
+
+La interfaz permite continuar una venta parcialmente pagada desde el justificante: **«Añadir otro medio»** abre el flujo existente de cobro pendiente, conserva el mismo `saleId`/`orderId` y calcula el saldo restante desde la lectura de la venta. Cada parcial se envía en una operación independiente; no se envía un array de medios múltiples a `SALE_REGISTER` ni se crea un segundo pedido.
+
+Medios disponibles en el contrato V1:
+- Efectivo: confirmación física obligatoria; el backend aplica el importe hasta el saldo pendiente y calcula/proyecta el cambio conforme al contrato.
+- Tarjeta: cobro en datáfono externo ya aprobado, referencia obligatoria y confirmación explícita.
+- Bizum: cobro externo ya completado, referencia obligatoria y confirmación explícita.
+
+Tras cada parcial confirmado, el justificante ofrece continuar mientras exista saldo y la venta esté conciliada. Si el intento queda incierto, requiere conciliación o no existe read-back fiable, no se ofrece un nuevo cobro automático: se conserva la protección contra duplicados y se debe resolver primero la operación pendiente.
+
+La composición visual iguala las dos columnas principales en escritorio, estira los paneles con alturas coherentes, unifica cabeceras/divisores y ordena los medios y el resumen de pagos en una retícula adaptable. En tablet/móvil las columnas pasan a una sola; los controles conservan su cableado y sus IDs.
+
+**Límite:** la función no captura tarjeta/Bizum ni habilita bonos, tarjetas regalo u otros medios. El registro Wix offline no sustituye la autorización del proveedor externo.
+
+## 6. Evidencia disponible en el corte
 
 ### Código y CI
 
