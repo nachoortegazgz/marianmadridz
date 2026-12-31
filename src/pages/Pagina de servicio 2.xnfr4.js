@@ -4,8 +4,6 @@
  */
 
 import { location } from "@wix/site-location";
-import wixMembersFrontend from "wix-members-frontend";
-import { checkout } from "@wix/site-pricing-plans";
 import { getServiceBySlugOrId } from "backend/reservas.web.js";
 
 import {
@@ -21,7 +19,7 @@ import {
 } from "public/mmUtils";
 
 import { createWidgetBridge } from "public/widgetBridge";
-import { decodeUrlValue, normalizeLookupValue, ensureBookingMemberSession as ensureBookingMemberSessionShared } from "public/bookingPageUtils";
+import { decodeUrlValue, normalizeLookupValue } from "public/bookingPageUtils";
 
 const EXCLUDED_PATHS = new Set([
     "servicios",
@@ -36,19 +34,11 @@ const EXCLUDED_PATHS = new Set([
 
 let bridge = null;
 let resolvedService = null;
-let purchaseInProgress = false;
 let bookingNavigationInProgress = false;
 let activeBookingNavigationMessageId = "";
 
 function text(value, fallback = "") {
     return _safeTrim(value) || fallback;
-}
-
-async function ensureMemberSession() {
-    return ensureBookingMemberSessionShared({
-        getMember: () => wixMembersFrontend.currentMember.getMember(),
-        promptLogin: () => wixMembersFrontend.authentication.promptLogin({ mode: "login", modal: true })
-    });
 }
 
 function showError(message) {
@@ -140,11 +130,7 @@ function normalizeCatalogEntry(data) {
 
     const slug = getServiceSlug(data);
 
-    if (
-        !["SERVICE", "PRICING_PLAN"].includes(
-            catalogEntryType
-        )
-    ) {
+    if (catalogEntryType !== "SERVICE") {
         throw new Error(
             "Tipo de catálogo no compatible."
         );
@@ -175,51 +161,6 @@ function normalizeCatalogEntry(data) {
         clientHidden: data.clientHidden === true
     };
 
-    if (
-        catalogEntryType === "PRICING_PLAN"
-    ) {
-        const pricingPlanId = text(
-            data.pricingPlanId
-        );
-
-        const sessionCount = Number(
-            data.sessionCount
-        );
-
-        if (!_looksLikeGuid(pricingPlanId)) {
-            throw new Error(
-                "El plan no tiene un identificador de Pricing Plans válido."
-            );
-        }
-
-        if (
-            !Number.isSafeInteger(sessionCount) ||
-            sessionCount < 1
-        ) {
-            throw new Error(
-                "El plan debe incluir un número válido de sesiones."
-            );
-        }
-
-        return {
-            ...common,
-            pricingPlanId,
-            sessionCount,
-            serviceId: "",
-            totalDuration: 0,
-            addOnOptions: [],
-            allowCombine: false,
-            phase1Duration: 0,
-            exposureDuration: 0,
-            phase2Duration: 0,
-            linkedPhases: "",
-            primaryActionLabel: text(
-                data.primaryActionLabel,
-                "Comprar bono"
-            )
-        };
-    }
-
     const serviceId = getServiceId(data);
 
     if (!_looksLikeGuid(serviceId)) {
@@ -231,8 +172,6 @@ function normalizeCatalogEntry(data) {
     return {
         ...common,
         serviceId,
-        pricingPlanId: "",
-        sessionCount: 0,
         totalDuration: Math.max(
             0,
             toFiniteNumber(data.totalDuration)
@@ -415,109 +354,6 @@ async function loadService(
     return service;
 }
 
-async function handlePricingPlanPurchase(
-    service,
-    traceId,
-    reply
-) {
-    if (purchaseInProgress) {
-        reply(MESSAGE_TYPES.BOOK, {
-            status: "ERROR",
-            error: {
-                code: "PURCHASE_IN_PROGRESS",
-                message:
-                    "Ya hay una compra en curso."
-            }
-        });
-
-        return;
-    }
-
-    purchaseInProgress = true;
-
-    try {
-        const memberReady = await ensureMemberSession();
-        if (!memberReady) {
-            reply(MESSAGE_TYPES.BOOK, {
-                status: "ERROR",
-                error: {
-                    code: "AUTH_REQUIRED",
-                    message: "Inicia sesión para comprar el bono."
-                }
-            });
-            showError("Inicia sesión para comprar el bono y vuelve a intentarlo.");
-            return;
-        }
-
-        const purchase =
-            await checkout.startOnlinePurchase(
-                service.pricingPlanId
-            );
-
-        const orderId = text(
-            purchase?.order?._id ||
-            purchase?._id
-        );
-
-        if (!purchase || !orderId) {
-            throw new Error(
-                "La compra no devolvió una confirmación válida."
-            );
-        }
-
-        console.info(
-            "[servicio-2] Compra de plan iniciada",
-            {
-                traceId,
-                pricingPlanId:
-                    service.pricingPlanId,
-                orderId
-            }
-        );
-
-        reply(MESSAGE_TYPES.BOOK, {
-            status: "SUCCESS",
-            data: {
-                catalogEntryType:
-                    "PRICING_PLAN",
-                title: service.title,
-                sessionCount:
-                    service.sessionCount,
-                orderId
-            }
-        });
-    } catch (error) {
-        console.warn(
-            "[servicio-2] Fallo en compra de plan",
-            {
-                traceId,
-                pricingPlanId:
-                    service.pricingPlanId,
-                code: text(
-                    error?.code,
-                    "PRICING_PLAN_PURCHASE_FAILED"
-                )
-            }
-        );
-
-        reply(MESSAGE_TYPES.BOOK, {
-            status: "ERROR",
-            error: {
-                code:
-                    "PRICING_PLAN_PURCHASE_FAILED",
-                message:
-                    "No se ha podido completar la compra. Inténtalo de nuevo."
-            }
-        });
-
-        showError(
-            "No se ha podido completar la compra del bono. Inténtalo de nuevo."
-        );
-    } finally {
-        purchaseInProgress = false;
-    }
-}
-
 $w.onReady(async () => {
     const traceId = makeTraceId(
         "servicio"
@@ -650,19 +486,6 @@ $w.onReady(async () => {
                         type ===
                         MESSAGE_TYPES.BOOK
                     ) {
-                        if (
-                            resolvedService.catalogEntryType ===
-                            "PRICING_PLAN"
-                        ) {
-                            await handlePricingPlanPurchase(
-                                resolvedService,
-                                traceId,
-                                reply
-                            );
-
-                            return;
-                        }
-
                         try {
                             const bookingUrl = buildBookingUrl(resolvedService);
                             const messageId = text(message?.messageId || message?.requestId);
