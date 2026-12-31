@@ -55,7 +55,7 @@ SharePoint MarianMadrid_RegistroFiscal
 | TPV | CMS TransaccionesTPV + pedidos/transactions nativos | `.../04_TPV` | hourly | solo proyección allowlisted y conciliada |
 | Caja | CMS MovimientosCaja | `.../05_Caja_Movimientos` | hourly | append-only; CajaActual es proyección |
 | Devoluciones | Wix Order Transactions + CMS de soporte | `.../06_Devoluciones_Reembolsos` | hourly | vincular pedido, transacción y estado |
-| Facturas | Wix Invoices V1 / fuente fiscal aplicable | `.../07_Facturas` | hourly | esquema Invoices V1 y aprobación fiscal pendientes |
+| Facturas | Wix Invoices V1 (app instalada; esquema/API sin validar) | `.../07_Facturas` | opt-in, fuera del default | no exportar `LibroAsientosContablesDetalle`; completar schema V1, mapping, privacidad y aprobación fiscal |
 | Documentos | origen documental aprobado | `.../08_Documentos` | bajo demanda / evento | origen, retención y ACL aprobados |
 | Cierres Z | MovimientosCaja + cierre TPV | `03_Cierres_Z_Diarios` | tras cierre / hourly catch-up | cierre confirmado, secuencia y hash |
 | Inventario | Wix Stores Inventory Items V3 | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` | hourly | snapshots no son eventos de movimientos |
@@ -139,6 +139,26 @@ Los nombres deben mapearse a Wix Secrets Manager en backend; los valores no se g
 
 El runtime debe comprobar existencia, alcance y expiración sin imprimir valores. No crear variables vacías ni credenciales de prueba en producción.
 
+## 7.1 Cierre de configuración por flujo — estado verificado 2026-12-31
+
+| Flujo | Origen Wix confirmado por diseño/código | Transformación | Destino | Estado real y siguiente evidencia |
+|---|---|---|---|---|
+| Reservas | Bookings Reader V2; no `CitasF2` como autoridad | proyección nativa minimizada, IDs/revisión/fecha | Raw/01_Reservas | Código presente; falta Runtime dry-run + conteos/read-back app-only |
+| Pedidos | eCommerce Orders | proyección allowlisted | Raw/02_Pedidos | Código presente; falta Runtime y reconciliación por orderId |
+| Pagos | Order Transactions | separado del pedido; referencia opaca a pedido | Raw/03_Pagos_Transacciones | Código presente; falta Runtime y conciliación transactionId |
+| Devoluciones | Order Transactions refunds | estados terminales y enlace orderId | Raw/06_Devoluciones_Reembolsos | Código presente; falta Runtime y casos refund |
+| TPV | CMS TransaccionesTPV | proyección CMS; campos restringidos bloquean registro/cursor | Raw/04_TPV | Código presente; falta validar CMS live, minimización y dry-run |
+| Caja | CMS MovimientosCaja | append-only; no CajaActual | Raw/05_Caja_Movimientos | Código presente; falta Runtime y conciliación de movimientos |
+| Inventario | Stores Inventory Items V3 | snapshot, nunca fingir movimiento | 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente | Código presente; falta verificar ruta mensual y semántica snapshot |
+| Cierres Z | MovimientosCaja + fuente de cierre canónica | reconciliación específica | 03_Cierres_Z_Diarios | Soportado, no predeterminado; fuente Z y ruta requieren aceptación |
+| Facturas | Wix Invoices V1 instalada | aún sin mapping nativo aprobado | 01_Facturacion_Emitida | **Bloqueado opt-in**; `LibroAsientosContablesDetalle` no es fuente de facturas |
+| Laboral | RegistrosHorariosStaff | proyección restringida | 07_LABORAL | no predeterminado; revisión laboral/ACL |
+| Trazas | TrazabilidadEjecuciones | anotación minimizada | Raw/08_Documentos/Ejecuciones | gate independiente false; no activar en esta fase |
+| Documentos proveedor | archivo original de proveedor | conservar bytes/MIME/hash, sin inferir desde pagos | 02_Facturacion_Recibida_Proveedores | falta canal original e inventario documental; no hay fuente CMS sustitutiva |
+
+**Estado de conectividad:** el contexto Wix consultado identifica el sitio Marian Madrid (`188bed94-177c-4bc9-a9f0-35080d874f3e`), Wix Editor/Velo, estado **Draft**, Bookings, Stores Catalog V3 e Invoices V1 instalados. No se ha acreditado que el código de `main` esté desplegado en ese Runtime. SharePoint delegado permite leer/anotar evidencia sintética en la ruta QA, pero no acredita identidad app-only ni writer Wix. No se han leído/escrito datos comerciales en esta intervención.
+
+**Orden de cierre obligatorio:** (1) publicar/sincronizar la revisión aprobada a Wix en ventana controlada; (2) ejecutar `runSharePointAppOnlyPreflight` desde Runtime y guardar diagnóstico redactado; (3) ejecutar `runSharePointSyncDryRun` por cada dominio no fiscal y revisar registros, rutas, campos omitidos, cursores y recuentos; (4) canario exclusivamente sintético con Graph app-only create-only/read-back/SHA-256; (5) probar idempotencia, timeout ambiguo, 429/5xx, CAS, carpeta ausente y no avance de cursor; (6) habilitar el cron solo tras aprobación de propietario y aceptación de privacidad/ACL. Nunca usar ventas/reservas reales como canarios.
 ## 8. Plan de ejecución por fases y criterios de salida
 
 | Fase | Trabajo | Dependencia | Criterio de salida |
