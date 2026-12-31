@@ -221,7 +221,7 @@ body {
   color: #842b24;
   font-size: 15.667px;
 }
-.cash-sync-banner[hidden], .session-bar[hidden], .grid[hidden] { display: none !important; }
+.cash-sync-banner[hidden] { display: none !important; }
 .cash-sync-banner .btn { min-height: 40px; padding: 8px 12px; }
 /* Selector de cliente: el único modal que adapta su scroll al viewport del iframe. */
 .modal-backdrop.customer-picker {
@@ -963,7 +963,7 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
   </div>
 
   <!-- Contenido principal -->
-  <div class="grid" hidden>
+  <div class="grid">
 
     <!-- Columna izquierda: catálogo y operaciones -->
     <div style="display:flex;flex-direction:column;gap:14px;">
