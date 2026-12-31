@@ -6,7 +6,7 @@ on:
     inputs:
       human_annotation:
         description: "Anotación manual del operador para identificar la reserva de prueba"
-        required: true
+        required: false
         type: string
 
 permissions:
