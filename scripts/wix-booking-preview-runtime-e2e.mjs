@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
-import { createQaRecordMarker } from "./qaRecordMarker.js";
-
+booking preview import
 const reportPath = process.env.WIX_BOOKING_E2E_REPORT || "wix-booking-preview-runtime-report.json";
 const runtimeTarget = String(process.env.WIX_BOOKING_TARGET || "").trim();
 const executionMode = String(process.env.WIX_BOOKING_E2E_MODE || "").trim();
@@ -261,8 +260,7 @@ async function chooseSlot(frame, dual) {
 async function runCase(browser, testCase) {
     const context = await browser.newContext({ storageState });
     const page = await context.newPage();
-    const marker = createQaRecordMarker({ idempotencyKey: runId + ":" + testCase.name, occurredAt: new Date() });
-    const expectedOrigin = new URL(testCase.url).origin;
+booking preview marker    const expectedOrigin = new URL(testCase.url).origin;
     let paymentRequests = 0;
 
     page.on("request", (request) => {
@@ -321,8 +319,7 @@ async function runCase(browser, testCase) {
         assert.equal(identityMatches, true, testCase.name.toUpperCase() + "_QA_IDENTITY_MISMATCH");
         report.testIdentityVerified = true;
 
-        await frame.locator("#inputPreferences").fill(marker);
-        await frame.locator('input[name="channelType"][value="PRESENCIAL"]').check();
+booking preview note        await frame.locator('input[name="channelType"][value="PRESENCIAL"]').check();
         await frame.locator("#inputRGPD").check();
 
         const selectedSlot = await chooseSlot(frame, testCase.dual);
@@ -368,8 +365,7 @@ async function runCase(browser, testCase) {
             phase2Detected: selectedSlot.phase2Detected,
             channelType: message.channelType,
             requiresPayment: message.requiresPayment,
-            qaMarker: marker,
-            qaIdentityVerified: identityMatches,
+booking preview report            qaIdentityVerified: identityMatches,
             confirmationUi: statusText.slice(0, 180),
             paymentRequestsObservedDuringSubmit: paymentRequests - paymentRequestsBeforeSubmit,
         };
@@ -378,7 +374,7 @@ async function runCase(browser, testCase) {
         await persistReport();
         return result;
     } catch (error) {
-        const failure = { name: testCase.name, result: "FAIL", error: safeError(error), qaMarker: marker };
+        const failure = { name: testCase.name, result: "FAIL", error: safeError(error) };
         report.cases.push(failure);
         report.externalPaymentsObserved = report.cases.some((item) => item.paymentRequestsObservedDuringSubmit > 0);
         await persistReport();
