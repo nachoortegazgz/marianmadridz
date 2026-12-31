@@ -13,7 +13,7 @@ CI del último código funcional `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`:
 - Documentation quality: [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190) — SUCCESS.
 - Wix platform guards: [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) — SUCCESS.
 
-CI post-merge del HEAD documental `b82e90f14de7989912c5fb930a6990121fe1dd4f`:
+CI post-merge del HEAD documental `3375b4aaf5ecd2023f79608843df71c7775c5593`:
 - Backend offline quality gates: [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) — SUCCESS.
 - Documentation quality: [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876) — SUCCESS.
 - Wix platform guards no se reejecutó en este commit documental; el último PASS corresponde al SHA funcional `7cf91d1...`.
