@@ -19,7 +19,7 @@ const tpvFiles = [
     "src/backend/tpv/tpvUtils.web.js",
 ];
 
-const AUTHORIZATION_GATE = /(?:await\s+)?(?:requireTpvStaffCollaboratorAccess|resolveTpvContext|requireTpvMarianManager)\s*\(/;
+const AUTHORIZATION_GATE = /(?:await\s+)?(?:requireTpvStaffCollaboratorAccess|resolveTpvContext|requireTpvMarianManager|requireAdminPortalAccess)\s*\(/;
 
 function readMethodBlocks(source, file) {
     const declarations = [...source.matchAll(/export const (\w+)\s*=\s*webMethod\s*\(/g)];
@@ -66,9 +66,8 @@ test("sale registration core derives the operator from authenticated Wix identit
     assert.match(core, /staffAccess\.subjectId/);
 });
 
-test("manager-only TPV exports and migrations retain their manager guard", () => {
+test("manager-only TPV migrations retain their manager guard", () => {
     const requiredMethods = new Map([
-        ["src/backend/tpv/tpvExport.web.js", ["exportarCierresZCsv", "getMonthlyZClosuresCsv"]],
         ["src/backend/tpv/tpvAdminMigrations.web.js", [
             "migrateSyntheticLegacyCajaActualAdmin",
             "registerQaSyntheticCompensationDispositionAdmin",
@@ -85,4 +84,19 @@ test("manager-only TPV exports and migrations retain their manager guard", () =>
                 `${relativePath}#${name} must enforce the manager role in backend`);
         }
     }
+});
+
+test("Z closure CSV exporters use the same exact admin portal gate as the ZONA MARIAN entry", () => {
+    const source = fs.readFileSync(path.join(repositoryRoot, "src/backend/tpv/tpvExport.web.js"), "utf8");
+    const page = fs.readFileSync(path.join(repositoryRoot, "src/pages/ZONA MARIAN.gn7mx.js"), "utf8");
+    for (const name of ["exportarCierresZCsv", "getMonthlyZClosuresCsv"]) {
+        const method = readMethodBlocks(source, "src/backend/tpv/tpvExport.web.js").find((entry) => entry.name === name);
+        assert.ok(method, "Missing Z CSV method " + name);
+        assert.match(method.block, /await\s+requireAdminPortalAccess\s*\(/, name + " must enforce admin portal identity");
+        assert.match(method.block, /await\s+requireTpvMarianManager\s*\(/, name + " must retain the manager guard");
+        assert.ok(method.block.indexOf("await requireAdminPortalAccess(traceId)") > method.block.indexOf("await requireTpvMarianManager(traceId)"), name + " must additionally enforce the exact admin portal gate");
+    }
+    assert.match(page, /import \{ checkAdminPortalAccess \} from "backend\/security\.web\.js"/);
+    assert.ok(page.includes("Z_EXPORT_SESSION: ({ payload }) => exportarCierresZCsv"));
+    assert.ok(page.includes("Z_EXPORT_MONTH: ({ payload }) => getMonthlyZClosuresCsv"));
 });

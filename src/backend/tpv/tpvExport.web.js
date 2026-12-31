@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireAdminPortalAccess, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import {
     CONTROL_TYPE,
@@ -330,7 +330,9 @@ export const exportarCierresZCsv = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-z-closures-csv");
         try {
+            // Retain the TPV manager contract, then match the stricter ZONA MARIAN entry gate.
             await requireTpvMarianManager(traceId);
+            await requireAdminPortalAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvLedgerTypeSupported("physical");
@@ -358,6 +360,7 @@ export const getMonthlyZClosuresCsv = webMethod(
         const traceId = makeTraceId("tpv-monthly-z-closures-csv");
         try {
             await requireTpvMarianManager(traceId);
+            await requireAdminPortalAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvLedgerTypeSupported("physical");
