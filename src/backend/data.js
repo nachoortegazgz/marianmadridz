@@ -6,7 +6,7 @@ movements separately from fiscal invoice records.
 /*
 =============================================================================
 MODULE: backend/data.js
-VERSION: v5021-TPV-PHYSICAL-LEDGER-SEPARATED
+VERSION: v5022-CITAS-DATETIME-NORMALIZATION
 REPO: https://github.com/nachoortegazgz/marianmadridz.git
 RESPONSIBILITY: Validación de esquemas CMS con rutas físicas TPV separadas
                 de las validaciones fiscales de documentos.
@@ -34,7 +34,7 @@ import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatF
 import { logger } from "backend/logger";
 import { MOVIMIENTOS_CAJA_PHYSICAL_FIELDS, readMovementField } from "backend/movimientosCajaFields";
 import { createActionableError } from "backend/errors/actionableError";
-import { readNonNegativeMinutes, parseAllowCombine, parseFiniteNumber, roundMoney } from "public/mmUtils";
+import { readNonNegativeMinutes, parseAllowCombine, parseFiniteNumber, roundMoney, isDateYmd } from "public/mmUtils";
 
 export { readMovementField };
 
@@ -160,6 +160,15 @@ function _normalizeCmsDateTime(item, fieldName) {
     let dateValue = value;
     if (value && typeof value === "object" && !(value instanceof Date) && value.$date) {
         dateValue = value.$date;
+    }
+    // CitasF2.dateYmd is physically DATETIME in the live CMS schema. Keep its
+    // logical YYYY-MM-DD input, but persist it as a valid Date at UTC midnight.
+    if (fieldName === "dateYmd" && typeof value === "string") {
+        const dateKey = value.trim();
+        if (!isDateYmd(dateKey)) {
+            _schemaError("dateYmd debe ser una fecha válida (YYYY-MM-DD)");
+        }
+        dateValue = dateKey + "T00:00:00.000Z";
     }
     const normalized = dateValue instanceof Date ? dateValue : new Date(dateValue);
     if (!(normalized instanceof Date) || Number.isNaN(normalized.getTime())) {
@@ -1458,7 +1467,7 @@ export async function ControlOperativo_beforeRemove(itemId) {
 // collection ID (not its display name); the current site uses the canonical CitasF2 ID.
 function _validateCitasF2Write(item, { insert = false } = {}) {
     _normalizeCmsDateTimes(item, [
-        "slotStart", "slotEnd",
+        "slotStart", "slotEnd", "dateYmd",
         "privacyNoticeAcceptedAt", "invoicingDate",
     ]);
     if (insert) assertCitasF2Insert(item);

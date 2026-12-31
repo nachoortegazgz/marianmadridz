@@ -610,7 +610,7 @@ El siguiente registro deriva de JSON schemaVersion 1.4.0. Incluye los 481 campos
 | `serviceId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:668 (READ_OR_QUERY); src/backend/booking/bookingCore.js:669 (REFERENCE); +256 coincidencias |
 | `resourceId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:563 (REFERENCE); src/backend/booking/bookingCore.js:564 (REFERENCE); +179 coincidencias |
 | `pairToken` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1231 (REFERENCE); src/backend/booking/bookingCore.js:1232 (REFERENCE); +216 coincidencias |
-| `dateYmd` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1848 (REFERENCE); src/backend/booking/bookingCore.js:1849 (REFERENCE); +33 coincidencias |
+| `dateYmd` | DATETIME | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1848 (REFERENCE); src/backend/booking/bookingCore.js:1849 (REFERENCE); +33 coincidencias |
 | `scheduleId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:566 (REFERENCE); src/backend/booking/bookingCore.js:567 (WRITE_OR_PROJECTION); +52 coincidencias |
 | `contactDetails` | OBJECT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1700 (REFERENCE); src/backend/booking/bookingCore.js:1702 (WRITE_OR_PROJECTION); +32 coincidencias |
 | `cashMovementId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1734 (REFERENCE); src/backend/booking/bookingCore.js:1962 (READ_OR_QUERY); +11 coincidencias |

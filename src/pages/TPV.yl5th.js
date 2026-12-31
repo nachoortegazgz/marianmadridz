@@ -2,8 +2,10 @@
  * Velo page code for the TPV HTML Component (#htmlTPV).
  *
  * The HTML iframe uses the MM_READY/MM_CONTEXT protocol.
- * Keep protocol handling and operational authorization in the public controller/backend.
- * This page only attaches the controller to the Wix HTML Component.
+ * Wix Members native page ACL is the only page-entry and UI-visibility gate.
+ * The public controller routes the iframe protocol; backend WebMethods retain
+ * operation-specific authorization and integrity guards. This page only attaches
+ * the controller to the Wix HTML Component.
  */
 import { initializeTpvPage } from "public/tpvPageController";
 

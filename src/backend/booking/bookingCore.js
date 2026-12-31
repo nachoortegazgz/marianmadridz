@@ -1,6 +1,6 @@
 /*
 MODULE: backend/booking/bookingCore.js
-VERSION: v5022-CONTROL-SERVICE-ID
+VERSION: v5023-CITAS-DATETIME-SLOT-QUERY
 BASE: v5020-CART-V2-ITEM-VALIDATION
 RESPONSIBILITY: Primitivas atomicas de reserva (simple y dual con gap),
 Bookings Writer V2, checkout Cart V2 de F1, locks, idempotencia,
@@ -99,6 +99,19 @@ function elevatedQueryFind(collection, queryFn) {
     return Promise.resolve(queryFn(dalQuery(collection))).then(function (q) {
         return q.find({ consistencyMode: "strong" });
     });
+}
+
+function _toCitasF2ApiItem(item) {
+    if (!item || typeof item !== "object") return item;
+    const output = { ...item };
+    const value = output[BOOKING_FIELDS.DATE_YMD];
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+        const localDate = getMadridLocalStringNoZ(value);
+        if (localDate) output[BOOKING_FIELDS.DATE_YMD] = localDate.slice(0, 10);
+    } else if (typeof value === "string") {
+        output[BOOKING_FIELDS.DATE_YMD] = value.trim().slice(0, 10);
+    }
+    return output;
 }
 
 /**
@@ -2759,7 +2772,7 @@ export async function _persistBooking(params, traceId) {
     const reconcileExisting = async (existingDoc) => {
         _assertCompatibleBookingProjection(existingDoc, doc, traceIdClean);
         if (p.insertOnly === true) {
-            return { created: false, item: existingDoc, existing: true, reconciled: false };
+            return { created: false, item: _toCitasF2ApiItem(existingDoc), existing: true, reconciled: false };
         }
 
         if (p.revision === undefined || p.revision === null) {
@@ -2858,7 +2871,7 @@ export async function _persistBooking(params, traceId) {
         delete updated._owner;
         delete updated.status;
         const item = await elevatedUpdate(CITAS_COL, updated);
-        return { created: false, item, existing: true, reconciled: true };
+        return { created: false, item: _toCitasF2ApiItem(item), existing: true, reconciled: true };
     };
 
     // A failed strong read is not equivalent to "no projection". Fail closed.
@@ -2870,8 +2883,8 @@ export async function _persistBooking(params, traceId) {
     }
 
     try {
-        const item = await elevatedInsert(CITAS_COL, doc);
-        return { created: true, item };
+        const item = await elevatedInsert(CITAS_COL, { ...doc });
+        return { created: true, item: _toCitasF2ApiItem(item || doc) };
     } catch (insertError) {
         if (!_isBookingUniqueCollision(insertError)) throw insertError;
 
@@ -2889,21 +2902,24 @@ export async function _persistBooking(params, traceId) {
 export async function _findExistingCitasForSlot(params) {
     const p = params || {};
     const serviceId = _safeTrim(p.serviceId);
-    const dateYmd = _safeTrim(p.dateYmd);
     const startDate = _toDateSafe(p.startDate);
     const endDate = _toDateSafe(p.endDate);
     const email = _safeTrim(p.email).toLowerCase();
     const memberId = _safeTrim(p.memberId);
     const contactId = _safeTrim(p.contactId);
 
-    if (!serviceId || !dateYmd || !startDate || !endDate || (!email && !memberId && !contactId)) {
+    if (!serviceId || !startDate || !endDate || (!email && !memberId && !contactId)) {
         return [];
     }
 
     const result = await elevatedQueryFind(CITAS_COL, function (q) {
+        // dateYmd is a legacy mixed-type CMS field (TEXT and DATETIME rows).
+        // Exact slot boundaries are canonical DATETIME fields and avoid missing
+        // existing projections when the stored dateYmd representation differs.
         return q
             .eq(BOOKING_FIELDS.SERVICE_ID, serviceId)
-            .eq(BOOKING_FIELDS.DATE_YMD, dateYmd)
+            .eq(BOOKING_FIELDS.SLOT_START, startDate)
+            .eq(BOOKING_FIELDS.SLOT_END, endDate)
             .limit(100);
     });
     const items = Array.isArray(result?.items) ? result.items : [];
