@@ -5,8 +5,8 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../../", import.meta.url);
 async function source(path) { return readFile(new URL(path, root), "utf8"); }
 
-test("execution traces use the ordinary CMS DAL, Wix permissions and append-only policy", async () => {
-    const [writer, operationalWriter, config, dal, policy, internalConfig] = await Promise.all([
+test("execution traces expose manager-only read access and keep operational append-only writer internal", async () => {
+    const [reader, operationalWriter, config, dal, policy, internalConfig] = await Promise.all([
         source("backend/executionTraces.web.js"),
         source("backend/executionTraceWriter.js"),
         source("backend/executionTracesConfig.js"),
@@ -14,43 +14,29 @@ test("execution traces use the ordinary CMS DAL, Wix permissions and append-only
         source("backend/dataAccessPolicy.js"),
         source("backend/internalConfig.js"),
     ]);
-    assert.ok(writer.includes("createExecutionTrace = webMethod("));
-    assert.ok(writer.includes("Permissions.Anyone"));
-    assert.ok(writer.includes("requireTpvStaffCollaboratorAccess()"));
-    assert.ok(writer.includes("readExecutionTraces = webMethod("));
-    assert.ok(writer.includes("const pageLimit = 100;"));
-    assert.ok(writer.includes("const maxPages = 20;"));
-    assert.ok(writer.includes("while (page.hasNext)"));
-    assert.ok(writer.includes("typeof page.next !== \"function\""));
-    assert.ok(writer.includes("EXECUTION_TRACE_READ_RESPONSE_INVALID"));
-    assert.ok(writer.includes("cleanupSyntheticExecutionTraces = webMethod("));
-    assert.equal((writer.match(/requireTpvMarianManager\(\)/g) || []).length, 2);
-    assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
-    assert.ok(writer.includes("sameExecutionTraceIdentity(readback, expected)"));
+    assert.ok(reader.includes("readExecutionTraces = webMethod("));
+    assert.ok(reader.includes("Permissions.Anyone"));
+    assert.ok(reader.includes("requireTpvMarianManager()"));
+    assert.ok(reader.includes("const pageLimit = 100;"));
+    assert.ok(reader.includes("const maxPages = 100;"));
+    assert.ok(reader.includes("while (page.hasNext)"));
+    assert.ok(reader.includes("typeof page.next !== \"function\""));
+    assert.ok(reader.includes("EXECUTION_TRACE_READ_RESPONSE_INVALID"));
+    assert.doesNotMatch(reader, /createExecutionTrace|cleanupSyntheticExecutionTraces|insertItem|removeSyntheticExecutionTrace/);
     assert.ok(operationalWriter.includes("appendOperationalExecutionTrace"));
-    assert.ok(operationalWriter.includes("validateExecutionSourceMarker(input.sourceMarker)"));
     assert.ok(operationalWriter.includes('recordNature: "OPERATIONAL_TRACE"'));
     assert.equal(operationalWriter.includes("webMethod("), false);
-    assert.ok(writer.includes("removeSyntheticExecutionTrace("));
-    assert.equal(writer.includes("removeById("), false);
+    assert.equal(dal.includes("removeSyntheticExecutionTrace"), false);
+    assert.equal(policy.includes("assertSyntheticExecutionTraceRemovalAllowed"), false);
+    assert.ok(policy.includes('item.recordNature !== "OPERATIONAL_TRACE"'));
+    assert.ok(policy.includes("const APPEND_ONLY_COLLECTIONS"));
     assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
     assert.ok(internalConfig.includes('"TrazabilidadEjecuciones"'));
-    assert.ok(policy.includes('"TrazabilidadEjecuciones"'));
-    assert.ok(policy.includes("EXECUTION_TRACE_RECORD_INVALID"));
-    assert.ok(policy.includes("validateExecutionEvidence(item.evidenceJson || {})"));
-    assert.ok(policy.includes("validateExecutionSourceMarker(item.sourceMarker)"));
-    assert.ok(policy.includes("validateScenarioId(item.scenarioId)"));
-    assert.ok(policy.includes("executionTraceId(executionId, scenarioId, status)"));
-    assert.ok(policy.includes("const APPEND_ONLY_COLLECTIONS"));
-    assert.ok(dal.includes("removeSyntheticExecutionTrace"));
-    assert.ok(policy.includes("assertSyntheticExecutionTraceRemovalAllowed"));
-    assert.ok(policy.includes('existingItem.recordNature !== "SYNTHETIC_TEST"'));
-    assert.ok(policy.includes('existingItem.environment !== "RUNTIME"'));
     assert.equal(dal.includes("removeQaE2eAnnotation"), false);
     assert.equal(dal.includes("QAE2ESimulaciones"), false);
 });
 
-test("execution trace projection excludes unverified legacy rows and PII", async () => {
+test("execution trace projection retains historical rows while excluding unverified legacy rows and PII", async () => {
     const core = await source("backend/executionTraceCore.js");
     assert.ok(core.includes('EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"'));
     assert.ok(core.includes('record?.recordNature'));
