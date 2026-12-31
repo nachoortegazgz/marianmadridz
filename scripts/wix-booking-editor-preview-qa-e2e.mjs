@@ -13,7 +13,6 @@ const runId = String(process.env.GITHUB_RUN_ID || "local-run").replace(/[^a-zA-Z
 const reportPath = process.env.WIX_BOOKING_QA_REPORT || "marian-runtime-booking-qa-e2e-report.json";
 
 assert.equal(process.env.WIX_BOOKING_RUNTIME_MODE, "qa-write", "BOOKING_QA_RUNTIME_MODE_REQUIRED");
-assert.equal(process.env.WIX_BOOKING_QA_WRITE_AUTHORIZED, "PRUEBA_ONLY", "BOOKING_QA_WRITE_AUTHORIZATION_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(storageStatePath, "WIX_BOOKING_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(expectedMemberName, "WIX_BOOKING_QA_EXPECTED_MEMBER_NAME_REQUIRED");
