@@ -1187,3 +1187,22 @@ test("TPV modal has an accessible name and description, traps keyboard focus, su
     assert.match(html, /returnFocus\.isConnected[\s\S]*?returnFocus\.focus\(\)/);
     assert.match(html, /\(focusable\[0\] \|\| \$\("modalDialog"\)\)\.focus\(\)/);
 });
+
+
+test("TPV payment numeric keypad is accessible, touch-sized and writes only to the existing payment amount input", async () => {
+    const html = await source("#htmlTPV.txt");
+    assert.match(html, /id="numericPadPanel"/);
+    assert.match(html, /id="numericPad" class="numeric-pad" role="group" aria-label="Teclado numérico del importe"/);
+    for (const key of ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "decimal", "backspace", "clear"]) {
+        assert.match(html, new RegExp('data-payment-key="' + key + '"'));
+    }
+    assert.match(html, /\$\("numericPad"\)\.querySelectorAll\("button\[data-payment-key\]"\)\.forEach/);
+    assert.match(html, /input\.dispatchEvent\(new Event\("input", \{ bubbles: true \}\)\)/);
+    assert.match(html, /separatorIndex >= 0 && value\.length - separatorIndex > 2/);
+    assert.match(html, /\$\("numericPadPanel"\)\.hidden = !canPreparePayment/);
+    assert.match(html, /button\.disabled = !canPreparePayment/);
+    assert.match(html, /\.numeric-key \{[\s\S]*?min-height: clamp\(48px, 6vw, 64px\)/);
+    assert.match(html, /\.numeric-key-clear \{ grid-column: 1 \/ -1/);
+    assert.doesNotMatch(html, /data-payment-key="[^"]+"[^>]*data-method=/);
+    assert.match(html, /const PAYMENT_METHODS = \["EFECTIVO", "TARJETA", "BIZUM"\]/);
+});

@@ -11,6 +11,13 @@
 - `tpvRefunds.web.js` + `tpvRefundCore.js`: cash refund workflow and refund invariants.
 - `tpvNativeCommerce.js`: Wix Orders/Order Transactions adapter; card/Bizum are externally confirmed and annotated, not PSP-captured.
 
+## Touch UI and native Wix wiring
+- `#htmlTPV.txt` is a touch-first modular grid. The payment keypad edits only the existing `paymentAmount` field and reuses the established validation/summary path; it does not introduce a CMS writer or new payment WebMethod.
+- Catalog services come from Wix Bookings Services V2; products/variants come from Stores Catalog V3; customer lookup comes from Wix CRM Contacts V5. Do not use `ServiciosCatalogo` or `ComplementosCatalogo` as an alternative sale-price authority.
+- Sale preparation uses the Wix tax calculator. Native orders and order transactions are the commerce record; the TPV CMS collections preserve its own intent, physical cash ledger, session projection, locks and audit.
+- V1 payment choices remain cash, externally confirmed card and externally confirmed Bizum. Card/Bizum are not captured by this widget and a Wix offline payment annotation is not PSP settlement.
+- UI control-to-WebMethod mapping, tenant collection counts, Bookings/Stores catalog ID reconciliation and remaining Runtime gaps are documented in [TPV UI / Wix reconciliation audit](../../../docs/audits/2026-12-31-tpv-ui-native-wix-reconciliation.md).
+
 ## Authorization
 WebMethods use `Permissions.Anyone` as transport only. Each protected method enforces the central backend guard. MEMBER and USER require an active Wix identity and server-side role lookup; STAFF is matched by the configured role ID, PROPIETARIO by the approved owner role and system Admin by its Wix role. USER token alone is not authorization. Bookings Staff is optional attribution, not an authorization source. Manager-only operations additionally require PROPIETARIO/Admin. Do not add a second frontend guard or role allowlist.
 
