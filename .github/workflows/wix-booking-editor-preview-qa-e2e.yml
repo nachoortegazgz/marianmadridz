@@ -27,7 +27,6 @@ jobs:
     timeout-minutes: 40
     env:
       WIX_BOOKING_RUNTIME_MODE: qa-write
-      WIX_BOOKING_QA_WRITE_AUTHORIZED: PRUEBA_ONLY
       WIX_BOOKING_QA_EXPECTED_MEMBER_NAME: "Nacho Ortega"
       WIX_BOOKING_QA_HUMAN_ANNOTATION: ${{ inputs.human_annotation }}
       WIX_BOOKING_QA_EDITOR_PREVIEW_URL: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
