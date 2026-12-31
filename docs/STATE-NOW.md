@@ -1,7 +1,7 @@
 # STATE NOW — Marian Madrid
 **Corte verificado:** 2026-12-31 04:36 Europe/Madrid  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama:** `main`  
-**HEAD:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`  
+**main HEAD:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2` (baseline de código antes de esta consolidación documental)  
 **PR abiertas:** 0 · **Issues abiertas:** 32 · **RELEASE:** **NO-GO**
 
 ## GitHub y CI
