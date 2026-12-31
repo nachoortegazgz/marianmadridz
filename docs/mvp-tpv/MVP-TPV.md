@@ -88,7 +88,7 @@ El widget usa el viewport real del HTML Component como referencia. En escritorio
 | Bridge | `src/public/tpvPageController.js` declara `SALE_COLLECT_PAYMENT` en `REQUEST_TYPES`; el router valida campos y llama al WebMethod. | Alineado |
 | Backend | `registrarCobroVentaPendiente` exige colaborador autorizado, sesión abierta, venta/pedido correlacionados, saldo, idempotencia y confirmación externa; comprueba el read-back del pedido Wix. | Alineado |
 | Pedido Wix | `addTpvNativeOfflinePayment` registra un pago offline en el mismo `orderId`; no captura fondos del datáfono/Bizum. | Alineado por código |
-| Colecciones TPV | La venta se actualiza en `TransaccionesTPV`; cada pago genera evento idempotente en `TPV_LOGICAL_PAGOS`; la auditoría se escribe mediante `appendTpvAudit` y la capa de repositorio. | Alineado por código |
+| Colecciones TPV | La venta se actualiza en `TransaccionesTPV`; cada pago genera evento lógico `TPV_LOGICAL_PAGOS` persistido físicamente en `MovimientosCaja` con secuencia/hash y proyección; la auditoría se escribe en `ControlOperativo` mediante `appendTpvAudit`. | Alineado por código |
 
 La secuencia admite un único medio por operación. La suma confirmada y conciliada determina `pendingBalanceMinor`, `paymentStatus` y `medioPago=MIXTO` cuando hay más de un medio. El backend no acepta un array con varios medios en `SALE_REGISTER`; los parciales se agregan en llamadas sucesivas con claves de intención distintas.
 
