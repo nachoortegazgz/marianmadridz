@@ -15,6 +15,7 @@ test("booking route discovery scans every frame and prioritizes catalog, service
                     evaluateAll: async () => [
                         "https://www.marianmadrid.es/booking-calendar/dual?rc=test-site",
                         "https://www.marianmadrid.es/other?rc=test-site",
+                        "https://www.marianmadrid.es/reserva-online?rc=test-site",
                     ],
                 }),
             },
@@ -31,6 +32,7 @@ test("booking route discovery scans every frame and prioritizes catalog, service
 
     assert.deepEqual(await collectBookingPreviewLinks(page), [
         "https://www.marianmadrid.es/catalogo?rc=test-site",
+        "https://www.marianmadrid.es/reserva-online?rc=test-site",
         "https://www.marianmadrid.es/service-page/simple?rc=test-site",
         "https://www.marianmadrid.es/booking-calendar/dual?rc=test-site",
         "https://www.marianmadrid.es/other?rc=test-site",
@@ -45,6 +47,7 @@ test("booking route discovery opens visible Catálogo or Reserva online menu ite
     };
     const page = {
         frames: () => [{
+            locator: () => ({ count: async () => 0 }),
             getByRole: (role, options) => {
                 calls.push({ role, name: String(options.name) });
                 return {
@@ -84,6 +87,7 @@ test("booking route discovery falls back to the same-origin /reserva-online rout
 test("booking route discovery does not click hidden or ambiguous Catálogo controls", async () => {
     const page = {
         frames: () => [{
+            locator: () => ({ count: async () => 0 }),
             getByRole: () => ({
                 count: async () => 2,
                 nth: () => ({ isVisible: async () => false, click: async () => assert.fail("must not click") }),
