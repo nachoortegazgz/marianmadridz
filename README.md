@@ -13,7 +13,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Última consolidación Git
 
-El estado operativo, deuda y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). Último HEAD documental verificado: `629cb96bb0ffa4799b304bd5293b9e55e35ecd4e`; el último baseline de código funcional es `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`. PR #2293, #2292 y #2294 son exclusivamente documentales. En el HEAD documental, Backend offline quality gates [52896919941](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919941) y Documentation quality [52896919919](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896919919) terminaron SUCCESS. El último Wix platform guards PASS corresponde al SHA funcional `7cf91d1...`.
+El estado operativo, deuda y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). Último HEAD documental verificado: `3375b4aaf5ecd2023f79608843df71c7775c5593`; el último baseline de código funcional es `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`. PR #2292, #2293, #2294, #2295 y #2297 son exclusivamente documentales. En el HEAD documental, Backend offline quality gates [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) y Documentation quality [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876) terminaron SUCCESS. El último Wix platform guards PASS corresponde al SHA funcional `7cf91d1...`.
 
 No usar los SHA históricos de auditorías anteriores como HEAD actual. CI no demuestra sincronización con Wix, publicación, Runtime autenticado ni aceptación E2E.
 
