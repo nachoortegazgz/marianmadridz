@@ -21,6 +21,8 @@
 - [Reconciliación de documentación obsoleta — 2026-12-29](audits/2026-12-29-obsolete-docs-reconciliation.md) — estado único, histórico archivado y directrices alineadas.
 - [Consolidación del gobierno documental IA](audits/2026-12-29-ai-documentation-governance.md) — autoridad, procedimiento, evidencia y continuidad.
 
+- [Consolidación GitHub y limpieza de deuda (2026-12-31)](audits/2026-12-31-github-state-revalidation.md) — HEAD actual, PR/CI, cambios recientes de reservas y TPV, deuda residual y límites de Runtime.
+
 ## Auditorías vigentes — 2026-12-30
 - [Revalidación GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md) — HEAD/PR, falta de evidencia de conexión GitHub Integration, cuatro Custom Embeds, 45 colecciones, Data Permissions y campos Members sensibles; issues #2254/#2255.
 - [Revalidación P0 de Wix Automations](audits/2026-12-30-wix-automation-p0-revalidation.md) — inventario de 166 automatizaciones, 14 ACTIVE, dos tareas Agent Maker sin run history accesible por API; issue #520.
