@@ -224,7 +224,7 @@ test("obsolete Sandbox-dependent Bookings write runner and fail-closed workflow 
     await assert.rejects(access(bookingRuntimeRunnerUrl), { code: "ENOENT" });
 });
 
-test("Editor Preview Bookings write E2E is manual, human-annotated and keeps no-payment/no-notification gates", async () => {
+test("Editor Preview Bookings write E2E allows optional human annotation and keeps no-payment/no-notification gates", async () => {
     const [workflow, runner] = await Promise.all([
         readFile(editorBookingWorkflowUrl, "utf8"),
         readFile(editorBookingRunnerUrl, "utf8"),
