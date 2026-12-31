@@ -46,7 +46,7 @@ Los registros de QA deben llevar naturaleza sintética y correlación completa: 
 
 - Los contratos offline y la suite de CI se revisan con el resultado del workflow asociado al HEAD del PR.
 - Una anotación sintética creada en CMS `TrazabilidadEjecuciones` y leída de vuelta prueba solo esa escritura/lectura CMS. Su gate de exportación sigue `EXECUTION_TRACES_SYNC_ENABLED=false`.
-- El archivo de prueba preparado localmente no acredita una carga ni un read-back de SharePoint.
+- El artefacto sintético `PRUEBA-20261231-WIX-SP-ANNOT-001.json` existe en `QA_Annotations/2026/12`, fue actualizado a versión 3.0 y se recuperó de nuevo. El SHA-256 de los bytes recuperados es `5c1e8c122d980f9bb6e9f61f2d34cc68e65901ea1a436fa0c6c8f77fea9b7a47`; Wix CMS conserva el mismo hash, `scenarioId` alineado y `PASS_DELEGATED_SHAREPOINT_READBACK`. Esto prueba el read-back delegado del archivo, no el writer app-only.
 - La escritura app-only del writer Wix → Graph, la ejecución Runtime autenticada, la ACL efectiva de la página y la conciliación de venta/pago/caja reales permanecen NOT RUN hasta disponer de Preview aislado, credenciales app-only configuradas y evidencias de read-back.
 - No se ejecutan pruebas con operaciones de negocio reales para suplir evidencia faltante.
 
