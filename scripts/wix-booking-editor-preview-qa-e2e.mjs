@@ -73,14 +73,14 @@ function normalizeText(value) {
     return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 function _maskEmail(value) {
-    return String(value || "").replace(/\\b[A-Z0-9._%+-]+@([A-Z0-9.-]+\\.[A-Z]{2,})\\b/gi,
+    return String(value || "").replace(/\b[A-Z0-9._%+-]+@([A-Z0-9.-]+\.[A-Z]{2,})\b/gi,
         (_match, domain) => "n***@" + domain);
 }
 function maskSnapshotPii(value) {
     if (typeof value === "string") {
         return _maskEmail(value)
-            .replace(/\\b(?:\\+?\\d[\\d\\s().-]{7,}\\d)\\b/g, "[REDACTED_PHONE]")
-            .replace(/Bearer\\s+\\S+/gi, "Bearer [REDACTED]");
+            .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[REDACTED_PHONE]")
+            .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]");
     }
     if (Array.isArray(value)) return value.map(maskSnapshotPii);
     if (value && typeof value === "object") {
@@ -93,7 +93,7 @@ function safeError(error) {
         name: String(error?.name || "Error"),
         code: String(error?.code || ""),
         message: maskSnapshotPii(String(error?.message || error)
-            .replace(/https?:\\/\\/\\S+/gi, "[REDACTED_URL]")).slice(0, 2000),
+            .replace(/https?:\/\/\S+/gi, "[REDACTED_URL]")).slice(0, 2000),
         diagnostics: error?.diagnostics ? maskSnapshotPii(error.diagnostics) : null,
     };
 }
@@ -124,9 +124,7 @@ async function clickPreviewLinkByPath(page, pathSuffix, label, timeoutMs = 30000
     while (Date.now() < deadline && !clicked) {
         for (const candidate of page.frames()) {
             try {
-                const links = candidate.locator("a").filter({
-                    has: candidate.locator("text=" + label),
-                });
+                const links = candidate.locator("a").filter({ hasText: label });
                 const count = await links.count();
                 for (let index = 0; index < count; index += 1) {
                     const link = links.nth(index);
@@ -434,11 +432,11 @@ try {
     // Follow the exact catalog anchor exposed by the Preview shell. Direct
     // navigation to Wix Preview subroutes can return an HTTP error before the
     // client-side router has initialized.
-    page = await clickPreviewLinkByPath(page, "/reserva-online", /cat[aá]logo|reserva\\s*online|reservar/i, 30000).catch(async () => {\n        await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "catalog");\n        return page;\n    });
+    page = await clickPreviewLinkByPath(page, "/reserva-online", /cat[aá]logo|reserva\s*online|reservar/i, 30000).catch(async () => {\n        await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "catalog");\n        return page;\n    });
     await page.waitForTimeout(3000);
     page = await clickPreviewLinkByPath(page, "/service-page/balayage-signature-degradado-natural", "Leer más", 30000);
     await page.waitForTimeout(3000);
-    page = await clickPreviewText(page, /cat[aá]logo|reserva\\s*online|reservar/i, "Reserva online", 25000);
+    page = await clickPreviewText(page, /cat[aá]logo|reserva\s*online|reservar/i, "Reserva online", 25000);
     await page.waitForTimeout(4000);
     await ensureServiceIdInPreviewFrame(page);
     const frame = await findBookingFrame(page);
