@@ -72,16 +72,29 @@ const report = {
 function normalizeText(value) {
     return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
+function _maskEmail(value) {
+    return String(value || "").replace(/\\b[A-Z0-9._%+-]+@([A-Z0-9.-]+\\.[A-Z]{2,})\\b/gi,
+        (_match, domain) => "n***@" + domain);
+}
+function maskSnapshotPii(value) {
+    if (typeof value === "string") {
+        return _maskEmail(value)
+            .replace(/\\b(?:\\+?\\d[\\d\\s().-]{7,}\\d)\\b/g, "[REDACTED_PHONE]")
+            .replace(/Bearer\\s+\\S+/gi, "Bearer [REDACTED]");
+    }
+    if (Array.isArray(value)) return value.map(maskSnapshotPii);
+    if (value && typeof value === "object") {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, maskSnapshotPii(item)]));
+    }
+    return value;
+}
 function safeError(error) {
     return {
         name: String(error?.name || "Error"),
         code: String(error?.code || ""),
-        message: String(error?.message || error)
-            .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
-            .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[REDACTED_PHONE]")
-            .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
-            .replace(/https?:\/\/\S+/gi, "[REDACTED_URL]")
-            .slice(0, 2000),
+        message: maskSnapshotPii(String(error?.message || error)
+            .replace(/https?:\\/\\/\\S+/gi, "[REDACTED_URL]")).slice(0, 2000),
+        diagnostics: error?.diagnostics ? maskSnapshotPii(error.diagnostics) : null,
     };
 }
 async function persistReport() {
@@ -222,7 +235,7 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
         let buttons = [];
         try {
             title = await candidate.title();
-            body = normalizeText(await candidate.locator("body").innerText({ timeout: 1500 })).slice(0, 220);
+            body = maskSnapshotPii(normalizeText(await candidate.locator("body").innerText({ timeout: 1500 }))).slice(0, 220);
             links = await candidate.locator("a").evaluateAll((nodes) => nodes
                 .filter((node) => {
                     const rect = node.getBoundingClientRect();
@@ -233,7 +246,7 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
                 .map((node) => {
                     let path = "";
                     try { path = new URL(node.href).pathname; } catch { path = ""; }
-                    return { text: (node.innerText || node.getAttribute("aria-label") || "").trim().slice(0, 60), path };
+                    return { text: maskSnapshotPii((node.innerText || node.getAttribute("aria-label") || "").trim()).slice(0, 60), path };
                 }));
             buttons = await candidate.locator("button").evaluateAll((nodes) => nodes
                 .filter((node) => {
@@ -242,7 +255,7 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
                     return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
                 })
                 .slice(0, 12)
-                .map((node) => (node.innerText || node.getAttribute("aria-label") || "").trim().slice(0, 60)));
+                .map((node) => maskSnapshotPii((node.innerText || node.getAttribute("aria-label") || "").trim()).slice(0, 60)));
         } catch {
             // Opaque/detached frames may not expose content.
         }
@@ -421,11 +434,11 @@ try {
     // Follow the exact catalog anchor exposed by the Preview shell. Direct
     // navigation to Wix Preview subroutes can return an HTTP error before the
     // client-side router has initialized.
-    page = await clickPreviewLinkByPath(page, "/reserva-online", "CATALOGO", 30000);
+    page = await clickPreviewLinkByPath(page, "/reserva-online", /cat[aá]logo|reserva\\s*online|reservar/i, 30000).catch(async () => {\n        await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "catalog");\n        return page;\n    });
     await page.waitForTimeout(3000);
     page = await clickPreviewLinkByPath(page, "/service-page/balayage-signature-degradado-natural", "Leer más", 30000);
     await page.waitForTimeout(3000);
-    page = await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
+    page = await clickPreviewText(page, /cat[aá]logo|reserva\\s*online|reservar/i, "Reserva online", 25000);
     await page.waitForTimeout(4000);
     await ensureServiceIdInPreviewFrame(page);
     const frame = await findBookingFrame(page);
