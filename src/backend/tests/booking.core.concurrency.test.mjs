@@ -1244,3 +1244,51 @@ test("RES-28 sparse projection preserves known contact and metadata fields", asy
   assert.equal(stored.meta.checkoutUrl, "https://checkout.wix.com/cart/test");
   assert.equal(stored.meta.channelType, "ONLINE");
 });
+
+
+test('BCORE-PER-08 existing slot lookup is independent of mixed CitasF2.dateYmd storage types', async () => {
+  wixDataMock._reset();
+  const startDate = new Date('2026-12-31T10:00:00.000Z');
+  const endDate = new Date('2026-12-31T10:30:00.000Z');
+  const legacyRows = [
+    {
+      _id: 'citas-date-text-001',
+      bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa0001',
+      serviceId: SVC,
+      dateYmd: '2026-12-31',
+      slotStart: new Date(startDate),
+      slotEnd: new Date(endDate),
+      bookingType: 'SIMPLE',
+      bookingStatus: 'CONFIRMED',
+      resourceId: RES_A,
+      contactDetails: { email: 'ana@example.com' },
+    },
+    {
+      _id: 'citas-date-datetime-001',
+      bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa0002',
+      serviceId: SVC,
+      dateYmd: new Date('2026-12-30T23:00:00.000Z'),
+      slotStart: new Date(startDate),
+      slotEnd: new Date(endDate),
+      bookingType: 'SIMPLE',
+      bookingStatus: 'CONFIRMED',
+      resourceId: RES_A,
+      contactDetails: { email: 'ana@example.com' },
+    },
+  ];
+  wixDataMock._store.set(CITAS, legacyRows);
+
+  const found = await BC._findExistingCitasForSlot({
+    serviceId: SVC,
+    dateYmd: '2026-12-31',
+    startDate,
+    endDate,
+    email: 'ana@example.com',
+  });
+
+  assert.deepEqual(
+    found.map((row) => row.bookingId).sort(),
+    legacyRows.map((row) => row.bookingId).sort(),
+    'slot lookup must find both legacy TEXT and DATETIME dateYmd rows using canonical slot boundaries'
+  );
+});
