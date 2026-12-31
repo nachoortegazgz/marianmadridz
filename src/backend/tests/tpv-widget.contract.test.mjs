@@ -1153,3 +1153,27 @@ test("TPV payment numeric keypad is accessible, touch-sized and writes only to t
     assert.doesNotMatch(html, /data-payment-key="[^"]+"[^>]*data-method=/);
     assert.match(html, /const PAYMENT_METHODS = \["EFECTIVO", "TARJETA", "BIZUM"\]/);
 });
+
+
+test("TPV operation controls use accessible icon tiles without changing their wired IDs", async () => {
+    const html = await source("#htmlTPV.txt");
+    const operationIds = [
+        "cashIn", "cashOut", "refund", "cashSummary", "audit",
+        "exportMovements", "exportAudit", "exportZCurrent",
+        "exportZMonthly", "printLast", "ticketX", "ticketZ",
+    ];
+    for (const id of operationIds) {
+        const button = html.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>[\\s\\S]*?<\\/button>'));
+        assert.ok(button, "operation button must remain present: " + id);
+        assert.match(button[0], /class="[^"]*operation-tile/);
+        assert.match(button[0], /aria-label="[^"]+"/);
+        assert.match(button[0], /<svg class="operation-icon"/);
+        assert.match(button[0], /<span class="sr-only">/);
+    }
+    assert.match(html, /id="behance-retail-pos-layout"/);
+    assert.match(html, /id="cashIn"[^>]*aria-label="Cobro por otro concepto/);
+    assert.match(html, /id="cashOut"[^>]*aria-label="Pago por otro concepto/);
+    assert.match(html, /id="printLast"[^>]*aria-label="Imprimir último ticket/);
+    assert.match(html, /id="ticketX"[^>]*aria-label="Control X"/);
+    assert.match(html, /id="ticketZ"[^>]*aria-label="Cierre Z"/);
+});
