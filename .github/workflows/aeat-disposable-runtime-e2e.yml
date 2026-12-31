@@ -77,7 +77,7 @@ jobs:
           python -c "import json; d=json.load(open('/tmp/aeat-health.json')); assert d == {'ok': True, 'environment': 'TEST_EXTERNAL'}, d"
       - name: Verify API refuses every external submission while transport is disabled
         run: |
-          status=$(curl --silent --output /tmp/aeat-disabled.json --write-out '%{http_code}' -X POST http://127.0.0.1:10000/v1/jobs)
+          status=$(curl --silent --output /tmp/aeat-disabled.json --write-out '%{http_code}' -X POST -H 'X-MM-Key-Id: wix-test' -H 'X-MM-Timestamp: 1800000000' -H 'X-MM-Nonce: QA_PLACEHOLDER_NONCE_0001' -H 'X-MM-Signature: QA_PLACEHOLDER_SIGNATURE' http://127.0.0.1:10000/v1/jobs)
           test "$status" = "503"
           grep -q 'AEAT_EXTERNAL_COMMUNICATIONS_DISABLED' /tmp/aeat-disabled.json
       - name: Verify database schema was initialized by the live API
