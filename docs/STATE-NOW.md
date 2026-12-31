@@ -1,7 +1,7 @@
-# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2306)
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2309)
 
-**main HEAD observado antes de esta PR documental:** `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
-**Último baseline de código funcional:** `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (fix `operationTimestamp` PR #2300; PR #2304/#2306 añaden cobertura contractual).
+**main HEAD verificado tras PR #2309:** `86623f506ea51396929de44bc23b3015a53d36e3`.
+**HEAD funcional consolidado:** `86623f506ea51396929de44bc23b3015a53d36e3` (PR #2309 integra teclado numérico, interfaz táctil modular y conciliación documental).
 **PR abiertas al corte:** **0**. **Issues abiertas:** 32. **RELEASE: NO-GO.**
 
 ## GitHub y CI
@@ -12,6 +12,7 @@ PR integradas:
 - #2300 fix de timestamp TPV `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`.
 - #2304 test contractual `1c65574bd2e6131d7a01cae35c542c25f638147f`.
 - #2306 test contractual acotado `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
+- #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
 
 CI del HEAD exacto `bdccc78335c834b34be36af6ce34c3b37b2526e5`:
 - Backend offline quality gates: [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) — SUCCESS (push main).
@@ -24,10 +25,12 @@ La protección de `main` no está verificada: la integración GitHub devolvió H
 - PR #2285 retiró la generación/eliminación de trazas sintéticas y los marcadores QA automáticos; se conserva lectura histórica.
 - PR #2288 incorporó capacidades de interfaz TPV derivadas en backend; los WebMethods conservan autorización server-side independiente.
 - PR #2291 añadió nombres accesibles a seis controles dinámicos TPV y contratos de accesibilidad/Wix Apps.
+- PR #2309 auditó 56 botones estáticos (33 IDs únicos); el único ID sin listener es `tabPersonalizada`, deshabilitado deliberadamente. Añadió teclado numérico accesible para `#paymentAmount` y rediseño táctil modular.
 - PR #2300 declara un único `operationTimestamp` en `registrarVentaCore`; metadatos de venta y payment intents reutilizan esa instancia.
 - PR #2304/#2306 añadieron contrato para el timestamp compartido. La prueba duplicó una aserción equivalente en dos rangos; esta PR documental/test elimina la aserción redundante y conserva la más estricta, dentro de `paymentSelection`.
 - PR #1959/#1962: tender offline/mixto/no conciliado deriva a `MANUAL_REVIEW_REQUIRED`; #1918 sigue pendiente de Runtime/read-after-write, retry incierto, idempotencia y conciliación end-to-end.
 - La deuda de SDK Wix/lockfile y catálogo legado permanece delimitada; no eliminar paquetes sin reconciliación con módulos instalados y read-back CMS.
+- Conciliación live Wix 2026-12-31: Bookings Services V2 70 visibles (70/70 IDs en `ServiciosCatalogo`; 24 adicionales CMS marcados `clientHidden=true`); Stores Catalog V3 24 productos; 34 add-ons nativos coincidentes y 37 IDs CMS no referenciados por servicios visibles. `TransaccionesTPV` contiene 8 filas QA simuladas; `MovimientosCaja` 1 evidencia QA; `CajaActual` y `HistoricoCierresZ` devolvieron 0; `ControlOperativo` 194; `CitasF2` 24. Detalle: [auditoría TPV UI / Wix 2026-12-31](audits/2026-12-31-tpv-ui-native-wix-reconciliation.md).
 
 ## Estado Wix y aceptación
 
