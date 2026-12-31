@@ -1995,35 +1995,39 @@ export async function cleanAuditLogs() {
             if (controlType === CONTROL_TYPE.ALERT && remaining > 0) {
                 for (const status of ["COMPLETED", "CLOSED", "RESOLVED"]) {
                     if (remaining <= 0) break;
-                    const legacyResponse = await dalQuery(collection)
+                    let legacyPage = await dalQuery(collection)
                         .eq("controlType", CONTROL_TYPE.ALERT)
                         .eq("status", status)
                         .lt("_createdDate", cutoff)
                         .ascending("_createdDate")
-                        .limit(Math.min(remaining, 100))
+                        .limit(100)
                         .find({ consistencyMode: "strong" });
-                    const legacyRows = (legacyResponse?.items || []).filter((item) =>
-                        item?.expiresAt === undefined ||
-                        item?.expiresAt === null ||
-                        item?.expiresAt === ""
-                    );
-                    for (const item of legacyRows) {
-                        if (remaining <= 0) break;
-                        remaining--;
-                        try {
-                            const removed = await dalPurgeExpiredControlOperativoItem(
-                                item._id,
-                                CONTROL_TYPE.ALERT,
-                                cutoff
-                            );
-                            if (removed?.deleted === true) result.removed++;
-                            else result.retained++;
-                        } catch (error) {
-                            result.failed++;
-                            if (result.errors.length < 10) {
-                                result.errors.push({ code: error?.code || "CONTROL_OPERATIVO_LEGACY_ALERT_PURGE_FAILED" });
+                    while (legacyPage && remaining > 0) {
+                        const legacyRows = (legacyPage.items || []).filter((item) =>
+                            item?.expiresAt === undefined ||
+                            item?.expiresAt === null ||
+                            item?.expiresAt === ""
+                        );
+                        for (const item of legacyRows) {
+                            if (remaining <= 0) break;
+                            remaining--;
+                            try {
+                                const removed = await dalPurgeExpiredControlOperativoItem(
+                                    item._id,
+                                    CONTROL_TYPE.ALERT,
+                                    cutoff
+                                );
+                                if (removed?.deleted === true) result.removed++;
+                                else result.retained++;
+                            } catch (error) {
+                                result.failed++;
+                                if (result.errors.length < 10) {
+                                    result.errors.push({ code: error?.code || "CONTROL_OPERATIVO_LEGACY_ALERT_PURGE_FAILED" });
+                                }
                             }
                         }
+                        if (typeof legacyPage.hasNext !== "function" || !legacyPage.hasNext()) break;
+                        legacyPage = await legacyPage.next();
                     }
                 }
             }
