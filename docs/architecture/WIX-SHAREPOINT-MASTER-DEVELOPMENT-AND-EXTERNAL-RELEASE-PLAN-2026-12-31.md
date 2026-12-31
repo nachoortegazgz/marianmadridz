@@ -122,11 +122,11 @@ Desfase normal estimado ≈ 1 h 15 min, no SLA garantizado. Los valores son los 
 | Writer Wix | código y contrato documentados | desplegar solo tras app-only preflight, rutas y proyecciones aprobadas |
 | Cron job | código documentado | verificar configuración publicada y scheduler real |
 | Power Automate | no configurado ni requerido para writer | opcional alertas/conciliación después del writer; no duplicar extracción |
-| Read-back SHA | archivo QA existente leído de vuelta con Graph delegado | contenido JSON legible; hash calculado sobre bytes de respuesta: `1f98671391b445c0da322f4773352ba22ece74b337c36c75127852aed84e68ce`; no equivale a writer app-only |
-| ACL/retención | no acreditadas | revisión M365 de sitio, biblioteca, herencia, etiquetas y retención |
+| Read-back SHA | archivo QA existente leído de vuelta con Graph delegado | contenido JSON legible; hash calculado sobre bytes de respuesta: `5c1e8c122d980f9bb6e9f61f2d34cc68e65901ea1a436fa0c6c8f77fea9b7a47`; no equivale a writer app-only |
+| ACL/retención | QA_Annotations inspeccionada: 5 permisos explícitos (owner, read, write, write, read), no heredados; identidades no resueltas | revisar permisos de toda la biblioteca, principal app-only, herencia, etiquetas y retención |
 | Aprobación privacidad/gestoría | pendiente por dominio | aprobar explícitamente matriz y minimización antes de datos personales/fiscales |
 
-**No se ha cambiado ningún secreto ni permiso externo en esta intervención.** No se debe fingir configuración app-only ni inferirla de la existencia del site/drive. El sitio Wix figura Draft en el contexto consultado; no se ha publicado la versión del repositorio.
+La consulta de permisos de `QA_Annotations` devolvió cinco asignaciones explícitas (un owner, dos read y dos write; `inheritedFrom` ausente en las cinco). El conector no resolvió sus principales en la salida resumida, por lo que no se atribuyen al writer app-only. **No se ha cambiado ningún secreto ni permiso externo en esta intervención.** No se debe fingir configuración app-only ni inferirla de la existencia del site/drive. El sitio Wix figura Draft en el contexto consultado; no se ha publicado la versión del repositorio.
 
 ### Contrato mínimo de secretos (nombres lógicos)
 
@@ -172,7 +172,7 @@ Ninguna fase habilita automáticamente la siguiente. Laboral, fiscal, contabilid
 | Power Automate alerts | M365 | alerta sin escribir CMS/archivos fuente | NOT RUN |
 | Privacy review | gobernanza | aprobación por carpeta/campo | pendiente |
 
-La anotación sintética creada previamente en `TrazabilidadEjecuciones` fue leída de vuelta en Wix CMS (HTTP 200, totalCount 1). Esa colección tiene `EXECUTION_TRACES_SYNC_ENABLED=false`; por tanto, no es prueba de exportación automática. Un JSON local preparado con SHA-256 no es prueba de upload/read-back en SharePoint. El archivo `PRUEBA-20261231-WIX-SP-ANNOT-001.json` ya existe en `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12` y se recuperó correctamente mediante Graph delegado; el contenido marca `SYNTHETIC_TEST`, `testOnly=true`, `businessData=false` y `CREATED_PENDING_SHAREPOINT_READBACK`. El artefacto tiene versión Graph 2.0. Este read-back delegado acredita el archivo y la ruta, pero no demuestra que lo haya creado el writer Wix app-only, ni que se haya comparado el hash de bytes en el mismo proceso de escritura. El canario app-only sigue pendiente.
+La anotación sintética creada previamente en `TrazabilidadEjecuciones` fue leída de vuelta en Wix CMS (HTTP 200, totalCount 1). Esa colección tiene `EXECUTION_TRACES_SYNC_ENABLED=false`; por tanto, no es prueba de exportación automática. Un JSON local preparado con SHA-256 no es prueba de upload/read-back en SharePoint. El archivo `PRUEBA-20261231-WIX-SP-ANNOT-001.json` ya existe en `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12` y se recuperó correctamente mediante Graph delegado; el contenido marca `SYNTHETIC_TEST`, `testOnly=true`, `businessData=false` y `CREATED_PENDING_SHAREPOINT_READBACK`. El artefacto tiene versión Graph 3.0. Este read-back delegado acredita el archivo y la ruta, pero no demuestra que lo haya creado el writer Wix app-only, ni que se haya comparado el hash de bytes en el mismo proceso de escritura. El canario app-only sigue pendiente.
 
 ## 10. Datos ausentes, deuda y bloqueos
 
