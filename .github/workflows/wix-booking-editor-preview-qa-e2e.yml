@@ -84,23 +84,19 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
-      - name: Validate runner, marker and notification gate
+      - name: Validate runner and notification gate
         run: |
           set -euo pipefail
           node --check scripts/wix-booking-editor-preview-qa-e2e.mjs
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           import { readFile } from "node:fs/promises";
-          import { createQaRecordMarker, isQaMarker } from "./scripts/qaRecordMarker.js";
-          const marker = createQaRecordMarker({ idempotencyKey: "workflow-contract:PRUEBA-ONLY", occurredAt: new Date("2026-12-29T12:00:00Z") });
-          assert.ok(isQaMarker(marker), "QA_MARKER_INVALID");
-          assert.match(marker, /^PRUEBA-20261229-[A-Z0-9]{7}$/);
           const config = await readFile("src/backend/internalConfig.js", "utf8");
           assert.match(config, /BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED\s*=\s*false/, "BOOKING_NOTIFICATIONS_MUST_REMAIN_DISABLED");
-          console.log("QA_MARKER_AND_NOTIFICATION_GATES=PASS");
+          console.log("BOOKING_NOTIFICATION_GATE=PASS");
           NODE
 
-      - name: Run annotated dual F1/F2 booking E2E and inspect My Bookings
+      - name: Run dual F1/F2 booking E2E and inspect My Bookings
         run: |
           set -euo pipefail
           test "$WIX_BOOKING_RUNTIME_MODE" = "qa-write"
@@ -131,7 +127,6 @@ jobs:
           const r = JSON.parse(await readFile("marian-runtime-booking-editor-preview-qa-e2e-report.json", "utf8"));
           console.log("## Wix Bookings Editor Preview QA E2E — PRUEBA only");
           console.log("- Result: " + r.result);
-          console.log("- Marker: " + r.marker);
           console.log("- Booking result: " + r.bookingResult);
           console.log("- Service: " + r.service);
           console.log("- Selected add-ons: " + r.selectedAddOnCount);
