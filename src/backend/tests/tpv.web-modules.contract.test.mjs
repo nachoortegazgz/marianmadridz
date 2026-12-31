@@ -1569,22 +1569,17 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 });
 
 
-test("TPV runtime E2E runner no longer writes synthetic execution trace annotations", async () => {
-    const [controller, writer, runner, core, config] = await Promise.all([
+test("TPV bridge and runtime E2E expose no synthetic execution trace write path", async () => {
+    const [controller, reader, runner, core, config] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         source("executionTraces.web.js"),
         readFile(new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url), "utf8"),
         source("executionTraceCore.js"),
         source("executionTracesConfig.js"),
     ]);
-    assert.ok(controller.includes('import { createExecutionTrace } from "backend/executionTraces.web"'));
-    assert.ok(controller.includes('"EXECUTION_TRACE_CREATE"'));
-    assert.ok(writer.includes("Permissions.Anyone"));
-    assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
-    assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
-    assert.ok(writer.includes("sameExecutionTraceIdentity"));
-    assert.ok(writer.includes("removeSyntheticExecutionTrace("));
-    assert.doesNotMatch(writer, /removeById\(|elevatedRemove|items\.remove/);
+    assert.doesNotMatch(controller, /createExecutionTrace|EXECUTION_TRACE_CREATE/);
+    assert.ok(reader.includes("readExecutionTraces = webMethod("));
+    assert.doesNotMatch(reader, /createExecutionTrace|cleanupSyntheticExecutionTraces|removeSyntheticExecutionTrace/);
     assert.doesNotMatch(runner, /EXECUTION_TRACE_CREATE|persistExecutionTrace|executionTraces/);
     assert.ok(core.includes('EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"'));
     assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
