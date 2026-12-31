@@ -98,9 +98,23 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
-test("retired Bookings QA write workflow remains absent", async () => {
-    const retiredWorkflow = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
-    await assert.rejects(access(retiredWorkflow), { code: "ENOENT" });
+test("obsolete Test Site write workflow is retired and Editor Preview writes require explicit human authorization", async () => {
+    await assert.rejects(
+        access(new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url)),
+        { code: "ENOENT" },
+    );
+    await assert.rejects(
+        access(new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url)),
+        { code: "ENOENT" },
+    );
+    const manualWorkflow = readFileSync(new URL("../../../.github/workflows/wix-booking-editor-preview-qa-e2e.yml", import.meta.url), "utf8");
+    assert.match(manualWorkflow, /^  workflow_dispatch:/m);
+    assert.doesNotMatch(manualWorkflow, /^  pull_request:/m);
+    assert.match(manualWorkflow, /human_annotation:[\\s\\S]*required:\\s*true/);
+    assert.match(manualWorkflow, /authorize_shared_cms_write:[\\s\\S]*required:\\s*true[\\s\\S]*default:\\s*false/);
+    assert.match(manualWorkflow, /if: inputs\\.authorize_shared_cms_write == true/);
+    assert.match(manualWorkflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION/);
+    assert.match(manualWorkflow, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
