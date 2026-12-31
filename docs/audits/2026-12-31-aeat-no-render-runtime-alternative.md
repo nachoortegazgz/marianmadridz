@@ -1,7 +1,7 @@
 # Alternativa de Runtime AEAT QA sin Render
 
 **Fecha:** 2026-12-31  
-**Estado:** alternativa de CI implementada en PR #2355; ejecución CI aún no observada en el momento de esta auditoría.
+**Estado:** Runtime interno efímero verificado PASS en GitHub Actions, run `53027612682` (push) y run `53027623461` (pull_request). No acredita Wix Runtime ni tráfico externo AEAT.
 
 ## Decisión
 Usar GitHub Actions + service containers para la batería QA y el Runtime interno efímero. Es la única vía inspeccionada que aprovecha la infraestructura ya conectada al repositorio y no requiere crear cuenta de proveedor, añadir tarjeta ni contratar recursos persistentes.
@@ -15,7 +15,7 @@ GitHub documenta los service containers como recursos Docker efímeros por job, 
 - No acredita Wix→gateway desde una instancia Wix desplegada.
 - No carga certificado mTLS, no habilita `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED`, no contacta AEAT y no demuestra aceptación externa.
 - No conserva una base de datos tras el workflow; los datos son QA descartables.
-- No fusionar ni etiquetar PASS hasta disponer de una ejecución CI real y revisar logs/resultados.
+- El Runtime interno queda PASS tras la ejecución de GitHub Actions; no declarar E2E externo ni aceptación AEAT.
 
 ## Alternativa si se necesita un endpoint público persistente
 
@@ -24,7 +24,7 @@ Railway es la alternativa con menor fricción de alta para un siguiente paso: su
 Fly.io ofrece Machines y Postgres administrado por el usuario, pero su oferta gratuita requiere tarjeta para el crédito de $5 y el consumo de máquinas/almacenamiento se factura. No resuelve el bloqueo de billing sin un método de pago.
 
 ## Secuencia recomendada
-1. Validar primero PR #2355 en GitHub Actions: Runtime API+Postgres+worker idle, sin Render.
+1. Validado: PR #2355 ejecuta Runtime API+Postgres+worker idle en GitHub Actions, sin Render.
 2. Ejecutar el flujo Wix con mocks/contratos y dejar explícita la frontera de Runtime externo.
 3. Si se exige URL pública para Wix QA, crear un proyecto separado en Railway Free solo después de confirmar elegibilidad de cuenta y límites; desplegar API y Postgres en QA, mantener worker dormido/aislado o con control estricto de consumo. No desplegar ni configurar Wix hasta revisar URL, red, secretos, retención y coste.
 4. Obtener certificado mTLS oficial de pruebas y autorización específica antes de cualquier comunicación con AEAT TEST_EXTERNAL.
@@ -32,7 +32,7 @@ Fly.io ofrece Machines y Postgres administrado por el usuario, pero su oferta gr
 
 ## Evidencia
 - Workflow y código: `.github/workflows/aeat-disposable-runtime-e2e.yml`.
-- PR: https://github.com/nachoortegazgz/marianmadridz/pull/2354.
+- PR: https://github.com/nachoortegazgz/marianmadridz/pull/2355.
 - GitHub service containers: https://docs.github.com/en/actions/tutorials/use-containerized-services/use-docker-service-containers.
 - Railway Free: https://docs.railway.com/pricing/free-plan.
 - Fly.io pricing: https://fly.io/pricing/.
