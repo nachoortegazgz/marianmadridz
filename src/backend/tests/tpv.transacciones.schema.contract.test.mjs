@@ -72,7 +72,11 @@ test("TransaccionesTPV writer supplies every required CMS business field", async
     assert.ok(timestampIndex >= 0 && timestampIndex < metadataIndex,
         "sale writer must initialize one server timestamp before using it");
     assert.notEqual(metadataIndex, -1, "sale writer must create timestamp metadata");
-    assert.match(source.slice(timestampIndex, metadataIndex),
+    const paymentSelectionIndex = source.indexOf("const paymentSelection", metadataIndex);
+    const recordIndex = source.indexOf("const record = {", paymentSelectionIndex);
+    assert.ok(paymentSelectionIndex > metadataIndex && recordIndex > paymentSelectionIndex,
+        "sale writer must prepare payment intents before the transaction record");
+    assert.match(source.slice(paymentSelectionIndex, recordIndex),
         /createdDate:\s*operationTimestamp\.toISOString\(\)/,
         "payment intents must reuse the sale operation timestamp");
     const recordIndex = source.indexOf("const record = {", metadataIndex);
