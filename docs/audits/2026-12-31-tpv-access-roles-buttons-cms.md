@@ -171,3 +171,33 @@ Los módulos nativos y WebMethods no requieren cambio de contrato: sus guards ya
 - La publicación del sitio no se ha realizado.
 
 **Criterio:** la visibilidad y el cableado de UI están cubiertos por contrato; la aceptación de acceso real, lector de pantalla, operaciones transaccionales y conciliación de cada reserva requiere Runtime/E2E autorizado.
+
+
+## 10. Revalidación de inventario y conciliación CMS — 2026-12-31
+
+Esta actualización complementa la inspección anterior y conserva su alcance de solo lectura. Se revisaron IDs, naturaleza de registro, estado y referencias técnicas; no se leyeron nombres, emails, teléfonos, direcciones ni payloads personales y no se modificaron registros de negocio.
+
+| Colección | Total observado | Hallazgo |
+|---|---:|---|
+| `CajaActual` | 0 | Sin singleton/proyección; la lectura no debe inicializarlo. |
+| `ControlOperativo` | 194 | Mezcla de locks, idempotencia, webhooks y alertas; el total no equivale a eventos TPV. |
+| `MovimientosCaja` | 1 | Registro QA; sin `transactionId` ni `sessionId`, no acredita movimiento comercial real. |
+| `TransaccionesTPV` | 8 | Todas QA/simuladas; `orderId` son claves `TPV-*`, no IDs nativos de Wix Orders. |
+| `HistoricoCierresZ` | 0 | No hay cierres Z persistidos. |
+| `CitasF2` | 24 | Todas las filas leídas con `paymentStatus=NOT_PAID`; 1 `SYNTHETIC_TEST`, 23 sin `recordNature`. |
+| `ServiciosCatalogo` | 95 | Catálogo auxiliar; Bookings Services V2 sigue siendo autoridad. |
+| `ComplementosCatalogo` | 71 | Auxiliar; no sustituye add-ons de Bookings ni Stores. |
+| `RegistroIntegracion` | 1 | `tpv.qa.completed`, `not-sent-simulated`; no acredita entrega externa. |
+| `MapaStaff` | 7 | Recuento solamente; no se leyeron atributos personales. |
+
+La capa de datos confirma permisos `ADMIN` para Read/Insert/Update/Remove en las colecciones operativas inspeccionadas. Esto no sustituye la ACL nativa de la página TPV ni los guards backend. La elevación `auth.elevate` permanece en backend y no se debe conceder CMS Editor a operadores para sortear WebMethods.
+
+### Deuda de clasificación de CitasF2
+
+Las 23 filas sin `recordNature` permanecen sin clasificar. Antes de migrarlas, eliminarlas o exportarlas se deben conciliar en modo read-only contra Wix Bookings Extended Bookings y Wix Orders/transactions. `CitasF2` es proyección/correlación, no autoridad de reserva ni saldo. La TPV debe verificar la reserva, el pedido original, el total y los pagos contra las APIs nativas antes de liquidar.
+
+### SharePoint — evidencia sintética relacionada
+
+Se confirmó la existencia de `QA_Annotations/2026/12` en la biblioteca `MarianMadrid_RegistroFiscal` y se recuperó `PRUEBA-20261231-WIX-SP-ANNOT-001.json`. El contenido indica `recordNature=SYNTHETIC_TEST`, `testOnly=true`, `businessData=false`, `sourceCollection=TrazabilidadEjecuciones` y `status=CREATED_PENDING_SHAREPOINT_READBACK`. El read-back de archivo es una comprobación delegada/Graph del artefacto existente; no prueba ejecución del writer Wix app-only. La colección de origen mantiene `EXECUTION_TRACES_SYNC_ENABLED=false`, por lo que tampoco demuestra exportación automática.
+
+**Conclusión actualizada:** UI/bridge y contratos estáticos tienen cobertura; no se ha ejecutado Runtime autenticado ni una venta/cobro/devolución/cierre real. La TPV continúa **NO-GO** hasta completar pruebas de identidad/ACL en Preview, conciliación transaccional aislada y aceptación de negocio.
