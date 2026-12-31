@@ -18,7 +18,7 @@ test("TPV keyboard and assistive-technology contract stays present across modal 
     ]) assert.ok(html.includes(token), "missing accessibility contract: " + token);
     assert.match(html, /addEventListener\(["']keydown["']/);
     assert.match(html, /event\.key\s*===\s*["']Escape["']/);
-    assert.match(html, /event\.key\s*===\s*["']Tab["']/);
+    assert.match(html, /event\.key\s*!==\s*["']Tab["']/);
     assert.match(html, /focus\(\)/);
     assert.match(html, /min-height:\s*48px/);
     assert.match(html, /:focus-visible\s*\{/);
