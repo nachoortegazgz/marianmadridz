@@ -57,19 +57,19 @@ test("TPV modal renderer constrains inline CSS and avoids HTML injection sinks",
 });
 
 
-test("TPV Classic iframe remains responsive and surfaces Wix authorization failures without retry loops", () => {
+test("TPV Classic iframe remains responsive and surfaces backend denials without role-based UI filtering", () => {
   const tpv = read("#htmlTPV.txt");
   assert.match(tpv, /container: tpv-shell \/ inline-size/);
   assert.match(tpv, /@container tpv-shell \(max-width: 900px\)/);
   assert.match(tpv, /@media \(max-width: 640px\)/);
   assert.match(tpv, /@media \(max-width: 380px\)/);
   assert.match(tpv, /max-height: calc\(100dvh - 16px\)/);
-  assert.match(tpv, /FORBIDDEN: "Wix ha rechazado el acceso/);
-  assert.match(tpv, /UNAUTHORIZED: "Inicia sesión/);
+  assert.match(tpv, /FORBIDDEN: "Wix ha rechazado esta operación en el servidor/);
+  assert.match(tpv, /UNAUTHORIZED: "Wix no ha autorizado esta operación/);
   assert.match(tpv, /function isAuthorizationDenied\(source\)/);
   assert.match(tpv, /if \(isAuthorizationDenied\(catalogResult\)\)/);
   assert.match(tpv, /if \(!isAuthorizationDenied\(cashier\)\)/);
-  assert.match(tpv, /No se habilitan cobros ni operaciones/);
+  assert.match(tpv, /La interfaz permanece disponible/);
   assert.doesNotMatch(tpv, /targetOrigin\s*=\s*"\*"/);
 });
 
