@@ -25,6 +25,7 @@ export const SECRETS = Object.freeze({
     // Identidad/configuración fiscal; su presencia no habilita producción fiscal.
     FISCAL_KEY: "SECRET_FISCALKEY",
     FISCAL_ISSUER_CONFIG: "MM_FISCAL_ISSUER_CONFIG",
+    MAPA_STAFF: "MAPA_STAFF",
 
     // Microsoft Graph app-only SharePoint delivery. Values live only in Wix Secrets Manager.
     GRAPH_TENANT_ID: "MM_GRAPH_TENANT_ID",
