@@ -10,7 +10,7 @@ test("cleanAuditLogs scans legacy terminal alerts without expiresAt using the re
     const end = crons.indexOf("\n// =============================================================================", start + 40);
     const body = crons.slice(start, end > start ? end : undefined);
     assert.match(body, /\.lt\("_createdDate", cutoff\)/);
-    assert.match(body, /legacyRows = \(legacyResponse\?\.items \|\| \[\]\)\.filter/);
+    assert.match(body, /legacyRows = \(legacyPage\.items \|\| \[\]\)\.filter/);
     assert.match(body, /item\?\.expiresAt === undefined/);
     assert.match(body, /\["COMPLETED", "CLOSED", "RESOLVED"\]/);
     assert.match(body, /dalPurgeExpiredControlOperativoItem\(/);
