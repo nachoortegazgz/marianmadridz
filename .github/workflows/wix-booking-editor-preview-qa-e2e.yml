@@ -143,6 +143,6 @@ jobs:
           console.log("- Scope: owner-attested isolated Editor Preview, one human-annotated dual booking, three add-ons, presencial, no payment or participant notification.");
           NODE
           else
-            echo "## Wix Bookings Editor Preview QA E2E — PRUEBA only" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Bookings Editor Preview E2E — manual annotation" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi
