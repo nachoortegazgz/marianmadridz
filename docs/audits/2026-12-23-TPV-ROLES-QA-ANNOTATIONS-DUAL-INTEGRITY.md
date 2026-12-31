@@ -1,5 +1,8 @@
 > **SNAPSHOT HISTÓRICO — 2026-12-23:** la referencia a SharePoint writer default-off quedó supersedida por PR #2223 (`main@7073ab7`). El cron está programado en código; no hay evidencia Runtime/Graph. Las conclusiones TPV de este informe deben leerse según su fecha y no como estado global actual.
 
+
+> **Nota de vigencia (2026-12-31):** este documento conserva la evidencia histórica de la revisión original. Para el contrato de autorización vigente, la rama `USER` ya no se describe mediante `currentMember.getRoles()`: consulta `docs/TPV-UNIFIED-FLOW.md` y `docs/audits/2026-12-31-tpv-access-roles-buttons-cms.md`, que reflejan el código actual y la ruta USER por Bookings Staff conectado.
+
 # Auditoría e implementación — roles TPV, anotaciones QA y pareja F1/F2
 
 **Fecha:** 2026-12-23 (Europe/Madrid)  

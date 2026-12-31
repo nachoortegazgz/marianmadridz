@@ -1,5 +1,8 @@
 # Auditoría P1 — precedencia de roles Wix TPV
 
+
+> **Nota de vigencia (2026-12-31):** este documento conserva la evidencia histórica de la revisión original. Para el contrato de autorización vigente, la rama `USER` ya no se describe mediante `currentMember.getRoles()`: consulta `docs/TPV-UNIFIED-FLOW.md` y `docs/audits/2026-12-31-tpv-access-roles-buttons-cms.md`, que reflejan el código actual y la ruta USER por Bookings Staff conectado.
+
 **Fecha:** 2026-12-28  
 **Baseline main antes del cambio:** `18b150a51ccb7cd81e2ddecda9147bfe42d559ec`  
 **PR integrada:** #1978  

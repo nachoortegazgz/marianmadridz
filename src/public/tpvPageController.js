@@ -6,7 +6,6 @@
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_UI, PROTOCOL_VERSION } from "public/widgetBridge";
-import { getTpvAccessContext } from "backend/security.web";
 import { toMinorUnitsExact } from "public/mmUtils";
 import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web";
 import {
@@ -350,29 +349,29 @@ const ERROR_CATALOG = Object.freeze({
     TPV_INVALID_MOVEMENTS_LIMIT: SIMPLE_VALIDATION_ERROR,
     TPV_PAYMENT_LEDGER_ID_INVALID: SIMPLE_VALIDATION_ERROR,
     AUTH_REQUIRED: Object.freeze({
-        message: "Se requiere una identidad Wix autorizada: Desarrollador configurado, miembro TPV Staff/Propietaria o colaborador con rol TPV de Bookings.",
-        solution: "Inicia sesión con una identidad Wix autorizada: Desarrollador configurado, miembro con rol TPV Staff/Propietaria o colaborador con rol TPV de Bookings.",
+        message: "Wix no ha podido validar la identidad necesaria para esta operación.",
+        solution: "Comprueba que has iniciado sesión en Wix y que la página TPV está permitida por la configuración nativa de acceso del sitio.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
     }),
     UNAUTHORIZED: Object.freeze({
-        message: "Se requiere una identidad Wix autorizada: Desarrollador configurado, miembro TPV Staff/Propietaria o colaborador con rol TPV de Bookings.",
-        solution: "Inicia sesión con una identidad Wix autorizada: Desarrollador configurado, miembro con rol TPV Staff/Propietaria o colaborador con rol TPV de Bookings.",
+        message: "Wix no ha podido validar la identidad necesaria para esta operación.",
+        solution: "Comprueba que has iniciado sesión en Wix y que la página TPV está permitida por la configuración nativa de acceso del sitio.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
     }),
     FORBIDDEN: Object.freeze({
-        message: "Tu cuenta no tiene un rol TPV autorizado para esta operación.",
-        solution: "Solicita el rol Wix TPV Staff o Propietaria; si accedes como colaborador USER, el administrador debe vincular tu identidad con Bookings Staff y configurar su rol TPV.",
+        message: "Wix ha rechazado esta operación en el servidor.",
+        solution: "Comprueba la sesión y el estado de la operación. La visibilidad de los controles depende de la ACL nativa de la página.",
         recoverable: false,
         retryable: false,
         requiresReconciliation: false,
     }),
     ACCESS_DENIED: Object.freeze({
-        message: "Tu cuenta no tiene el rol de Dirección requerido para esta operación.",
-        solution: "Solicita autorización a Marian o a un administrador. El acceso se valida también en backend; la visibilidad nativa de Wix no concede permisos operativos.",
+        message: "Wix ha rechazado esta operación en el servidor.",
+        solution: "Comprueba la sesión y el estado de la operación antes de reintentar.",
         recoverable: false,
         retryable: false,
         requiresReconciliation: false,
@@ -1236,14 +1235,12 @@ export function initializeTpvPage(widget) {
                 cashierStateResult,
                 servicesResult,
                 productsResult,
-                accessResult,
             ] = await Promise.all([
                 readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
                 readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
                 readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
                 readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
-                readContextSource(getTpvAccessContext, "TPV_ACCESS_CONTEXT_UNAVAILABLE"),
             ]);
             const config = envelope(configResult);
             // The native Wix page ACL is an outer page gate only.
@@ -1268,7 +1265,6 @@ export function initializeTpvPage(widget) {
                         cashierState: cashierStateResult,
                         services: servicesResult,
                         products: productsResult,
-                        access: accessResult,
                     },
                 },
                 error: null,

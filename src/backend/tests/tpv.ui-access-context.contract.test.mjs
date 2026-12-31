@@ -7,11 +7,12 @@ import { resolve } from "node:path";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const source = (path) => readFile(resolve(root, path), "utf8");
 
-test("TPV UI capability context reuses the canonical backend role resolver", async () => {
-    const [security, securityWeb, controller] = await Promise.all([
+test("TPV backend access context is not consumed by the page UI", async () => {
+    const [security, securityWeb, controller, html] = await Promise.all([
         source("src/backend/security.js"),
         source("src/backend/security.web.js"),
         source("src/public/tpvPageController.js"),
+        source("#htmlTPV.txt"),
     ]);
 
     const capabilityStart = security.indexOf("export async function getTpvAccessCapabilities(");
@@ -27,7 +28,6 @@ test("TPV UI capability context reuses the canonical backend role resolver", asy
         "canRegisterCashMovements", "canRefund", "canViewAudit",
         "canExport", "canCloseCash",
     ]) assert.match(capabilityBlock, new RegExp(capability));
-    assert.match(controller, /access: accessResult/);
 
     const methodStart = securityWeb.indexOf("export const getTpvAccessContext = webMethod(");
     assert.ok(methodStart >= 0);
@@ -35,7 +35,7 @@ test("TPV UI capability context reuses the canonical backend role resolver", asy
     assert.match(methodBlock, /Permissions\.Anyone/);
     assert.match(methodBlock, /getTpvAccessCapabilities\(traceId\)/);
 
-    assert.match(controller, /import \{ getTpvAccessContext \} from "backend\/security\.web"/);
-    assert.match(controller, /readContextSource\(getTpvAccessContext, "TPV_ACCESS_CONTEXT_UNAVAILABLE"\)/);
-    assert.match(controller, /access: accessResult/);
+    assert.doesNotMatch(controller, /getTpvAccessContext|accessResult|TPV_ACCESS_CONTEXT_UNAVAILABLE/);
+    assert.doesNotMatch(html, /state\.access|CONTROL_CAPABILITY_BY_ID|canOperateTpv|canRegisterSales/);
+    assert.match(html, /Acceso y visibilidad: exclusivamente ACL nativa de Wix Members/);
 });

@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const backendRoot = new URL("../", import.meta.url);
 async function source(path) { return readFile(new URL(path, backendRoot), "utf8"); }
 
-test("PHASE1-TPV-01 authorization errors explain Staff/Direction access and never request reconciliation", async () => {
+test("PHASE1-TPV-01 authorization errors remain generic and never request reconciliation", async () => {
     const controller = await source("../public/tpvPageController.js");
     const start = controller.indexOf("const ERROR_CATALOG = Object.freeze({");
     const end = controller.indexOf("function errorEnvelope(", start);
@@ -17,10 +17,14 @@ test("PHASE1-TPV-01 authorization errors explain Staff/Direction access and neve
         assert.ok(entryEnd > entryStart, code + " must close its catalog entry");
         assert.match(catalog.slice(entryStart, entryEnd), /requiresReconciliation: false/);
     }
-    assert.ok(catalog.includes("AUTH_REQUIRED") && catalog.includes("rol TPV Staff/Propietaria"));
-    assert.ok(catalog.includes("UNAUTHORIZED") && catalog.includes("rol TPV Staff/Propietaria"));
-    assert.match(catalog, /FORBIDDEN:[\s\S]*?rol Wix TPV Staff o Propietaria/);
-    assert.match(catalog, /ACCESS_DENIED:[\s\S]*?Dirección/);
+    assert.match(catalog, /Wix no ha podido validar la identidad necesaria para esta operación/);
+    assert.match(catalog, /Wix ha rechazado esta operación en el servidor/);
+    for (const code of ["AUTH_REQUIRED", "UNAUTHORIZED", "FORBIDDEN", "ACCESS_DENIED"]) {
+        const start = catalog.indexOf(code + ": Object.freeze({");
+        const end = catalog.indexOf("\n    }),", start);
+        const entry = catalog.slice(start, end);
+        assert.doesNotMatch(entry, /rol TPV Staff\/Propietaria|rol Wix TPV Staff o Propietaria|colaborador con rol TPV de Bookings|Dirección/);
+    }
     assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
 });
 

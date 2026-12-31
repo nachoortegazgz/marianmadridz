@@ -1,5 +1,8 @@
 > **EVIDENCIA HISTÓRICA — NO PROVISIONAR:** lectura física del 28-12. PR #2223 retiró después el gate global SharePoint; el cron puede intentar Graph writes si se publica. La presencia de carpetas no autoriza nuevas particiones, ACL, uploads ni dispatch manual. Consultar [Integraciones — alcance y vigencia](../integraciones/README.md) y [STATE-NOW](../STATE-NOW.md).
 
+
+> **Nota de vigencia (2026-12-31):** este informe conserva el estado y la interpretación vigentes en su fecha. Para el contrato actual de autorización TPV, consulta `docs/TPV-UNIFIED-FLOW.md` y `docs/audits/2026-12-31-tpv-access-roles-buttons-cms.md`; en la rama USER la autorización actual se resuelve por allowlist o Bookings Staff CONNECTED, no por `currentMember.getRoles()`.
+
 # Auditoría de cierre — SharePoint, TPV y GitHub (2026-12-28)
 
 **Corte:** 2026-12-28, 15:45 Europe/Madrid.  
