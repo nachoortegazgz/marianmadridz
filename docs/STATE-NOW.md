@@ -1,3 +1,30 @@
+# Addendum de revalidación live — 2026-12-31
+
+**HEAD `main`:** `91c199e07ec04331a8c47c0fa699a2551ee4b661`. Las evidencias de snapshots anteriores en este documento son históricas; este addendum prevalece para el estado actual.
+
+## Cambios integrados
+PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2341 (purga legacy ALERT), #2342 (bridge), #2343 (invalidación por webhooks), #2344 (auditoría Render TEST_EXTERNAL), #2348 (gates CSV Z), #2349 (retención expiresAt) y #2350 (fallo parcial de caché) integradas. PR #2339/#2343/#2348/#2349/#2350 tienen Backend/Wix guards SUCCESS en PR y post-merge; PR #2344 tiene Backend/Documentation PR SUCCESS y post-merge en ejecución en el último polling.
+
+## Wix CMS / Bookings — lectura live read-only
+- ControlOperativo=199; 5 COMPENSATION COMPLETED; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
+- CitasF2=25; una fila QA identificada CONFIRMED/NOT_PAID. 19 bookings nativos CANCELED/PAID no tienen proyección CitasF2.
+- CajaActual=1 singleton OPEN, apertura 300 EUR. No se ha conciliado efectivo físico.
+- 5 de los 19 bookings se correlacionan con pedidos eCommerce PAID, pago APPROVED y cero refunds; 14 no tienen pedido eCommerce PAID coincidente. No hay movimientos TPV/caja coincidentes.
+- Issue #523 reabierta y elevada a P0 con IDs y correlación; no se borraron alertas ni se reintentaron claims.
+
+## Catálogos e impuestos
+- Stores V3: 24 productos; 23 heredan grupo Productos y uno lo asigna explícitamente. Grupo Productos ES=21%.
+- Bookings V2: 94 servicios (70 visibles, 24 ocultos); grupo predeterminado Servicios ES=21%. Terapia de Alisado Espejo Premium=45 minutos.
+- Grupo POS sin impuestos ES=0% existe pero no está asignado a productos; el builder fiscal rechaza tasas <=0.
+
+## Gates e invariantes
+- AEAT: TEST_EXTERNAL únicamente; producción no aprobada; escrituras fiscales y comunicaciones externas false.
+- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; runner hace early-return SKIPPED antes de efectos; dryRun solo lectura.
+- Bridge `PROTOCOL_VERSION=1`; pagos TPV V1 EFECTIVO/TARJETA/BIZUM. Invoices V1, Gift Cards y Pricing Plans no activos en TPV V1.
+- Release **NO-GO**: faltan Runtime Wix, sincronización/publicación Editor, ACL efectivas, conciliación económica de los 19 bookings y gates operativos.
+
+---
+
 # ESTADO CONSOLIDADO — 2026-12-31 (post PR #2315)
 
 **Baseline funcional post PR #2315:** `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`; actualizaciones documentales posteriores registran la misma evidencia sin alterar lógica TPV.
@@ -16,7 +43,7 @@ PR integradas:
 - #2306 test contractual acotado `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
 - #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
 - #2310 elimina el filtro UI por roles/capacidades; Wix Members ACL nativa es la única frontera de acceso/visibilidad de la página. Merge `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`.
-- #2308 elimina `SHAREPOINT_SYNC_CONFIG.ENABLED`; el runner incremental de SharePoint queda sin gate global. Merge `bbc9f084e6f1972b7db549257889d8b9f7c4374a`.
+- #2308 retiró inicialmente el gate; PR #2337 lo restableció como default-off. `runSharePointSync()` retorna SKIPPED antes de efectos mientras `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. Merge #2337 `72def854da235e5dc9e2b939b40823eeda05d049`.
 - #2311 audita TPV, Wix Apps y colecciones; añade contratos de botones/bridge y corrige `CitasF2.dateYmd` DATETIME y lookup por slot. Merge `88657755b1bb4f209a207f6c9fc43da851838b8d`.
 
 CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
@@ -57,7 +84,7 @@ GetSiteContext revalidado el 2026-12-31: sitio Marian Madrid Peluquería y Esté
 ## Gates e invariantes
 
 - AEAT/Veri*Factu: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; producción no aprobada; único entorno permitido `TEST_EXTERNAL`.
-- SharePoint: sincronización incremental general sin interruptor global; el cron `syncSharePointRegistryJob` invoca el runner normal. `EXECUTION_TRACES_SYNC_ENABLED=false` sigue siendo un gate independiente y mantiene excluido `executionTraces`. La ejecución Runtime/Graph, ACL efectiva, upload/read-back y conciliación E2E siguen pendientes de aceptación.
+- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el runner retorna SKIPPED antes de efectos. `EXECUTION_TRACES_SYNC_ENABLED=false` es independiente. Runtime/Graph, ACL efectiva, upload/read-back y conciliación E2E siguen sin aceptación.
 - Fichajes: `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - Hardware TPV no homologado; no inferir captura/settlement real de tarjeta o Bizum.
 - No usar Wix Test Site como sandbox aislado sin demostrar aislamiento de CMS y efectos externos.
