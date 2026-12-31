@@ -433,7 +433,9 @@ try {
     // navigation to Wix Preview subroutes can return an HTTP error before the
     // client-side router has initialized.
     page = await clickPreviewLinkByPath(page, "/reserva-online", /cat[aá]logo|reserva\s*online|reservar/i, 30000).catch(async () => {
-        await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "catalog");\n        return page;\n    });
+        await navigateEditorPreviewToPage(page, safeEditorPreviewUrl, "reserva-online", "catalog");
+        return page;
+    });
     await page.waitForTimeout(3000);
     page = await clickPreviewLinkByPath(page, "/service-page/balayage-signature-degradado-natural", "Leer más", 30000);
     await page.waitForTimeout(3000);
