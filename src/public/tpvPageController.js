@@ -88,7 +88,7 @@ function normalizeSalePayments(value) {
     return value.map((payment) => {
         const medioPago = optionalString(payment?.method, 32)?.toUpperCase();
         if (!["EFECTIVO", "TARJETA", "BIZUM"].includes(medioPago)) {
-            throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED_V1");
+            throw new Error("TPV_PAYMENT_METHOD_UNSUPPORTED");
         }
         const importe = numeric(payment?.amount, "PAYMENT_AMOUNT", { allowZero: false });
         const importeCambio = numeric(payment?.change ?? 0, "PAYMENT_CHANGE");
@@ -1037,7 +1037,6 @@ async function dispatch(message) {
             return validarVentaBorrador({
                 lineas,
                 pagos: normalizeSalePayments(payload.payments),
-                recordMarker: optionalString(payload.recordMarker, 32) || "",
             });
         }
         case "SALE_REGISTER": {
@@ -1055,7 +1054,6 @@ async function dispatch(message) {
                 lineas,
                 pagos: normalizeSalePayments(payload.payments),
                 contactId: optionalString(payload.contactId, 64) || null,
-                recordMarker: optionalString(payload.recordMarker, 32) || "",
             });
         }
         case "SALE_READBACK": {
@@ -1180,7 +1178,6 @@ async function dispatch(message) {
                 }),
                 countAttempt: boundedInteger(payload.countAttempt ?? 1, "Z_COUNT_ATTEMPT", 1, 2),
                 differenceReason: optionalString(payload.differenceReason, 500) || "",
-                recordMarker: optionalString(payload.recordMarker, 32) || "",
             });
         case "SESSION_SUMMARY":
             return obtenerResumenCaja({ sessionId: optionalString(payload.sessionId, 160) || "" });
