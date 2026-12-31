@@ -2411,6 +2411,8 @@ export async function _invalidateCachesInternal(serviceId, dateYMD, resourceId, 
         return { ok: true, traceId: tId, skipped: true };
     }
 
+    let invalidationFailed = false;
+
     /* CACHE-03 + CACHE-04: recolectar IDs durante la paginación y retirar
        por estado SOLO al final. No se eliminan registros CMS. */
     const daysPrefix = `DAYSCACHE_${DAYS_CACHE_VERSION}__${String(resolvedServiceId)}__`;
@@ -2446,6 +2448,7 @@ export async function _invalidateCachesInternal(serviceId, dateYMD, resourceId, 
         );
         const dayCacheFailures = dayCacheRetirements.filter((entry) => entry.status === "rejected");
         if (dayCacheFailures.length) {
+            invalidationFailed = true;
             log.error("DAYS_CACHE_RETIRE_PARTIAL", {
                 traceId: tId,
                 failed: dayCacheFailures.length,
@@ -2455,6 +2458,7 @@ export async function _invalidateCachesInternal(serviceId, dateYMD, resourceId, 
             });
         }
     } catch (e) {
+        invalidationFailed = true;
         log.warn("_invalidateCachesInternal: days cache cleanup skipped", {
             traceId: tId,
             message: e?.message,
@@ -2462,11 +2466,13 @@ export async function _invalidateCachesInternal(serviceId, dateYMD, resourceId, 
     }
     try {
         const retirement = await _removeDualCacheForDay(resolvedServiceId, ymd, resourceId, tId);
+        if (Number(retirement?.failed || 0) > 0) invalidationFailed = true;
         log.info("Dual cache invalidated", { traceId: tId, ...retirement });
     } catch (e) {
+        invalidationFailed = true;
         log.warn("_invalidateCachesInternal: dual cache cleanup failed", { traceId: tId, message: e?.message });
     }
-    return { ok: true, traceId: tId };
+    return { ok: !invalidationFailed, traceId: tId, invalidationFailed };
 }
 
 export const invalidateCachesInternal = webMethod(
