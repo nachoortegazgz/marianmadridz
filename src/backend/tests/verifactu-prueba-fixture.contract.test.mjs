@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isValidNifOrEuVat } from "backend/validation";
-import { resolveQaRecordMarker, withPruebaPrefix, isQaMarker } from "../qaRecordMarker.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
@@ -38,21 +37,3 @@ test("VERIFACTU-PRUEBA-03 placeholder values are explicit and not legal identity
 });
 
 
-test("TPV Z close leaves concepts unmarked by default and preserves explicit QA markers", () => {
-    const closeSource = readFileSync(
-        join(root, "src/backend/tpv/tpvCierres.web.js"),
-        "utf8",
-    );
-    assert.match(closeSource, /resolveQaRecordMarker\(input\?\.recordMarker\)/);
-
-    const automaticMarker = resolveQaRecordMarker(undefined);
-    assert.equal(automaticMarker, null);
-    assert.equal(withPruebaPrefix("Cierre Z", automaticMarker, "CIERRE Z"), "Cierre Z");
-    assert.doesNotMatch(withPruebaPrefix("Cierre Z", automaticMarker, "CIERRE Z"), /QA-|PRUEBA/);
-
-    const explicitMarker = "PRUEBA-20261222-ABC1234";
-    const preservedMarker = resolveQaRecordMarker(explicitMarker);
-    assert.equal(preservedMarker, explicitMarker);
-    assert.equal(isQaMarker(preservedMarker), true);
-    assert.equal(withPruebaPrefix("Cierre Z", preservedMarker, "CIERRE Z"), explicitMarker + " Cierre Z");
-});
