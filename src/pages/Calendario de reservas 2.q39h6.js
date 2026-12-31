@@ -624,7 +624,9 @@ async function loadServiceContext(params, traceId = "") {
             value: params.serviceId.toLowerCase()
         });
     }
-    if (params?.slug) {
+    // A valid serviceId is authoritative. Never fall back to a possibly stale
+    // slug when the requested ID fails; that could silently load another service.
+    else if (params?.slug) {
         candidates.push({
             kind: "slug",
             value: normalizeLookupValue(params.slug)
