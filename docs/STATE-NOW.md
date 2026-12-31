@@ -1,12 +1,12 @@
 # STATE NOW — Marian Madrid
 
-**Corte:** 2026-12-31 · **main HEAD observado antes de esta PR documental:** `b82e90f14de7989912c5fb930a6990121fe1dd4f`.  
-**Último baseline de código validado:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2` (los commits posteriores #2292 y #2293 son solo documentación).  
+**Corte:** 2026-12-31 · **main HEAD observado antes de esta PR documental:** `3375b4aaf5ecd2023f79608843df71c7775c5593`.  
+**Último baseline de código validado:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2` (los commits posteriores #2292, #2293, #2294, #2295 y #2297 son solo documentación).  
 **PR abiertas al corte pre-PR:** 0 · **Issues abiertas:** 32 · **RELEASE:** **NO-GO**.
 
 ## GitHub y CI
 
-PR #2292 y #2293 están fusionadas; también #2291, #2290, #2288, #2285, #2282, #2281, #2280 y #2279. La consulta actual devuelve cero PR abiertas.
+PR #2292, #2293, #2294, #2295 y #2297 están fusionadas; también #2291, #2290, #2288, #2285, #2282, #2281, #2280 y #2279. La consulta actual devuelve cero PR abiertas.
 
 CI del último código funcional `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`:
 - Backend offline quality gates: [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226) — SUCCESS.
@@ -14,8 +14,8 @@ CI del último código funcional `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`:
 - Wix platform guards: [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) — SUCCESS.
 
 CI post-merge del HEAD documental `b82e90f14de7989912c5fb930a6990121fe1dd4f`:
-- Backend offline quality gates: [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) — SUCCESS.
-- Documentation quality: [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696) — SUCCESS.
+- Backend offline quality gates: [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) — SUCCESS.
+- Documentation quality: [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876) — SUCCESS.
 - Wix platform guards no se reejecutó en este commit documental; el último PASS corresponde al SHA funcional `7cf91d1...`.
 
 La protección de `main` no está verificada: la integración GitHub devolvió HTTP 403 al consultar branch protection. CI SUCCESS no demuestra que los checks sean obligatorios.
