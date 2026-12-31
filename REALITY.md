@@ -1,6 +1,13 @@
 # REALITY — observación vigente
 
-**Corte:** 2026-12-30 · **Fuente de estado:** [docs/STATE-NOW.md](docs/STATE-NOW.md).  
+**Corte original:** 2026-12-30 · **Fuente de estado:** [docs/STATE-NOW.md](docs/STATE-NOW.md).  
+
+## Addendum 2026-12-31 — SharePoint
+- HEAD de GitHub `main` observado: `ffda9332c7af3f5d16a7a41f9f055100e1a919f0`.
+- Escritura delegada manual de una anotación sintética en la carpeta canónica `QA_Annotations/2026/12`: PASS; fetch posterior y SHA-256 coincidentes. Archivo `PRUEBA-20261231-SP-ANNOT-001.json`, item `01KPIOMP3A253T7X77NVH23EEUTSZQBTNJ`.
+- ACL delegada: Marian Madrid y Admin Marian Madrid=`write`; Integrantes=`read`; Propietarios=`owner`; Contable Chester=`read`. La carpeta `Ejecuciones/2026/12` también existe y presenta los mismos permisos delegados.
+- No se modificaron ACL, grants, secretos ni configuración. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false` siguen cerrados; writer app-only Wix/Runtime no probado. Véase [auditoría de anotación](docs/audits/2026-12-31-sharepoint-delegated-annotation-readback.md).
+
 Este archivo recoge hechos observados o leídos en el corte indicado; no sustituye revalidaciones posteriores.
 
 ## GitHub
