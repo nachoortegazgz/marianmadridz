@@ -28,7 +28,6 @@ import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarClientesTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
-import { createExecutionTrace } from "backend/executionTraces.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 import { obtenerReservasConSaldoTPV, registrarCobroSaldoReservaTPV } from "backend/tpv/tpvReservas.web";
 
@@ -57,7 +56,6 @@ const REQUEST_TYPES = Object.freeze([
     "Z_CLOSURES_EXPORT",
     "Z_MONTHLY_EXPORT",
     "FISCAL_BOOK_EXPORT",
-    "EXECUTION_TRACE_CREATE",
     "BOOKING_BALANCES_LIST",
     "BOOKING_BALANCE_SETTLE",
 ]);
@@ -985,20 +983,6 @@ async function dispatch(message) {
     const key = idempotencyKey(message, payload);
 
     switch (message.type) {
-        case "EXECUTION_TRACE_CREATE": {
-            const evidenceJson = payload.evidenceJson && typeof payload.evidenceJson === "object" &&
-                !Array.isArray(payload.evidenceJson) ? payload.evidenceJson : {};
-            return createExecutionTrace({
-                executionId: optionalString(payload.executionId, 36),
-                executionType: optionalString(payload.executionType, 40) || "TPV_E2E",
-                scenarioId: optionalString(payload.scenarioId, 80),
-                sourceMarker: optionalString(payload.sourceMarker, 64),
-                status: optionalString(payload.status, 12),
-                commitSha: optionalString(payload.commitSha, 40),
-                traceId: optionalString(payload.traceId, 128) || undefined,
-                evidenceJson,
-            });
-        }
         case "CASHIER_STATE":
             return obtenerEstadoCaja();
         case "SESSION_OPEN": {
