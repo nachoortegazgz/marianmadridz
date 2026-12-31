@@ -120,10 +120,10 @@ test("booking widgets use natural document height and do not nest scroll contain
             widget.indexOf("</style>", widget.indexOf('<style id="mm-viewport-layout">'))
         );
         assert.match(viewportCss, new RegExp(rootSelector + " \\{[^}]*height:auto; max-height:none; overflow:visible"));
-        assert.match(viewportCss, /body \\{ min-height:100dvh; height:auto; overflow:visible; \\}/);
-        assert.doesNotMatch(viewportCss, /body \\{ height:100dvh; overflow:hidden; \\}/);
+        assert.ok(viewportCss.includes("body { min-height:100dvh; height:auto; overflow:visible; }"));
+        assert.ok(!viewportCss.includes("body { height:100dvh; overflow:hidden; }"));
     }
     const calendarBase = calendarWidget.slice(0, calendarWidget.indexOf('<style id="mm-viewport-layout">'));
     assert.match(calendarBase, /\\.slots-grid\\s*\\{[^}]*max-height:260px;\s*overflow:auto/);
-    assert.match(calendarWidget, /\\.slots-grid \\{ max-height:none; overflow:visible; \\}/);
+    assert.ok(calendarWidget.includes(".slots-grid { max-height:none; overflow:visible; }"));
 });
