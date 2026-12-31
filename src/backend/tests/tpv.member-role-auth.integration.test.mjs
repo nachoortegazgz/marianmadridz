@@ -239,6 +239,51 @@ test("TPV USER is authorized only by exact CONNECTED Bookings identity and expli
     }
 });
 
+test("TPV USER connected ESTILISTA receives staff capabilities only", async () => {
+    const userId = "12121212-1212-4212-8212-121212121212";
+    setUserIdentity(userId);
+    mockConnectedStaff(userId, STYLIST_RESOURCE_ID);
+    staffDirectory.invalidateStaffCache();
+    try {
+        const capabilities = await getTpvAccessCapabilities("tpv-user-stylist-capabilities");
+        assert.equal(capabilities.authorized, true);
+        assert.equal(capabilities.isStaff, true);
+        assert.equal(capabilities.canOperateTpv, true);
+        assert.equal(capabilities.canOpenCash, true);
+        assert.equal(capabilities.canRegisterSales, true);
+        assert.equal(capabilities.canRegisterCashMovements, true);
+        assert.equal(capabilities.canRefund, false);
+        assert.equal(capabilities.canViewAudit, false);
+        assert.equal(capabilities.canExport, false);
+        assert.equal(capabilities.canCloseCash, false);
+    } finally {
+        delete mocks.sdk["bookings::staffMembers"];
+        staffDirectory.invalidateStaffCache();
+        reset();
+    }
+});
+
+test("TPV USER connected ADMIN resource receives manager capabilities", async () => {
+    const userId = "13131313-1313-4313-8313-131313131313";
+    setUserIdentity(userId);
+    mockConnectedStaff(userId, ADMIN_RESOURCE_ID);
+    staffDirectory.invalidateStaffCache();
+    try {
+        const capabilities = await getTpvAccessCapabilities("tpv-user-admin-capabilities");
+        assert.equal(capabilities.authorized, true);
+        assert.equal(capabilities.isManager, true);
+        for (const capability of [
+            "canOperateTpv", "canOpenCash", "canRegisterSales",
+            "canRegisterCashMovements", "canRefund", "canViewAudit",
+            "canExport", "canCloseCash",
+        ]) assert.equal(capabilities[capability], true, capability);
+    } finally {
+        delete mocks.sdk["bookings::staffMembers"];
+        staffDirectory.invalidateStaffCache();
+        reset();
+    }
+});
+
 test("TPV USER manager access requires explicit ADMIN Bookings resource mapping", async () => {
     const userId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
     setUserIdentity(userId);
