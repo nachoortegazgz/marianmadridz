@@ -1,14 +1,14 @@
 # Cierre técnico del MVP — evidencia y bloqueos pendientes
 
 **Corte:** 2027-01-01  
-**Rama base verificada:** `main` @ `eb59516f1a4d03954ae772b4a265bfadfe68e52b`  
+**Rama base verificada:** `main` @ `2f946c7b5ee12c734aa4d1cbe24e3cca557c58c3`  
 **Decisión:** **NO-GO para lanzamiento comercial en Wix Runtime**. El código y CI offline están consolidados; la aceptación de tenant/runtime, integridad operativa y privacidad no está acreditada. Este documento evita convertir pruebas offline en una afirmación de E2E real.
 
 ## 1. Estado de repositorio y CI
 
 - PR abiertas en el repositorio: 0 en la consulta del corte.
-- Workflow `Backend offline quality gates — push — main`: run [53028903878](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53028903878), `completed/success`.
-- Workflow `Documentation quality`: run [53028903834](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53028903834), `completed/success`.
+- Workflow `Backend offline quality gates — push — main`: run [53057738864](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53057738864), `completed/success` (post-merge en el SHA de este corte).
+- Workflow `Documentation quality`: run [53057738842](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53057738842), `completed/success` (post-merge en el SHA de este corte).
 - La revalidación AEAT efímera anterior está integrada en main: HMAC, nonce/replay, idempotencia, PostgreSQL y worker fail-closed sin certificado mTLS. No prueba Wix Runtime, mTLS válido ni comunicación con AEAT.
 - `main.protected=false` en la última comprobación documentada. El conector carece de permiso de administración para cambiar/leer la protección; required checks siguen sin garantizarse.
 
@@ -41,7 +41,7 @@ La auditoría documentada encontró 19 registros nativos CANCELED/PAID sin fila 
 
 ### P0 — #2254: privacidad de Wix Members
 
-La auditoría documentó `Members/FullData` y `Members/PublicData` con lectura ANYONE; `custom_alergias-med` aparece como PRIVATE en Custom Fields API, pero falta comprobar la respuesta efectiva en Runtime y la exposición real. No se han leído valores personales ni cambiado ACL. Requiere verificación autenticada/anónima y corrección aprobada en Dashboard si procede.
+La auditoría documentó `Members/FullData` y `Members/PublicData` como colecciones de sistema con lectura ANYONE; esto no equivale por sí solo a que todos los campos privados sean legibles. Revalidación API del 2027-01-01: 13 campos, `custom.alergias-med`, `custom.checkinid`, address, birthdate y phone PRIVATE; `custom.correo-electronico` se cambió de PUBLIC a PRIVATE (revision 1→2) y el read-back confirmó PRIVATE. La visibilidad global se mantuvo `VISIBLE_TO_MEMBERS_ONLY`, `publicMemberCandidates=ANYONE`, revision 10. No se leyeron valores personales ni se cambiaron ACL de colecciones. El Site Context actual identifica el sitio como Draft, por lo que la prueba Runtime anónima/autenticada sigue pendiente.
 
 ## 4. AEAT: estado separado del MVP comercial
 
@@ -73,3 +73,16 @@ No ejecutar cobros, refunds, reservas de prueba, escrituras comerciales LIVE, ca
 **SUCCESS de repositorio/CI offline: sí. SUCCESS de MVP Runtime/E2E: no demostrado. RELEASE: NO-GO.**
 
 El siguiente avance no requiere inventar otro parche de pagos: requiere un tenant Wix QA realmente aislado, identidad de prueba y evidencia Runtime/read-back para los P0 indicados. Si esas precondiciones no están disponibles, el estado debe permanecer bloqueado y no se debe etiquetar como lanzamiento terminado.
+
+
+## 7. Revalidación Wix y mitigación de privacidad — 2027-01-01
+
+- Wix Site Context para `188bed94-177c-4bc9-a9f0-35080d874f3e`: el sitio Marian Madrid Peluquería y Estética figura **Draft**, Editor clásico, Velo enabled; Stores V3 y Bookings están instalados. No se ha publicado ni modificado el sitio.
+- Lectura de metadatos `GET /members/v1/custom-fields`: 13 campos. Todos los datos de contacto/salud/identificación distintos del nombre público están `PRIVATE`, incluyendo alergias/medicación, checkInId, dirección, nacimiento y teléfono.
+- Antes del cambio, `custom.correo-electronico` era `PUBLIC`, revision 1. No se encontraron consumidores en el código de `main` mediante búsqueda exacta del key. Se actualizó solo `defaultPrivacy=PRIVATE` con control de revisión; Wix respondió 200, revision 2.
+- Read-back inmediato de los 13 campos confirmó `custom.correo-electronico=PRIVATE`, revision 2. No se recuperó ningún registro de miembro ni valor personal.
+- `GET /members/v1/privacy-settings`: `publicMemberVisibility=VISIBLE_TO_MEMBERS_ONLY`, `publicMemberCandidates=ANYONE`, revision 10. Se dejó sin cambios para no alterar la política global de perfiles.
+- El cambio es una mitigación de metadatos de privacidad con read-back PASS, no una prueba de exposición efectiva. La verificación anónima/autenticada sigue bloqueada por falta de un Runtime publicado/QA aislado. Issue [#2254](https://github.com/nachoortegazgz/marianmadridz/issues/2254) permanece abierta hasta ese test.
+- CI post-merge del SHA `2f946c7b5ee12c734aa4d1cbe24e3cca557c58c3`: Documentation quality run `53057738842` PASS; Backend offline quality gates run `53057738864` PASS.
+
+**Veredicto actualizado:** SUCCESS de código/documentación/CI offline y mitigación de privacidad de campo confirmados. MVP Runtime comercial y aceptación E2E siguen NO-GO. No se han ejecutado cobros, refunds, reservas de prueba, escrituras comerciales, publicación Wix, uploads SharePoint ni comunicaciones AEAT.
