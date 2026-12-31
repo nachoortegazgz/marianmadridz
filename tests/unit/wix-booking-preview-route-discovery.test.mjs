@@ -163,7 +163,7 @@ test("Editor Preview route resolution preserves the document URL and appends the
 test("authenticated booking runner waits for the hydrated service title and reservation CTA", async () => {
     const { readFile } = await import("node:fs/promises");
     const runner = await readFile(new URL("../../scripts/wix-booking-editor-preview-qa-e2e.mjs", import.meta.url), "utf8");
-    assert.match(runner, /import \\{ resolvePreviewUrl \\} from ".\\/wix-booking-preview-route-discovery\\.mjs"/);
-    assert.match(runner, /await waitForServicePageHydration\\(page, expectedServiceName, 45000\\)/);
+    assert.match(runner, /import \{ resolvePreviewUrl \} from "\.\/wix-booking-preview-route-discovery\.mjs"/);
+    assert.match(runner, /await waitForServicePageHydration\(page, expectedServiceName, 45000\)/);
     assert.ok(runner.indexOf("waitForServicePageHydration(page, expectedServiceName") < runner.indexOf('clickPreviewText(page, /cat[aá]logo|reserva\\s*online|reservar/i'));
 });
