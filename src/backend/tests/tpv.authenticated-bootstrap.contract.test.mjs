@@ -170,7 +170,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
     ];
     for (const [filename, names] of adminPortalMethods) {
         const moduleSource = await source("tpv/" + filename);
-        const methods = [...moduleSource.matchAll(/export const\\s+(\\w+)\\s*=\\s*webMethod\\(/g)];
+        const methods = [...moduleSource.matchAll(/export const\s+(\w+)\s*=\s*webMethod\(/g)];
         for (const name of names) {
             const match = methods.find((entry) => entry[1] === name);
             assert.ok(match, filename + ":" + name + " must exist");
