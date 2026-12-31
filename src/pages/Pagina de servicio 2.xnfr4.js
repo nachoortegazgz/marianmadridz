@@ -20,6 +20,7 @@ import {
 
 import { createWidgetBridge } from "public/widgetBridge";
 import { decodeUrlValue, normalizeLookupValue } from "public/bookingPageUtils";
+import { resolveServicePageLookup } from "backend/servicePageLookupCore";
 
 const EXCLUDED_PATHS = new Set([
     "servicios",
@@ -236,28 +237,17 @@ async function resolveServiceLookup() {
         });
     }
 
-    // The dynamic route is canonical. A residual serviceId/slug query can
-    // survive Wix navigation and must never override /service-page/<slug>.
     const path = await location.path();
-    const segments = Array.isArray(path) ? path : [];
-    const lastSegment = normalizeLookupValue(segments[segments.length - 1]);
-    if (lastSegment && !EXCLUDED_PATHS.has(lastSegment.toLowerCase().trim())) {
-        return lastSegment;
-    }
-
-    // Query parameters are only fallbacks for Preview/editor routes without
-    // a dynamic catalog slug in location.path().
-    if (explicitServiceId && _looksLikeGuid(explicitServiceId)) {
-        return explicitServiceId.toLowerCase();
-    }
-    if (explicitSlug) return explicitSlug;
-
-    const queryServiceId = text(query?.serviceId);
-    if (queryServiceId && _looksLikeGuid(queryServiceId)) {
-        return queryServiceId.toLowerCase();
-    }
-
-    return normalizeLookupValue(query?.slug) || null;
+    return resolveServicePageLookup({
+        pathSegments: Array.isArray(path) ? path : [],
+        explicitServiceId,
+        explicitSlug,
+        queryServiceId: text(query?.serviceId),
+        querySlug: query?.slug,
+        normalize: normalizeLookupValue,
+        isGuid: _looksLikeGuid,
+        excludedPaths: EXCLUDED_PATHS,
+    });
 }
 function buildBookingUrl(service) {
     if (
