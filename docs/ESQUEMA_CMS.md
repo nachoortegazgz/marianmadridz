@@ -356,3 +356,32 @@ El conector Wix permite leer contexto y ejecutar APIs REST documentadas, pero no
 ### 8.9 Revalidación de inventario y sincronización — 2026-12-30
 
 La auditoría [GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md) recoge la revalidación del catálogo de 45 colecciones, la discrepancia entre el objeto permissions y Data Permissions API, el esquema Members actual y la frontera de sincronización GitHub–Editor. El inventario Wix Automations devuelve 166 elementos (14 ACTIVE); su detalle y la inspección manual pendiente se mantienen en [auditoría Automations P0](audits/2026-12-30-wix-automation-p0-revalidation.md).
+
+
+## 8.10 Reconciliación TPV y catálogos — lectura Wix 2026-12-31
+
+Esta lectura posterior se realizó directamente contra el tenant Wix con Data Items Query y APIs nativas, en solo lectura. Los recuentos de esta sección superseden los snapshots históricos anteriores para estas colecciones; no modifica ni reclasifica registros.
+
+| Colección/API | Recuento leído | Resultado |
+|---|---:|---|
+| `CajaActual` | 0 | No se devolvió singleton/proyección en la consulta CMS actual. |
+| `MovimientosCaja` | 1 | Registro marcado `recordNature=qa-evidence`; la proyección solicitada no devolvió referencias transaction/session/order ni tipo de movimiento. |
+| `TransaccionesTPV` | 8 | Los 8 registros son `status=simulated`, `sourceType=qa`, `recordNature=qa-evidence`, `requiresReconciliation=false`. Sus `orderId` son claves QA `TPV-*`, no GUID de Wix Orders. |
+| `ControlOperativo` | 194 | Recuento del repositorio de locks/idempotencia/auditoría; no se modificaron estados. |
+| `HistoricoCierresZ` | 0 | Sin cierres históricos devueltos en la consulta actual. |
+| `CitasF2` | 24 | Proyección de reservas; la lectura no ejecutó liquidaciones. |
+| `ServiciosCatalogo` | 95 | 94 IDs `serviceId`; 1 fila sin `serviceId`; 94 entradas de tipo SERVICE y 1 PRICING_PLAN. |
+| `ComplementosCatalogo` | 71 | 71 IDs `addonId`. |
+| Wix Bookings Services V2 (`hidden=false`) | 70 | Los 70 IDs nativos están presentes en `ServiciosCatalogo`; 24 IDs CMS adicionales no aparecen en el catálogo visible actual. |
+| Wix Stores Catalog V3 | 24 | Catálogo nativo de productos que consume el TPV. |
+| Bookings add-ons | 34 | Los 34 IDs nativos observados están presentes en `ComplementosCatalogo`; 37 IDs CMS adicionales no aparecen en los grupos/add-on details de servicios visibles. |
+
+### Interpretación
+
+- La UI y `tpvCatalogo.web.js` consumen Bookings Services V2 y Stores Catalog V3; los catálogos CMS propios no son la autoridad de precios/venta del TPV.
+- No faltan IDs de servicios ni add-ons nativos en sus colecciones CMS de referencia. Los IDs CMS adicionales pueden ser entradas históricas, ocultas o fuera de catálogo; no se infiere su estado comercial solo por la diferencia.
+- Los 8 registros de `TransaccionesTPV` y el registro de `MovimientosCaja` observado son evidencia QA, no ventas o cobros reales. No prueban el ciclo de conciliación comercial/físico.
+- `CajaActual=0` y `HistoricoCierresZ=0` reflejan el resultado de esta consulta; no se crean singleton ni cierre como parte de una auditoría de solo lectura.
+- No se borraron, actualizaron ni migraron filas CMS; tampoco se cambiaron ACL, productos, servicios, inventario, reservas o pedidos.
+
+La auditoría de botones, WebMethods, Apps nativas, límites de pago y pruebas pendientes está en [auditoría TPV UI / Wix 2026-12-31](audits/2026-12-31-tpv-ui-native-wix-reconciliation.md). La lectura live no sustituye aceptación Runtime autenticada ni conciliación E2E de una operación autorizada.
