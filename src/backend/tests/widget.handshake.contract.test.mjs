@@ -349,8 +349,9 @@ test("calendar booking requests fail cleanly when postMessage cannot be sent and
   assert.match(calendar, /state\.processing=false;[\s\S]{0,100}No se pudo enviar la solicitud al calendario/);
 });
 
-test("service widget limits selected add-ons to the backend contract maximum", () => {
-  const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");
-  assert.match(serviceWidget, /state\.selectedAddonIds\.size >= CONFIG\.MAX_ADDONS/);
-  assert.match(serviceWidget, /Puedes seleccionar un máximo de /);
+test("service widget delegates all add-on selection to the calendar widget", () => {
+  assert.doesNotMatch(serviceWidget, /selectedAddonIds|selectedAddOns|addOnOptions|addonsSection|addonsContainer/);
+  assert.match(calendar, /function renderAddons\(\)/);
+  assert.match(calendar, /function selectedAddOnSelections\(\)/);
+  assert.match(calendar, /selectedAddons\(\)\.length>=CONFIG\.maxAddOns/);
 });
