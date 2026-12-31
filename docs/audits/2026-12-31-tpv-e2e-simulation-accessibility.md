@@ -1,67 +1,53 @@
 # TPV — batería E2E, simulación y accesibilidad
 
 **Fecha:** 2026-12-31  
-**Baseline:** `0c6fe907f22eecc99cc01911f2a7702f4ac0dce0`  
-**Alcance:** pruebas offline con adaptadores Wix mock, contratos de interfaz/bridge y runner Playwright de aceptación Wix.
+**Base:** `main` en `28d4117fa068fbb8a2c7dc15ff86ee93ba4ce48a`  
+**Alcance:** pruebas offline/mock, contratos de interfaz/bridge y runner Playwright de aceptación Wix. No se afirma una ejecución Playwright autenticada ni una venta real.
 
 ## Niveles de evidencia
 
-1. **Offline/mock:** `npm test`, ejecutado con `src/backend/tests/loader.mjs`, sustituye módulos Wix por adaptadores simulados. Valida lógica de backend y persistencia simulada; no demuestra que Wix Runtime acepte el payload.
-2. **Contratos de interfaz:** inventario de botones, disponibilidad intencional, puente HTML Component, semántica ARIA, foco, teclado, movimiento reducido y despacho de acciones.
-3. **Playwright E2E Wix:** `scripts/wix-published-site-tpv-e2e.mjs` navega el TPV real, invoca WebMethods a través del puente y verifica pedidos, pagos, libro de caja, auditoría, idempotencia, cierre Z y lectura posterior.
-4. **Aceptación manual asistida:** lector de pantalla, teclado físico, zoom y validación de la página/ACL en Preview/Runtime. Ningún test offline sustituye esta capa.
+1. **Offline/mock:** `npm test` con `src/backend/tests/loader.mjs`; valida lógica con adaptadores simulados, no la aceptación del payload por Wix Runtime.
+2. **Contratos de interfaz:** inventario estático, ARIA, foco, teclado, acciones del iframe y contrato del controlador.
+3. **Playwright E2E Wix:** `scripts/wix-published-site-tpv-e2e.mjs` permite probar WebMethods y read-back en entorno autorizado.
+4. **Aceptación manual:** lector de pantalla, teclado físico, zoom/reflow y ACL nativa de la página en Preview/Runtime.
 
-## Escenarios de la batería
+## Resultado de revisión del contrato
 
-| Escenario | Resultado esperado | Evidencia |
+La suite original falló en dos aserciones, no en la implementación funcional de TPV:
+- El modal atrapa Tab mediante `if (event.key !== "Tab") return`; el contrato buscaba exclusivamente `event.key === "Tab"`. Se ha corregido la aserción para validar la forma real de control.
+- `FISCAL_BOOK_EXPORT` existe en la allowlist y tiene despacho en `tpvPageController.js`, pero es una capacidad interna del controlador y no una acción del HTML visible. La prueba ahora verifica su presencia en backend y su ausencia intencional en la interfaz.
+
+No se ha añadido un botón fiscal ni una ruta UI nueva para satisfacer un test. El método fiscal mantiene su guard backend. La suite original registró 1.757 pruebas correctas y 2 fallidas (206 suites, 1 suite fallida); el cambio de este PR corrige esos dos contratos. La nueva ejecución CI determinará si el total queda verde.
+
+## Escenarios cubiertos por el diseño de pruebas
+
+| Escenario | Comprobación | Evidencia automatizada / requerida |
 |---|---|---|
-| Inicio de puente y contexto | Handshake con nonce/bridgeId y contexto válido | contratos `tpv-widget` |
-| Carga de caja cerrada/no inicializada | Lectura no crea estado; apertura explícita | `tpv.ui-operability`, `tpv.open-cash` |
-| Catálogo y cliente | Bookings Services V2, Stores Catalog V3 y CRM Contacts | `tpv.native-commerce`, `tpv.native-directory` |
-| Venta pendiente | Pedido Wix + ledger TPV + idempotency key | `tpv.native-reconciliation`, E2E |
-| Cobro parcial y replay | Saldos exactos, pagos persistidos y replay sin duplicado | `tpv.sale-resolution`, E2E |
-| Cobro efectivo | Movimiento físico y pedido/pago conciliados | E2E |
-| Tarjeta/Bizum | Referencia externa confirmada; no se invoca PSP | E2E |
-| Devolución | Refundability nativa, registro y conciliación idempotente | `tpv.refund-reconciliation`, E2E |
-| Movimiento manual | Anotación de entrada/salida con sesión y trace | `tpv.movement`, E2E |
-| Ticket X / Z | Conteo, recuento, diferencias por medio y cierre | E2E |
-| Auditoría y read-back | IDs, secuencia, hash, transactionId y trazas correlacionables | E2E |
-| Teclado/lector | Orden de foco, foco modal, Escape/Tab, nombre accesible y feedback | contratos + validación manual |
+| Handshake y contexto | nonce, bridgeId, protocolo y contexto | contratos widgetBridge |
+| Caja no inicializada | lectura sin side-effect; apertura explícita | contratos caja |
+| Catálogo y clientes | Bookings Services V2, Stores Catalog V3, CRM Contacts V5 | contratos adaptadores |
+| Venta pendiente | pedido, idempotencia, read-back | contratos + E2E autenticado |
+| Cobro parcial/replay | saldo y replay sin duplicado | contratos + E2E |
+| Efectivo | ledger físico y pedido conciliados | E2E autenticado |
+| Tarjeta/Bizum | referencia y confirmación externa, sin PSP desde runner | E2E autenticado |
+| Devolución | elegibilidad, motivo, confirmación y reconciliación | contratos + E2E autorizado |
+| Caja manual | movimiento append-only ligado a sesión | contratos + E2E |
+| Ticket X / Z | recuento, diferencias, cierre y read-back | contratos + E2E |
+| Auditoría | traceId, secuencia, hash y referencias | contratos + E2E |
+| Accesibilidad | foco, Escape/Tab, nombre accesible, live regions | contrato estático + validación manual |
 
-## Anotación y conciliación de datos
+## Seguridad de E2E con escrituras
 
-La evidencia E2E debe enlazar, como mínimo, `sessionId`, `idempotencyKey`, `orderId`, `transactionId`, `movementId`, `traceId`, IDs de auditoría y `reportId` de cierre. El runner comprueba lectura posterior de libro y auditoría, hashes SHA-256, secuencia y cierre efectivo de la sesión.
+El runner es `read-only` por defecto. El modo `e2e` solo se permite en Editor Preview y exige confirmaciones independientes: sandbox CMS confirmado, conocimiento de que Wix App Collections pueden ser live/compartidas, automatizaciones protegidas, cliente QA ficticio, notificaciones bloqueadas, ventana reservada, efectos externos controlados y autorización explícita de escritura. Published y Test Site permanecen read-only. Si no se acredita aislamiento de colecciones y automatizaciones, no se ejecuta una venta, pago, devolución ni cierre con escrituras.
 
-Los registros de QA deben quedar inequívocamente identificados como sintéticos. No se deben reutilizar clientes reales ni activar notificaciones, automatizaciones, cobros PSP o emisión fiscal real.
+Los registros de QA deben llevar naturaleza sintética y correlación completa: `sessionId`, `idempotencyKey`, `orderId`, `transactionId`, `movementId`, `traceId`, auditoría y `reportId`. No usar clientes reales ni disparar PSP, emisión fiscal o notificaciones.
 
-## Condiciones para E2E con escrituras
+## Estado de ejecución y límites
 
-El runner mantiene por defecto `read-only`. El modo `e2e` solo se habilita en Wix Editor Preview y exige confirmaciones separadas para sandbox CMS nativo, impacto de colecciones Wix App (que siguen compartidas/live), reserva de caja, cliente QA ficticio, bloqueo de notificaciones/automatizaciones/efectos externos y autorización explícita de escritura. Test Site y Published permanecen read-only.
+- Los contratos offline y la suite de CI se revisan con el resultado del workflow asociado al HEAD del PR.
+- Una anotación sintética creada en CMS `TrazabilidadEjecuciones` y leída de vuelta prueba solo esa escritura/lectura CMS. Su gate de exportación sigue `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- El archivo de prueba preparado localmente no acredita una carga ni un read-back de SharePoint.
+- La escritura app-only del writer Wix → Graph, la ejecución Runtime autenticada, la ACL efectiva de la página y la conciliación de venta/pago/caja reales permanecen NOT RUN hasta disponer de Preview aislado, credenciales app-only configuradas y evidencias de read-back.
+- No se ejecutan pruebas con operaciones de negocio reales para suplir evidencia faltante.
 
-**Importante:** Wix App collections no quedan aisladas por el sandbox CMS nativo. Antes de ejecutar escrituras E2E se debe demostrar el aislamiento de cada colección/automatización o mantener el modo read-only. Si esa demostración falta, no se ejecuta la batería de escrituras.
-
-## Accesibilidad: criterio de aceptación
-
-- Todos los botones y campos tienen nombre accesible, etiqueta visible o asociación programática.
-- Los controles operables son alcanzables por teclado; foco visible y orden lógico.
-- Modales anuncian título/estado, retienen foco, soportan Escape/Tab según el contexto y devuelven foco al disparador.
-- Estados de operación, errores y resultados se anuncian mediante regiones live sin depender solo del color.
-- Contraste, ampliación/zoom y reflow se verifican en navegador.
-- No se ocultan ni filtran controles por rol/capacidad en `#htmlTPV`; la frontera de entrada a página sigue siendo Wix ACL nativa. Las condiciones operativas (caja abierta, validación, busy) sí pueden deshabilitar acciones.
-
-## Estado de esta intervención
-
-Esta ampliación añade contratos automatizados para proteger el estándar de accesibilidad y la integridad del runner E2E. No declara ejecutada la sesión Playwright autenticada ni una escritura Wix real. El informe de ejecución debe adjuntar el JSON del runner y confirmar que el entorno de datos y los efectos externos están aislados antes de cualquier mutación.
-
-
-## Incidencias detectadas en CI y corrección
-
-El primer CI completo de la PR #2315 ejecutó 206 suites: 205 suites pasaron; la nueva suite contractual tuvo 2 de 4 pruebas fallidas por defectos en los propios asserts, no por una regresión funcional TPV:
-
-1. El test extraía exclusivamente contenido de etiquetas `<script>`, aunque `#htmlTPV.txt` se mantiene como código fuente HTML Component y la lógica inline/serializada no se representa como ese fragmento esperado. Se corrigió para inspeccionar el documento fuente completo.
-2. El test exigía que `FISCAL_BOOK_EXPORT` estuviera declarado en el widget HTML. Es una acción del controlador Velo, no una operación originada por el widget. Se eliminó esa falsa equivalencia; el contrato conserva la comparación exacta entre allowlist y dispatcher, y declara explícitamente la acción controller-owned.
-
-La rama incorpora estas correcciones. La nueva ejecución CI es obligatoria antes de fusionar. No se debe presentar la ejecución inicial como PASS: el estado de aceptación se actualiza únicamente con los resultados del nuevo SHA.
-
-
-En la segunda ejecución, los cuatro escenarios de la nueva suite llegaron a 3/4 PASS. El último fallo era otra expectativa demasiado estricta: el focus trap real usa `if (event.key !== "Tab") return`, mientras el test esperaba una comparación positiva `=== "Tab"`. Se ha ajustado el contrato para verificar la guarda real de Tab. La suite completa debe repetirse sobre el nuevo SHA; todavía no hay PASS final.
+**Criterio de aceptación TPV:** CI verde, contrato UI/bridge correcto, Preview autenticado por perfiles de prueba, escritura sintética aislada, read-back Wix y conciliación de ledger; el cierre Z y cualquier acción fiscal requieren su propia autorización. Hasta entonces, TPV release = **NO-GO**.
