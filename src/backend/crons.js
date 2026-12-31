@@ -1948,7 +1948,8 @@ export async function cleanAuditLogs() {
     const traceId = makeTraceId("cron-audit-retention");
     const result = { removed: 0, retained: 0, skipped: 0, failed: 0, errors: [] };
     try {
-        const cutoff = new Date(Date.now() - AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+        const now = new Date();
+        const cutoff = new Date(now.getTime() - AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
         const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
         const purgeTypes = [
             CONTROL_TYPE.SLOT_LOCK,
@@ -1969,7 +1970,7 @@ export async function cleanAuditLogs() {
                 const request = dalQuery(collection).eq("controlType", controlType);
                 const filtered = status ? request.eq("status", status) : request;
                 const response = await filtered
-                    .lt("expiresAt", cutoff)
+                    .lt("expiresAt", now)
                     .ascending("_createdDate")
                     .limit(Math.min(remaining, 100))
                     .find({ consistencyMode: "strong" });
