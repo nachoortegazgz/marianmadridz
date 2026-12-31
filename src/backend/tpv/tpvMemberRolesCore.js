@@ -14,19 +14,23 @@ function normalizeRoleTitle(value) {
  * The owner role remains the existing exact Wix role title until its ID is supplied.
  */
 export function resolveTpvMemberRole(roles) {
-    const roleList = Array.isArray(roles) ? roles : [];
-    const titles = new Set(roleList.map((role) => normalizeRoleTitle(role?.title)).filter(Boolean));
-    const systemNames = new Set(roleList.map((role) => normalizeRoleTitle(role?.name)).filter(Boolean));
+    try {
+        const roleList = Array.isArray(roles) ? roles : [];
+        const titles = new Set(roleList.map((role) => normalizeRoleTitle(role?.title)).filter(Boolean));
+        const systemNames = new Set(roleList.map((role) => normalizeRoleTitle(role?.name)).filter(Boolean));
 
-    // Manager roles must win when Wix returns several roles together. In
-    // particular, currentMember.getRoles() adds { name: "Admin" } for site
-    // owners/contributors with admin permissions.
-    if (systemNames.has("ADMIN")) return "ADMIN";
-    if (titles.has(TPV_MEMBER_ROLES.OWNER)) return TPV_MEMBER_ROLES.OWNER;
-    if (roleList.some((role) => String(role?._id || "").trim() === TPV_MEMBER_ROLES.STAFF_ID)) {
-        return TPV_MEMBER_ROLES.STAFF;
+        // Manager roles must win when Wix returns several roles together. In
+        // particular, currentMember.getRoles() adds { name: "Admin" } for site
+        // owners/contributors with admin permissions.
+        if (systemNames.has("ADMIN")) return "ADMIN";
+        if (titles.has(TPV_MEMBER_ROLES.OWNER)) return TPV_MEMBER_ROLES.OWNER;
+        if (roleList.some((role) => String(role?._id || "").trim() === TPV_MEMBER_ROLES.STAFF_ID)) {
+            return TPV_MEMBER_ROLES.STAFF;
+        }
+        return null;
+    } catch {
+        return null;
     }
-    return null;
 }
 
 export function isTpvMemberAuthorizedRole(role) {
