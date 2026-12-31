@@ -71,24 +71,20 @@ function makeDeps(overrides = {}) {
     };
     return deps;
 }
-test("SharePoint writer is fail-closed when global enable flag is false", async () => {
+test("SharePoint registry sync has no global enable switch and runs through the scheduled entry point", async () => {
     const { readFileSync } = await import("node:fs");
-    const config = await import("backend/internalConfig");
+    const configSource = readFileSync(new URL("../internalConfig.js", import.meta.url), "utf8");
+    const runnerSource = readFileSync(new URL("../exports/sharePointSync.js", import.meta.url), "utf8");
     const cronSource = readFileSync(new URL("../crons.js", import.meta.url), "utf8");
-    assert.equal(config.SHAREPOINT_SYNC_CONFIG.ENABLED, false);
-    assert.ok(cronSource.includes("if (SHAREPOINT_SYNC_CONFIG.ENABLED !== true)"));
-    assert.ok(cronSource.includes('return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 }'));
+    assert.doesNotMatch(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,100}ENABLED/);
+    assert.doesNotMatch(runnerSource, /SHAREPOINT_SYNC_DISABLED|sharePointSyncEnabled/);
+    assert.doesNotMatch(cronSource, /SHAREPOINT_SYNC_CONFIG|SHAREPOINT_SYNC_DISABLED/);
+    assert.match(cronSource, /export async function syncSharePointRegistryJob\(\) \{\s*return runSharePointSync\(\);/);
 
-    const deps = makeDeps({
-        pages: { 0: [{ _id: "must-not-be-read", _updatedDate: "2026-12-22T11:00:00.000Z" }] },
-        deps: { sharePointSyncEnabled: false },
-    });
+    const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], deps });
-    assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
-    assert.equal(deps._queries.length, 0, "disabled writer must not query operational records");
-    assert.equal(deps._uploads.length, 0, "disabled writer must not upload to SharePoint");
-    assert.equal(deps._rows.size, 0, "disabled writer must not create locks or cursors");
-    assert.equal(deps._alerts.length, 0, "disabled writer must not mutate operational alerts");
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._queries.length, 1, "normal sync must query its selected business domain");
 });
 
 test("SharePoint dry-run remains read-only", async () => {
