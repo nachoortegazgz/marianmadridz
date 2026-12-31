@@ -65,12 +65,12 @@ Consultas Wix CMS Data Items y APIs nativas efectuadas el 2026-12-31; solo se pr
 | Colección / API | Elementos | Hallazgo |
 |---|---:|---|
 | Wix Bookings Services V2, `hidden=false` | 70 | 70 servicios nativos visibles |
-| CMS `ServiciosCatalogo` | 95 | 94 IDs `serviceId`; 70/70 coinciden con Bookings; 24 IDs CMS no aparecen en el catálogo visible actual; 1 fila carece de `serviceId` y 1 fila es `PRICING_PLAN` |
+| CMS `ServiciosCatalogo` | 95 | 94 IDs `serviceId`; 70/70 coinciden con Bookings; 24 IDs CMS no aparecen en el catálogo visible actual y los 24 están marcados `clientHidden=true`; 1 fila carece de `serviceId` y 1 fila es `PRICING_PLAN` |
 | Wix Stores Catalog V3 | 24 | 24 productos nativos visibles; todos consumidos desde Catalog V3 por el backend |
 | CMS `ComplementosCatalogo` | 71 | 71 `addonId`; 34/34 add-ons actualmente declarados en Bookings coinciden; 37 IDs CMS no aparecen en los grupos/add-on details de los servicios visibles |
 | CMS `CitasF2` | 24 | Proyección de reservas; el writer de saldo verifica el estado de Bookings/Orders antes de aceptar un saldo |
 
-Conclusión de catálogo: no faltan IDs nativos de servicio ni add-on en sus colecciones CMS de referencia, pero existen filas CMS históricas/adicionales que no están en los catálogos nativos visibles actuales. El TPV no debe tratarlas como catálogo vendible: usa directamente Bookings y Stores Catalog V3. No se borraron ni se modificaron esos registros.
+Conclusión de catálogo: no faltan IDs nativos de servicio ni add-on en sus colecciones CMS de referencia, pero existen filas CMS adicionales que no están en los catálogos nativos visibles actuales. Los 24 servicios adicionales están marcados `clientHidden=true`; los 37 add-ons no referenciados no deben ofrecerse como artículos activos sin una decisión de catálogo. El TPV usa directamente Bookings y Stores Catalog V3. No se borraron ni se modificaron esos registros.
 
 Recuento adicional de colecciones TPV propias:
 
