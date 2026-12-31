@@ -9,30 +9,30 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 test("TPV keyboard and assistive-technology contract stays present across modal flows", async () => {
     const html = await read("#htmlTPV.txt");
-    const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
-        .map((match) => match[1]).join("\\n");
+    const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+        .map((match) => match[1]).join("\n");
     for (const token of [
         'aria-live="polite"', 'aria-modal="true"', "aria-labelledby=",
         "aria-describedby=", ":focus-visible", "prefers-reduced-motion",
         "function handleModalKeydown", "modalReturnFocus",
     ]) assert.ok(html.includes(token), "missing accessibility contract: " + token);
-    assert.match(scripts, /addEventListener\\(["']keydown["']/);
-    assert.match(scripts, /event\\.key\\s*===\\s*["']Escape["']/);
+    assert.match(scripts, /addEventListener\(["']keydown["']/);
+    assert.match(scripts, /event\.key\s*===\s*["']Escape["']/);
     // The modal traps Tab using an early-return guard rather than an equality branch.
-    assert.match(scripts, /event\\.key\\s*!==\\s*["']Tab["']/);
-    assert.match(scripts, /focus\\(\\)/);
-    assert.match(html, /min-height:\\s*48px/);
-    assert.match(html, /:focus-visible\\s*\\{/);
+    assert.match(scripts, /event\.key\s*!==\s*["']Tab["']/);
+    assert.match(scripts, /focus\(\)/);
+    assert.match(html, /min-height:\s*48px/);
+    assert.match(html, /:focus-visible\s*\{/);
 });
 
 test("TPV bridge has one-to-one allowlist, dispatcher and response contract for business actions", async () => {
     const controller = await read("src/public/tpvPageController.js");
     const bridge = await read("src/public/widgetBridge.js");
     const html = await read("#htmlTPV.txt");
-    const allowed = controller.match(/const REQUEST_TYPES = Object\\.freeze\\(\\[([\\s\\S]*?)\\]\\);/);
+    const allowed = controller.match(/const REQUEST_TYPES = Object\.freeze\(\[([\s\S]*?)\]\);/);
     assert.ok(allowed, "controller request allowlist is required");
     const types = [...allowed[1].matchAll(/["']([A-Z][A-Z0-9_]+)["']/g)].map((m) => m[1]).sort();
-    const cases = [...controller.matchAll(/case ["']([A-Z][A-Z0-9_]+)["']\\s*:/g)].map((m) => m[1]).sort();
+    const cases = [...controller.matchAll(/case ["']([A-Z][A-Z0-9_]+)["']\s*:/g)].map((m) => m[1]).sort();
     assert.deepEqual(cases, types, "every allowed request has exactly one dispatcher case");
     assert.match(bridge, /MAX_MESSAGE_BYTES/);
     assert.match(bridge, /MAX_PAYLOAD_KEYS/);
@@ -63,19 +63,19 @@ test("realistic TPV E2E scenario is synthetic, idempotent and reconciles every p
         "manualCashRefundReconciled", "ticketZAllPaymentMethodsReconciled",
         "cleanupClosed", "previousRecordHash", "sequenceNumber", "transactionId",
     ]) assert.ok(runner.includes(marker), "missing E2E scenario/assertion: " + marker);
-    assert.match(runner, /externalPaymentsInvoked:\\s*0/);
-    assert.match(runner, /report\\.externalPaymentsInvoked === 0/);
-    assert.match(runner, /assert\\.equal\\(report\\.cleanup\\.closed, true/);
+    assert.match(runner, /externalPaymentsInvoked:\s*0/);
+    assert.match(runner, /report\.externalPaymentsInvoked === 0/);
+    assert.match(runner, /assert\.equal\(report\.cleanup\.closed, true/);
     assert.ok(runner.includes("/^[a-f0-9]{64}$/i"));
-    assert.match(runner, /manualOfflinePaymentsReconciled:\\s*true/);
+    assert.match(runner, /manualOfflinePaymentsReconciled:\s*true/);
 });
 
 test("TPV E2E runner refuses to write to published or shared Test Site targets", async () => {
     const runner = await read("scripts/wix-published-site-tpv-e2e.mjs");
-    assert.match(runner, /assert\\.ok\\(!writeMode \\|\\| runtimeTarget === "preview", "TPV_TEST_SITE_TARGET_IS_READ_ONLY"\\)/);
-    assert.match(runner, /assert\\.ok\\(!writeMode \\|\\| editorPreviewTarget, "TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"\\)/);
-    assert.match(runner, /assert\\.ok\\(cmsSandboxEnabledConfirmed/);
-    assert.match(runner, /assert\\.ok\\(wixAppLiveWritesAcknowledged/);
-    assert.match(runner, /assert\\.ok\\(noCustomerNotificationsConfirmed/);
-    assert.match(runner, /assert\\.ok\\(fictitiousTransactionsConfirmed/);
+    assert.match(runner, /assert\.ok\(!writeMode \|\| runtimeTarget === "preview", "TPV_TEST_SITE_TARGET_IS_READ_ONLY"\)/);
+    assert.match(runner, /assert\.ok\(!writeMode \|\| editorPreviewTarget, "TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"\)/);
+    assert.match(runner, /assert\.ok\(cmsSandboxEnabledConfirmed/);
+    assert.match(runner, /assert\.ok\(wixAppLiveWritesAcknowledged/);
+    assert.match(runner, /assert\.ok\(noCustomerNotificationsConfirmed/);
+    assert.match(runner, /assert\.ok\(fictitiousTransactionsConfirmed/);
 });
