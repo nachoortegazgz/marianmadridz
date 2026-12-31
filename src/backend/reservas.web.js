@@ -137,7 +137,7 @@ const CONSISTENT_READ = Object.freeze({ consistentRead: true });
 const WATCHDOG_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.WATCHDOG_MS;
 const SERVICE_CACHE_TTL_MS = SDK_CONFIG.CACHE.SERVICES_TTL_MS;
 
-const DIAS_LIMITE = Number(SLOT_SEARCH?.DIAS_LIMITE) || 14;
+const DIAS_LIMITE = Number(SLOT_SEARCH?.DIAS_LIMITE) || 15;
 const CACHE_MAX_SIZE = SDK_CONFIG.CACHE.SERVICES_MAX_ENTRIES;
 
 function _normalizeServiceLookupKey(value) {
@@ -731,9 +731,9 @@ export async function _mapServiceToDTO(service, traceId, visited = new Set()) {
     // A positive CMS fixed deposit is optional for customers, but when ONLINE is
     // selected it must match Wix Bookings' native deposit before being collected.
     // Zero/free deposits leave online checkout as full-price payment.
-    const onlinePayment = validFixedPrice &&
-        nativePaymentOptions.online === true &&
-        (!hasConfiguredDeposit || nativeDepositMatches);
+    const isNoFee = nativeService?.payment?.rateType === "NO_FEE";
+    const onlinePayment = nativePaymentOptions.online === true &&
+        (isNoFee || (validFixedPrice && (!hasConfiguredDeposit || nativeDepositMatches)));
     const inPersonPayment = nativeService?.payment?.rateType === "NO_FEE"
         ? nativePaymentOptions.inPerson === true
         : validFixedPrice && nativePaymentOptions.inPerson === true;
