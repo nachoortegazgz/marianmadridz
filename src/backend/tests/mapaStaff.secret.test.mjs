@@ -42,6 +42,9 @@ test("MAPA-SECRET-03 fails closed for invalid JSON, unsupported shapes and inval
   const invalidShape = createMapaStaffReader({ readSecret: async () => JSON.stringify({ collection: [] }) });
   await assert.rejects(invalidShape(), { code: "MAPA_STAFF_SECRET_SHAPE_INVALID" });
 
+  const emptySnapshot = createMapaStaffReader({ readSecret: async () => "[]" });
+  await assert.rejects(emptySnapshot(), { code: "MAPA_STAFF_SECRET_SHAPE_INVALID" });
+
   const invalidRecord = createMapaStaffReader({ readSecret: async () => JSON.stringify([{ recordType: "UNKNOWN" }]) });
   await assert.rejects(invalidRecord(), { code: "MAPA_STAFF_SECRET_RECORD_TYPE_INVALID" });
 });
