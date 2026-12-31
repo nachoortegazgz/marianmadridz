@@ -31,7 +31,7 @@ Esta guía resume invariantes; no mantiene snapshots independientes de SHA, PR, 
 
 - El generador de marcadores QA, el prefijado automático, la colección `QAE2ESimulaciones` y su writer CMS están retirados. No recrearlos ni crear colecciones/bibliotecas QA paralelas.
 - La clasificación de operaciones nuevas corresponde al operador humano. La anotación descriptiva es libre y opcional; los prefijos históricos `PRUEBA-` y `QA-` solo se leen para conciliación histórica.
-- Las escrituras SharePoint desde Wix permanecen cerradas: `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`. El cron declarado no implica ejecución ni habilitación; el runner debe fallar cerrado antes de leer/escribir Graph.
+- La sincronización SharePoint incremental general se ejecuta mediante el cron horario y ya no usa un interruptor global. Se mantienen controles de privacidad/proyección, permisos Graph, lock, idempotencia y cursores CAS. `EXECUTION_TRACES_SYNC_ENABLED=false` es independiente y mantiene cerrado el dominio de trazas.
 - La anotación delegada SharePoint realizada por el operador es independiente del writer app-only Wix. No habilita cron, Graph app-only, sync de negocio ni writers de trazabilidad.
 - No modificar ni borrar registros históricos por heurísticas. No realizar escrituras en Bookings, Orders o Payments desde un supuesto Preview/Test Site compartido.
 
