@@ -1,4 +1,4 @@
-import { hasPruebaMarker } from "backend/qaRecordMarker";
+import { hasPruebaMarker } from "backend/legacySyntheticClassification";
 
 /*
  * Business Coach external-feed normalization.
