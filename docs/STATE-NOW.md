@@ -90,3 +90,18 @@ GetSiteContext revalidado el 2026-12-31: sitio Marian Madrid Peluquería y Esté
 TPV y lectores operan sobre la **misma colección física `MovimientosCaja`**. **No hay dos colecciones físicas ni una caja unificada**; distinguir ledger físico, proyecciones y fuentes nativas por contrato.
 
 Release comercial permanece **NO-GO** hasta completar aceptación Runtime/E2E, conciliación y criterios del propietario.
+
+
+## Addendum de consolidación GitHub y arquitectura TPV — 2026-12-31
+
+**Baseline verificado antes de este cambio:** `main@4af45975e51517e54b6f85bc253ebdeffe3d86bc`, commit de PR #2325. La auditoría API confirmó cero PR abiertas y tres checks del HEAD con conclusión `success` (Backend quality gates, Markdown local links y platform-guards). Estos checks prueban CI offline del SHA, no aceptación Runtime ni despliegue.
+
+**Consolidación documental propuesta en esta rama:** `docs/tpv-wix-pos-orchestration-20261231`. Se amplía [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) con §20, que define la TPV personalizada como orquestador y Wix como fuente de verdad por dominio (Stores, Bookings, Gift Cards, Pricing Plans, Orders/Payments e Invoices), además del ledger TPV. Incluye registro maestro de correlación, idempotencia, read-back, recibos post-confirmación, conciliación por método, caja append-only, límites de España/proveedor presencial y matriz de gates.
+
+**Límites de implementación conservados:** la sección nueva es arquitectura objetivo, no prueba de integración activa. Se preserva el estado actual documentado: Gift Cards sin adapter de saldo; Wix Payments no usado como captura TPV; tarjeta/Bizum manuales/externos sin confirmación técnica PSP; Invoices V1 sin writer fiscal TPV; Pricing Plans pendiente de validar API/tenant; AEAT/Veri*Factu aislada. No se habilitan tender nuevos, writers, pagos, automatizaciones, notificaciones ni escrituras fiscales.
+
+**Gobierno GitHub:** el endpoint de ramas confirmó `main.protected=false`. La lectura de Branch Protection devolvió HTTP 403 `Resource not accessible by integration`; por tanto no fue posible activar ni verificar reglas/required checks desde esta conexión. No afirmar que main está protegido. La búsqueda de PR abiertas devolvió cero. Se inventariaron ramas con búsqueda paginada (más de cien ramas en el primer conjunto); no se borran ramas históricas sin comparar su tip/diff con main y confirmar ausencia de trabajo exclusivo. La limpieza destructiva queda pendiente de permisos/inventario completo.
+
+**PRs cerradas sin merge:** se conservan como cerradas/supersedidas cuando el trabajo está cubierto por commits posteriores; no reabrir ni fusionar automáticamente. Revisar cualquier rama con cambios exclusivos antes de archivarla. Los checks SUCCESS del HEAD no sustituyen review ni Branch Protection.
+
+**Estado de liberación:** `RELEASE: NO-GO`. Esta consolidación documental no cambia publicación Wix, configuración de tenant, permisos externos, pagos, ledger productivo ni gates AEAT. El siguiente gate tras merge es revisar el CI de esta PR, reconciliar STATE-NOW con el SHA de merge y gestionar Branch Protection con un principal que disponga de permiso de administración del repositorio.
