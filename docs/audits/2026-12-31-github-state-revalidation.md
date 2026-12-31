@@ -4,15 +4,17 @@
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Rama: `main`.
-- Último HEAD verificado: `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
+- Último HEAD documental: `59e2ae255076f025fb8c0940555434ab01b1e868`.
+- Último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
 - PR abiertas: **0** (consulta GitHub API `GET /pulls?state=open`).
 - Issues abiertas: **32** (consulta GitHub API `GET /issues?state=open`, excluyendo PR).
 - RELEASE: **NO-GO**.
 
 ## CI post-merge sobre el SHA exacto
 
-- Backend offline quality gates — push main: [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) — SUCCESS.
-- Documentation quality — push main: [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696) — SUCCESS.
+- Backend offline quality gates — push main: [52897338536](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897338536) — SUCCESS.
+- Documentation quality — push main: [52897338618](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897338618) — SUCCESS.
+- Wix platform guards: [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) — SUCCESS sobre el último SHA funcional; no se reejecutó en los commits documentales.
 
 ## Integraciones recientes confirmadas
 
