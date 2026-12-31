@@ -66,5 +66,6 @@ test("TPV booking balance UI requires explicit cash or external payment confirma
     assert.match(html, /method\.disabled = Boolean\(pendingIntent\)/);
     assert.match(html, /reference\.disabled = Boolean\(pendingIntent\)/);
     assert.match(html, /Recuperar operación pendiente/);
-    assert.match(html, /syncBookingBalanceControls\(isOpen && hasAccess\)/);
+    assert.match(html, /syncBookingBalanceControls\(isOpen\)/);
+    assert.doesNotMatch(html, /state\.access|canOperateTpv|hasAccess/);
 });
