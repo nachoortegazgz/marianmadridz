@@ -93,7 +93,8 @@ test("Z closure CSV exporters use the same exact admin portal gate as the ZONA M
         const method = readMethodBlocks(source, "src/backend/tpv/tpvExport.web.js").find((entry) => entry.name === name);
         assert.ok(method, "Missing Z CSV method " + name);
         assert.match(method.block, /await\s+requireAdminPortalAccess\s*\(/, name + " must enforce admin portal identity");
-        assert.doesNotMatch(method.block, /await\s+requireTpvMarianManager\s*\(/, name + " must not use a broader manager-only gate");
+        assert.match(method.block, /await\s+requireTpvMarianManager\s*\(/, name + " must retain the manager guard");
+        assert.ok(method.block.indexOf("await requireAdminPortalAccess(traceId)") > method.block.indexOf("await requireTpvMarianManager(traceId)"), name + " must additionally enforce the exact admin portal gate");
     }
     assert.match(page, /import \{ checkAdminPortalAccess \} from "backend\/security\.web\.js"/);
     assert.match(page, /Z_EXPORT_SESSION: \\({ payload \\}\\) => exportarCierresZCsv/);
