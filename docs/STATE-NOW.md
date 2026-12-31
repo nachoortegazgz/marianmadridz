@@ -1,12 +1,12 @@
-# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2312; revisión TPV #2315 en curso)
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2315)
 
-**main HEAD verificado (post PR #2312):** `28d4117fa068fbb8a2c7dc15ff86ee93ba4ce48a`.
-**HEAD funcional consolidado:** `88657755b1bb4f209a207f6c9fc43da851838b8d`; HEAD documental actual `28d4117fa068fbb8a2c7dc15ff86ee93ba4ce48a` integra PR #2312 (handoff/release).
-**PR #2312 integrada** en `28d4117fa068fbb8a2c7dc15ff86ee93ba4ce48a`. PR #2315 (batería de accesibilidad y E2E contractual) en revisión; CI inicial encontró 2 fallos de los nuevos asserts, corregidos en la rama, pendiente nueva ejecución. PR #2310, #2308, #2311 integradas. **Issues abiertas:** 32. **RELEASE: NO-GO.**
+**main HEAD verificado (post PR #2315):** `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`.
+**HEAD funcional/documental consolidado:** `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd` (incluye PR #2315 y PR #2312).
+**PR #2315 integrada** por squash en `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`; PR #2312, #2311, #2310 y #2308 también integradas. PR #2317 sigue abierta y no mergeable: contiene contratos TPV duplicados anteriores a #2315 y un plan de liberación externa Wix→SharePoint que requiere reconciliación separada. **Issues abiertas:** 34. **RELEASE: NO-GO.**
 
 ## GitHub y CI
 
-Matriz maestra TPV vigente: [TPV-DEVELOPMENT-MATRIX](TPV-DEVELOPMENT-MATRIX.md). Contiene 33 entregables trazables, 15 escenarios E2E, contratos de registro/conciliación, fases, DoD, métricas y gates de aislamiento. La PR #2315 añade contratos y documentación complementaria; no se fusiona hasta CI verde.
+Matriz maestra TPV vigente: [TPV-DEVELOPMENT-MATRIX](TPV-DEVELOPMENT-MATRIX.md). Contiene 33 entregables trazables, 15 escenarios E2E, contratos de registro/conciliación, fases, DoD, métricas y gates de aislamiento. PR #2315 fusionada: contratos de accesibilidad/bridge/runner y matriz maestra. CI PR [52915566269](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915566269) backend, [52915566223](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915566223) platform guards y [52915566218](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915566218) documentación: SUCCESS. Post-merge main: [52915764279](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915764279) platform guards y [52915764239](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915764239) documentación: SUCCESS; backend [52915764252](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52915764252) suite completa y verificadores en SUCCESS (cierre de job pendiente de último paso en el último sondeo). La matriz [TPV-DEVELOPMENT-MATRIX](TPV-DEVELOPMENT-MATRIX.md) tiene 33 entregables y 15 escenarios E2E.
 
 PR integradas:
 - #2292 `b82e90f14de7989912c5fb930a6990121fe1dd4f`, #2293 `75a065040a33759c3993ecd241a49e50e8a68b45`.
@@ -30,7 +30,7 @@ La protección de `main` sigue sin verificar: la consulta previa devolvió HTTP 
 
 ## Código y deuda
 
-- Plan completo y criterios de aceptación TPV: [Matriz maestra de desarrollo TPV](TPV-DEVELOPMENT-MATRIX.md).
+- Plan completo y criterios de aceptación TPV: [Matriz maestra de desarrollo TPV](TPV-DEVELOPMENT-MATRIX.md). PR #2315 añade `tpv.simulation-e2e-accessibility.contract.test.mjs` y `docs/audits/2026-12-31-tpv-e2e-simulation-accessibility.md`; los contratos verifican el focus trap real y separan rutas internas del controlador de acciones UI.
 
 - PR #2285 retiró la generación/eliminación de trazas sintéticas y los marcadores QA automáticos; se conserva lectura histórica.
 - PR #2288 incorporó capacidades derivadas en backend; PR #2310 retiró su consumo desde `#htmlTPV`. Los guards server-side permanecen independientes de la visibilidad de página.
