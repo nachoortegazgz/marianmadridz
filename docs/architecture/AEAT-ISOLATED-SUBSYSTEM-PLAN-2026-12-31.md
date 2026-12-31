@@ -76,7 +76,7 @@ Referencias oficiales consultadas a 2026-12-31:
 
 **Calendario:** la información oficial AEAT consultada refleja la adaptación de los SIF antes del **6 de octubre de 2028**, tras la modificación normativa de 2026. La fecha no elimina las obligaciones presentes de integridad, conservación, accesibilidad, legibilidad, trazabilidad e inalterabilidad, ni constituye autorización para posponer el trabajo técnico. Confirmar con asesoría el ámbito subjetivo/territorial y el régimen aplicable al obligado concreto.
 
-**Territorio foral:** el proyecto debe confirmar domicilio fiscal y competencia tributaria. La aplicación del RRSIF estatal no debe presumirse para un obligado con domicilio fiscal en País Vasco o Navarra; validar normativa y sistema foral competente antes de fijar endpoint, esquema o calendario. No enviar a AEAT estatal hasta resolver esta determinación.
+**Territorio foral — bloqueo crítico:** antes de implementar o activar cualquier transporte, confirmar domicilio fiscal, normativa aplicable y Administración tributaria competente. Si el obligado tiene residencia fiscal en Bizkaia, el sistema aplicable puede ser BATUZ/TicketBAI y LROE (modelos 140/240), gestionados ante la Hacienda Foral de Bizkaia; TicketBAI requiere software garante inscrito o la aplicación foral habilitada. No se debe tratar la remisión VERI*FACTU estatal como sustituto ni enviar registros a AEAT estatal por defecto. Para Araba y Gipuzkoa deben confirmarse sus respectivos sistemas, especificaciones y calendarios. Navarra también requiere análisis propio. La decisión debe documentarse con asesoría fiscal y evidencia del censo/domicilio del obligado. Referencias oficiales: Diputación Foral de Bizkaia, BATUZ/TicketBAI (https://dfb.microsoftcrmportals.com/es-ES/Articulo/?Code=KA-01619) y FAQ BATUZ (https://dfb.microsoftcrmportals.com/es-ES/Articulo/?Code=KA-01647).
 
 **Factura electrónica B2B:** no confundir VERI*FACTU (registro y control del sistema de facturación) con la obligación de intercambio de factura electrónica B2B del RD 238/2026 y su calendario. Son flujos, formatos, estados, destinatarios y obligaciones diferenciados. Mantener adaptadores y matrices de cumplimiento separados.
 
@@ -96,7 +96,7 @@ La existencia de estos archivos y de pruebas offline no acredita despliegue del 
 
 | Gate | Evidencia exigida | Estado al corte |
 |---|---|---|
-| G0 Aplicabilidad fiscal | Dictamen asesoría: obligado, territorio, régimen, modalidad y emisor | PENDIENTE |
+| G0 Aplicabilidad fiscal | Dictamen asesoría: obligado, territorio, régimen, modalidad, Administración competente y emisor; decidir AEAT estatal vs BATUZ/TicketBAI/LROE u otro sistema foral | PENDIENTE — BLOQUEANTE |
 | G1 Aislamiento despliegue | Identidad, red, secretos, storage y tenant segregados; pruebas negativas cross-tenant | NO DEMOSTRADO |
 | G2 Integridad de origen | Trazabilidad Wix nativa → snapshot; importes/IVA reconciliados | OFFLINE / Runtime pendiente |
 | G3 Ledger | Append-only, secuencia, lock, concurrencia, idempotencia y recuperación | Tests de contrato; aceptación Runtime pendiente |
