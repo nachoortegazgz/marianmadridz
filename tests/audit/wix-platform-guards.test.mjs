@@ -210,9 +210,9 @@ test("consent guard recognizes default and namespace wix-window-frontend imports
 test("Wix Editor Preview booking E2E resolves page routes and waits for service hydration", () => {
   const routeDiscovery = readFileSync(path.join(root, "scripts/wix-booking-preview-route-discovery.mjs"), "utf8");
   const runner = readFileSync(path.join(root, "scripts/wix-booking-editor-preview-qa-e2e.mjs"), "utf8");
-  assert.match(routeDiscovery, /export function resolvePreviewUrl\\(rootUrl, route\\)/);
-  assert.match(routeDiscovery, /isEditorPreviewUrl\\(rootUrl\\)/);
+  assert.match(routeDiscovery, /export function resolvePreviewUrl\(rootUrl, route\)/);
+  assert.match(routeDiscovery, /isEditorPreviewUrl\(rootUrl\)/);
   assert.match(runner, /import \\{ resolvePreviewUrl \\} from ".\\/wix-booking-preview-route-discovery\\.mjs"/);
-  assert.match(runner, /waitForServicePageHydration\\(page, expectedServiceName, 45000\\)/);
+  assert.match(runner, /waitForServicePageHydration\(page, expectedServiceName, 45000\)/);
   assert.ok(runner.indexOf("waitForServicePageHydration(page, expectedServiceName") < runner.indexOf('clickPreviewText(page, /Reservar/i'));
 });
