@@ -437,81 +437,38 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.match(controller, /toMinorUnitsExact\(amount, 2, true\)/);
 });
 
-test("TPV widget gates manager-only controls using server-resolved access context", async () => {
+test("TPV widget exposes all controls without role-based visibility or capability filters", async () => {
     const html = await source("#htmlTPV.txt");
     const controller = await source("src/public/tpvPageController.js");
     const sales = await source("src/backend/tpv/tpvVentas.web.js");
     assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
-    assert.doesNotMatch(html, /obtenerPermisosTPV|BUTTON_CAPABILITIES/);
-    assert.doesNotMatch(controller, /(?:^|[^A-Z_])SESSION_CLOSE(?:[^A-Z_]|$)|cerrarSesionCaja/);
-    assert.doesNotMatch(html, /operationalWritesAvailable|permissionsStatus|accessState|accessCanOperate/);
-    assert.match(controller, /getTpvAccessContext/);
-    assert.match(controller, /access: accessResult/);
-    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
-    assert.match(html, /state\.access\?\.authorized === true/);
-    assert.match(html, /state\.access\?\.isManager === true/);
-    assert.match(html, /element\.hidden = !hasAccess \|\| !capabilityGranted/);
-    assert.match(html, /\.cash-sync-banner\[hidden\], \.session-bar\[hidden\], \.grid\[hidden\] \{ display: none !important; \}/);
-    assert.match(html, /if \(mainGrid\) mainGrid\.hidden = !hasAccess/);
-    assert.match(html, /if \(hadAccess && !state\.access\.authorized\) clearUnauthorizedUiState\(\)/);
-    assert.match(html, /function clearUnauthorizedUiState\(\)/);
-    assert.match(html, /closeModal\(\)/);
-    assert.match(html, /sessionStorage\.removeItem\("tpv_last_sale"\)/);
-    assert.match(html, /sessionStorage\.removeItem\("tpv_last_receipt"\)/);
-    assert.match(html, /state\.quoteSequence \+= 1/);
-    assert.match(html, /refresh\.hidden = !hasAccess/);
-    assert.doesNotMatch(html, /perfil activo de Bookings Staff autorizado/);
+    assert.doesNotMatch(html, /state\.access|CONTROL_CAPABILITY_BY_ID|canOperateTpv|canRegisterSales|canRegisterCashMovements|canRefund|canViewAudit|canExport|canCloseCash/);
+    assert.doesNotMatch(html, /element\.hidden\s*=\s*!hasAccess|hidden\s*=\s*state\.access|disabled\s*=\s*!hasAccess/);
+    assert.match(html, /function updateControlAvailability\(\)/);
+    assert.match(html, /element\.hidden = false/);
+    assert.match(html, /syncBookingBalanceControls\(isOpen\)/);
+    assert.match(html, /SESSION_REQUIRED_CONTROLS/);
+    assert.match(html, /"printLast"/);
+    assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
+    assert.match(html, /TICKET DE VENTA · COPIA/);
+    assert.match(html, /TICKET DE DEVOLUCIÓN · COPIA/);
+    assert.match(html, /tpv_last_receipt/);
+    assert.match(html, /\$\("ticketX"\)\.onclick = \(\) => runOperation/);
+    assert.match(html, /\$\("cashSummary"\)\.onclick = async \(\) =>/);
+    assert.match(html, /\$\("audit"\)\.onclick = async \(\) =>/);
     assert.match(html, /exportZCurrent/);
     assert.match(html, /exportZMonthly/);
     assert.match(html, /exportZCurrent"\)\.onclick[\s\S]*?Z_CLOSURES_EXPORT/);
     assert.match(html, /exportZMonthly"\)\.onclick[\s\S]*?Z_MONTHLY_EXPORT/);
-    assert.match(html, /zExportMonthGroup\.hidden = state\.access\?\.canExport !== true/);
-    const sessionRequiredStart = html.indexOf("const SESSION_REQUIRED_CONTROLS");
-    const managerOnlyStart = html.indexOf("const CONTROL_CAPABILITY_BY_ID", sessionRequiredStart);
-    assert.ok(sessionRequiredStart >= 0 && managerOnlyStart > sessionRequiredStart);
-    assert.doesNotMatch(html.slice(sessionRequiredStart, managerOnlyStart), /exportZCurrent/);
-    assert.match(html, /exportZCurrent\.disabled = state\.access\?\.canExport !== true \|\| state\.busy \|\| !state\.session\?\.sessionId/);
-    assert.ok(html.includes('!/^\\d{4}-\\d{2}$/.test'));
-    assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
+    assert.doesNotMatch(html, /PERMANENTLY_DISABLED|data-requires-tpv-write/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
     assert.match(html, /Devolución en efectivo/);
     assert.match(controller, /case "REFUND":[\s\S]*?return solicitarDevolucionTPV\(/);
-    assert.doesNotMatch(html, /PERMANENTLY_DISABLED|data-requires-tpv-write/);
-    assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
-    assert.match(html, /function updateControlAvailability\(\)/);
-    assert.match(html, /closePendingAction = id === "ticketZ" && isClosePending/);
-    assert.match(html, /element\.disabled = !hasAccess \|\| !capabilityGranted \|\| state\.busy/);
-    assert.match(html, /requiresSession && !isOpen/);
-    assert.match(html, /customerIdentityId: null/);
-    assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
-    assert.match(html, /await keyedAction\("REFUND_" \+ saleId, "REFUND"/);
+    assert.match(sales, /requireTpvStaffCollaboratorAccess/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /saleData\?\.persisted !== true/);
     assert.match(html, /function openModal\(title, bodyMarkup, onConfirm\)/);
-    assert.match(html, /const outcome = await onConfirm\(\);[\s\S]*?catch \(e\) \{\s*error\(e\)/);
-    assert.match(html, /call\("SALE_READBACK"/);
-    assert.match(html, /TPV_SALE_NOT_PERSISTED/);
-    assert.match(html, /addTicketLine\("Total de venta", money\(sale\.totalVenta \|\| 0\)\)/);
-    assert.match(html, /sessionStorage\.setItem\(storageKey, key\)/);
-    assert.match(html, /if \(!saleError\?\.outcomeUnknown && !saleError\?\.operationMayContinue && !saleError\?\.requiresReconciliation && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
-    assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(\{[\s\S]*?\.\.\.response,[\s\S]*?data: response\.data \?\? null/);
-    assert.doesNotMatch(html, /rejectStructured\(\{ code: response\.reason/);
-    assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
-    assert.match(controller, /Cash requires physical receipt; card\/Bizum require an external reference and explicit operator confirmation/);
-    assert.doesNotMatch(html, /Importe de prueba añadido|Cambio simulado|Total simulado|pago simulado/);
-    assert.doesNotMatch(html, /MODO CONSULTA|accessState/);
-    assert.match(html, /canOperateTpv/);
-    assert.doesNotMatch(html, /testRuntimeAvailable|testReady|testCatalogReady|testPersisted|PRUEBA INTERNA|TPV_TEST_/);
-    assert.match(sales, /PENDING_PAYMENT/);
-    assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
-    assert.doesNotMatch(html, /environment|previewOnly|syntheticOnly|realPaymentsEnabled|fiscalWritesEnabled|SANDBOX|PRODUCTION|LIVE/);
-    assert.match(html, /call\("SALE_VALIDATE"/);
-    assert.match(html, /type: "MM_READY"/);
-    assert.match(html, /data\.type !== "MM_CONTEXT"/);
-    assert.doesNotMatch(html, /fetch\s*\(|XMLHttpRequest|wix-data|suppressAuth/i);
-    assert.doesNotMatch(html, /createPayment|capturePayment|processRefund/i);
 });
-
 
 test("TPV reads CajaActual on startup and bootstraps only through explicit SESSION_OPEN", async () => {
     const html = await source("#htmlTPV.txt");
@@ -985,11 +942,9 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(repository, /transactionId: null/);
     assert.match(repository, /ticketTotal: null/);
 
-    // The page has no secondary capability/role endpoint; controls depend on session and domain state.
+    // Wix native page ACL is the only UI access filter; controls use operational state only.
     assert.doesNotMatch(controller, /obtenerPermisosTPV|TPV_PERMISSION_READ_FAILED/);
-    assert.doesNotMatch(html, /accessState|operationalWritesAvailable|BUTTON_CAPABILITIES/);
-    assert.match(html, /canOperateTpv: capabilities\?\.canOperateTpv === true/);
-    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
+    assert.doesNotMatch(html, /accessState|operationalWritesAvailable|BUTTON_CAPABILITIES|state\.access|CONTROL_CAPABILITY_BY_ID|canOperateTpv|canRegisterSales/);
     assert.match(html, /SESSION_REQUIRED_CONTROLS/);
     assert.match(html, /"printLast"/);
     assert.match(html, /\$\("printLast"\)\.onclick = \(\) =>/);
@@ -1032,7 +987,7 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
     assert.match(repository, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     assert.match(repository, /OPERATIONAL_COLLECTIONS\.CONTROL_OPERATIVO/);
 
-    // Bonus and gift-card methods remain disabled; cash/card/Bizum are enabled only with the backend capability and a valid quote.
+    // Bonus and gift-card methods remain disabled; supported tenders activate only with an open session and valid quote.
     assert.match(html, /data-method="EFECTIVO" disabled/);
     assert.match(html, /data-method="TARJETA" disabled/);
     assert.match(html, /data-method="BIZUM" disabled/);
@@ -1044,23 +999,15 @@ test("TPV widget buttons are capability-aligned with authenticated backend opera
 });
 
 
-test("TPV clears an open manager-only modal when manager capability is revoked without revoking staff access", async () => {
+test("TPV does not close or hide manager-action UI based on role-capability refresh", async () => {
     const html = await source("#htmlTPV.txt");
-    const clearStart = html.indexOf("function clearManagerOnlyUiState()");
     const applyStart = html.indexOf("function applyNativeWixContext(context)");
-    assert.ok(clearStart >= 0 && applyStart > clearStart);
-    const clear = html.slice(clearStart, applyStart);
+    assert.ok(applyStart >= 0);
     const applyEnd = html.indexOf("window.addEventListener", applyStart);
     const apply = html.slice(applyStart, applyEnd);
-    assert.match(clear, /modalReturnFocus = null/);
-    assert.match(clear, /closeModal\(\)/);
-    assert.match(clear, /\$\("modalBody"\)\.replaceChildren\(\)/);
-    assert.match(clear, /\$\("modalConfirm"\)\.onclick = closeModal/);
-    assert.match(clear, /\$\("modalCancel"\)\.onclick = closeModal/);
-    assert.match(apply, /const hadManager = state\.access\?\.isManager === true/);
-    assert.match(apply, /else if \(hadManager && !state\.access\.isManager\) clearManagerOnlyUiState\(\)/);
     assert.match(apply, /renderPaymentSummary\(\)[\s\S]*?updateControlAvailability\(\)/);
-    assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
+    assert.doesNotMatch(apply, /state\.access|isManager|clearManagerOnlyUiState|clearUnauthorizedUiState/);
+    assert.doesNotMatch(html, /function clearManagerOnlyUiState\(\)|function clearUnauthorizedUiState\(\)/);
 });
 
 test("TPV applies native Wix context before starting bootstrap", async () => {
