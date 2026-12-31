@@ -482,6 +482,16 @@ export const currentMember = {
 // sin romper el mock-secret corto que otros flujos esperan. Clave especial
 // '_default' para nombres no registrados.
 const secretsState = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: 'mock-secret' });
+if (secretsState._map.MAPA_STAFF === undefined) {
+  secretsState._map.MAPA_STAFF = JSON.stringify([{
+    _id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    recordType: 'TERCERO',
+    taxId: 'B12345674',
+    legalName: 'MARIAN MADRID TEST FIXTURE',
+    thirdPartyType: 'EMISOR',
+    address: null,
+  }]);
+}
 export const secrets = {
   getSecretValue: async (name) => {
     if (secretsState._error) throw secretsState._error;

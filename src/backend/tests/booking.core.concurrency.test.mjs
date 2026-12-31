@@ -820,10 +820,12 @@ test('BCORE-DUAL-PER-01 F1 and F2 persist independently with shared pair identit
 // ---------------------------------------------------------------------------
 // END-TO-END PERSISTENCE CONTRACT REGRESSIONS
 // ---------------------------------------------------------------------------
-test('PERSIST-01 fiscal third-party writer uses the canonical TERCERO record type and EMISOR fallback', async () => {
+test('PERSIST-01 fiscal third-party resolver reads the canonical TERCERO secret snapshot and preserves EMISOR fallback', async () => {
   const source = await readFile(new URL('../eventLog.js', import.meta.url), 'utf8');
-  assert.match(source, /recordType:\s*RECORD_TYPE\.TERCERO/);
+  assert.match(source, /findMapaStaffRecord/);
+  assert.match(source, /recordType:\s*"TERCERO"/);
   assert.match(source, /input\.nifDestinatario\s*\?\s*THIRD_PARTY_TYPE\.CLIENTE\s*:\s*THIRD_PARTY_TYPE\.EMISOR/);
+  assert.doesNotMatch(source, /MAPA_STAFF_COL|dalQuery\([^)]*MAPA_STAFF|dalInsert\([^)]*MAPA_STAFF/);
 });
 
 test('PERSIST-02 canonical EventLog writer deduplicates transactionId under the shared ledger lock', async () => {

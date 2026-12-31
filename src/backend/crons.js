@@ -27,8 +27,8 @@ AUDIT-WEBHOOK-01 (P0): cleanAuditLogs esta declarado y exportado, pero es
 observacional: cuenta candidatos terminales vencidos sin borrarlos. FAILED y
 WEBHOOK_EVENT se conservan; WEBHOOK_EVENT es append-only (ADR-05). La
 retencion fisica requiere politica aprobada y revision de hooks.
-CRON-P2-01 (P1): systemHealthCheck incluye MapaStaff (directorio de personal y
-mapeos operativos/fiscales) y TransaccionesTPV, ademas del ledger y agenda.
+CRON-P2-01 (P1): systemHealthCheck valida el secreto MAPA_STAFF (directorio de
+personal y mapeos operativos/fiscales) y TransaccionesTPV, ademas del ledger y agenda.
 
 CORRECCIONES v5010-TELEMETRY-ATOMIC:
 CRON-07 (P0): Reemplazo COLLECTIONS por BUSINESS_COLLECTIONS y
@@ -81,6 +81,7 @@ import { logger } from "backend/logger";
 import { notifyOperationalAlert } from "backend/audit";
 import { verifyFiscalHashChainIntegrity } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
+import { getMapaStaffRecords } from "backend/secretAccess";
 import { _completeTransaction, claimTransaction, cancelBookingElevated, _updateCitaSafe, _getNativeBookingById, _reconcileBookingCompensationByBookingId } from "backend/booking/bookingCore";
 import {
     reconcileUnknownTransaction,
@@ -1153,10 +1154,19 @@ issues: [],
 };
 
 try {
-// MapaStaff conserva datos fiscales/negocio y mapeos opcionales de personal;
-// ya no participa en la autorización del TPV, que aplica Wix Permissions.SiteMember.
+// MapaStaff is sourced exclusively from the backend-only Wix secret.
+try {
+const mapaStaffRecords = await getMapaStaffRecords(traceId);
+result.secrets.MAPA_STAFF = { accessible: true, recordCount: mapaStaffRecords.length };
+} catch (err) {
+result.secrets.MAPA_STAFF = { accessible: false, recordCount: 0, error: err?.code || "MAPA_STAFF_SECRET_UNAVAILABLE" };
+result.issues.push({
+type: "SECRET_UNAVAILABLE",
+secret: "MAPA_STAFF",
+error: err?.code || "MAPA_STAFF_SECRET_UNAVAILABLE",
+});
+}
 const criticalCols = [
-BUSINESS_COLLECTIONS.MAPA_STAFF,
 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
 BUSINESS_COLLECTIONS.CITAS_F2,
 BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,

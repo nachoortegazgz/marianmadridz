@@ -1283,9 +1283,10 @@ test("TPV sales and cash movements ignore client-selected professionals", async 
     assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
 });
 
-test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is read-only", async () => {
+test("system health checks the MapaStaff secret and TransaccionesTPV, and nightly Z cron is read-only", async () => {
     const crons = await source("crons.js");
-    assert.match(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
+    assert.match(crons, /getMapaStaffRecords/);
+    assert.doesNotMatch(crons, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
     assert.match(crons, /BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
     const nightly = crons.slice(
         crons.indexOf("export async function verifyNightlyZClosing"),

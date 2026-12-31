@@ -7,20 +7,21 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const source = await readFile(resolve(here, "../eventLog.js"), "utf8");
 
-test("FISCAL-PREFLIGHT-01 validates SIF configuration before auxiliary third-party writes", () => {
+test("FISCAL-PREFLIGHT-01 validates SIF configuration before resolving counterparties from MAPA_STAFF secret", () => {
   const writerStart = source.indexOf("export async function registrarEventoEconomico(input)");
   assert.ok(writerStart >= 0, "economic event writer exists");
   const writer = source.slice(writerStart);
   const configRead = writer.indexOf("const sistemaInformatico = await _getFiscalSystemConfig(traceId);");
-  const thirdPartyUpsert = writer.indexOf("const thirdParty = await _upsertMapaStaff({");
+  const thirdPartyLookup = writer.indexOf("const thirdParty = await _resolveMapaStaffThirdParty({");
   const lockAcquire = writer.indexOf("const ledgerLock = await acquireFiscalLedgerLock(traceId);");
 
   assert.ok(configRead >= 0, "canonical SIF preflight exists");
   assert.match(source, /getFiscalIssuerConfig\(traceId\)/);
-  assert.doesNotMatch(source, /dalQuery\(MAPA_STAFF_COL\)[\s\S]{0,800}CONFIG_SISTEMA/);
-  assert.ok(thirdPartyUpsert > configRead, "third-party creation must follow successful SIF validation");
-  assert.ok(lockAcquire > thirdPartyUpsert, "ledger lock and financial writes remain after preflight and third-party resolution");
-  const executableUpserts = [...writer.matchAll(/^\s*const thirdParty = await _upsertMapaStaff\(\{/gm)];
-  assert.equal(executableUpserts.length, 1, "exactly one executable third-party upsert is expected");
-  assert.ok(executableUpserts.every((match) => match.index > configRead), "no executable third-party write may precede SIF validation");
+  assert.match(source, /findMapaStaffRecord/);
+  assert.doesNotMatch(source, /MAPA_STAFF_COL|dalQuery\([^)]*MAPA_STAFF|dalInsert\([^)]*MAPA_STAFF/);
+  assert.ok(thirdPartyLookup > configRead, "third-party secret lookup must follow successful SIF validation");
+  assert.ok(lockAcquire > thirdPartyLookup, "ledger lock and financial writes remain after preflight and third-party resolution");
+  const executableLookups = [...writer.matchAll(/^\s*const thirdParty = await _resolveMapaStaffThirdParty\(\{/gm)];
+  assert.equal(executableLookups.length, 1, "exactly one executable third-party secret lookup is expected");
+  assert.ok(executableLookups.every((match) => match.index > configRead), "no third-party lookup may precede SIF validation");
 });
