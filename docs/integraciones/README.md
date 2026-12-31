@@ -80,6 +80,8 @@ Los documentos de arquitectura, runbooks y auditorías antiguas se conservan com
 
 **Resultado actual:** configuración Wix parcialmente inventariada; writer SharePoint presente en código y cron horario declarado, pero despliegue Wix Runtime, identidad app-only, permisos, read-back y conciliación no aceptados; Power Automate sin inventario actual; AEAT bloqueado para producción. RELEASE permanece NO-GO.
 
-## 8. Plan operativo de sincronización
+## 8. Plan operativo y desarrollo maestro de sincronización
 
-Consultar [Plan operativo Wix → SharePoint (2026-12-31)](../architecture/WIX-SHAREPOINT-SYNC-OPERATING-PLAN-2026-12-31.md) para el contrato de datos, dominios, formato JSON, rutas, periodicidad horaria, lotes, ventanas de solape, reintentos, idempotencia, pruebas y gates de aceptación. Este plan documenta la configuración de código y las decisiones; no es una orden de activación.
+Consultar [Plan operativo Wix → SharePoint (2026-12-31)](../architecture/WIX-SHAREPOINT-SYNC-OPERATING-PLAN-2026-12-31.md) para el contrato de datos, dominios, formato JSON, rutas, periodicidad horaria, lotes, ventanas de solape, reintentos, idempotencia, pruebas y gates de aceptación.
+
+Consultar también [Plan maestro de desarrollo y liberación de capa externa (2026-12-31)](../architecture/WIX-SHAREPOINT-MASTER-DEVELOPMENT-AND-EXTERNAL-RELEASE-PLAN-2026-12-31.md) para la matriz de dominios, inventario de campos, fases P0–P9, configuración de Graph/SharePoint, requisitos de secretos, evidencias, datos ausentes, runbook y criterios GO/NO-GO. Este plan documenta la configuración observada y las decisiones; no es una orden de activación.
