@@ -18,3 +18,8 @@ The SharePoint `ENABLED: false` declaration and `DEPOSIT_POLICY` are source cont
 Historical/live read-backs distinguish visible fixed-price services from hidden NO_FEE F2 services; do not infer universal channel support from a subset. A source declaration is not a substitute for service-level read-back or owner acceptance.
 
 This source gate does not replace authenticated Wix Editor Preview TPV handshake checks, Bookings Runtime checks, CMS read-back, or owner acceptance. A passing date and source gate alone never authorizes publication or production.
+
+
+## Wix Editor Preview booking runner
+
+The authenticated booking QA runner preserves the Editor Preview document URL when resolving internal routes and waits for the service title plus the `Reservar` CTA to appear in the rendered frame before continuing. A URL change alone is not proof of page hydration. This runner change remains separate from live booking submission, CMS reconciliation and release acceptance.
