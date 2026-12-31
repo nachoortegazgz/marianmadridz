@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { hasPruebaMarker } from "backend/qaRecordMarker";
+import { hasPruebaMarker } from "backend/legacySyntheticClassification";
 
 export const C3_EXPORT_SCHEMA_VERSION = "1.1.0";
 export const C3_EXPORT_TYPE = "ACCOUNTING_QUARTERLY";

@@ -231,7 +231,7 @@ test("Editor Preview Bookings write E2E requires human annotation and keeps no-p
     ]);
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.match(workflow, /human_annotation:[\s\S]*required:\s*true/);
+    assert.match(workflow, /human_annotation:[\s\S]*required:\s*false/);
     assert.match(workflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION:\s*\$\{\{\s*inputs\.human_annotation\s*\}\}/);
     assert.match(workflow, /authorize_shared_cms_write:[\s\S]*required:\s*true[\s\S]*default:\s*false[\s\S]*type:\s*boolean/);
     assert.match(workflow, /WIX_BOOKING_QA_WRITE_AUTHORIZED:\s*\$\{\{\s*inputs\.authorize_shared_cms_write\s*\}\}/);

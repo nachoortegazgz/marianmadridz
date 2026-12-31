@@ -862,10 +862,6 @@ body, body * {
       <!-- Operaciones de caja -->
       <section class="panel operations-panel">
         <h2>Operaciones de caja</h2>
-        <label class="status" style="display:block;margin-bottom:12px;">Referencia de auditoría / simulacro (opcional)
-          <input id="recordMarker" class="field" type="text" maxlength="23" placeholder="PRUEBA-AAAAMMDD-XXXXXXX" autocomplete="off">
-          <small>Solo para simulaciones autorizadas. Déjalo vacío en la operativa real. No activa un modo alternativo ni modifica la lógica de negocio.</small>
-        </label>
         <div class="operations-grid">
           <button type="button" id="cashIn" class="btn">Entrada de efectivo</button>
           <button type="button" id="cashOut" class="btn">Salida de efectivo</button>
@@ -1216,42 +1212,11 @@ body, body * {
   const money = (n) => { const v = num(n); return (Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",") + " €"; };
   const PAYMENT_METHODS = ["EFECTIVO", "TARJETA", "BIZUM"];
 
-  function currentRecordMarker() {
-    const value = String($("recordMarker")?.value || "").trim().toUpperCase();
-    if (!value) return "";
-    if (!/^PRUEBA-\d{8}-[A-Z0-9]{7}$/.test(value)) {
-      throw new Error("QA_RECORD_MARKER_INVALID");
-    }
-    return value;
-  }
-
   function annotateReason(reason, maxLength = 500) {
-    const clean = String(reason || "").trim();
-    const marker = currentRecordMarker();
-    const value = marker ? marker + " " + clean : clean;
+    const value = String(reason || "").trim();
     if (value.length > maxLength) throw new Error("TPV_REASON_TOO_LONG");
     return value;
   }
-
-  function updateRecordMarkerPresentation() {
-    const raw = String($("recordMarker")?.value || "").trim().toUpperCase();
-    const simulated = /^PRUEBA-\d{8}-[A-Z0-9]{7}$/.test(raw);
-    const notice = $("paymentNotice");
-    if (notice) {
-      notice.textContent = simulated
-        ? "SIMULACRO PRUEBA: efectivo, tarjeta y Bizum se registran como pagos offline sintéticos en Wix. No se llama a ninguna pasarela ni se mueve dinero real. No liquides reservas reales."
-        : "Efectivo, tarjeta con datáfono externo o Bizum. Un solo medio de pago por envío. Las devoluciones desde el TPV son solo en efectivo; los reembolsos de tarjeta o Bizum se gestionan manualmente fuera del TPV. Los pagos externos solo se registran después de confirmarlos en su proveedor.";
-    }
-    const confirmationText = $("externalPaymentConfirmationText");
-    if (confirmationText) {
-      confirmationText.textContent = simulated
-        ? "Confirmo que este pago externo es un SIMULACRO PRUEBA; no se ha ejecutado pasarela ni transferido dinero."
-        : "Confirmo que el datáfono o Bizum muestra el cobro aprobado y completado.";
-    }
-  }
-
-  $("recordMarker")?.addEventListener("input", updateRecordMarkerPresentation);
-  updateRecordMarkerPresentation();
 
   // Wix native page visibility controls access. The widget contains no
   // role, token, identity or permission gate.
@@ -1267,9 +1232,6 @@ body, body * {
   const WRITE_OPERATIONS = Object.freeze(new Set([
     "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND", "BOOKING_BALANCE_SETTLE",
     "TICKET_Z"
-  ]));
-  const AUXILIARY_WRITE_OPERATIONS = Object.freeze(new Set([
-    "EXECUTION_TRACE_CREATE"
   ]));
 
   /* ---------- Estado local ---------- */
@@ -1690,7 +1652,7 @@ body, body * {
   }
   async function callRaw(type, payload, responseType) {
     // [ACC-4] Allowlist: solo tipos del contrato TPV.
-    if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type) && !AUXILIARY_WRITE_OPERATIONS.has(type)) {
+    if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
       throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
     }
     return new Promise((resolve, reject) => {
@@ -2412,7 +2374,6 @@ body, body * {
   async function requestSaleQuote(payments = []) {
     return call("SALE_VALIDATE", {
       lineItems: saleLineRequests(),
-      recordMarker: currentRecordMarker(),
       payments: payments.map((payment) => ({
         method: payment.method,
         amount: payment.amountMinor / 100,
@@ -2565,11 +2526,11 @@ body, body * {
       </label>
       <label id="pendingExternalConfirmationField" class="status">
         <input id="pendingExternalConfirmation" type="checkbox">
-        ${currentRecordMarker() ? "Confirmo que este pago externo es un SIMULACRO PRUEBA; no se ha ejecutado pasarela ni transferido dinero." : "Confirmo que el cobro externo ya aparece aprobado y completado."}
+        Confirmo que el cobro externo ya aparece aprobado y completado.
       </label>
       <label id="pendingCashConfirmationField" class="status">
         <input id="pendingCashConfirmation" type="checkbox">
-        ${currentRecordMarker() ? "Confirmo que este pago en efectivo es un SIMULACRO PRUEBA; no se recibe ni entrega efectivo real." : "Confirmo que he recibido físicamente el efectivo indicado."}
+        Confirmo que he recibido físicamente el efectivo indicado.
       </label>
     `;
     openModal(
@@ -3235,7 +3196,6 @@ body, body * {
         cantidad: item.qty,
       })),
       payments: selectedPayments,
-      recordMarker: currentRecordMarker(),
     };
     let result;
     try {
@@ -3288,25 +3248,15 @@ body, body * {
   $("saveSale").onclick = () => {
     if (state.payments.length === 1) {
       const payment = state.payments[0];
-      const simulationMarker = currentRecordMarker();
       if (payment.method === "EFECTIVO") {
-        openModal(simulationMarker ? "Confirmar simulación en efectivo" : "Confirmar cobro en efectivo", simulationMarker ? `
-          <p>SIMULACRO PRUEBA ${esc(simulationMarker)}: se registrará un pago offline sintético en Wix, sin recibir ni entregar efectivo real.</p>
-          <p>Importe simulado: <strong>${money(payment.amountMinor / 100)}</strong>.</p>
-          <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
-          <p>El registro queda marcado como sintético y no mueve dinero.</p>
-        ` : `
+        openModal("Confirmar cobro en efectivo", `
           <p>Confirma que has recibido <strong>${money(payment.amountMinor / 100)}</strong> en efectivo.</p>
           <p>Importe aplicado a la venta: <strong>${money((payment.amountMinor - payment.changeMinor) / 100)}</strong>.</p>
           <p>Confirma también que entregas <strong>${money(payment.changeMinor / 100)}</strong> de cambio.</p>
           <p>Solo confirma si el efectivo está físicamente recibido. Si el resultado queda pendiente, no repitas el cobro.</p>
         `, () => runOperation(persistSale));
       } else {
-        openModal(simulationMarker ? "Confirmar pago externo simulado" : "Confirmar cobro externo", simulationMarker ? `
-          <p>SIMULACRO PRUEBA ${esc(simulationMarker)}: se registrará un pago offline sintético de <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong>.</p>
-          <p>Referencia sintética: <strong>${esc(payment.externalReference)}</strong></p>
-          <p>No se llama al datáfono, Bizum ni a ninguna pasarela. No se mueve dinero real.</p>
-        ` : `
+        openModal("Confirmar cobro externo", `
           <p>Confirma que la operación <strong>${esc(payment.method)}</strong> por <strong>${money(payment.amountMinor / 100)}</strong> aparece aprobada y completada en el terminal externo.</p>
           <p>Referencia externa: <strong>${esc(payment.externalReference)}</strong></p>
           <p>El TPV registrará un pago offline en Wix. No autoriza ni ejecuta el cobro externo.</p>
@@ -4257,7 +4207,6 @@ body, body * {
           cashWithdrawn: form.cashWithdrawn,
           countAttempt,
           differenceReason: form.differenceReason,
-          recordMarker: currentRecordMarker(),
         }, "TICKET_Z_RES");
         if (result?.recountRequired === true && countAttempt === 1) {
           openModal("Segundo conteo obligatorio", zFirstCountSummaryHtml(result) +
@@ -4272,8 +4221,7 @@ body, body * {
                 cashWithdrawn: second.cashWithdrawn,
                 countAttempt: 2,
                 differenceReason: second.differenceReason,
-                recordMarker: currentRecordMarker(),
-              }, "TICKET_Z_RES");
+                }, "TICKET_Z_RES");
               await completeZClose(closed, second.differenceReason, sessionId);
               return { keepOpen: true };
             });

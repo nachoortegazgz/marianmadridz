@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { getPruebaMarker, hasPruebaMarker, isPruebaRecordMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
+import { hasPruebaMarker } from "backend/legacySyntheticClassification";
 import { createHash } from "node:crypto";
 import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
 import { readMovementField } from "backend/movimientosCajaFields";
@@ -1272,7 +1272,6 @@ function _sessionFromCaja(caja) {
         actorId: state.actorId || caja.openedBy || null,
         operatorDisplayName: String(state.operatorDisplayName || "").trim() || null,
         operatorResourceId: String(state.operatorResourceId || "").trim() || null,
-        recordMarker: String(state.recordMarker || "").trim() || null,
         payload: {
             sessionId,
             sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
@@ -1578,7 +1577,6 @@ function _sessionCajaPatch(caja, record, eventHash) {
                 operatorId: String(record.operatorId || record.cashierMemberId || "").trim() || null,
                 operatorDisplayName: String(record.operatorDisplayName || "").trim() || null,
                 operatorResourceId: String(record.operatorResourceId || "").trim() || null,
-                recordMarker: String(record.recordMarker || "").trim() || null,
                 requestFingerprint: String(record.requestFingerprint || eventHash || "") || null,
                 openedAt,
                 closePending: false,
@@ -1704,7 +1702,7 @@ function _buildTpvLedgerItem(collection, key, record, fingerprint) {
         taxAmount: 0,
         paymentMethod: String(record.paymentMethod || "OTROS").toUpperCase(),
         channelType: "PRESENCIAL",
-        operationDescription: withPruebaPrefix(record.concept || record.description || "Operación TPV", record.recordMarker || "", "OPERACION TPV").slice(0, 180),
+        operationDescription: String(record.concept || record.description || "Operación TPV").slice(0, 180),
         staffResourceId: record.operatorResourceId || null,
         recordSource: TPV_LEDGER_SOURCE,
         payloadFiscal: envelope,
@@ -1752,7 +1750,7 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
             entityType: data?.entityType,
             entityId: data?.entityId,
             traceId: data?.payload?.traceId || data?.traceId,
-            payload: { ...(data?.payload || {}), ...(data?.recordMarker ? { recordMarker: data.recordMarker } : {}) },
+            payload: { ...(data?.payload || {}) },
         });
     }
 
@@ -1761,15 +1759,6 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
     const record = { ...data };
     const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
     const traceId = String(record.traceId || record.payload?.traceId || "").trim();
-    const markerSource = record.recordMarker || record.concept || record.description || record.reason ||
-        record.operationDescription || record.externalReference || record.paymentReference || record.reference ||
-        record.payload?.recordMarker || record.payload?.openingReason || record.payload?.externalReference || record.payload?.paymentReference || "";
-    const markerCandidate = record.recordMarker || getPruebaMarker(markerSource);
-    const recordMarker = resolveQaRecordMarker(
-        record.recordMarker || (isPruebaRecordMarker(markerCandidate) ? markerCandidate : undefined)
-    );
-    if (recordMarker) record.recordMarker = recordMarker;
-    else delete record.recordMarker;
     const fingerprint = _fingerprintOf(record);
 
     if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
@@ -2163,14 +2152,6 @@ export async function appendTpvAudit({
         return { item: existing, replayed: true };
     }
 
-    const markerCandidate = payload.recordMarker || getPruebaMarker(
-        payload.operationDescription || payload.reason || payload.concept ||
-        payload.externalReference || payload.reference || ""
-    );
-    const recordMarker = resolveQaRecordMarker(
-        payload.recordMarker || (isPruebaRecordMarker(markerCandidate) ? markerCandidate : undefined)
-    );
-    const markedPayload = recordMarker ? { ...payload, recordMarker } : { ...payload };
     const recordMetadata = await createTpvRecordMetadata();
     const record = {
         ...recordMetadata,
@@ -2182,9 +2163,9 @@ export async function appendTpvAudit({
         eventType: String(eventType || "TPV_AUDIT").slice(0, 80),
         processedAt: new Date(),
         status: "COMPLETED",
-        operationDescription: withPruebaPrefix(String(action || "UNKNOWN").slice(0, 170), recordMarker, "UNKNOWN").slice(0, 180),
+        operationDescription: String(action || "UNKNOWN").slice(0, 180),
         payload: {
-            ...markedPayload,
+            ...payload,
             action: String(action || "UNKNOWN").slice(0, 80),
             actorId: String(actorId || "UNKNOWN").slice(0, 100),
             entityType: String(entityType || "TPV").slice(0, 80),
