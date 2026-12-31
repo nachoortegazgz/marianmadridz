@@ -13,7 +13,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Última consolidación Git
 
-El estado vigente, SHA, PR, issues, CI, bloqueos y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). La última revalidación GitHub registrada corresponde al corte `b82e90f14de7989912c5fb930a6990121fe1dd4f`, con 0 PR abiertas y los dos workflows post-merge (Backend y Documentation) en SUCCESS. El detalle de las PR recientes y de la deuda residual está en [la auditoría de consolidación 2026-12-31](docs/audits/2026-12-31-github-state-revalidation.md).
+El estado vigente, SHA, PR, issues, CI, bloqueos y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). Último HEAD documental verificado: `59e2ae255076f025fb8c0940555434ab01b1e868`; último baseline de código funcional: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`. PR #2292, #2293, #2294 y #2295 son exclusivamente documentales. En el HEAD documental, Backend offline quality gates [52897338536](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897338536) y Documentation quality [52897338618](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897338618) terminaron SUCCESS. El detalle de las PR recientes y de la deuda residual está en [la auditoría de consolidación 2026-12-31](docs/audits/2026-12-31-github-state-revalidation.md).
 
 No usar los SHA históricos de auditorías anteriores como HEAD actual. CI no demuestra sincronización con Wix, publicación, Runtime autenticado ni aceptación E2E.
 
