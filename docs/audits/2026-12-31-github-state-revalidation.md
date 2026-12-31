@@ -4,15 +4,15 @@
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Rama: `main`.
-- Último HEAD documental verificado antes de esta PR: `3375b4aaf5ecd2023f79608843df71c7775c5593`.
-- Último baseline de código funcional validado: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- Último HEAD documental verificado antes de esta PR: `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
+- Último baseline de código funcional validado: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`.
 - PR abiertas: **0**; issues abiertas: **32**.
 - RELEASE: **NO-GO**.
 
 ## CI
 
-- Backend offline quality gates — HEAD documental `3375b4aaf5ecd2023f79608843df71c7775c5593`: [52897665837](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665837) — SUCCESS.
-- Documentation quality — HEAD documental `3375b4aaf5ecd2023f79608843df71c7775c5593`: [52897665876](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52897665876) — SUCCESS.
+- Backend offline quality gates — HEAD documental `3375b4aaf5ecd2023f79608843df71c7775c5593`: [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) — SUCCESS.
+- Documentation quality — HEAD documental `3375b4aaf5ecd2023f79608843df71c7775c5593`: [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714) — SUCCESS.
 - Wix platform guards: PASS en baseline funcional `7cf91d1...`, run 52893779283; no se reejecutó en los commits documentales.
 - Branch protection: no verificada (último endpoint consultado devolvió HTTP 403).
 
