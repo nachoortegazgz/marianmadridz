@@ -1,3 +1,31 @@
+# REALITY — observación consolidada
+
+**Corte GitHub:** 2026-12-31 · **Fuente canónica:** [docs/STATE-NOW.md](docs/STATE-NOW.md).
+
+## GitHub verificado en este corte
+- Repositorio: `nachoortegazgz/marianmadridz`.
+- Rama: `main`.
+- HEAD: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- PR abiertas: **0**.
+- Issues abiertas: **32**.
+- CI en el SHA exacto: Backend [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226), Documentation [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190) y Wix platform guards [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283): SUCCESS.
+- Último commit: accesibilidad TPV y contratos Wix Apps.
+
+## Límites de la observación
+En este corte solo se revalidó GitHub y el código del repositorio. No se consultó Wix Runtime/tenant ni Microsoft 365. Por tanto, las secciones históricas inferiores conservan su fecha y no describen una lectura live posterior. RELEASE sigue NO-GO.
+
+## Invariantes de código reconsultadas
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
+- `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- El acceso CMS propio se centraliza en `src/backend/dataAccess.js` con `@wix/data` y `auth.elevate`.
+
+---
+
+## Snapshot histórico — evidencia anterior
+
 # REALITY — observación vigente
 
 **Corte original:** 2026-12-30 · **Fuente de estado:** [docs/STATE-NOW.md](docs/STATE-NOW.md).  

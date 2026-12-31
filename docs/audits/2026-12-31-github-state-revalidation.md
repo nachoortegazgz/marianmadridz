@@ -1,60 +1,85 @@
-# Revalidación GitHub y priorización posterior a Capa 1 — 2026-12-31
+# Consolidación GitHub, limpieza de deuda y continuidad — 2026-12-31
 
-## Baseline
+## Corte verificado
 
-- Repositorio: `nachoortegazgz/marianmadridz`
-- `main`: `855dee45b0151dfb150d1a435d7b697109989865`
-- PR abiertas: 0.
-- Issues abiertas: 32 en la búsqueda de issues del corte.
-- Release: NO-GO.
+- Repositorio: `nachoortegazgz/marianmadridz`.
+- Rama: `main`.
+- HEAD: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+- PR abiertas: **0** (consulta GitHub API `GET /pulls?state=open`).
+- Issues abiertas: **32** (consulta GitHub API `GET /issues?state=open`, excluyendo PR).
+- Último commit: `fix(tpv): improve modal accessibility and verify Wix Apps contracts`.
+- RELEASE: **NO-GO**.
 
-## PRs y consolidación
+## CI sobre el SHA exacto de main
 
-- #2279 fusionada en `7953b32627ab17558e38f2d091b1a636ed1e1800`.
-- #2282 fusionada en `961a029fa4cf6e558e4fc8cfe43bc66984e545cb`.
-- #2285 fusionada en `855dee45b0151dfb150d1a435d7b697109989865`.
-- #2284, #2286 y #2287 cerradas sin merge por duplicación/supersesión o conflicto; sus cambios pertinentes quedaron consolidados en #2285.
-- #2283 cerrada como sincronización temporal de ramas, sin alcance funcional independiente.
+- Backend offline quality gates — push main: [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226) — SUCCESS.
+- Documentation quality — push main: [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190) — SUCCESS.
+- Wix platform guards — push main: [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) — SUCCESS.
 
-## CI verificado sobre el HEAD exacto
+Los tres runs están completados y asociados al HEAD exacto `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`. Este resultado acredita validación offline/documental y guardas de plataforma; no acredita sincronización Wix, publicación, Runtime autenticado ni E2E.
 
-| Workflow | Run | Resultado |
-|---|---:|---|
-| Backend offline quality gates — push main | 52889868278 | SUCCESS |
-| Wix platform guards — push main | 52889868217 | SUCCESS |
-| Documentation quality — push main | 52889868241 | SUCCESS |
+## Integraciones recientes confirmadas
 
-Los tres check-runs del commit también aparecen completados con conclusión SUCCESS: Backend quality gates, platform-guards y Markdown local links.
+| PR | Resultado | Merge SHA |
+|---|---|---|
+| #2279 — retirar generación de marcadores QA de runners E2E | MERGED | `7953b32627ab17558e38f2d091b1a636ed1e1800` |
+| #2280 — ventana 15 días y pago NO_FEE | MERGED | `6fe9029a1ea6034a17d904818fc0d51b6d5594f3` |
+| #2281 — retirar Pricing Plans del flujo público de reservas | MERGED | `8a827dabedbcc07c12312708dc97e7d544fa4454` |
+| #2282 — contrato TPV V1 de medios de pago | MERGED | `961a029fa4cf6e558e4fc8cfe43bc66984e545cb` |
+| #2285 — contratos Capa 1, trazas y retirada de generación automática QA | MERGED | `855dee45b0151dfb150d1a435d7b697109989865` |
+| #2288 — capacidades explícitas de interfaz TPV | MERGED | `12495ad222f637987e48ce63c731685bba47663e` |
+| #2289 — actualización documental post-Capa 1 | MERGED | `b5900b38386850d2f7b1e0261669c51ef2a0006b` |
 
-## Revisión de código relevante
+La PR #2279, pendiente en el informe anterior, ya está integrada. La lista actual de PR abiertas está vacía.
 
-- `src/backend/internalConfig.js` declara `TPV_PAYMENT_METHOD_V1` con EFECTIVO, TARJETA y BIZUM.
-- `src/backend/tpv/tpvValidation.js` usa esa lista como contrato V1 y rechaza los demás métodos.
-- `src/backend/tpv/tpvMemberRolesCore.js` captura entradas/objetos de rol malformados y falla cerrado.
-- `src/backend/events.js` no contiene los consumidores de inventario personalizado identificados históricamente en #237: `reserveOrderInventoryInternal`, `releaseOrderInventoryInternal`, `syncPaidOrderInventoryInternal`, `syncRestockedOrderInventoryInternal` ni import del módulo `inventario.web`. El controlador de la página de administración tampoco contiene las referencias `enableInventory` o `registerInventoryMovement`. Esto acredita solo la inspección de los archivos consultados; la aceptación de inventario nativo en Wix Runtime sigue pendiente en #237.
-- No se ejecutaron pruebas que requieran efectos sobre el tenant, CMS, reservas, pagos o stock.
+## Revisión de código y deuda
 
-## Permisos de GitHub
+### Reservas
 
-La lectura de `GET /branches/main/protection` devolvió HTTP 403 `Resource not accessible by integration`. No se pudo verificar ni cambiar branch protection. Issue #210 permanece abierta. Los checks verdes no demuestran que estén configurados como obligatorios.
+- Ventana pública: `SLOT_SEARCH.DIAS_LIMITE=15` en `src/backend/internalConfig.js`; el backend usa fallback 15 y filtra desde mañana hasta hoy +15 inclusive.
+- La prueba `RES-15` comprueba hoy rechazado, +1 y +15 aceptados, +16 rechazado y fechas inválidas rechazadas.
+- Add-ons: `BOOKINGS_ADDON_CONFIG.MAX_POR_RESERVA=3`; `normalizeAddOnIds` toma `DEFAULT_MAX_ADDONS` de esa constante. La prueba unitaria verifica el rechazo de cuatro elementos por defecto.
+- `NO_FEE`: el mapeo habilita ONLINE solo si la opción nativa `online` es true; la matriz de pruebas cubre online true y false.
+- El flujo público de la página de servicio ya no tiene import, handler, CTA ni checkout de Pricing Plans.
 
-## Bloqueos prioritarios no resolubles con CI offline
+### Pricing Plans — deuda residual delimitada
 
-- #416 y #525: conciliación histórica y CajaActual; no modificar compensaciones ni abrir/cerrar caja sin origen, recuento y read-back.
-- #290: claims de webhooks; no reintentar eventos FAILED_RETRYABLE sin prueba de recuperación segura y entorno controlado.
-- #1212, #1210 y #1204: falta una vía aceptada de checkout Bookings de prueba y lifecycle F2; no hacer pagos reales ni inferir confirmación de F2.
-- #2255: requiere inspección del panel Wix Editor y comparación de HTML Components/Custom Embeds; no desconectar/reconectar GitHub Integration.
-- #2254: requiere revisión manual de privacidad de perfiles en Wix Dashboard; no borrar campos maestros de Contacts ni datos de miembros.
-- #1616 y #2236: requieren pruebas autenticadas de roles y My Bookings en Runtime.
-- #210: requiere permisos de administración de GitHub para branch protection.
+- No se encontraron imports ni llamadas de Pricing Plans en la página de servicio ni en el backend de reservas público.
+- `@wix/site-pricing-plans` sigue declarado en `package.json` y `package-lock.json`, y aparece en el `wix.lock` generado. No se elimina manualmente en esta intervención: ese lock representa también módulos Wix instalados y no se ha ejecutado una operación Wix CLI para reconciliar el paquete ni una desinstalación de la app del tenant.
+- `CATALOG_ENTRY_TYPE.PRICING_PLAN` y su validación de identidad permanecen en `src/backend/data.js`. No forman parte del checkout público; conservan la validación del registro legado de catálogo. Retirarlos sin read-back CMS y migración del registro sería un cambio de datos no justificado.
+- Decisión: deuda identificada y acotada; no alterar dependencias generadas ni datos CMS por limpieza cosmética.
 
-## Invariantes
+### Acceso CMS y límites de cambio
 
-- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `PRODUCTION_APPROVED=false`, `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `EXECUTION_TRACES_SYNC_ENABLED=false`.
-- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
-- No se publicaron cambios Wix ni se modificaron pagos, CMS, caja, automatizaciones, secretos, permisos, SharePoint o registros operativos.
+- `src/backend/dataAccess.js` importa `items` de `@wix/data` y eleva las operaciones mediante `auth.elevate`. No se añade acceso directo a CMS.
+- AEAT permanece bloqueado: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `PRODUCTION_APPROVED=false`, único entorno permitido `TEST_EXTERNAL`.
+- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el gate separado `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- Control horario: `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- No se cambian secretos, ACL, roles, permisos, tenant Wix, datos CMS, pagos, automatizaciones, jobs, writers externos ni publicación.
 
-## Decisión
+### Deuda y riesgos que permanecen
 
-La consolidación GitHub está limpia: cero PR abiertas y CI verde en main. El proyecto no está listo para release. La siguiente ejecución debe centrarse en conseguir entorno/permiso de Runtime controlado y cerrar los P0 con evidencia, sin convertir un PASS offline en aceptación operativa.
+- 32 issues abiertas; PR=0 no equivale a backlog cerrado.
+- #1212, #1210 y #1204: checkout Bookings de prueba y lifecycle online F2/Cart V2.
+- #416 y #525: CajaActual, conciliación y serialización de escritores.
+- #290: claims de webhooks fallidos y recuperación segura.
+- #520: historial/efectos de automatizaciones Wix.
+- #2254 y #2255: privacidad Members y reconciliación visual GitHub–Wix Editor.
+- #1616: autorización TPV por roles en Runtime.
+- #210: branch protection; el último registro disponible indica que la integración no pudo leer el endpoint de protección (HTTP 403). No se afirma que main esté protegido.
+- #1931: actualización compatible del SDK y dependencias moderadas; no se fuerzan overrides fuera de rangos soportados.
+
+## Evidencia externa y alcance
+
+En esta intervención se revalidó GitHub, no el tenant Wix ni Microsoft 365. Se conserva como última evidencia documentada, sin elevarla a lectura actual:
+- Wix GetSiteContext: Draft / Editor clásico / Velo activo en los cortes previos.
+- Test Site `?rc=test-site` comparte CMS LIVE; no es aislamiento de datos.
+- No hay aceptación demostrada de Runtime autenticado, checkout, roles efectivos, TPV físico, sincronización GitHub–Wix ni publicación.
+- SharePoint writer y trazas permanecen deshabilitados; la anotación delegada documentada no prueba el writer app-only Wix.
+
+## Resultado y siguiente paso
+
+- GitHub: **limpio de PR abiertas**, CI post-merge verde en el HEAD observado.
+- Código: cambios recientes de Capa 1 y TPV integrados; Pricing Plans retirado del flujo de reservas. No se encontraron candidatos adicionales de borrado seguro en los módulos inspeccionados; las referencias residuales conservan función de compatibilidad o proceden de lockfiles Wix generados.
+- Documentación: este informe, `STATE-NOW.md`, `CHAT-HANDOFF.md`, `REALITY.md` y `README.md` se actualizan en una PR documental independiente.
+- Próximo trabajo: priorizar P0 Runtime/tenant, no añadir más abstracciones ni eliminar datos/compatibilidad sin read-back.

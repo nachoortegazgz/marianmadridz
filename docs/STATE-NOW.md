@@ -1,3 +1,53 @@
+# ESTADO CONSOLIDADO — 2026-12-31 (post HEAD 7cf91d1)
+
+**HEAD de `main`:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
+**PR abiertas:** **0**. **Issues abiertas:** 32.
+**RELEASE: NO-GO.**
+
+## GitHub y CI verificados en este corte
+
+- Backend offline quality gates — push main: [52893779226](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779226) — SUCCESS.
+- Documentation quality — push main: [52893779190](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779190) — SUCCESS.
+- Wix platform guards — push main: [52893779283](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52893779283) — SUCCESS.
+
+Los tres workflows corresponden al SHA exacto indicado arriba. PR #2279, #2280, #2281, #2282, #2285, #2288 y #2289 constan MERGED; sus merge SHA y alcance se detallan en [la auditoría de consolidación y deuda](audits/2026-12-31-github-state-revalidation.md). La PR #2279 ya no está pendiente. No hay PR abiertas en la consulta actual.
+
+## Cambios funcionales consolidados
+
+- Reservas: ventana pública de 15 días desde mañana; límite compartido de 3 add-ons; soporte de pago online para servicios nativos `NO_FEE` solo cuando Wix declara `online=true`.
+- Pricing Plans: retirada la compra de bonos de la página pública y del backend de reservas. Se conserva la validación del registro legado en el hook de catálogo; el módulo Wix instalado/lockfile queda como deuda de reconciliación, no se modifica a mano.
+- Capa 1: retirada la generación automática de marcadores QA de los runners y el writer sintético de trazas indicado por PR #2285; las evidencias históricas no se borraron.
+- TPV: contrato V1 de medios de pago y capacidades explícitas de presentación por rol; cada WebMethod mantiene su autorización backend.
+- Accesibilidad TPV: nombres accesibles de controles dinámicos y contratos de teclado/nativos revisados en el último commit.
+
+## Invariantes de código
+
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; único entorno permitido `TEST_EXTERNAL`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
+- `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- CMS propio centralizado en `src/backend/dataAccess.js`, mediante `@wix/data` y `auth.elevate`.
+
+## Alcance no demostrado
+
+Este corte no revalida Wix Runtime, tenant CMS, Members ACL, automatizaciones, pagos, checkout, publicación, sincronización GitHub–Wix ni writer Graph app-only. La última evidencia externa documentada se conserva con su fecha en [REALITY.md](../REALITY.md) y en las auditorías enlazadas; no se presenta como lectura live.
+
+## Bloqueos prioritarios
+
+- #1212 / #1210 / #1204: checkout Bookings no productivo y lifecycle F2/Cart V2.
+- #416 / #525: CajaActual y conciliación/serialización de escritores.
+- #290: recuperación de claims webhook.
+- #520: historial y efectos de automatizaciones.
+- #2254 / #2255: privacidad Members y verificación visual Wix Editor.
+- #1616: RBAC TPV Runtime.
+- #210: branch protection, no acreditada.
+- #1931: actualización compatible de SDK y dependencias.
+
+La auditoría [2026-12-31](audits/2026-12-31-github-state-revalidation.md) contiene el detalle del corte, deuda residual y criterio de no eliminación. Este bloque supersede todos los SHA y recuentos GitHub anteriores de este documento.
+
+---
+
 # REVALIDACIÓN DEL ESTADO — 2026-12-31 (post TPV capabilities)
 
 **HEAD de `main`:** `12495ad222f637987e48ce63c731685bba47663e`.
