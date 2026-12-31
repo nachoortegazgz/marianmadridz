@@ -5,11 +5,13 @@ import { acquireAeatFiscalLedgerLock, assertAeatFiscalLedgerLock, releaseAeatFis
 import { AEAT_SCHEMA_SET_VERSION, AEAT_SCHEMA_BUNDLE_SHA256 } from "backend/aeatSchemaRegistry";
 import { logger } from "backend/logger";
 import { getSecretValue } from "backend/secretAccess";
+import { SECRETS } from "backend/mmSecrets";
 import { AEAT_EXTERNAL_COMMUNICATIONS_ENABLED } from "backend/internalConfig";
 
 const LEDGER = "AeatFiscalLedger";
 const OUTBOX = "AeatFiscalOutbox";
 const KEY_ID = "wix-test";
+const GATEWAY_HOST_SUFFIXES = Object.freeze([".onrender.com", ".up.railway.app"]);
 const log = logger;
 
 function assertAeatExternalCommunicationsEnabled() {
@@ -59,13 +61,16 @@ async function withLedgerLock(ledgerRecordId, traceId, callback) {
 }
 async function gatewayConfig() {
     const [baseUrlValue, secret] = await Promise.all([
-        getSecretValue("MM_AEAT_GATEWAY_URL"),
-        getSecretValue("MM_AEAT_GATEWAY_HMAC_SECRET"),
+        getSecretValue(SECRETS.AEAT_GATEWAY_URL),
+        getSecretValue(SECRETS.AEAT_GATEWAY_HMAC_SECRET),
     ]);
     const baseUrl = String(baseUrlValue || "").trim().replace(/\/$/, "");
     let parsed;
     try { parsed = new URL(baseUrl); } catch { throw new Error("AEAT_GATEWAY_URL_SECRET_INVALID"); }
-    if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".onrender.com") ||
+    const allowedHost = GATEWAY_HOST_SUFFIXES.some((suffix) =>
+        parsed.hostname.endsWith(suffix) && parsed.hostname.length > suffix.length
+    );
+    if (parsed.protocol !== "https:" || !allowedHost ||
         parsed.username || parsed.password || parsed.port || parsed.pathname !== "/" ||
         parsed.search || parsed.hash || secret.length < 32) {
         throw new Error("AEAT_GATEWAY_SECRET_CONFIGURATION_INVALID");
