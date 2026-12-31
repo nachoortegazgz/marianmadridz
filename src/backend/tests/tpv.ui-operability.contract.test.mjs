@@ -127,6 +127,8 @@ test("TPV Wix adapters and CMS repository stay aligned with native sources", asy
     const commerce = await source("src/backend/tpv/tpvNativeCommerce.js");
     const directory = await source("src/backend/tpv/tpvNativeDirectory.js");
     const reservations = await source("src/backend/tpv/tpvReservas.web.js");
+    const bookingCore = await source("src/backend/booking/bookingCore.js");
+    const dataHooks = await source("src/backend/data.js");
 
     assert.match(config, /CAJA_ACTUAL: "CajaActual"/);
     assert.match(config, /MOVIMIENTOS_CAJA: "MovimientosCaja"/);
@@ -149,6 +151,11 @@ test("TPV Wix adapters and CMS repository stay aligned with native sources", asy
     assert.match(commerce, /orderBilling\.getOrderRefundability/);
     assert.match(directory, /contactsV5/);
     assert.match(reservations, /extendedBookings\.queryExtendedBookings/);
+    assert.match(dataHooks, /fieldName === "dateYmd"/);
+    assert.match(dataHooks, /"slotStart", "slotEnd", "dateYmd"/);
+    assert.match(bookingCore, /BOOKING_FIELDS\.SLOT_START, startDate/);
+    assert.match(bookingCore, /BOOKING_FIELDS\.SLOT_END, endDate/);
+    assert.doesNotMatch(bookingCore, /eq\(BOOKING_FIELDS\.DATE_YMD, dateYmd\)/);
 });
 
 test("TPV cashier read does not create CajaActual; explicit session open owns bootstrap", async () => {
