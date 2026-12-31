@@ -67,3 +67,10 @@ test("TPV modal declares dialog semantics and keeps keyboard focus inside", () =
     assert.match(widget, /event\.key !== "Tab"/);
     assert.match(widget, /modalReturnFocus/);
 });
+
+test("TPV Z-count inputs remain associated with their visible payment-method labels", () => {
+    assert.match(
+        widget,
+        /<label class="status">\$\{esc\(method\.label\)\}[\s\S]*?<input id="zCount_\$\{method\.key\}"/
+    );
+});
