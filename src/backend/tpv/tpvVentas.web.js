@@ -138,7 +138,7 @@ export const validarVentaBorrador = webMethod(
 
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
-                concepto: line.concepto,
+                concepto: String(line.concepto || "VENTA TPV").trim(),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
