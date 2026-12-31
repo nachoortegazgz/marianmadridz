@@ -3,7 +3,7 @@ import { dirname, resolve, join } from "node:path";
 import { readdir, readFile } from "node:fs/promises";
 
 function isCalendarDate(value) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
@@ -19,7 +19,7 @@ async function collectSourceFiles(directory, root = directory) {
     if (entry.isDirectory()) {
       if (["tests", "__tests__", "node_modules"].includes(entry.name)) continue;
       files.push(...await collectSourceFiles(path, root));
-    } else if (/\\.(?:js|mjs|cjs)$/.test(entry.name) && !/\\.test\\./.test(entry.name)) {
+    } else if (/\.(?:js|mjs|cjs)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
       files.push({ path: path.slice(root.length + 1), content: await readFile(path, "utf8") });
     }
   }
@@ -36,22 +36,22 @@ export function evaluatePreCutoverGate({ cutoverDate, today, sources = {} }) {
   const booking = sources.bookingPolicy || "";
   const code = sources.allCode || "";
 
-  if (!/SHAREPOINT_SYNC_CONFIG\\s*=\\s*Object\\.freeze\\([\\s\\S]{0,700}?ENABLED\\s*:\\s*false/.test(config)) {
+  if (!/SHAREPOINT_SYNC_CONFIG\s*=\s*Object\.freeze\([\s\S]{0,700}?ENABLED\s*:\s*false/.test(config)) {
     failures.push("SHAREPOINT_SYNC_ENABLED_FALSE_NOT_DECLARED");
   }
-  if (!/AEAT_TPV_FISCAL_WRITES_ENABLED\\s*=\\s*false/.test(config)) {
+  if (!/AEAT_TPV_FISCAL_WRITES_ENABLED\s*=\s*false/.test(config)) {
     failures.push("AEAT_TPV_FISCAL_WRITES_NOT_DISABLED");
   }
-  if (!/AEAT_ENVIRONMENT_CONFIG\\s*=\\s*Object\\.freeze\\([\\s\\S]{0,500}?PRODUCTION_APPROVED\\s*:\\s*false/.test(config)) {
+  if (!/AEAT_ENVIRONMENT_CONFIG\s*=\s*Object\.freeze\([\s\S]{0,500}?PRODUCTION_APPROVED\s*:\s*false/.test(config)) {
     failures.push("AEAT_PRODUCTION_APPROVAL_NOT_FALSE");
   }
-  if (!/BOOKING_DEPOSIT_POLICY\\s*=\\s*Object\\.freeze\\([\\s\\S]{0,400}?(?:DEPOSIT_AMOUNT_EUR|DEFAULT_DEPOSIT_EUR)\\s*:\\s*0(?:\\D|$)/.test(booking)) {
+  if (!/BOOKING_DEPOSIT_POLICY\s*=\s*Object\.freeze\([\s\S]{0,400}?(?:DEPOSIT_AMOUNT_EUR|DEFAULT_DEPOSIT_EUR)\s*:\s*0(?:\D|$)/.test(booking)) {
     failures.push("BOOKING_DEPOSIT_POLICY_ZERO_NOT_EXPLICIT");
   }
-  if (!/BOOKING_PAYMENT_CHANNEL_POLICY\\s*=\\s*Object\\.freeze\\([\\s\\S]{0,400}?ONLINE\\s*:\\s*true[\\s\\S]{0,200}?IN_PERSON\\s*:\\s*true/.test(booking)) {
+  if (!/BOOKING_PAYMENT_CHANNEL_POLICY\s*=\s*Object\.freeze\([\s\S]{0,400}?ONLINE\s*:\s*true[\s\S]{0,200}?IN_PERSON\s*:\s*true/.test(booking)) {
     failures.push("BOOKING_PAYMENT_CHANNELS_NOT_UNIVERSALLY_ENABLED");
   }
-  const forbidden = /(?:export\\s+(?:const|async\\s+function|function)\\s+(?:createExecutionTrace|cleanupSyntheticExecutionTraces|removeSyntheticExecutionTrace)|webMethod\\s*\\([^)]*\\b(?:createExecutionTrace|cleanupSyntheticExecutionTraces)\\b|EXECUTION_TRACE_CREATE|persistExecutionTrace)/;
+  const forbidden = /(?:export\s+(?:const|async\s+function|function)\s+(?:createExecutionTrace|cleanupSyntheticExecutionTraces|removeSyntheticExecutionTrace)|webMethod\s*\([^)]*\b(?:createExecutionTrace|cleanupSyntheticExecutionTraces)\b|EXECUTION_TRACE_CREATE|persistExecutionTrace)/;
   if (forbidden.test(code)) failures.push("SYNTHETIC_TRACE_BACKDOOR_PRESENT");
 
   return { pass: failures.length === 0, failures };
@@ -65,12 +65,12 @@ async function readGateSources(repositoryRoot) {
     "src/backend/booking/bookingCore.js",
   ];
   const bookingPolicy = (await Promise.all(bookingPaths.map((path) =>
-    readFile(resolve(repositoryRoot, path), "utf8")))).join("\\n");
+    readFile(resolve(repositoryRoot, path), "utf8")))).join("\n");
   const codeFiles = [
     ...await collectSourceFiles(resolve(repositoryRoot, "src/backend")),
     ...await collectSourceFiles(resolve(repositoryRoot, "src/public")),
   ];
-  return { internalConfig, bookingPolicy, allCode: codeFiles.map((file) => file.content).join("\\n") };
+  return { internalConfig, bookingPolicy, allCode: codeFiles.map((file) => file.content).join("\n") };
 }
 
 async function main() {
@@ -79,16 +79,16 @@ async function main() {
   const dateArg = args.find((arg) => arg.startsWith("--cutover-date="));
   const unknown = args.filter((arg) => arg !== "--strict-live" && arg !== dateArg);
   if (unknown.length || (!strictLive && dateArg)) {
-    process.stderr.write("Usage: node scripts/ops/pre-cutover-gate.mjs [--strict-live --cutover-date=YYYY-MM-DD]\\n");
+    process.stderr.write("Usage: node scripts/ops/pre-cutover-gate.mjs [--strict-live --cutover-date=YYYY-MM-DD]\n");
     process.exitCode = 2;
     return;
   }
   if (!strictLive) {
-    process.stdout.write("RELEASE_CUTOVER_DATE=UNSET\\nRELEASE_CUTOVER_STATUS_ONLY\\n");
+    process.stdout.write("RELEASE_CUTOVER_DATE=UNSET\nRELEASE_CUTOVER_STATUS_ONLY\n");
     return;
   }
   if (!dateArg) {
-    process.stderr.write("STRICT_LIVE_BLOCKED: RELEASE_CUTOVER_DATE_REQUIRED\\n");
+    process.stderr.write("STRICT_LIVE_BLOCKED: RELEASE_CUTOVER_DATE_REQUIRED\n");
     process.exitCode = 1;
     return;
   }
@@ -101,18 +101,18 @@ async function main() {
   const repositoryRoot = resolve(dirname(currentFile), "../..");
   const sources = await readGateSources(repositoryRoot);
   const result = evaluatePreCutoverGate({ cutoverDate, today, sources });
-  process.stdout.write("RELEASE_CUTOVER_DATE=" + cutoverDate + "\\nTODAY_EUROPE_MADRID=" + today + "\\n");
+  process.stdout.write("RELEASE_CUTOVER_DATE=" + cutoverDate + "\nTODAY_EUROPE_MADRID=" + today + "\n");
   if (!result.pass) {
-    process.stderr.write("STRICT_LIVE_BLOCKED: " + result.failures.join(",") + "\\n");
+    process.stderr.write("STRICT_LIVE_BLOCKED: " + result.failures.join(",") + "\n");
     process.exitCode = 1;
     return;
   }
-  process.stdout.write("STRICT_LIVE_PASS\\n");
+  process.stdout.write("STRICT_LIVE_PASS\n");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
-    process.stderr.write(String(error?.message || error) + "\\n");
+    process.stderr.write(String(error?.message || error) + "\n");
     process.exitCode = 2;
   });
 }
