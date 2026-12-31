@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createHash, randomUUID } from "node:crypto";
-import { createQaRecordMarker } from "./qaRecordMarker.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
 import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl } from "./wix-preview-tpv-navigation.mjs";
@@ -62,18 +61,7 @@ const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === 
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const executionId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
-const sourceMarker = createQaRecordMarker({
-    idempotencyKey: executionId + ":run-annotation",
-    occurredAt: new Date(),
-});
-let recordMarkerSequence = 0;
-function createRecordMarker() {
-    recordMarkerSequence += 1;
-    return createQaRecordMarker({
-        idempotencyKey: executionId + ":" + recordMarkerSequence,
-        occurredAt: new Date(),
-    });
-}
+const sourceMarker = executionId;
 
 assert.ok(baseURL && reportPath && moduleRoot, "Missing TPV E2E configuration");
 assert.ok(["published", "preview", "test-site"].includes(runtimeTarget), "WIX_TPV_TARGET must be published, preview or test-site");
@@ -172,7 +160,7 @@ const report = {
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeExecutionTrace: { markerFormat: "PRUEBA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
+    safeExecutionTrace: { writesEnabled: writeMode },
     executionTraces: { collection: "TrazabilidadEjecuciones", marker: sourceMarker, executionId, records: [] },
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
@@ -181,7 +169,6 @@ const report = {
     executionId,
     commitSha,
     runtimeTarget: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
-    recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
     tpvPageIdentity: "NOT_VERIFIED",
@@ -1135,9 +1122,7 @@ async function run() {
     await frame.locator("#openCash").click();
     await frame.locator("#openingCash").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#openingCash").fill(openingCash.display);
-    const openingMarker = createRecordMarker();
-    const openingReason = withPruebaPrefix("APERTURA CONTROLADA " + executionId.slice(0, 8), openingMarker, "APERTURA CONTROLADA");
-    report.openingMarker = openingMarker;
+    const openingReason = "APERTURA CONTROLADA " + executionId.slice(0, 8);
     await frame.locator("#openingReason").fill(openingReason);
     await frame.locator("#modalConfirm").click();
 
@@ -1172,9 +1157,7 @@ async function run() {
     await frame.locator("#cashIn").click();
     await frame.locator("#movementAmount").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#movementAmount").fill("1,00");
-    const cashMovementMarker = createRecordMarker();
-    await frame.locator("#movementConcept").fill(withPruebaPrefix("Entrada de efectivo E2E TPV", cashMovementMarker, "MOVIMIENTO CAJA"));
-    report.cashMovementMarker = cashMovementMarker;
+    await frame.locator("#movementConcept").fill("Entrada de efectivo E2E TPV");
     await frame.locator("#modalConfirm").click();
 
     const cashEnvelope = await captureUiOperation(frame, "CASH_MOVEMENT_RES", "CASH_MOVEMENT");
@@ -1208,11 +1191,9 @@ async function run() {
     );
     assert.ok(testService, "No fixed-price EUR service is available for the pending-sale E2E case");
     const saleIdempotencyKey = randomUUID();
-    const pendingSaleMarker = createRecordMarker();
     const saleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
         idempotencyKey: saleIdempotencyKey,
-        recordMarker: pendingSaleMarker,
         contactId: testCustomerContactId,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [],
@@ -1243,7 +1224,6 @@ async function run() {
     };
 
     report.pendingSale = {
-        recordMarker: pendingSaleMarker,
         executionId,
         idempotencyKey: pendingSale.idempotencyKey,
         orderId: pendingSale.orderId,
@@ -1274,8 +1254,7 @@ async function run() {
     assert.ok(firstPartialMinor > 0 && secondPartialMinor > 0,
         "The selected service total is too small for a two-part payment smoke test");
     const firstPartialIntentId = randomUUID();
-    const firstPartialMarker = createRecordMarker();
-    const firstPartialReference = withPruebaPrefix("E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase(), firstPartialMarker, "PAGO PARCIAL TARJETA");
+    const firstPartialReference = "E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase();
     const firstPartialRequest = {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -1356,8 +1335,7 @@ async function run() {
 
     phase = "partial-payment-final-bizum";
     const secondPartialIntentId = randomUUID();
-    const secondPartialMarker = createRecordMarker();
-    const secondPartialReference = withPruebaPrefix("E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase(), secondPartialMarker, "PAGO PARCIAL BIZUM");
+    const secondPartialReference = "E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase();
     report.manualOfflinePaymentsInvoked += 1;
     const secondPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
@@ -1418,12 +1396,10 @@ async function run() {
     phase = "cash-sale-register";
     report.paymentsInvoked = true;
     const cashSaleIdempotencyKey = randomUUID();
-    const cashSaleMarker = createRecordMarker();
     report.manualOfflinePaymentsInvoked += 1;
     const cashSaleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
         idempotencyKey: cashSaleIdempotencyKey,
-        recordMarker: cashSaleMarker,
         contactId: testCustomerContactId,
         lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
         payments: [{
@@ -1442,7 +1418,6 @@ async function run() {
     assert.ok(cashSale.paymentId, "Wix offline cash paymentId missing");
     assert.ok(cashSale.ledgerMovementId, "TPV cash payment ledgerMovementId missing");
     report.cashSale = {
-        recordMarker: cashSaleMarker,
         executionId,
         idempotencyKey: cashSaleIdempotencyKey,
         orderId: cashSale.orderId,
@@ -1508,8 +1483,7 @@ async function run() {
         "Cash refund quote must be a positive integer number of cents");
 
     const refundIdempotencyKey = randomUUID();
-    const refundMarker = createRecordMarker();
-    const refundReason = withPruebaPrefix("Devolución ficticia E2E", refundMarker, "DEVOLUCION E2E");
+    const refundReason = "Devolución ficticia E2E";
     const refundPayload = {
         saleId: cashSale.saleId,
         sessionId,
@@ -1596,13 +1570,11 @@ async function run() {
 
     async function registerManualOfflineSale(method, prefix) {
         const idempotencyKey = randomUUID();
-        const recordMarker = createRecordMarker();
-        const externalReference = withPruebaPrefix(prefix + "-" + randomUUID().slice(0, 8).toUpperCase(), recordMarker, "PAGO " + prefix);
+        const externalReference = prefix + "-" + randomUUID().slice(0, 8).toUpperCase();
         report.manualOfflinePaymentsInvoked += 1;
         const envelope = await invokeWidget(frame, "SALE_REGISTER", {
             sessionId,
             idempotencyKey,
-            recordMarker,
             contactId: testCustomerContactId,
             lineItems: [{ tipoLinea: "SERVICIO", itemId: testService.itemId, cantidad: 1 }],
             payments: [{
@@ -1634,7 +1606,6 @@ async function run() {
         assert.equal(readback.paymentSelection[0].externalPaymentConfirmed, true);
         assert.equal(readback.paymentSelection[0].confirmed, true);
         return {
-            recordMarker,
             executionId,
             idempotencyKey,
             orderId: sale.orderId,
@@ -1730,7 +1701,6 @@ async function run() {
 
     phase = "ticket-z-first-count";
     const ticketZIdempotencyKey = randomUUID();
-    const ticketZMarker = createRecordMarker();
     const firstCountByPaymentMethod = {
         ...countedByPaymentMethod,
         EFECTIVO: (expectedCashMinor - 1) / 100,
@@ -1738,7 +1708,6 @@ async function run() {
     const firstCountEnvelope = await invokeWidget(frame, "TICKET_Z", {
         sessionId,
         idempotencyKey: ticketZIdempotencyKey,
-        recordMarker: ticketZMarker,
         countAttempt: 1,
         countedByPaymentMethod: firstCountByPaymentMethod,
         cashWithdrawn: 0,
@@ -1756,7 +1725,6 @@ async function run() {
     const finalCountPayload = {
         sessionId,
         idempotencyKey: ticketZIdempotencyKey,
-        recordMarker: ticketZMarker,
         countAttempt: 2,
         countedByPaymentMethod,
         cashWithdrawn: 0,
