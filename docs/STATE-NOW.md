@@ -36,7 +36,7 @@ La última auditoría tenant documentada (#2291) observó Wix Editor clásico, V
 ## Gates e invariantes
 
 - AEAT/Veri*Factu: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; producción no aprobada; único entorno permitido `TEST_EXTERNAL`.
-- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- SharePoint: sincronización incremental general sin interruptor global; el cron `syncSharePointRegistryJob` invoca el runner normal. `EXECUTION_TRACES_SYNC_ENABLED=false` sigue siendo un gate independiente y mantiene excluido `executionTraces`. La ejecución Runtime/Graph, ACL efectiva, upload/read-back y conciliación E2E siguen pendientes de aceptación.
 - Fichajes: `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - Hardware TPV no homologado; no inferir captura/settlement real de tarjeta o Bizum.
 - No usar Wix Test Site como sandbox aislado sin demostrar aislamiento de CMS y efectos externos.
