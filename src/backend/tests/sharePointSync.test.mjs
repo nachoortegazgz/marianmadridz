@@ -71,12 +71,13 @@ function makeDeps(overrides = {}) {
     };
     return deps;
 }
-test("SharePoint registry sync has no global enable switch and runs through the scheduled entry point", async () => {
+test("SharePoint registry sync exposes a disabled declaration without changing scheduled runner behavior", async () => {
     const { readFileSync } = await import("node:fs");
     const configSource = readFileSync(new URL("../internalConfig.js", import.meta.url), "utf8");
     const runnerSource = readFileSync(new URL("../exports/sharePointSync.js", import.meta.url), "utf8");
     const cronSource = readFileSync(new URL("../crons.js", import.meta.url), "utf8");
-    assert.doesNotMatch(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,100}ENABLED/);
+    assert.match(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,100}ENABLED\s*:\s*false/);
+    assert.equal(SHAREPOINT_SYNC_CONFIG.ENABLED, false);
     assert.doesNotMatch(runnerSource, /SHAREPOINT_SYNC_DISABLED|sharePointSyncEnabled/);
     assert.doesNotMatch(cronSource, /SHAREPOINT_SYNC_CONFIG|SHAREPOINT_SYNC_DISABLED/);
     assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\.freeze\(\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\]\);/);
