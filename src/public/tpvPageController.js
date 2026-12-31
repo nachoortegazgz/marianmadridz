@@ -356,8 +356,8 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: false,
     }),
     UNAUTHORIZED: Object.freeze({
-        message: "Se requiere una identidad Wix autorizada: Desarrollador configurado, miembro TPV Staff/Propietaria o colaborador con rol TPV de Bookings.",
-        solution: "Inicia sesión con una identidad Wix autorizada: Desarrollador configurado, miembro con rol TPV Staff/Propietaria o colaborador con rol TPV de Bookings.",
+        message: "Wix no ha podido validar la identidad necesaria para esta operación.",
+        solution: "Comprueba que has iniciado sesión en Wix y que la página TPV está permitida por la configuración nativa de acceso del sitio.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
