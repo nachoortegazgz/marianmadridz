@@ -93,7 +93,7 @@ La página Wix solo debe aplicar la ACL nativa de Members para entrar/mostrar la
 | Reservas | Wix Bookings V2 / extended bookings | Verificación de reserva y saldo. |
 | Devoluciones | Wix Order Billing | Cálculo y reembolso dentro de los límites soportados. |
 
-No hay escritura directa CMS desde el HTML. Tarjeta/Bizum requieren confirmación externa; el registro de pago offline en Wix no equivale a captura PSP.
+No hay escritura directa CMS desde el HTML. El contexto actual de Wix confirma instalados Bookings, Stores V3, Members Area, Payments, Gift Cards, Invoices V1 y Forms & Payments (además de Blog y Promote SEO). El código TPV usa Bookings, Stores V3, CRM y eCommerce. Members Area es el contexto de la ACL nativa de página, pero la regla concreta de acceso no se ha podido leer desde esta integración. Wix Payments está instalado, pero el TPV no integra captura PSP/datáfono: tarjeta/Bizum requieren confirmación externa y la anotación offline en Orders no equivale a captura. Gift Cards está instalada, pero no hay adapter de saldo/validación en el TPV y por eso el botón permanece disabled. Invoices V1 está instalada, pero el TPV no tiene un writer nativo de Wix Invoices V1; los exports/ledger fiscales no deben presentarse como factura emitida.
 
 ## 5. Esquemas y permisos CMS live — revalidación 2026-12-31
 
