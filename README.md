@@ -11,14 +11,11 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 3. Revalida `main`, SHA, PR/issues y checks en GitHub. Los chats y snapshots históricos son contexto, no estado técnico vigente.
 4. Abre únicamente el contrato y las pruebas del dominio que vas a modificar. Reproduce el fallo antes de cambiar comportamiento.
 
-## Última consolidación Git (referencia histórica; revalidar STATE-NOW)
+## Última consolidación Git
 
-El último corte de código descrito en este README no sustituye la lectura viva de `main`. La cabecera de [STATE-NOW](docs/STATE-NOW.md) y la consulta directa de GitHub prevalecen.
+El estado vigente, SHA, PR, issues, CI, bloqueos y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). La última revalidación GitHub registrada corresponde al corte `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`, con 0 PR abiertas y los tres workflows de main en SUCCESS. El detalle de las PR recientes y de la deuda residual está en [la auditoría de consolidación 2026-12-31](docs/audits/2026-12-31-github-state-revalidation.md).
 
-- PR #2154: Bizum en `bizumAmount`, cierres Z desde `MovimientosCaja` y normalización de lectores; squash `c1d81a3e504ad80341993c62c7b8563d7958fc84`.
-- PR #2157: paginación de trazas acotada hasta 10.000 registros y cableado de CSV del libro de facturas en administración/TPV; squash `aded1a04170e674bd324caa369934fb51612c9c0`.
-- CI de ambas PRs: Backend offline quality gates y Wix platform guards SUCCESS en sus SHAs finales. Runtime Wix, sincronización del editor y E2E no quedan acreditados por CI.
-- Evidencia detallada: [consolidación PR2/PR3](docs/audits/2026-12-29-pr2-pr3-integration.md).
+No usar los SHA históricos de auditorías anteriores como HEAD actual. CI no demuestra sincronización con Wix, publicación, Runtime autenticado ni aceptación E2E.
 
 ## Estado de release
 
