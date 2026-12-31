@@ -450,7 +450,7 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /CONTROL_CAPABILITY_BY_ID/);
     assert.match(html, /state\.access\?\.authorized === true/);
     assert.match(html, /state\.access\?\.isManager === true/);
-    assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
+    assert.match(html, /element\.hidden = !hasAccess \|\| !capabilityGranted/);
     assert.match(html, /\.cash-sync-banner\[hidden\], \.session-bar\[hidden\], \.grid\[hidden\] \{ display: none !important; \}/);
     assert.match(html, /if \(mainGrid\) mainGrid\.hidden = !hasAccess/);
     assert.match(html, /if \(hadAccess && !state\.access\.authorized\) clearUnauthorizedUiState\(\)/);
@@ -465,12 +465,12 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /exportZMonthly/);
     assert.match(html, /exportZCurrent"\)\.onclick[\s\S]*?Z_CLOSURES_EXPORT/);
     assert.match(html, /exportZMonthly"\)\.onclick[\s\S]*?Z_MONTHLY_EXPORT/);
-    assert.match(html, /zExportMonthGroup\.hidden = !isManager/);
+    assert.match(html, /zExportMonthGroup\.hidden = state\.access\?\.canExport !== true/);
     const sessionRequiredStart = html.indexOf("const SESSION_REQUIRED_CONTROLS");
-    const managerOnlyStart = html.indexOf("const MANAGER_ONLY_CONTROLS", sessionRequiredStart);
+    const managerOnlyStart = html.indexOf("const CONTROL_CAPABILITY_BY_ID", sessionRequiredStart);
     assert.ok(sessionRequiredStart >= 0 && managerOnlyStart > sessionRequiredStart);
     assert.doesNotMatch(html.slice(sessionRequiredStart, managerOnlyStart), /exportZCurrent/);
-    assert.match(html, /exportZCurrent\.disabled = !isManager \|\| state\.busy \|\| !state\.session\?\.sessionId/);
+    assert.match(html, /exportZCurrent\.disabled = state\.access\?\.canExport !== true \|\| state\.busy \|\| !state\.session\?\.sessionId/);
     assert.ok(html.includes('!/^\\d{4}-\\d{2}$/.test'));
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
@@ -480,7 +480,7 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.doesNotMatch(html, /state\.capabilities|BUTTON_CAPABILITIES/);
     assert.match(html, /function updateControlAvailability\(\)/);
     assert.match(html, /closePendingAction = id === "ticketZ" && isClosePending/);
-    assert.match(html, /element\.disabled = !hasAccess \|\| state\.busy \|\| \(requiresSession && !isOpen && !closePendingAction\)/);
+    assert.match(html, /element\.disabled = !hasAccess \|\| !capabilityGranted \|\| state\.busy/);
     assert.match(html, /requiresSession && !isOpen/);
     assert.match(html, /customerIdentityId: null/);
     assert.doesNotMatch(html, /INVENTORY_POLICY_NOT_CONFIGURED/);
