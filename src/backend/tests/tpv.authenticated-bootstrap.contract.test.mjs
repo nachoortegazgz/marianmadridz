@@ -172,7 +172,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
     assert.match(widget, /Cierre Z, devoluciones, auditoría y exportaciones solo se muestran a gerencia/);
-    assert.match(widget, /MANAGER_ONLY_CONTROLS/);
+    assert.match(widget, /CONTROL_CAPABILITY_BY_ID/);
     assert.match(widget, /accessResult\?\.status === "SUCCESS"/);
     assert.match(widget, /state\.access\?\.isManager === true/);
     assert.match(widget, /La ACL nativa de página se verifica aparte en Wix Preview\/Runtime/);
