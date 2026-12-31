@@ -1,3 +1,52 @@
+# ESTADO CONSOLIDADO — 2026-12-31 (post PR #2292)
+
+**Último HEAD de `main` verificado:** `b82e90f14de7989912c5fb930a6990121fe1dd4f`.
+**PR abiertas:** **0**. **Issues abiertas:** 32.
+**RELEASE: NO-GO.**
+
+## Integraciones y CI
+
+- PR #2293 — consolidación documental y deuda: MERGED en `75a065040a33759c3993ecd241a49e50e8a68b45`. CI de PR: Backend [52895852655](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52895852655) y Documentation [52895852623](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52895852623): SUCCESS.
+- PR #2292 — retirada de contratos QA obsoletos y alineación de canon/trazabilidad: MERGED en `b82e90f14de7989912c5fb930a6990121fe1dd4f`. CI de PR: Backend [52896223762](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896223762) y Documentation [52896223743](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896223743): SUCCESS.
+- CI post-merge sobre `b82e90f14de7989912c5fb930a6990121fe1dd4f`: Backend offline quality gates [52896411754](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411754) y Documentation quality [52896411696](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52896411696): SUCCESS.
+- Consulta GitHub API `GET /pulls?state=open`: cero PR abiertas tras ambos merges.
+
+## Cambios consolidados
+
+- Reservas: ventana de 15 días desde mañana, máximo 3 add-ons y pago ONLINE para `NO_FEE` solo cuando Wix lo habilita.
+- Pricing Plans retirado del flujo público de reservas; permanece el soporte de identidad legado en el hook de catálogo y el módulo instalado en los lockfiles Wix, pendiente de reconciliación formal.
+- Retirada de generación automática de marcadores QA y de writers CMS de anotaciones QA; la clasificación de nuevas operaciones corresponde al operador humano.
+- TPV: contrato de pago V1, capacidades de UI derivadas del rol en backend, mejoras de accesibilidad y contratos Wix Apps.
+- Canon, guía operativa y trazabilidad actualizados para no invocar colecciones ni writers QA retirados.
+
+## Invariantes de código
+
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; único entorno permitido `TEST_EXTERNAL`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
+- `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- CMS propio centralizado en `src/backend/dataAccess.js`, mediante `@wix/data` y `auth.elevate`.
+
+## Alcance no demostrado
+
+Este corte no revalida Wix Runtime, tenant CMS, Members ACL, automatizaciones, pagos, checkout, publicación, sincronización GitHub–Wix ni writer Graph app-only. La evidencia externa previa conserva su fecha y no se presenta como lectura live.
+
+## Bloqueos prioritarios
+
+- #1212 / #1210 / #1204: checkout Bookings no productivo y lifecycle F2/Cart V2.
+- #416 / #525: CajaActual y conciliación/serialización de escritores.
+- #290: recuperación de claims webhook.
+- #520: historial y efectos de automatizaciones.
+- #2254 / #2255: privacidad Members y verificación visual Wix Editor.
+- #1616: RBAC TPV Runtime.
+- #210: branch protection, no acreditada.
+- #1931: actualización compatible de SDK y dependencias.
+
+La auditoría [2026-12-31](audits/2026-12-31-github-state-revalidation.md) contiene el detalle del corte, deuda residual y criterio de no eliminación. El HEAD exacto se debe volver a consultar en GitHub antes de la siguiente intervención; este bloque registra la última evidencia verificada.
+ 
+---
+
 # ESTADO CONSOLIDADO — 2026-12-31 (post HEAD 7cf91d1)
 
 **HEAD de `main`:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
