@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { resolvePreviewUrl } from "./wix-booking-preview-route-discovery.mjs";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -255,11 +256,7 @@ async function clickPreviewText(page, pattern, label, timeoutMs = 30000) {
 }
 
 function buildEditorPreviewPageUrl(rootValue, pagePath) {
-    const url = new URL(rootValue);
-    const rootPath = url.pathname.replace(/\/+$/, "");
-    url.pathname = rootPath + "/" + String(pagePath || "").replace(/^\/+/, "");
-    url.hash = "";
-    return url.toString();
+    return resolvePreviewUrl(rootValue, pagePath);
 }
 
 async function navigateEditorPreviewToPage(page, rootUrl, pagePath, label) {
@@ -275,6 +272,29 @@ async function navigateEditorPreviewToPage(page, rootUrl, pagePath, label) {
     const settledUrl = new URL(page.url());
     assert.equal(settledUrl.pathname, finalUrl.pathname, label.toUpperCase() + "_EDITOR_PREVIEW_ROUTE_CHANGED_AFTER_HYDRATION");
     return response;
+}
+
+async function waitForServicePageHydration(page, expectedTitle, timeoutMs = 45000) {
+    const deadline = Date.now() + timeoutMs;
+    const expected = normalizeText(expectedTitle);
+    let lastObserved = "";
+    while (Date.now() < deadline) {
+        for (const candidate of page.frames()) {
+            try {
+                const body = await candidate.locator("body").innerText({ timeout: 1200 });
+                const normalized = normalizeText(body);
+                lastObserved = normalized.slice(0, 500);
+                if (normalized.includes(expected) && /reservar/i.test(body)) return candidate;
+            } catch {
+                // Wix can detach or replace preview frames during hydration.
+            }
+        }
+        await page.waitForTimeout(300);
+    }
+    throw Object.assign(new Error("WIX_PREVIEW_SERVICE_PAGE_NOT_HYDRATED"), {
+        code: "WIX_PREVIEW_SERVICE_PAGE_NOT_HYDRATED",
+        observed: lastObserved,
+    });
 }
 
 async function ensureServiceIdInPreviewFrame(page) {
@@ -424,7 +444,7 @@ try {
     page = await clickPreviewLinkByPath(page, "/reserva-online", "CATALOGO", 30000);
     await page.waitForTimeout(3000);
     page = await clickPreviewLinkByPath(page, "/service-page/balayage-signature-degradado-natural", "Leer más", 30000);
-    await page.waitForTimeout(3000);
+    await waitForServicePageHydration(page, expectedServiceName, 45000);
     page = await clickPreviewText(page, /Reservar/i, "Reservar", 25000);
     await page.waitForTimeout(4000);
     await ensureServiceIdInPreviewFrame(page);
