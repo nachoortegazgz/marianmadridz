@@ -1,8 +1,8 @@
 # ESTADO CONSOLIDADO — 2026-12-31 (post PR #2315)
 
 **Baseline funcional post PR #2315:** `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`; actualizaciones documentales posteriores registran la misma evidencia sin alterar lógica TPV.
-**HEAD funcional/documental consolidado:** `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd` (incluye PR #2315 y PR #2312).
-**PR #2315 integrada** por squash en `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`; PR #2312, #2311, #2310 y #2308 también integradas. PR #2316 y #2317 cerradas sin merge por estar supersedidas (auditoría ya consolidada y rama duplicada anterior a #2315). PR #2318 permanece abierta y no mergeable para revisión separada del plan Wix→SharePoint; no mezclar su alcance externo con la aceptación TPV ni fusionar hasta reconciliar base, contratos duplicados y evidencia Graph/app-only. **Issues abiertas:** 34. **RELEASE: NO-GO.**
+**HEAD funcional/documental consolidado:** `26243dfbf2218604ac581673228e949525e9f419` (incluye PR #2315 y PR #2319).
+**PR #2315 integrada** por squash en `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`; PR #2312, #2311, #2310 y #2308 también integradas. PR #2316 y #2317 cerradas sin merge por estar supersedidas (auditoría ya consolidada y rama duplicada anterior a #2315). PR #2319 integrada por squash en `26243dfbf2218604ac581673228e949525e9f419`, con plan maestro Wix→SharePoint, evidencias sintéticas y actualización del índice de integraciones. PR #2316, #2317 y #2318 cerradas sin merge por supersedidas; no quedan PR abiertas. **Issues abiertas:** 34. **RELEASE: NO-GO.**
 
 ## GitHub y CI
 
