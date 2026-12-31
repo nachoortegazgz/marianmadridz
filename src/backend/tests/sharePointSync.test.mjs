@@ -79,6 +79,8 @@ test("SharePoint registry sync has no global enable switch and runs through the 
     assert.doesNotMatch(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,100}ENABLED/);
     assert.doesNotMatch(runnerSource, /SHAREPOINT_SYNC_DISABLED|sharePointSyncEnabled/);
     assert.doesNotMatch(cronSource, /SHAREPOINT_SYNC_CONFIG|SHAREPOINT_SYNC_DISABLED/);
+    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\.freeze\(\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\]\);/);
+    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\.freeze\(\[[^\]]+\]\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
     assert.match(cronSource, /export async function syncSharePointRegistryJob\(\) \{\s*return runSharePointSync\(\);/);
 
     const deps = makeDeps();
