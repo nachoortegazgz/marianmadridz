@@ -95,7 +95,8 @@ Revalidados en `src/backend/internalConfig.js` y `src/backend/executionTracesCon
 | P0 | #416 | Compensaciones históricas/caja; no pending actual, pero CajaActual ausente y trazabilidad histórica incompleta. |
 | P0 | #290 | Dos claims FAILED_RETRYABLE; falta recuperación/concurrencia Runtime controlada. |
 | P0 | #520 | Historial de runs y revisión de 12 automatizaciones activas sin dispararlas. |
-| P1 | #173 | Anotación delegada SharePoint PASS; falta filtro sintético-only y aceptación del writer app-only desde Wix Runtime. |\n| P1 | #2254 | Privacidad de campos Members; acción manual de Dashboard y prueba anónima. |
+| P1 | #173 | Anotación delegada SharePoint PASS; falta filtro sintético-only y aceptación del writer app-only desde Wix Runtime. |
+| P1 | #2254 | Privacidad de campos Members; acción manual de Dashboard y prueba anónima. |
 | P1 | #2255 | Read-back visual de cinco HTML Components y cuatro Custom Embeds; no reconectar. |
 | P1 | #210 | Ruleset/branch protection; requiere permisos de administración. |
 | P1 | #1616 | Prueba Runtime de STAFF, PROPIETARIO y miembro sin rol. |
@@ -107,7 +108,8 @@ Revalidados en `src/backend/internalConfig.js` y `src/backend/executionTracesCon
 
 - [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).
 - [PROJECT-CANON](PROJECT-CANON.md), [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md), [RELEASE-READINESS](RELEASE-READINESS.md), [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md).
-- [Evidencia detallada de esta intervención](audits/2026-12-30-execution-revalidation.md).\n- [Anotación sintética SharePoint — read-back delegado 2026-12-31](audits/2026-12-31-sharepoint-delegated-annotation-readback.md).
+- [Evidencia detallada de esta intervención](audits/2026-12-30-execution-revalidation.md).
+- [Anotación sintética SharePoint — read-back delegado 2026-12-31](audits/2026-12-31-sharepoint-delegated-annotation-readback.md).
 - Wix Bookings: [Confirm Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-booking), [Confirm Or Decline Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-or-decline-booking).
 - NPM advisory: [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j).
 
