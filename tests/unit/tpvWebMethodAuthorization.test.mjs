@@ -19,7 +19,7 @@ const tpvFiles = [
     "src/backend/tpv/tpvUtils.web.js",
 ];
 
-const AUTHORIZATION_GATE = /(?:await\s+)?(?:requireTpvStaffCollaboratorAccess|resolveTpvContext|requireTpvMarianManager)\s*\(/;
+const AUTHORIZATION_GATE = /(?:await\s+)?(?:requireTpvStaffCollaboratorAccess|resolveTpvContext|requireTpvMarianManager|requireAdminPortalAccess)\s*\(/;
 
 function readMethodBlocks(source, file) {
     const declarations = [...source.matchAll(/export const (\w+)\s*=\s*webMethod\s*\(/g)];
