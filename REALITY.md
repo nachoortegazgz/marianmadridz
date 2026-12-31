@@ -8,7 +8,7 @@
 - ACL delegada: Marian Madrid y Admin Marian Madrid=`write`; Integrantes=`read`; Propietarios=`owner`; Contable Chester=`read`. La carpeta `Ejecuciones/2026/12` también existe y presenta los mismos permisos delegados.
 - No se modificaron ACL, grants, secretos ni configuración. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false` siguen cerrados; writer app-only Wix/Runtime no probado. Véase [auditoría de anotación](docs/audits/2026-12-31-sharepoint-delegated-annotation-readback.md).
 
-Este archivo recoge hechos observados o leídos en el corte indicado; no sustituye revalidaciones posteriores.
+El resto del cuerpo conserva el snapshot original del 2026-12-30; sus valores no son estado vivo. Para el estado posterior prevalece el addendum anterior y la revalidación más reciente.
 
 ## GitHub
 - Repositorio: `nachoortegazgz/marianmadridz`.
