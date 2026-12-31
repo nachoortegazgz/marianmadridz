@@ -1,7 +1,7 @@
 # Matriz maestra de desarrollo, pruebas y aceptación de TPV
 
 **Revisión:** 2026-12-31  
-**Baseline de código:** `main` posterior a PR #2312; consultar [STATE-NOW](STATE-NOW.md) para el SHA vivo.  
+**Baseline de código:** PR #2315 integrada en `b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`; consultar [STATE-NOW](STATE-NOW.md) para la evidencia documental y el estado vivo.  
 **Ámbito:** `#htmlTPV`, HTML Component bridge, controlador Velo, WebMethods, CMS propio, Wix Apps, E2E, accesibilidad y operación.  
 **Estado de liberación:** **NO-GO** hasta completar aceptación Wix Runtime y conciliación real en un entorno de prueba aislado.
 
@@ -186,8 +186,8 @@ Cada ejecución debe publicar:
 ## 9. Estado del corte 2026-12-31
 
 - **Código previo:** UI TPV, ACL nativa como frontera de página, backend guards, contratos de ventas/caja/refunds/Bookings y runner autenticado están en el repositorio. Consultar [STATE-NOW](STATE-NOW.md) para PRs y SHA.
-- **Nueva batería de esta rama:** añade contrato de accesibilidad/bridge/runner y documentación de escenarios; su CI inicial detectó dos fallos en los propios asserts: búsqueda de teclado limitada a etiquetas `<script>` inexistentes en el archivo fuente y exigencia de que el widget declare `FISCAL_BOOK_EXPORT`, que es una operación del controlador. Corregirlos antes de fusionar.
-- **Evidencia offline:** no confundir suite completa con Wix Preview. La última ejecución registrada para el primer head de PR #2315 falló solo en la nueva suite contractual (2 de 4 asserts); el resto de suites reportadas pasaron. Se requiere nuevo CI tras la corrección.
+- **Nueva batería PR #2315:** añade contratos de accesibilidad/bridge/runner y documentación de escenarios. La revisión CI encontró y corrigió tres aserciones incorrectas: extracción exclusiva de etiquetas `<script>`, exigir `FISCAL_BOOK_EXPORT` en el widget (es controller-only) y asumir `event.key === "Tab"` cuando el focus trap real usa una guarda `event.key !== "Tab"`.
+- **Evidencia offline final PR #2315:** 206 suites, 1.759 pruebas PASS, 0 FAIL. Layer 1 (62 suites / 856 pruebas) y Layer 2 (42 suites / 430 pruebas) PASS; P0, verificadores SDK Wix, ESLint, platform guards y documentación PASS. Post-merge `main@b39a8c1c8a300c59bb8446bc03c74b10165fe3dd`: backend, platform guards y documentación SUCCESS.
 - **Wix Runtime/ACL real, E2E autenticado, lector de pantalla y escritura/read-back de sandbox:** NOT RUN en este corte.
 - **Histórico:** 23 registros `CitasF2` siguen sin clasificar; no migrar/borrar ni liquidar sin conciliación nativa.
 
