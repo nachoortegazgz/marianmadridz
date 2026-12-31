@@ -1,6 +1,6 @@
 # ESTADO CONSOLIDADO — 2026-12-31 (post PR #2297)
 
-**Último HEAD documental verificado antes de esta PR:** `3375b4aaf5ecd2023f79608843df71c7775c5593`.
+**main HEAD:** `3375b4aaf5ecd2023f79608843df71c7775c5593` (último HEAD documental verificado antes de esta PR).
 **Último baseline de código funcional validado:** `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
 **PR abiertas:** **0**. **Issues abiertas:** 32. **RELEASE: NO-GO.**
 
