@@ -510,7 +510,7 @@ function handleMessage(e){
     }
     if(state.contextServiceId&&incomingServiceId!==state.contextServiceId){
       state.days=[];state.slots=[];state.selectedDay="";state.selectedSlot=null;
-      state.addons.clear();state.addonsServiceId="";state.requestSequence=0;state.latestAvailability=0;
+      state.addons.clear();state.addonsServiceId="";state.requestSequence+=1;state.latestAvailability=state.requestSequence;
     }
     state.contextServiceId=incomingServiceId;
     state.service=p;renderService();requestDays()
