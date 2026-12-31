@@ -28,7 +28,7 @@ Se revalidaron GitHub, Wix REST/CMS read-only y código. No se ejecutaron Wix Ru
 - Rol de Members Area propietario: el conector no expone el GUID; no se inventa ni se cambia el contrato.
 
 ## AEAT Render
-PR #2344 documenta preparación read-only de Blueprint TEST_EXTERNAL; planificación bloqueada por `need_payment_info`. No se desplegaron recursos, no se cargaron certificados ni se invocó AEAT.
+Blueprint `exs-dcr6ng3l550s73ead2rg` creado en Nacho's workspace, `autoSync=false`, `existingResources=create_new`; plan `need_payment_info` en DB/API/worker y `resources=[]`. No se desplegaron recursos, no se cargaron certificados ni se invocó AEAT.
 
 ---
 
