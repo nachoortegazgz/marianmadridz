@@ -85,3 +85,10 @@ test("booking widgets retain responsive single-column layouts on narrow viewport
     assert.match(serviceWidget, /\.hero, \.service-grid \{ grid-template-columns:1fr; \}/);
     assert.match(serviceWidget, /\.widget \{ height:auto; max-height:none; min-height:100dvh; overflow:visible/);
 });
+
+test("changing calendar service invalidates outstanding availability responses without resetting sequence IDs", async () => {
+    const widget = await readFile(resolve(repositoryRoot, "#html1.txt"), "utf8");
+    assert.match(widget, /state\.requestSequence\+=1;state\.latestAvailability=state\.requestSequence/);
+    assert.doesNotMatch(widget, /state\.requestSequence=0;state\.latestAvailability=0/);
+    assert.match(widget, /Number\(p\.requestSequence\)!==state\.latestAvailability/);
+});
