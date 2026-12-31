@@ -3105,6 +3105,8 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     const isCash = state.paymentMethod === "EFECTIVO";
     const isExternal = ["TARJETA", "BIZUM"].includes(state.paymentMethod);
     const canPreparePayment =
+      state.access?.authorized === true &&
+      state.access?.canRegisterSales === true &&
       Boolean(state.session?.sessionId) &&
       state.session?.operationalStatus === "ABIERTA" &&
       state.quoteLoading !== true &&
