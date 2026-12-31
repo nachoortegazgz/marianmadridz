@@ -24,9 +24,10 @@ test("EDITOR-PREFLIGHT-01 active Velo pages retain the exact Wix HTML component 
   assert.match(adminPage, /\$w\(\s*["']#htmlAdmin["']\s*\)/);
 });
 
-test("EDITOR-PREFLIGHT-02 online checkout, in-person confirmation and pricing-plan purchase remain separate", () => {
-  assert.match(servicePage, /checkout\.startOnlinePurchase\s*\(/);
-  assert.match(servicePage, /catalogEntryType\s*:\s*["']PRICING_PLAN["']/);
+test("EDITOR-PREFLIGHT-02 service page has no Pricing Plans checkout; appointment payment paths remain separate", () => {
+  assert.doesNotMatch(servicePage, /checkout\.startOnlinePurchase\s*\(/);
+  assert.doesNotMatch(servicePage, /catalogEntryType\s*:\s*["']PRICING_PLAN["']/);
+  assert.doesNotMatch(servicePage, /@wix\/site-pricing-plans|pricingPlanId|Comprar bono/);
   assert.match(calendarPage, /requiresPayment\s*===\s*true/);
   assert.match(calendarPage, /location\.to\(\s*bookingResult\.data\.checkoutUrl\s*\)/);
   assert.match(calendarPage, /wixWindow\.openLightbox\(\s*["']ConfirmacionReserva["']/);
