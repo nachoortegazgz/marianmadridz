@@ -64,6 +64,7 @@ const suites = [
   "fiscalLedgerLock.test.mjs",
   "serviciosCatalogo.hooks.test.mjs",
   "events.backend-events.contract.test.mjs",
+  "events-booking-cache-invalidation.contract.test.mjs",
   "audit-legacy-alert-retention.contract.test.mjs",
   "reservas.web.test.mjs",
   "servicePage.bookingRoute.contract.test.mjs",
