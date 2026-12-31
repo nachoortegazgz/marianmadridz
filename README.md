@@ -13,9 +13,10 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Última consolidación Git
 
-El estado operativo, deuda y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). HEAD verificado: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1` (PR #2300). PR #2300 está fusionada; Wix platform guards y Backend offline quality gates SUCCESS en ese SHA. PR #2304 permanece abierta pendiente de verificación de sus checks y merge. Detalle en [auditoría de consolidación 2026-12-31](docs/audits/2026-12-31-github-state-revalidation.md).
+El estado operativo, deuda y próximos pasos se mantienen en [STATE-NOW](docs/STATE-NOW.md). Último HEAD de código/test verificado: `bdccc78335c834b34be36af6ce34c3b37b2526e5`. PR #2300 (fix timestamp), #2304 (regresión contractual) y #2306 (aserción del bloque paymentSelection) están fusionadas. CI Backend offline quality gates y Wix platform guards SUCCESS en ese SHA. PR #2305 es la única PR abierta al corte documental. Detalle en [auditoría de consolidación 2026-12-31](docs/audits/2026-12-31-github-state-revalidation.md).
 
 No usar SHA históricos como HEAD actual. CI no demuestra sincronización con Wix, publicación, Runtime autenticado ni aceptación E2E.
+
 ## Estado de release
 
 **RELEASE: NO-GO.** El estado operativo, los bloqueos y la evidencia por capa se mantienen exclusivamente en [STATE-NOW](docs/STATE-NOW.md). La última lectura Wix devuelve Draft; GitHub/CI no acreditan sincronización ni publicación en Wix. AEAT permanece aislada. No inferir aceptación Runtime a partir de CI.
