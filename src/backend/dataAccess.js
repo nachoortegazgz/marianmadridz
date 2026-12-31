@@ -31,7 +31,6 @@ import {
     assertUpdateAllowed,
     assertSaveAllowed,
     assertRemoveAllowed,
-    assertSyntheticExecutionTraceRemovalAllowed,
     assertControlOperativoPurgeAllowed,
     assertAeatFiscalOutboxUpdate,
 } from "backend/dataAccessPolicy";
@@ -525,22 +524,6 @@ export async function purgeExpiredControlOperativoItem(id, expectedControlType, 
     return { _id: normalizedId, deleted: true };
 }
 
-export async function removeSyntheticExecutionTrace(id, scope = {}) {
-    const normalizedId = String(id || "").trim();
-    if (!normalizedId) throw dataAccessError("EXECUTION_TRACE_CLEANUP_ID_REQUIRED");
-    const existing = await getItem("TrazabilidadEjecuciones", normalizedId, CONSISTENCY.STRONG);
-    if (!existing) throw dataAccessError("EXECUTION_TRACE_CLEANUP_TARGET_NOT_FOUND");
-    assertSyntheticExecutionTraceRemovalAllowed(
-        "TrazabilidadEjecuciones",
-        normalizedId,
-        existing,
-        scope
-    );
-    await elevatedRemove("TrazabilidadEjecuciones", normalizedId, {});
-    const readback = await getItem("TrazabilidadEjecuciones", normalizedId, CONSISTENCY.STRONG);
-    if (readback !== null) throw dataAccessError("EXECUTION_TRACE_CLEANUP_READBACK_FAILED");
-    return { _id: normalizedId, deleted: true };
-}
 
 
 function buildBulkPatchCondition(filter) {
