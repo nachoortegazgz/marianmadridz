@@ -9,6 +9,7 @@ PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2
 - ControlOperativo=199; 5 COMPENSATION COMPLETED; 0 PENDING_RECOVERY; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
 - CitasF2=25; una fila QA identificada CONFIRMED/NOT_PAID. 19 bookings nativos CANCELED/PAID no tienen proyección CitasF2.
 - CajaActual=1 singleton OPEN, apertura/cash/expected/counted=300 EUR, difference=0; `posIntegrationStatus=PENDING_RECONCILIATION`, salesCount=0 y ticketSequence=0. MovimientosCaja=1 QA sintético (25 EUR, sin session/order/transaction); TransaccionesTPV=14 QA simulated/simulated-failed/simulated-refund. AeatFiscalLedger=0, AeatFiscalOutbox=0 y LibroAsientosContablesDetalle=0.
+- Privacidad P0: Members/FullData=13 filas, read ANYONE, schema incluye `custom_alergias-med`, dirección, email/loginEmail, teléfono, DOB y check-in ID; Members/PublicData=9, read ANYONE, incluye email. Issue #2254 elevada a P0. No se leyeron valores ni se modificaron ACL.
 - 5 de los 19 bookings se correlacionan con pedidos eCommerce PAID, pago APPROVED y cero refunds; 14 no tienen pedido eCommerce PAID coincidente. No hay movimientos TPV/caja coincidentes.
 - Issue #523 reabierta y elevada a P0 con IDs y correlación; no se borraron alertas ni se reintentaron claims.
 
