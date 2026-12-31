@@ -98,17 +98,9 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
-test("Bookings QA write workflow is disabled fail-closed before checkout, secrets, or external effects", () => {
-    const blockedWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
-
-    assert.match(blockedWorkflow, /^  workflow_dispatch:/m);
-    assert.match(blockedWorkflow, /DISABLED fail-closed/);
-    assert.match(blockedWorkflow, /BLOCKED — Wix Bookings write E2E is disabled/);
-    assert.match(blockedWorkflow, /BOOKINGS_WRITE_E2E_DISABLED/);
-    assert.match(blockedWorkflow, /exit 1/);
-    assert.doesNotMatch(blockedWorkflow, /actions\/checkout|secrets\.|PLAYWRIGHT|WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE|wix-booking-preview-runtime-e2e/);
-    assert.match(blockedWorkflow, /No repository checkout was performed/);
-    assert.match(blockedWorkflow, /No booking, CMS, payment, notification, or other external write was attempted/);
+test("retired Bookings QA write workflow remains absent", async () => {
+    const retiredWorkflow = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
+    await assert.rejects(access(retiredWorkflow), { code: "ENOENT" });
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
