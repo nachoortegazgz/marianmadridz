@@ -43,6 +43,7 @@ La protección de `main` no está verificada: la integración GitHub devolvió H
 - Recuentos live: `CajaActual=0`, `ControlOperativo=194`, `MovimientosCaja=1`, `TransaccionesTPV=8`, `HistoricoCierresZ=0`, `CitasF2=24`, `ServiciosCatalogo=95`, `ComplementosCatalogo=71`, `RegistroIntegracion=1`, `MapaStaff=7`.
 - Lectura acotada: las ocho `TransaccionesTPV` son `qa-evidence` simuladas con claves `TPV-*`, no Orders reales. `MovimientosCaja` contiene una anotación QA aislada sin `transactionId/sessionId`. `CitasF2` tiene 24 no pagadas: una `SYNTHETIC_TEST`, 23 sin `recordNature`; requieren conciliación nativa antes de cualquier migración/limpieza/liquidación.
 - Catálogos nativos revalidados: Bookings Services V2 70 visibles; Stores Catalog V3 24 productos, con `V3_CATALOG`. `CitasF2` es proyección/candidato; `tpvReservas.web.js` verifica Extended Bookings, Orders y transacciones antes de presentar/liquidar saldos.
+- Wix GetSiteContext confirma Bookings, Stores V3, Members Area, Payments, Gift Cards, Invoices V1 y Forms & Payments instalados. TPV integra Bookings/Stores/CRM/eCommerce; Gift Cards no tiene adapter de saldo, Wix Payments no se usa para captura TPV y no hay writer de Invoices V1. Los botones no soportados permanecen disabled.
 - No se ejecutó venta, cobro, devolución, movimiento, reserva, Ticket X/Z, exportación ni escritura CMS. No se ha demostrado una conciliación transaccional real.
 
 ## Estado Wix y aceptación
