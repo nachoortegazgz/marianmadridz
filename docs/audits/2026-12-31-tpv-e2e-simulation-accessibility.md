@@ -98,3 +98,62 @@ Estos resultados acreditan pruebas offline y contratos. **No** acreditan Playwri
 La navegación de la biblioteca y las rutas `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12` se verificó con lectura de carpetas. Se inspeccionaron cinco permisos explícitos en `QA_Annotations` (un owner, dos read y dos write; no heredados), sin resolver de forma concluyente los principales del writer app-only.
 
 **Resultado:** PASS para la anotación CMS sintética y read-back del archivo SharePoint mediante Graph delegado; NOT RUN para app-only preflight, writer Wix Runtime, cron real y sincronización automática. No habilitar exportación de datos reales por este resultado.
+
+
+## 8. Reauditoría de operatividad y simulacro integral — HEAD c6147875809e7eb17496ed148e933ab124c3d555
+
+**Fecha de ejecución:** 2026-12-31. **Ejecución:** GitHub Actions backend offline quality gates [52917227272](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52917227272). **Resultado:** SUCCESS.
+
+### 8.1 Evidencia ejecutada en el SHA actual
+
+| Capa | Suites | Pruebas | PASS | FAIL | Estado |
+|---|---:|---:|---:|---:|---|
+| Layer 1 | 62 | 856 | 856 | 0 | PASS |
+| Layer 2 | 42 | 430 | 430 | 0 | PASS |
+| Suite offline completa | 206 | 1.759 | 1.759 | 0 | PASS |
+| Contrato simulación E2E/accesibilidad | 1 | 4 | 4 | 0 | PASS |
+| Verificaciones SDK Wix TPV | — | — | — | — | PASS |
+| ESLint | — | — | — | — | PASS |
+
+La suite incluye cobertura unitaria/contractual de preparación y resolución de ventas, pagos parciales e idempotencia, apertura y estado de caja, movimientos, ledger físico, refunds, conciliación nativa, resumen de sesión, Ticket X/Z, autorización backend, rate limit, persistencia QA, wiring de controles, bridge y runner Playwright. La evidencia de cada suite consta en el log del workflow enlazado.
+
+**Alcance real de esta evidencia:** los runners run-all, Layer 1 y Layer 2 usan adaptadores Wix simulados. El test tpv.simulation-e2e-accessibility.contract.test.mjs inspecciona el código/contratos y los marcadores de escenarios del runner; no ejecuta por sí mismo el navegador ni las operaciones contra Wix. Por tanto, 1.759 PASS no significa 1.759 operaciones reales ni una prueba Playwright Runtime.
+
+### 8.2 Revisión del canal de anotaciones y persistencia
+
+Se inspeccionaron scripts/wix-published-site-tpv-e2e.mjs, .github/workflows/wix-preview-readonly-battery.yml y docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md en el HEAD actual.
+
+- El workflow de Editor Preview fija WIX_TPV_E2E_MODE=read-only; su job TPV solo lee contexto/estado y no registra ventas, pagos, movimientos, refunds ni cierres.
+- El runbook vigente declara CMS propio LIVE compartido y que Sandbox fue eliminado. Test Site (?rc=test-site) no es aislamiento; las colecciones Wix Apps pueden producir efectos fuera del CMS.
+- El runner admite técnicamente un modo e2e de escritura, pero lo condiciona a múltiples confirmaciones, identidad/cliente QA ficticios, caja reservada, automatizaciones y notificaciones bloqueadas, CMS Sandbox confirmado y reconocimiento explícito de que Wix Apps siguen LIVE. Esas condiciones no se cumplen ni pueden inferirse de CI offline.
+- No existe evidencia de una ejecución Playwright autenticada de TPV en esta intervención, ni de una escritura de anotación TPV seguida de read-back desde Wix CMS/Orders/Bookings.
+
+**Decisión de seguridad:** no ejecutar escrituras TPV reales con el CMS LIVE compartido. No habilitar el modo e2e, no crear registros en MovimientosCaja/TransaccionesTPV/CajaActual, no reservar caja ni provocar efectos en Wix Apps. La ausencia de aislamiento verificable hace que una anotación real de prueba pueda alterar el histórico comercial visible.
+
+### 8.3 Cobertura del simulacro por operación
+
+| Operación | Evidencia automatizada offline | Wix Runtime / read-back real |
+|---|---|---|
+| Abrir caja y singleton | Contratos de apertura, singleton, lock y read-back | NOT RUN |
+| Venta/quote y pedido nativo | Preparación, payload y resolución de venta | NOT RUN |
+| Efectivo y movimiento físico | Ledger, movimiento, suma y sesión | NOT RUN |
+| Tarjeta/Bizum | Contrato de referencia externa/manual; PSP no invocado | NOT RUN |
+| Pagos parciales y replay | Saldo, idempotencia y concurrencia | NOT RUN |
+| Refund/cancelación | Refundability, límites e idempotencia | NOT RUN |
+| Reservas y saldo | Bookings/Orders y conciliación de proyección | NOT RUN |
+| Ticket X y Ticket Z | Resumen, secuencia, lock, cierre y export | NOT RUN |
+| Auditoría/exportación | Contratos de trazas, secuencia y hash | NOT RUN |
+| Teclado, bridge y accesibilidad | Contratos estáticos/automatizados | Lector de pantalla y navegador manual NOT RUN |
+
+### 8.4 Anotaciones existentes: no confundir ni duplicar
+
+El registro sintético Wix→SharePoint y su read-back delegado descritos en la sección 7 son evidencia de esa integración, no de una venta TPV ni de una anotación en el ledger de caja. La fotografía CMS documentada en docs/STATE-NOW.md incluye registros QA preexistentes y movimientos históricos pendientes de clasificar; esta ejecución no los ha creado, editado ni limpiado. No se debe deducir de esas anotaciones que la conciliación TPV está aceptada.
+
+### 8.5 Resultado y gates siguientes
+
+- **PASS:** lógica offline y contratos automatizados sobre el SHA indicado; 206 suites/1.759 pruebas/0 fallos.
+- **NOT RUN:** Playwright autenticado en Wix Editor Preview, operación completa en Runtime, anotación TPV CMS, read-after-write nativo, conciliación Orders/Bookings/Transactions y lector de pantalla físico.
+- **BLOCKED:** escrituras Runtime de prueba mientras CMS esté LIVE compartido y no se demuestre aislamiento de cada colección Wix App, automatización, notificación y proveedor externo.
+- **Release:** **NO-GO**. Mantener el modo read-only. Para promover escrituras se requiere un entorno QA verdaderamente aislado (CMS y cada Wix App), cuentas/cliente ficticios, caja QA reservada, efectos externos desactivados y ejecución del runner en el SHA desplegado con informe anonimizado y read-back por sistema propietario.
+
+No se han realizado cobros, reservas, refunds, movimientos de caja, cierres, escrituras CMS TPV, notificaciones, emisión fiscal ni publicación Wix en esta intervención.
