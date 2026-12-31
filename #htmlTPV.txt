@@ -1075,7 +1075,7 @@ body * { text-transform: none !important; }
           <button type="button" class="btn" data-cash="exact" disabled>Exacto</button>
         </div>
 
-        <section class="numeric-pad-panel" aria-labelledby="numericPadTitle">
+        <section id="numericPadPanel" class="numeric-pad-panel" aria-labelledby="numericPadTitle">
           <div class="numeric-pad-heading">
             <h3 id="numericPadTitle">Importe recibido</h3>
             <span>Teclado táctil</span>
@@ -3123,7 +3123,7 @@ body * { text-transform: none !important; }
     $("numericPad").querySelectorAll("button[data-payment-key]").forEach((button) => {
       button.disabled = !canPreparePayment;
     });
-    $("numericPad").hidden = !canPreparePayment;
+    $("numericPadPanel").hidden = !canPreparePayment;
     $("externalPaymentDetails").style.display = isExternal ? "" : "none";
     $("externalPaymentReference").disabled = !canPreparePayment || !isExternal;
     $("externalPaymentConfirmed").disabled = !canPreparePayment || !isExternal;
@@ -3278,7 +3278,6 @@ body * { text-transform: none !important; }
       }
       input.value = value;
       input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.focus({ preventScroll: true });
     });
   });
 
