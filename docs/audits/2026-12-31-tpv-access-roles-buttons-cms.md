@@ -1,5 +1,8 @@
 # Auditoría de acceso, roles, botones y colecciones TPV
 
+> **Corrección de alcance (2026-12-31, posterior a la auditoría):** la decisión de producto es que la única ACL de acceso/visibilidad de la TPV sea la nativa de Wix Members. Se ha eliminado de `#htmlTPV.txt` todo consumo de roles/capacidades y toda ocultación/deshabilitación por autorización. Los controles se muestran a cualquier visitante que Wix haya dejado entrar en la página; solo se deshabilitan por precondiciones operativas. Los guards backend se conservan como integridad/seguridad de WebMethods, no como filtro de UI/página. Las secciones 1–3 y 7 de abajo describen el estado previo a esta corrección y quedan supersedidas por esta nota y el test contractual actualizado.
+
+
 **Fecha:** 2026-12-31  
 **Base:** `main` en `e8a28011b465f99ff79c159aa774d9a905bfa2f1`  
 **Rama:** `audit/tpv-access-role-button-cms-20261231`  
@@ -10,10 +13,10 @@
 La autorización de la TPV está separada en tres fronteras:
 
 1. **ACL nativa de página Wix Members:** controla quién puede abrir la página.
-2. **Capacidades de interfaz:** `getTpvAccessContext()` calcula en servidor los flags que el HTML usa para mostrar/deshabilitar controles.
+2. **Presentación:** `#htmlTPV` no consulta roles ni capacidades para mostrar/deshabilitar controles; la página se presenta completa tras superar la ACL nativa Wix.
 3. **Autorización de operación:** cada WebMethod ejecuta el guard de backend. `Permissions.Anyone` es transporte para identidades USER/MEMBER, no permiso de negocio.
 
-El código falla cerrado: identidad inactiva, miembro no coincidente, rol ausente, lookup fallido o mapping ambiguo deniegan el acceso. La visibilidad de página nunca se usa como sustituto del guard backend.
+El acceso a la página depende de Wix Members nativo. Los guards backend se conservan para rechazar invocaciones no autorizadas a WebMethods, aunque los controles permanezcan visibles.
 
 ### Identidades exactas
 
@@ -58,20 +61,20 @@ Inventario estático de `#htmlTPV.txt`: **56 elementos button, 33 IDs únicos y 
 | Botón / grupo | Política de UI | Backend / precondición |
 |---|---|---|
 | `openCash` | Solo identidad autorizada; disabled si no `canOpenCash`, ocupada o sesión ya abierta/no preparada. | `SESSION_OPEN` → `abrirSesionCaja`; guard staff y preview/idempotencia. |
-| `tabServicios`, `tabProductos`, mosaicos catálogo | Dentro del grid oculto para no autorizados. | Bookings Services V2 y Stores Catalog V3; catálogo validado en backend. |
+| `tabServicios`, `tabProductos`, mosaicos catálogo | Visible para cualquier visitante que haya accedido a la página mediante ACL Wix. | Bookings Services V2 y Stores Catalog V3; catálogo validado en backend. |
 | `tabPersonalizada` | Disabled explícitamente. | Sin ruta funcional ni precio personalizado autorizado. |
 | `refreshBookingBalances`, búsqueda | Solo `canOperateTpv`; liquidar saldo además exige sesión abierta. | Bookings + Wix Orders; `CitasF2` es proyección, no autoridad de saldo. |
-| `cashIn`, `cashOut` | `canRegisterCashMovements`; requieren sesión abierta. | `registrarMovimientoCaja`; ledger físico append-only. |
-| `refund` y controles de modal | Solo `canRefund` (manager). | Opciones, cálculo y solicitud revalidan guard manager, venta, motivo y confirmación de efectivo. |
+| `cashIn`, `cashOut` | Siempre visible; requiere sesión abierta. El backend valida identidad/permiso. | `registrarMovimientoCaja`; ledger físico append-only. |
+| `refund` y controles de modal | Siempre visible; backend valida guard manager y precondiciones de reembolso. | Opciones, cálculo y solicitud revalidan guard manager, venta, motivo y confirmación de efectivo. |
 | `cashSummary`, `ticketX`, `printLast` | Staff autorizado; los controles de sesión requieren caja abierta. | Resumen/Ticket X backend. |
 | `audit`, `exportMovements`, `exportAudit`, `exportZCurrent`, `exportZMonthly` | Solo `canViewAudit` / `canExport` (manager). | WebMethods de auditoría/exportación revalidan guard manager. |
-| `ticketZ`, `printTicketZ` | Solo `canCloseCash` (manager); segundo conteo y reglas de cierre. | `generarCierreZ` con guard específico manager; writer único. |
+| `ticketZ`, `printTicketZ` | Siempre visible; backend valida guard manager, segundo conteo y reglas de cierre. | `generarCierreZ` con guard específico manager; writer único. |
 | `selectClient`, búsqueda y limpieza cliente; `clearTicket` | Dentro del grid autorizado. | Búsqueda CRM V5; limpieza solo local. |
-| `paymentMethods`, `paymentAmount`, 4 importes rápidos, `addPayment`, 13 teclas | `canPreparePayment` requiere ahora `authorized`, `canRegisterSales`, sesión abierta y quote comercial/fiscal verificada. | Reutiliza el flujo existente; no escribe CMS hasta el registro autorizado. |
-| `saveSale` | Solo `canRegisterSales`; sesión abierta, ticket no vacío y quote listo. | `SALE_REGISTER` → venta/pedido Wix y read-back/idempotencia. |
+| `paymentMethods`, `paymentAmount`, 4 importes rápidos, `addPayment`, 13 teclas | `canPreparePayment` depende solo de sesión abierta, quote comercial/fiscal verificada, estado ocupado y ausencia de pagos ya aplicados. | Reutiliza el flujo existente; no escribe CMS hasta el registro autorizado. |
+| `saveSale` | Siempre visible; operatividad sujeta a sesión abierta, ticket no vacío y quote listo. El backend autoriza el registro. | `SALE_REGISTER` → venta/pedido Wix y read-back/idempotencia. |
 | Modal genérico, ticket de apertura, impresión X/Z y toast | Solo aparecen en el contexto de la acción que abre el modal; al perder acceso se cierra/limpia el modal. | No añade privilegios; la operación original ya fue validada. |
 
-El teclado numérico y el botón `addPayment` se han reforzado: `canPreparePayment` exige explícitamente `state.access.authorized === true` y `state.access.canRegisterSales === true`. La sesión abierta por sí sola ya no habilita la preparación de pago.
+Corrección posterior: el teclado numérico, importes rápidos y `addPayment` no dependen de roles ni capacidades. Se habilitan según sesión abierta, quote verificada, estado ocupado y validaciones del importe/medio.
 
 ### Puente y funciones sin botón visible
 
@@ -132,9 +135,9 @@ El writer de auditoría `appendTpvAudit()` anota `controlType=TPV_AUDIT_EVENT`, 
 ## 7. Impacto en archivos y alineación
 
 Cambios de código:
-- `#htmlTPV.txt`: `canPreparePayment` ahora exige autorización y `canRegisterSales`, además de sesión/quote. El teclado numérico y los importes rápidos heredan la misma condición.
+- `#htmlTPV.txt`: eliminado el estado de roles/capacidades y todo gating visual por autorización; la UI completa depende solo de Wix ACL nativo y de precondiciones operativas.
 - `src/backend/tests/tpv.member-role-auth.integration.test.mjs`: añade pruebas explícitas de capacidades STAFF (caja/ventas/movimientos sí; devolución/auditoría/export/Z no) y propietario (capacidades manager sí).
-- `src/backend/tests/tpv.ui-role-button-matrix.contract.test.mjs`: nuevo contrato de inventario y mapeo de botones, gating de pago/teclado y guards manager.
+- `src/backend/tests/tpv.ui-role-button-matrix.contract.test.mjs`: contrato de UI sin filtro de rol, visibilidad completa, precondiciones operativas del teclado y guards backend manager.
 
 Documentación alineada:
 - `docs/TPV-UNIFIED-FLOW.md`
