@@ -54,7 +54,7 @@ Cada ruta se particiona por `AAAA/MM`, derivado de la fecha del hecho. Laboral u
 | tpv | CMS `TransaccionesTPV` | incluido por defecto sujeto a proyección |
 | cash | CMS `MovimientosCaja` | incluido por defecto sujeto a proyección |
 | inventory | Wix Stores Inventory Items V3 | incluido por defecto; snapshot, no movimiento |
-| invoices | CMS `LibroAsientosContablesDetalle` | incluido por defecto según código; derivado interno, no posting PGC |
+| invoices | Wix Invoices V1 (pendiente de inspección de esquema/API y aprobación) | soportado como dominio, **excluido de DEFAULT_DOMAINS**; el origen heredado `LibroAsientosContablesDetalle` es una proyección contable interna y no puede alimentar la carpeta de facturas |
 | closures | `MovimientosCaja` | soportado pero fuera de dominios por defecto |
 | labor | `RegistrosHorariosStaff` | soportado, no predeterminado; requiere revisión legal/ACL |
 | executionTraces | `TrazabilidadEjecuciones` | gate independiente `EXECUTION_TRACES_SYNC_ENABLED=false` |
@@ -118,6 +118,10 @@ Valores leídos del repositorio en `main` al corte:
 - `docs/audits/2026-12-31-sharepoint-delegated-annotation-readback.md`: canario sintético manual delegado con read-back y SHA-256 coincidente. No es writer app-only Wix.
 - Las auditorías de Capa 3 aportan atestaciones de operador para preflight app-only; no equivalen a ejecución independiente de este agente.
 
+### Corrección P0 aplicada en código — 2026-12-31
+
+El runner heredado incluía `invoices` en `DEFAULT_DOMAINS` aunque `DOMAIN_SOURCES.invoices` apuntaba a `LibroAsientosContablesDetalle`, una proyección contable interna, no a Wix Invoices V1. Se ha retirado `invoices` de la ejecución programada por defecto. El dominio continúa soportado para ejecución explícita, pero no debe seleccionarse hasta completar el esquema nativo V1, mapping, privacidad y aprobación fiscal. Se añade contrato CI para impedir que vuelva a la lista predeterminada. No se ha reintroducido `SHAREPOINT_SYNC_CONFIG.ENABLED` ni un interruptor global.
+
 ### Gates pendientes antes de aceptación productiva
 
 1. Confirmar despliegue actual del sitio Wix y sincronización Git → Wix (el contexto Wix más reciente devuelve estado Draft).
@@ -133,7 +137,7 @@ Valores leídos del repositorio en `main` al corte:
 
 El código contiene un cron horario y `runSharePointSync` ya no tiene el antiguo gate global `SHAREPOINT_SYNC_CONFIG.ENABLED`. Por ello, **no asumir que el writer está apagado por un interruptor global**: la ejecución depende de que el sitio tenga desplegada esa revisión, de los secretos Graph, permisos, proyecciones, gates por dominio y rutas físicas. El sitio Wix figura Draft en la lectura de cuenta; el despliegue/cron Runtime de esta revisión no está probado aquí.
 
-En este cierre no se publican cambios Wix, no se modifica ACL/Entra, no se ejecuta `runSharePointSync`, no se cargan documentos reales, no se crean carpetas y no se activan flujos Power Automate. La verificación de sitio/drive es read-only. **Release externo: NO-GO hasta completar los gates anteriores.**
+En este cierre no se publican cambios Wix, no se modifica ACL/Entra, no se ejecuta `runSharePointSync`, no se cargan documentos reales, no se crean carpetas y no se activan flujos Power Automate. La lista predeterminada se ha endurecido para no exportar la proyección contable bajo el dominio de facturas. La verificación de sitio/drive es read-only. **Release externo: NO-GO hasta completar los gates anteriores.**
 
 ## 9. Fuentes de implementación
 
