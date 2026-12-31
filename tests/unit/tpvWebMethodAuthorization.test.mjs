@@ -66,9 +66,8 @@ test("sale registration core derives the operator from authenticated Wix identit
     assert.match(core, /staffAccess\.subjectId/);
 });
 
-test("manager-only TPV exports and migrations retain their manager guard", () => {
+test("manager-only TPV migrations retain their manager guard", () => {
     const requiredMethods = new Map([
-        ["src/backend/tpv/tpvExport.web.js", ["exportarCierresZCsv", "getMonthlyZClosuresCsv"]],
         ["src/backend/tpv/tpvAdminMigrations.web.js", [
             "migrateSyntheticLegacyCajaActualAdmin",
             "registerQaSyntheticCompensationDispositionAdmin",
@@ -86,3 +85,16 @@ test("manager-only TPV exports and migrations retain their manager guard", () =>
         }
     }
 });
+
+test("Z closure CSV exporters use the same exact admin portal gate as the ZONA MARIAN entry", () => {
+    const source = fs.readFileSync(path.join(repositoryRoot, "src/backend/tpv/tpvExport.web.js"), "utf8");
+    const page = fs.readFileSync(path.join(repositoryRoot, "src/pages/ZONA MARIAN.gn7mx.js"), "utf8");
+    for (const name of ["exportarCierresZCsv", "getMonthlyZClosuresCsv"]) {
+        const method = readMethodBlocks(source, "src/backend/tpv/tpvExport.web.js").find((entry) => entry.name === name);
+        assert.ok(method, "Missing Z CSV method " + name);
+        assert.match(method.block, /await\\s+requireAdminPortalAccess\\s*\\(/, name + " must enforce admin portal identity");
+        assert.doesNotMatch(method.block, /await\\s+requireTpvMarianManager\\s*\\(/, name + " must not use a broader manager-only gate");
+    }
+    assert.match(page, /import \\{ checkAdminPortalAccess \\} from "backend\\/security\\.web\\.js"/);
+    assert.match(page, /Z_EXPORT_SESSION: \\({ payload \\}\\) => exportarCierresZCsv/);
+    assert.match(page, /Z_EXPORT_MONTH: \\({ payload \\}\\) => getMonthlyZClosuresCsv/);
