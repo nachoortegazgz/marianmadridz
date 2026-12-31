@@ -184,7 +184,7 @@ test("TPV split payments reconcile in minor units and cash movements affect phys
     ]);
 
     assert.match(validation, /import \{[^}]*TPV_PAYMENT_METHOD[^}]*\} from "backend\/internalConfig"/);
-    assert.ok(validation.includes("Object.values(TPV_PAYMENT_METHOD)"));
+    assert.ok(validation.includes("Object.values(TPV_PAYMENT_METHOD_V1)"));
     for (const method of ["EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS"]) {
         assert.ok(config.includes(method + ': "' + method + '"'));
     }
