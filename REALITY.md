@@ -16,8 +16,8 @@ En este corte solo se revalidó GitHub y el código del repositorio. No se consu
 ## Invariantes de código reconsultadas
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
 - `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`.
-- `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- La sincronización SharePoint general no tiene gate global; el cron horario invoca el runner incremental.
+- `EXECUTION_TRACES_SYNC_ENABLED=false` permanece como gate independiente.
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - El acceso CMS propio se centraliza en `src/backend/dataAccess.js` con `@wix/data` y `auth.elevate`.
 
@@ -62,7 +62,7 @@ El resto del cuerpo conserva el snapshot original del 2026-12-30; sus valores no
 
 ## SharePoint / Microsoft 365
 - Biblioteca canónica: `MarianMadrid_RegistroFiscal`, sitio `MarianMadridCumplimiento`.
-- El código Wix mantiene `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no hay aceptación E2E del writer app-only desplegado.
+- El runner SharePoint general está habilitado en código y el cron horario invoca la sincronización incremental; no hay aceptación E2E del writer app-only desplegado. `EXECUTION_TRACES_SYNC_ENABLED=false` mantiene cerrado el dominio de trazas.
 - El conector delegado está autorizado únicamente para anotaciones sintéticas en `08_Auditoria_y_Trazabilidad`. La anotación `PRUEBA-20261229-7MARIAN-DELEGATED-WRITER.json` fue creada y leída de vuelta; no se verificó hash independiente de read-back.
 - No se modificaron ACL, automatizaciones, permisos ni datos de negocio en este corte.
 
