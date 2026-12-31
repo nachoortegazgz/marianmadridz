@@ -3,12 +3,12 @@
 **HEAD `main`:** `91c199e07ec04331a8c47c0fa699a2551ee4b661`. Las evidencias de snapshots anteriores en este documento son históricas; este addendum prevalece para el estado actual.
 
 ## Cambios integrados
-PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2341 (purga legacy ALERT), #2342 (bridge), #2343 (invalidación por webhooks), #2344 (auditoría Render TEST_EXTERNAL), #2348 (gates CSV Z), #2349 (retención expiresAt) y #2350 (fallo parcial de caché) integradas. PR #2339/#2343/#2348/#2349/#2350 tienen Backend/Wix guards SUCCESS en PR y post-merge; PR #2344 tiene Backend/Documentation PR SUCCESS y post-merge en ejecución en el último polling.
+PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2341 (purga legacy ALERT), #2342 (bridge), #2343 (invalidación por webhooks), #2344 (auditoría Render TEST_EXTERNAL), #2348 (gates CSV Z), #2349 (retención expiresAt) y #2350 (fallo parcial de caché) integradas. PR #2339/#2343/#2348/#2349/#2350 tienen Backend/Wix guards SUCCESS en PR y post-merge; PR #2344 tiene Backend/Documentation PR y post-merge SUCCESS.
 
 ## Wix CMS / Bookings — lectura live read-only
-- ControlOperativo=199; 5 COMPENSATION COMPLETED; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
+- ControlOperativo=199; 5 COMPENSATION COMPLETED; 0 PENDING_RECOVERY; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
 - CitasF2=25; una fila QA identificada CONFIRMED/NOT_PAID. 19 bookings nativos CANCELED/PAID no tienen proyección CitasF2.
-- CajaActual=1 singleton OPEN, apertura 300 EUR. No se ha conciliado efectivo físico.
+- CajaActual=1 singleton OPEN, apertura 300 EUR. No se ha conciliado efectivo físico. AeatFiscalLedger=0, AeatFiscalOutbox=0 y LibroAsientosContablesDetalle=0.
 - 5 de los 19 bookings se correlacionan con pedidos eCommerce PAID, pago APPROVED y cero refunds; 14 no tienen pedido eCommerce PAID coincidente. No hay movimientos TPV/caja coincidentes.
 - Issue #523 reabierta y elevada a P0 con IDs y correlación; no se borraron alertas ni se reintentaron claims.
 
