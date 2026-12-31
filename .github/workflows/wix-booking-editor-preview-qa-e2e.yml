@@ -5,9 +5,14 @@ on:
   workflow_dispatch:
     inputs:
       human_annotation:
-        description: "Anotación manual del operador para identificar la reserva de prueba"
+        description: "Anotación manual opcional del operador para identificar la reserva de prueba"
         required: false
         type: string
+      authorize_shared_cms_write:
+        description: "Autorizar expresamente una escritura de reserva en el CMS compartido de Preview"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -27,6 +32,7 @@ jobs:
     timeout-minutes: 40
     env:
       WIX_BOOKING_RUNTIME_MODE: qa-write
+      WIX_BOOKING_QA_WRITE_AUTHORIZED: ${{ inputs.authorize_shared_cms_write }}
       WIX_BOOKING_QA_EXPECTED_MEMBER_NAME: "Nacho Ortega"
       WIX_BOOKING_QA_HUMAN_ANNOTATION: ${{ inputs.human_annotation }}
       WIX_BOOKING_QA_EDITOR_PREVIEW_URL: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
@@ -100,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$WIX_BOOKING_RUNTIME_MODE" = "qa-write"
-          test "$WIX_BOOKING_QA_WRITE_AUTHORIZED" = "PRUEBA_ONLY"
+          test "$WIX_BOOKING_QA_WRITE_AUTHORIZED" = "true"
           test -s "$WIX_BOOKING_STORAGE_STATE_PATH"
           export PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"
           node scripts/wix-booking-editor-preview-qa-e2e.mjs
