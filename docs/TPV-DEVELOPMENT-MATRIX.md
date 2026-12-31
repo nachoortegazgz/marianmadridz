@@ -214,3 +214,5 @@ Cada ejecución debe publicar:
 **Estado:** PR #2329 abierta y no fusionada. CI inicial platform guards SUCCESS; backend quality gates falló por dos aserciones heredadas que comparaban clases HTML completas. Se ajustaron ambas pruebas para tolerar clases añadidas, manteniendo las verificaciones de ID, clase base/semántica y tooltip. Esperar CI de la cabeza corregida antes de merge.
 
 **Fuera de alcance:** no se cambia `widgetBridge.js`, `PROTOCOL_VERSION = 1`, pagos V1 (`EFECTIVO`, `TARJETA`, `BIZUM`), autorización backend, ACL Wix, colecciones, conciliación, catálogo Stores/Bookings, AEAT ni publicación Runtime. No se añaden `OTROS`, Gift Cards, Pricing Plans, Invoices ni `#developerPanel`.
+
+- La segunda ejecución identificó además una aserción que exigía el texto visual “Reimprimir último comprobante”; se actualizó para verificar el `aria-label` “Imprimir último ticket”. La ejecución backend posterior a esta corrección está pendiente.
