@@ -1,4 +1,4 @@
-# ESTADO OPERATIVO VIGENTE — 2026-12-30
+# ESTADO OPERATIVO VIGENTE — 2026-12-31
 
 > **main HEAD:** resolver en vivo con GitHub (`GET /repos/nachoortegazgz/marianmadridz/commits/main`); último baseline de código de aplicación validado antes del PR documental #2270: `602e89e1ee5fd1d6770a95005022a00401c40dba` (este SHA no es el HEAD actual). Corte revalidado el 2026-12-30. Evidencias: [audits/2026-12-30-execution-revalidation.md](audits/2026-12-30-execution-revalidation.md). No usar SHA ni recuentos históricos como estado vivo.
 
@@ -67,7 +67,18 @@ Revalidados en `src/backend/internalConfig.js` y `src/backend/executionTracesCon
 - No se modificaron código AEAT, secretos, permisos, configuración sensible, datos productivos, SharePoint, jobs, automatizaciones, cobros ni publicación.
 - **RELEASE = NO-GO**. No hay aceptación Runtime/Preview/E2E comercial.
 
-## 6.1 Contratos históricos de referencia
+## 6.1 SharePoint — anotaciones sintéticas (2026-12-31)
+
+- Canal manual delegado de anotaciones SharePoint: **PASS**. Se creó `PRUEBA-20261231-SP-ANNOT-001.json` en la biblioteca canónica `MarianMadrid_RegistroFiscal`, carpeta `QA_Annotations/2026/12`; item `01KPIOMP3A253T7X77NVH23EEUTSZQBTNJ`.
+- Fetch y listado posterior: PASS. SHA-256 del archivo local y contenido recuperado: `a78eb1ad4584d7d530d92a8ca3798b6d249e00438f4088cac5d28aec33b7952e`.
+- ACL delegada observada en QA_Annotations y Ejecuciones: Marian Madrid/Admin Marian Madrid=`write`; Integrantes=`read`; Propietarios=`owner`; Contable Chester=`read`. No aparece principal de aplicación en la ACL del elemento; no equivale a verificar el grant `Sites.Selected` de Entra.
+- La carpeta `Ejecuciones/2026/12` existe. El código de Wix mantiene `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`. No se invocó el writer app-only ni el preflight Wix Runtime.
+- El writer actual `executionTraces` proyecta `SYNTHETIC_TEST` y `OPERATIONAL_TRACE`; no levantar el flag sin filtro explícito de solo sintéticos `PRUEBA-`. El antiguo `QAE2ESimulaciones` está retirado; no recrearlo.
+- El intento inicial por la biblioteca predeterminada se eliminó y la lectura posterior confirmó cero elementos allí; el archivo definitivo se cargó dirigido al Drive ID canónico.
+- Evidencia completa: [auditoría de anotación delegada](audits/2026-12-31-sharepoint-delegated-annotation-readback.md). Issue #173 permanece abierta para writer app-only Wix, preflight Runtime y read-back SHA desde Wix.
+- No se modificaron ACL, grants, secretos, jobs, cron, configuración ni datos transaccionales. AEAT intacto.
+
+## 6.2 Contratos históricos de referencia
 
 - **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Es una referencia histórica contractual requerida por los tests; no es HEAD actual ni evidencia de publicación/runtime.
 - TPV y lectores operan sobre la **misma colección física `MovimientosCaja`**. **No hay dos colecciones físicas ni una caja unificada**; distinguir ledger físico, proyecciones y fuentes nativas por contrato.
@@ -84,7 +95,7 @@ Revalidados en `src/backend/internalConfig.js` y `src/backend/executionTracesCon
 | P0 | #416 | Compensaciones históricas/caja; no pending actual, pero CajaActual ausente y trazabilidad histórica incompleta. |
 | P0 | #290 | Dos claims FAILED_RETRYABLE; falta recuperación/concurrencia Runtime controlada. |
 | P0 | #520 | Historial de runs y revisión de 12 automatizaciones activas sin dispararlas. |
-| P1 | #2254 | Privacidad de campos Members; acción manual de Dashboard y prueba anónima. |
+| P1 | #173 | Anotación delegada SharePoint PASS; falta filtro sintético-only y aceptación del writer app-only desde Wix Runtime. |\n| P1 | #2254 | Privacidad de campos Members; acción manual de Dashboard y prueba anónima. |
 | P1 | #2255 | Read-back visual de cinco HTML Components y cuatro Custom Embeds; no reconectar. |
 | P1 | #210 | Ruleset/branch protection; requiere permisos de administración. |
 | P1 | #1616 | Prueba Runtime de STAFF, PROPIETARIO y miembro sin rol. |
@@ -96,7 +107,7 @@ Revalidados en `src/backend/internalConfig.js` y `src/backend/executionTracesCon
 
 - [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).
 - [PROJECT-CANON](PROJECT-CANON.md), [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md), [RELEASE-READINESS](RELEASE-READINESS.md), [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md).
-- [Evidencia detallada de esta intervención](audits/2026-12-30-execution-revalidation.md).
+- [Evidencia detallada de esta intervención](audits/2026-12-30-execution-revalidation.md).\n- [Anotación sintética SharePoint — read-back delegado 2026-12-31](audits/2026-12-31-sharepoint-delegated-annotation-readback.md).
 - Wix Bookings: [Confirm Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-booking), [Confirm Or Decline Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-or-decline-booking).
 - NPM advisory: [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j).
 
