@@ -81,6 +81,7 @@ import { logger } from "backend/logger";
 import { notifyOperationalAlert } from "backend/audit";
 import { verifyFiscalHashChainIntegrity } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
+import { getMapaStaffRecords } from "backend/secretAccess";
 import { _completeTransaction, claimTransaction, cancelBookingElevated, _updateCitaSafe, _getNativeBookingById, _reconcileBookingCompensationByBookingId } from "backend/booking/bookingCore";
 import {
     reconcileUnknownTransaction,
@@ -1153,10 +1154,19 @@ issues: [],
 };
 
 try {
-// MapaStaff conserva datos fiscales/negocio y mapeos opcionales de personal;
-// ya no participa en la autorización del TPV, que aplica Wix Permissions.SiteMember.
+// MapaStaff is sourced exclusively from the backend-only Wix secret.
+try {
+const mapaStaffRecords = await getMapaStaffRecords(traceId);
+result.secrets.MAPA_STAFF = { accessible: true, recordCount: mapaStaffRecords.length };
+} catch (err) {
+result.secrets.MAPA_STAFF = { accessible: false, recordCount: 0, error: err?.code || "MAPA_STAFF_SECRET_UNAVAILABLE" };
+result.issues.push({
+type: "SECRET_UNAVAILABLE",
+secret: "MAPA_STAFF",
+error: err?.code || "MAPA_STAFF_SECRET_UNAVAILABLE",
+});
+}
 const criticalCols = [
-BUSINESS_COLLECTIONS.MAPA_STAFF,
 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
 BUSINESS_COLLECTIONS.CITAS_F2,
 BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
