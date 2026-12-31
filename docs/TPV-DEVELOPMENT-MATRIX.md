@@ -211,8 +211,8 @@ Cada ejecución debe publicar:
 | Histórico de tickets | No implementado | `audit` consulta `AUDIT_LIST`, no ventas | No ofrecer como historial de tickets |
 | Accesibilidad | `aria-label`, `.sr-only`, `title`, `:focus-visible`, reduced-motion | Mantiene nombre accesible pese a icon-only visual | Contrato estático; NVDA/VoiceOver pendiente |
 
-**Estado:** PR #2329 abierta y no fusionada. CI inicial platform guards SUCCESS; backend quality gates falló por dos aserciones heredadas que comparaban clases HTML completas. Se ajustaron ambas pruebas para tolerar clases añadidas, manteniendo las verificaciones de ID, clase base/semántica y tooltip. Esperar CI de la cabeza corregida antes de merge.
+**Estado:** PR #2329 fusionada por squash en `main@6ab6fecf82cf5234f54672ff184f987f908f9d72`. CI final SUCCESS: backend 206 suites / 1.762 PASS / 0 FAIL (Layer 1: 62/859; Layer 2: 42/430), platform guards y documentación. Las aserciones preexistentes se ajustaron para admitir clases icon-tile y el `aria-label` del control de impresión.
 
 **Fuera de alcance:** no se cambia `widgetBridge.js`, `PROTOCOL_VERSION = 1`, pagos V1 (`EFECTIVO`, `TARJETA`, `BIZUM`), autorización backend, ACL Wix, colecciones, conciliación, catálogo Stores/Bookings, AEAT ni publicación Runtime. No se añaden `OTROS`, Gift Cards, Pricing Plans, Invoices ni `#developerPanel`.
 
-- La segunda ejecución identificó además una aserción que exigía el texto visual “Reimprimir último comprobante”; se actualizó para verificar el `aria-label` “Imprimir último ticket”. La ejecución backend posterior a esta corrección está pendiente.
+- La segunda ejecución identificó además una aserción que exigía el texto visual “Reimprimir último comprobante”; se actualizó para verificar el `aria-label` “Imprimir último ticket”. La suite final posterior pasó completa.
