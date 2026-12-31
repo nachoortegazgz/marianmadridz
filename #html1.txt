@@ -151,7 +151,7 @@ let parentOrigin = "";
 
 function madridDateParts(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return{year:+v.year,month:+v.month,day:+v.day}}const todayMadrid=madridDateParts();
 
-const state={service:null,year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Map(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",nonce:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false,activeBookingMessageId:""};
+const state={service:null,contextServiceId:"",year:todayMadrid.year,month:todayMadrid.month,days:[],slots:[],selectedDay:"",selectedSlot:null,addons:new Map(),addonsServiceId:"",requestSequence:0,latestAvailability:0,bridgeId:"",nonce:"",connected:false,processing:false,completed:false,bookingTimedOut:false,bookingUncertain:false,activeBookingMessageId:""};
 let handshakeTimer=null,handshakeCount=0,bookingTimer=null,contextTimer=null;
 
 const el=id=>document.getElementById(id);
@@ -503,6 +503,16 @@ function handleMessage(e){
       state.connected=true;
       return
     }
+    const incomingServiceId=text(p.serviceId).toLowerCase();
+    if(state.connected&&incomingServiceId&&incomingServiceId===state.contextServiceId){
+      console.warn("[calendar] MM_CONTEXT duplicado ignorado",{serviceId:incomingServiceId});
+      return
+    }
+    if(state.contextServiceId&&incomingServiceId!==state.contextServiceId){
+      state.days=[];state.slots=[];state.selectedDay="";state.selectedSlot=null;
+      state.addons.clear();state.addonsServiceId="";state.requestSequence=0;state.latestAvailability=0;
+    }
+    state.contextServiceId=incomingServiceId;
     state.service=p;renderService();requestDays()
   }
   else if(m.type===MESSAGE_TYPES.AVAIL){
