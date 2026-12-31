@@ -62,6 +62,7 @@ import { auth } from "@wix/essentials";
 import { resolveCompletedRefunds } from "backend/refundTransactions";
 import { getFiscalIssuerConfig } from "backend/secretAccess";
 import { runWithWebhookEventClaim, getWebhookEventClaimId } from "backend/webhookEventClaims";
+import { _invalidateCachesInternal } from "backend/reservas.web.js";
 
 import {
     query as dalQuery,
@@ -290,6 +291,58 @@ function _normalizeBookingsEvent(event) {
             ? { ...booking, id: bookingId }
             : booking,
     };
+}
+
+/**
+ * Native Bookings mutations can originate outside the custom TPV, including
+ * Wix mobile. Retire availability cache rows for both the prior and new slot.
+ */
+function _bookingAvailabilityCacheContext(source) {
+    const booking = source || {};
+    const slot = booking?.bookedEntity?.slot || booking?.slot || {};
+    const serviceId = _safeTrim(slot?.serviceId || booking?.serviceId || "");
+    const resourceId = _safeTrim(
+        slot?.resource?._id || slot?.resource?.id ||
+        booking?.resourceId || booking?.resource?._id || booking?.resource?.id || ""
+    );
+    const startRaw = booking?.startDate || slot?.startDate || booking?.slotStart || null;
+    const startDate = _toDateSafe(startRaw);
+    const localStart = startDate ? getMadridLocalStringNoZ(startDate) : "";
+    const dateYmd = localStart
+        ? localStart.slice(0, 10)
+        : _safeTrim(booking?.dateYmd || "");
+    return { serviceId, resourceId, dateYmd };
+}
+
+async function _invalidateBookingAvailabilityCaches(sources, traceId) {
+    const unique = new Map();
+    for (const source of (Array.isArray(sources) ? sources : [sources])) {
+        const context = _bookingAvailabilityCacheContext(source);
+        if (!_looksLikeGuid(context.serviceId) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(context.dateYmd)) {
+            continue;
+        }
+        const key = [context.serviceId, context.dateYmd, context.resourceId].join("|");
+        unique.set(key, context);
+    }
+    if (unique.size === 0) {
+        const error = new Error("BOOKING_CACHE_INVALIDATION_CONTEXT_MISSING");
+        error.code = "BOOKING_CACHE_INVALIDATION_CONTEXT_MISSING";
+        throw error;
+    }
+    for (const context of unique.values()) {
+        const result = await _invalidateCachesInternal(
+            context.serviceId,
+            context.dateYmd,
+            context.resourceId || "",
+            traceId
+        );
+        if (result?.ok !== true) {
+            const error = new Error("BOOKING_CACHE_INVALIDATION_FAILED");
+            error.code = "BOOKING_CACHE_INVALIDATION_FAILED";
+            throw error;
+        }
+    }
+    return { invalidated: unique.size };
 }
 
 // ============================================================================
@@ -1688,6 +1741,8 @@ async function _handleWixBookingsV2_onBookingCreated(eventPayload) {
             throw syncError;
         }
 
+        await _invalidateBookingAvailabilityCaches([booking], traceId);
+
         if (!alreadyProcessed) {
             await markEventAsProcessed(eventId, "BOOKING_CREATED", traceId, {
                 bookingId,
@@ -1911,6 +1966,8 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
             throw new Error("RESCHEDULED_BOOKING_CITASF2_UPDATE_FAILED");
         }
 
+        await _invalidateBookingAvailabilityCaches([currentCita, booking], traceId);
+
         const pairToken = _safeTrim(currentCita.pairToken || currentCita.meta?.pairToken);
         let pairRepairRequired = false;
         let pairedBookingIds = [bookingId];
@@ -1977,6 +2034,29 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
     }
 }
 
+
+
+async function _handleWixBookingsV2_onBookingUpdated(eventPayload) {
+    const traceId = makeTraceId("whook-updated");
+    try {
+        const event = await _readWixBackendEvent(eventPayload, "BOOKING_UPDATED");
+        if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
+        const { eventId, bookingId, booking } = _normalizeBookingsEvent(event);
+        if (!eventId || !_looksLikeGuid(bookingId)) {
+            throw new Error("INVALID_BOOKING_UPDATED_EVENT");
+        }
+        const existing = await dalQuery(CITAS_COL)
+            .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
+            .limit(1)
+            .find(STRONG_READ);
+        const previousCita = existing?.items?.[0] || null;
+        await _invalidateBookingAvailabilityCaches([previousCita, booking], traceId);
+        return { status: "OK", eventId, bookingId, cacheInvalidated: true };
+    } catch (error) {
+        _handleError(error, "wixBookings_onBookingUpdated", traceId);
+        throw error;
+    }
+}
 
 async function _handleWixBookingsV2_onBookingCanceled(eventPayload) {
     const traceId = makeTraceId("whook-cancel");
@@ -2222,6 +2302,7 @@ async function _handleWixBookingsV2_onBookingCanceled(eventPayload) {
         if (!statusUpdate?.updated && statusUpdate?.reason !== "NO_CHANGE") {
             throw new Error("CITASF2_CANCEL_SYNC_FAILED:" + (statusUpdate?.reason || "UNKNOWN"));
         }
+        await _invalidateBookingAvailabilityCaches([previousCita, booking], traceId);
         let dualCancellationState = { status: "NOT_DUAL" };
         if (pairToken) {
             dualCancellationState = await _upsertDualCancellationFlag(pairToken, traceId, bookingId, dualFiscalStatus);
@@ -4158,6 +4239,14 @@ export async function wixBookings_onBookingRescheduled(eventPayload) {
         eventPayload,
         "BOOKING_RESCHEDULED",
         _handleWixBookingsV2_onBookingRescheduled
+    );
+}
+
+export async function wixBookings_onBookingUpdated(eventPayload) {
+    return _runClaimedWixEvent(
+        eventPayload,
+        "BOOKING_UPDATED",
+        _handleWixBookingsV2_onBookingUpdated
     );
 }
 
