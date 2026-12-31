@@ -1,16 +1,19 @@
 # Consolidación GitHub, limpieza de deuda y continuidad — 2026-12-31
 
-## Addendum de revalidación — PR #2300
+## Addendum de revalidación — PR #2300, #2304 y #2306
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama: `main`.
-- HEAD observado: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`.
-- PR #2300 MERGED: declara `const operationTimestamp = new Date();` tras validar sesión y antes de generar metadatos/pagos. Ambos registros comparten el mismo instante.
-- CI del SHA exacto: Wix platform guards run [52898537115](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537115) SUCCESS; Backend offline quality gates run [52898537118](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537118) SUCCESS.
-- PR #2304 abierta: añade una aserción contractual en `src/backend/tests/tpv.transacciones.schema.contract.test.mjs`. Su head SHA/checks no se pudieron verificar; no fusionada. Pendiente de validación.
-- PR abiertas observadas: **1 (#2304)**.
+- HEAD verificado: `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
+- PR #2300 MERGED: inicializa `operationTimestamp` tras validar sesión, y antes de generar metadata de venta y payment intents.
+- PR #2304 MERGED: añade contrato de inicialización y reutilización del timestamp.
+- PR #2306 MERGED: refuerza el contrato verificando específicamente el bloque `paymentSelection`.
+- CI exacto: Backend [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) SUCCESS; Wix platform guards [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714) SUCCESS.
+- PR #2305 es la única PR abierta al corte.
 - RELEASE: **NO-GO**.
 
 ## Corte histórico previo a PR #2300
+
+
 
 - HEAD previo: `3375b4aaf5ecd2023f79608843df71c7775c5593`.
 - Baseline funcional anterior: `7cf91d12ffbc0f9c5c18e036eff501a7c1f2afc2`.
