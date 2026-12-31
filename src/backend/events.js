@@ -325,9 +325,8 @@ async function _invalidateBookingAvailabilityCaches(sources, traceId) {
         unique.set(key, context);
     }
     if (unique.size === 0) {
-        const error = new Error("BOOKING_CACHE_INVALIDATION_CONTEXT_MISSING");
-        error.code = "BOOKING_CACHE_INVALIDATION_CONTEXT_MISSING";
-        throw error;
+        log.warn("BOOKING_CACHE_INVALIDATION_SKIPPED_CONTEXT_MISSING", { traceId });
+        return { invalidated: 0, skipped: true };
     }
     for (const context of unique.values()) {
         const result = await _invalidateCachesInternal(
