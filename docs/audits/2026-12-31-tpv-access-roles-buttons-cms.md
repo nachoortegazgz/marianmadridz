@@ -1,11 +1,11 @@
 # Auditoría de acceso, roles, botones y colecciones TPV
 
-> **Corrección de alcance (2026-12-31, posterior a la auditoría):** la decisión de producto es que la única ACL de acceso/visibilidad de la TPV sea la nativa de Wix Members. Se ha eliminado de `#htmlTPV.txt` todo consumo de roles/capacidades y toda ocultación/deshabilitación por autorización; `src/public/tpvPageController.js` ya no consulta ni transporta `getTpvAccessContext()` al iframe. Los controles se muestran a cualquier visitante que Wix haya dejado entrar en la página; solo se deshabilitan por precondiciones operativas. Los guards backend se conservan como integridad/seguridad de WebMethods, no como filtro de UI/página. Las secciones 1–3 y 7 de abajo describen el estado previo a esta corrección y quedan supersedidas por esta nota y el test contractual actualizado.
+> **Corrección de alcance (2026-12-31, posterior a la auditoría):** la decisión de producto es que la única ACL de acceso/visibilidad de la TPV sea la nativa de Wix Members. Se ha eliminado de `#htmlTPV.txt` todo consumo de roles/capacidades y toda ocultación/deshabilitación por autorización; `src/public/tpvPageController.js` ya no consulta ni transporta `getTpvAccessContext()` al iframe. Los controles se muestran a cualquier visitante que Wix haya dejado entrar en la página; solo se deshabilitan por precondiciones operativas. Los guards backend se conservan como integridad/seguridad de WebMethods, no como filtro de UI/página. Las reglas de identidad de las secciones 1–2 describen autorización backend y no controlan la visibilidad de la UI. La sección 3, los permisos y lecturas de colecciones de las secciones 5–6 se revalidaron contra el HEAD y tenant actuales. La ACL efectiva de la página no se pudo leer desde la integración Wix.
 
 
 **Fecha:** 2026-12-31  
 **Base:** `main` en `e8a28011b465f99ff79c159aa774d9a905bfa2f1`  
-**Rama:** `audit/tpv-access-role-button-cms-20261231`  
+**Rama de revalidación:** `audit/tpv-operability-cms-wix-final-20261231`  
 **Alcance:** inspección estática de Velo/HTML/backend/tests, revisión de impacto en callers y lecturas Wix de solo lectura. No se ejecutó una venta, pago, devolución, apertura/cierre, settlement de reserva ni escritura CMS.
 
 ## 1. Conclusión de acceso
@@ -56,29 +56,30 @@ La ruta de cierre Z requiere el guard específico `requireTpvZCloseManagerAccess
 
 ## 3. Botones, visibilidad y operatividad
 
-Inventario estático de `#htmlTPV.txt`: **56 elementos button, 33 IDs únicos y 23 botones sin ID** (controles de catálogo, métodos de pago, importes rápidos, teclado y elementos dinámicos). Los botones con ID tienen listener o wiring de creación/modal; `tabPersonalizada` es el único botón de catálogo deliberadamente deshabilitado. Los botones sin ID se identifican por atributos de datos/delegación, no por una ruta de negocio paralela.
+Revalidación del HTML actual tras la fusión de PR #2310:
+- 56 elementos `<button>`, 33 IDs únicos. Todos los botones con ID tienen wiring directo salvo `tabPersonalizada`, que es la única acción deliberadamente deshabilitada y no tiene listener.
+- Los controles dinámicos se enlazan mediante `data-action`, `data-customer-index`, `data-settle-booking`, `data-payment-key`, `data-cash`, `data-method`, `data-remove-payment` y selectores equivalentes.
+- No hay filtros de visibilidad ni uso por rol/capacidad dentro de `#htmlTPV`. Los controles se muestran; sus estados disabled responden a precondiciones operativas (sesión, cotización verificada, operación ocupada, importes y confirmaciones).
+- `tabPersonalizada` permanece deshabilitada porque faltan clasificación fiscal y autorización/cálculo backend de descuentos.
+- En V1 solo son elegibles `EFECTIVO`, `TARJETA` y `BIZUM`. Los botones BONO, TARJETA_REGALO y OTROS se muestran explícitamente como no verificados/no habilitados; no deben activarse por un cambio visual.
+- El teclado numérico y los importes rápidos alimentan `paymentAmount` y `renderPaymentSummary`; no abren un writer alternativo ni escriben CMS.
+- `openCash` se habilita mediante `canOpenSession` devuelto por backend. La lectura de caja no crea el singleton: cuando `CajaActual` no está inicializada, `CASHIER_STATE` devuelve `NOT_INITIALIZED` y permite que la acción explícita `SESSION_OPEN` lo inicialice.
+- Los 26 tipos de solicitud permitidos por el controlador tienen caso de despacho; las operaciones de lectura/escritura declaradas por el HTML están dentro de esa allowlist.
 
-| Botón / grupo | Política de UI | Backend / precondición |
+| Área | Acción / ruta | Condición de operación |
 |---|---|---|
-| `openCash` | Solo identidad autorizada; disabled si no `canOpenCash`, ocupada o sesión ya abierta/no preparada. | `SESSION_OPEN` → `abrirSesionCaja`; guard staff y preview/idempotencia. |
-| `tabServicios`, `tabProductos`, mosaicos catálogo | Visible para cualquier visitante que haya accedido a la página mediante ACL Wix. | Bookings Services V2 y Stores Catalog V3; catálogo validado en backend. |
-| `tabPersonalizada` | Disabled explícitamente. | Sin ruta funcional ni precio personalizado autorizado. |
-| `refreshBookingBalances`, búsqueda | Solo `canOperateTpv`; liquidar saldo además exige sesión abierta. | Bookings + Wix Orders; `CitasF2` es proyección, no autoridad de saldo. |
-| `cashIn`, `cashOut` | Siempre visible; requiere sesión abierta. El backend valida identidad/permiso. | `registrarMovimientoCaja`; ledger físico append-only. |
-| `refund` y controles de modal | Siempre visible; backend valida guard manager y precondiciones de reembolso. | Opciones, cálculo y solicitud revalidan guard manager, venta, motivo y confirmación de efectivo. |
-| `cashSummary`, `ticketX`, `printLast` | Staff autorizado; los controles de sesión requieren caja abierta. | Resumen/Ticket X backend. |
-| `audit`, `exportMovements`, `exportAudit`, `exportZCurrent`, `exportZMonthly` | Solo `canViewAudit` / `canExport` (manager). | WebMethods de auditoría/exportación revalidan guard manager. |
-| `ticketZ`, `printTicketZ` | Siempre visible; backend valida guard manager, segundo conteo y reglas de cierre. | `generarCierreZ` con guard específico manager; writer único. |
-| `selectClient`, búsqueda y limpieza cliente; `clearTicket` | Dentro del grid autorizado. | Búsqueda CRM V5; limpieza solo local. |
-| `paymentMethods`, `paymentAmount`, 4 importes rápidos, `addPayment`, 13 teclas | `canPreparePayment` depende solo de sesión abierta, quote comercial/fiscal verificada, estado ocupado y ausencia de pagos ya aplicados. | Reutiliza el flujo existente; no escribe CMS hasta el registro autorizado. |
-| `saveSale` | Siempre visible; operatividad sujeta a sesión abierta, ticket no vacío y quote listo. El backend autoriza el registro. | `SALE_REGISTER` → venta/pedido Wix y read-back/idempotencia. |
-| Modal genérico, ticket de apertura, impresión X/Z y toast | Solo aparecen en el contexto de la acción que abre el modal; al perder acceso se cierra/limpia el modal. | No añade privilegios; la operación original ya fue validada. |
+| Conexión/caja | `retryCashState`, `openCash` | Reintento de lectura; apertura con preview, idempotencia y guard backend. |
+| Catálogo | Servicios, productos, variantes | Bookings Services V2 y Stores Catalog V3; precios e impuestos se recalculan en backend. |
+| Clientes | Buscar, seleccionar y limpiar | CRM Contacts V5; limpieza local, sin escritura CMS. |
+| Venta/cobro | Teclado, importes rápidos, medio, añadir pago, confirmar venta | Sesión abierta, quote comercial/fiscal verificada, importe y confirmación de efectivo o referencia externa. |
+| Reservas | Actualizar, buscar y liquidar saldo | Proyección CitasF2 como candidato; saldo y pedido verificados contra Bookings/Orders; sesión abierta para liquidar. |
+| Caja | Entradas/salidas | Sesión abierta; ledger físico append-only. |
+| Devoluciones | Opciones, cálculo y solicitud | Solo efectivo desde TPV V1; guard manager, venta, motivo, confirmación y reconciliación. Reembolsos tarjeta/Bizum se tramitan externamente. |
+| Control | Resumen, Ticket X, Cierre Z e impresión | Lectura/impresión de datos confirmados; Cierre Z exige guard manager y segundo conteo. |
+| Auditoría/exportación | Historial, movimientos, auditoría, cierres Z y libro fiscal | WebMethods backend con guard manager; no implica que exista un botón para cada mensaje de puente. |
+| No habilitado | Tarifa personalizada, bono, tarjeta regalo y otros | Permanecen visibles y deshabilitados hasta implementar contrato de negocio, saldo, fiscalidad, autorización y read-back. |
 
-Corrección posterior: el teclado numérico, importes rápidos y `addPayment` no dependen de roles ni capacidades. Se habilitan según sesión abierta, quote verificada, estado ocupado y validaciones del importe/medio.
-
-### Puente y funciones sin botón visible
-
-`src/public/tpvPageController.js` acepta `FISCAL_BOOK_EXPORT` como tipo de mensaje de puente, pero no existe un botón HTML visible que lo invoque. El WebMethod fiscal CSV mantiene guards de staff y manager. La exposición del tipo en el bridge no elimina el guard del método.
+La página Wix solo debe aplicar la ACL nativa de Members para entrar/mostrar la TPV. Los guards backend siguen siendo la frontera de autorización de cada WebMethod y no son un filtro de UI.
 
 ## 4. Wix y Wix Apps: autoridad de datos
 
@@ -92,45 +93,44 @@ Corrección posterior: el teclado numérico, importes rápidos y `addPayment` no
 | Reservas | Wix Bookings V2 / extended bookings | Verificación de reserva y saldo. |
 | Devoluciones | Wix Order Billing | Cálculo y reembolso dentro de los límites soportados. |
 
-No hay escritura directa CMS desde el HTML. Tarjeta/Bizum requieren confirmación externa; el registro de pago offline en Wix no equivale a captura PSP.
+No hay escritura directa CMS desde el HTML. El contexto actual de Wix confirma instalados Bookings, Stores V3, Members Area, Payments, Gift Cards, Invoices V1 y Forms & Payments (además de Blog y Promote SEO). El código TPV usa Bookings, Stores V3, CRM y eCommerce. Members Area es el contexto de la ACL nativa de página, pero la regla concreta de acceso no se ha podido leer desde esta integración. Wix Payments está instalado, pero el TPV no integra captura PSP/datáfono: tarjeta/Bizum requieren confirmación externa y la anotación offline en Orders no equivale a captura. Gift Cards está instalada, pero no hay adapter de saldo/validación en el TPV y por eso el botón permanece disabled. Invoices V1 está instalada, pero el TPV no tiene un writer nativo de Wix Invoices V1; los exports/ledger fiscales no deben presentarse como factura emitida.
 
-## 5. ACL live de colecciones — 2026-12-31
+## 5. Esquemas y permisos CMS live — revalidación 2026-12-31
 
-Reconsulta directa de Data Permissions API, solo lectura. Todas las filas devueltas tienen `specialPermissions=[]`.
+Consulta directa de `GET /wix-data/v2/collections/{id}` en el sitio Draft. Los permisos devueltos en los esquemas actuales son `ADMIN` para las cuatro operaciones; esto sustituye la fotografía anterior que describía `PRIVILEGED` y `CMS_EDITOR`.
 
-| Colección | Read | Insert | Update | Remove |
-|---|---|---|---|---|
-| `CajaActual` | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED |
-| `ControlOperativo` | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED |
-| `TransaccionesTPV` | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED |
-| `MovimientosCaja` | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED |
-| `HistoricoCierresZ` | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED |
-| `CitasF2` | PRIVILEGED | PRIVILEGED | PRIVILEGED | PRIVILEGED |
-| `ServiciosCatalogo` | CMS_EDITOR | CMS_EDITOR | CMS_EDITOR | CMS_EDITOR |
-| `ComplementosCatalogo` | CMS_EDITOR | CMS_EDITOR | CMS_EDITOR | CMS_EDITOR |
+| Colección | Revisión | Read | Insert | Update | Remove |
+|---|---:|---|---|---|---|
+| `CajaActual` | 24 | ADMIN | ADMIN | ADMIN | ADMIN |
+| `ControlOperativo` | 99 | ADMIN | ADMIN | ADMIN | ADMIN |
+| `MovimientosCaja` | 119 | ADMIN | ADMIN | ADMIN | ADMIN |
+| `TransaccionesTPV` | 8 | ADMIN | ADMIN | ADMIN | ADMIN |
+| `HistoricoCierresZ` | 49 | ADMIN | ADMIN | ADMIN | ADMIN |
+| `CitasF2` | 63 | ADMIN | ADMIN | ADMIN | ADMIN |
+| `ServiciosCatalogo` | 206 | ADMIN | ADMIN | ADMIN | ADMIN |
+| `ComplementosCatalogo` | 144 | ADMIN | ADMIN | ADMIN | ADMIN |
+| `RegistroIntegracion` | 5 | ADMIN | ADMIN | ADMIN | ADMIN |
 
-Interpretación:
-- Un miembro STAFF no obtiene acceso CMS directo a las seis colecciones operativas por su rol TPV. Los permisos PRIVILEGED son independientes de la UI y de los WebMethods.
-- CMS_EDITOR solo afecta a las dos colecciones auxiliares de catálogo. Un usuario STAFF necesitaría además el permiso CMS Editor para acceder directamente; no se observó ninguna concesión especial en esta consulta.
-- `dataAccess.js` utiliza `auth.elevate` para operaciones Wix Data del backend. `dataAccessPolicy.js` restringe colecciones/campos y operaciones; `data.js` valida escrituras. La elevación no se expone al HTML.
-- `MovimientosCaja` y `HistoricoCierresZ` son append-only. `TransaccionesTPV` admite solo cambios de estado permitidos; `ControlOperativo` protege locks y CAS; `CajaActual` es una proyección gobernada por el writer de caja.
+La capa backend usa `@wix/data` con `auth.elevate` centralizado en `dataAccess.js`; `dataAccessPolicy.js`, validadores y hooks limitan escrituras por colección/campos/estado. La elevación no se entrega al iframe. No se debe conceder CMS Editor a operadores para sortear los WebMethods. La ACL de la página TPV es una configuración nativa Wix independiente y no ha sido leída ni modificada en esta revalidación.
 
-## 6. Anotaciones y lectura actual de colecciones
+## 6. Lectura de datos y conciliación de colecciones — revalidación 2026-12-31
 
-Consulta CMS de solo lectura, con proyección de campos no personales:
+Se ejecutaron consultas de recuento y lecturas acotadas a IDs, naturaleza, estado y referencias técnicas. No se consultaron nombres, teléfonos, emails, direcciones ni payloads personales; no se escribió ni modificó ningún registro.
 
-| Colección | Total | Observación actual |
+| Colección | Total | Observación de la lectura |
 |---|---:|---|
-| `CajaActual` | 0 | Sin proyección/sesión persistida devuelta. |
-| `TransaccionesTPV` | 8 | Las 8 filas tienen `sourceType=qa`, `recordNature=qa-evidence`, `status=simulated`, `requiresReconciliation=false`; los `orderId` son claves QA `TPV-*`, no IDs nativos de Orders. |
-| `MovimientosCaja` | 1 | La fila observada está marcada `recordNature=qa-evidence`. |
-| `HistoricoCierresZ` | 0 | Sin cierres históricos devueltos. |
-| `CitasF2` | 24 | 24 proyecciones; 1 lleva `recordNature=SYNTHETIC_TEST`; las 24 consultadas tienen `paymentStatus=NOT_PAID`. |
-| `ControlOperativo` | 194 | 16 `IDEMPOTENCY`, 7 `RATE_LIMIT`, 72 `WEBHOOK_EVENT`, 29 `WEBHOOK_CLAIM`; el resto incluye locks/cache/alertas y otros controles. |
-| `ControlOperativo` — `TPV_AUDIT_EVENT` | 0 | No hay anotaciones de auditoría TPV de operaciones reales en la consulta. |
-| `ControlOperativo` — locks TPV | 0 | No hay `TPV_SESSION_LOCK`, `TPV_REFUND_LOCK` ni `TPV_PHYSICAL_LEDGER_LOCK` activos/registrados en la consulta. |
+| `CajaActual` | 0 | Sin singleton/proyección. El backend contempla el estado `NOT_INITIALIZED` y crea el singleton solo durante `SESSION_OPEN`, no durante la lectura de estado. |
+| `ControlOperativo` | 194 | Mezcla de locks, idempotencia, webhooks y alertas de distintos dominios. No debe interpretarse el total como 194 eventos TPV. |
+| `MovimientosCaja` | 1 | Registro `recordNature=qa-evidence`, `recordSource=qa`; sin `transactionId` ni `sessionId`. No es evidencia de una venta real. |
+| `TransaccionesTPV` | 8 | Las 8 filas son `qa-evidence`, `sourceType=qa`, `status=simulated`; sus referencias `orderId` son claves `TPV-*`, no GUID de Wix Orders. No son ventas reales. |
+| `HistoricoCierresZ` | 0 | Sin cierres Z persistidos. |
+| `CitasF2` | 24 | Todas las filas leídas tienen `paymentStatus=NOT_PAID`; una está marcada `SYNTHETIC_TEST` y 23 tienen `recordNature=null`. `dateYmd` es físicamente DATETIME pero los 24 registros contienen valores mixtos: 10 strings `YYYY-MM-DD` y 14 objetos DateTime. No se clasifican como reales ni se modifican. |
+| `ServiciosCatalogo` | 95 | Colección auxiliar; la fuente operativa de servicios sigue siendo Bookings Services V2. |
+| `ComplementosCatalogo` | 71 | Colección auxiliar; no sustituye los add-ons nativos de Bookings ni el catálogo de Stores. |
+| `RegistroIntegracion` | 1 | Único registro observado: `tpv.qa.completed`, `tpv-test-runner`, `not-sent-simulated`; no acredita entrega a un sistema externo. |
+| `MapaStaff` | 7 | Recuento de maestro; no se leyeron datos personales ni fiscales. |
 
-El writer de auditoría `appendTpvAudit()` anota `controlType=TPV_AUDIT_EVENT`, `actorId`, acción, `entityType`, `entityId`, `traceId`, source `TPV_WEB_METHOD` y fingerprint/idempotencia. Los movimientos/ventas correlacionan operador, sesión, pedido, payment intent, movimiento y traceId. El hecho de que hoy haya cero eventos TPV audit y solo filas QA demuestra que las lecturas actuales no acreditan una operación comercial TPV real ni una conciliación end-to-end. No se ha intentado generar esas anotaciones artificialmente.
+La TPV lee candidatos de saldo desde `CitasF2`, pero `tpvReservas.web.js` vuelve a consultar Bookings Extended Bookings y Orders/transactions, verifica el pedido original, el total y los pagos antes de presentar/liquidar el saldo. Por tanto, `CitasF2` es proyección/correlación, no autoridad de saldo. Las 23 filas sin `recordNature` siguen siendo deuda de clasificación y requieren conciliación read-only contra Bookings antes de cualquier migración o limpieza. Además, el filtro por `dateYmd` devolvió 6 items al comparar con la cadena `2026-12-31` y 5 al comparar con el DateTime `2026-12-30T23:00:00Z`, demostrando que el campo mixto produce resultados parciales. Se corrigió el writer de hooks para normalizar nuevos `dateYmd` a Date UTC-midnight y validar fecha calendario; `_findExistingCitasForSlot` ahora busca por `serviceId + slotStart + slotEnd` (campos DATETIME canónicos), no por el campo mixto. Las filas históricas no se han migrado ni reescrito. Se añadieron regresiones en `data.hooks.test.mjs` y `booking.core.concurrency.test.mjs`.
 
 ## 7. Impacto en archivos y alineación
 
@@ -160,3 +160,14 @@ Los módulos nativos y WebMethods no requieren cambio de contrato: sus guards ya
 5. Confirmar publicación/sincronización Wix Editor. GitHub CI no demuestra que el HTML del sitio publicado corresponda al SHA.
 
 **Estado:** código de autorización y matriz estática actualizados; tenant CMS ACL read-only confirmado; Runtime por identidad, ACL nativa de página y conciliación transaccional real siguen NOT RUN. TPV release permanece **NO-GO**.
+
+## 9. Límites y siguientes verificaciones
+
+- La revalidación de código, esquemas, recuentos y catálogos nativos es estática/contractual y de solo lectura. No se ejecutó venta, cobro, devolución, apertura/cierre, settlement, impresión ni escritura CMS.
+- No se ejecutó Wix Preview/Runtime autenticado ni lector de pantalla real. La ACL de página y el comportamiento real para miembros/colaboradores siguen pendientes de comprobación en Wix Editor/Runtime.
+- No se ha conciliado cada una de las 23 proyecciones CitasF2 sin `recordNature` con su reserva y pedido nativos. No liquidar ni limpiar esas filas por inferencia.
+- La TPV no captura tarjeta/Bizum ni acredita hardware de datáfono; el pago externo debe completarse y confirmarse fuera de Wix antes de anotar el pago offline.
+- Los registros de venta y movimiento actuales son QA simulados; no existe evidencia de una operación comercial real ni un cierre Z real.
+- La publicación del sitio no se ha realizado.
+
+**Criterio:** la visibilidad y el cableado de UI están cubiertos por contrato; la aceptación de acceso real, lector de pantalla, operaciones transaccionales y conciliación de cada reserva requiere Runtime/E2E autorizado.

@@ -74,6 +74,11 @@ export const wixDataMock = _selfBind({
     // LH-14: wql.startsWith(field, value) produce {$startsWith:{field:value}}
     // (v2) o una forma field-centric segun SDK; el matcher v1 lo resuelve.
     const cmpValue = (v) => (v instanceof Date ? v.getTime() : v);
+    const eqValue = (left, right) => (
+      left instanceof Date || right instanceof Date
+        ? cmpValue(left) === cmpValue(right)
+        : left === right
+    );
     // Real Velo semantics: filter methods (eq/in/lt...) return the same
     // WixDataQuery, so .eq(...).limit(1).count() chains legally. The mock
     // mirrors that by returning `q` from every builder method.
@@ -109,8 +114,8 @@ export const wixDataMock = _selfBind({
             switch (key) {
               case '$and': return (val || []).every((c) => matchWql(it, c));
               case '$or': return (val || []).some((c) => matchWql(it, c));
-              case '$eq': return Object.entries(val).every(([f, v]) => it[f] === v);
-              case '$ne': return Object.entries(val).every(([f, v]) => it[f] !== v);
+              case '$eq': return Object.entries(val).every(([f, v]) => eqValue(it[f], v));
+              case '$ne': return Object.entries(val).every(([f, v]) => !eqValue(it[f], v));
               case '$gt': return Object.entries(val).every(([f, v]) => cmpValue(it[f]) > cmpValue(v));
               case '$gte': return Object.entries(val).every(([f, v]) => cmpValue(it[f]) >= cmpValue(v));
               case '$lt': return Object.entries(val).every(([f, v]) => cmpValue(it[f]) < cmpValue(v));
@@ -126,8 +131,8 @@ export const wixDataMock = _selfBind({
           if (val && typeof val === 'object' && !Array.isArray(val)) {
             return Object.entries(val).every(([op, arg]) => {
               switch (op) {
-                case '$eq': return it[key] === arg;
-                case '$ne': return it[key] !== arg;
+                case '$eq': return eqValue(it[key], arg);
+                case '$ne': return !eqValue(it[key], arg);
                 case '$gt': return cmpValue(it[key]) > cmpValue(arg);
                 case '$gte': return cmpValue(it[key]) >= cmpValue(arg);
                 case '$lt': return cmpValue(it[key]) < cmpValue(arg);
@@ -139,12 +144,12 @@ export const wixDataMock = _selfBind({
               }
             });
           }
-          return it[key] === val;
+          return eqValue(it[key], val);
         });
       };
       for (const f of state.filters) {
         if (f[0] === 'wql') { items = items.filter((it) => matchWql(it, f[1])); }
-        else if (f[0] === '!=') { items = items.filter((it) => it[f[1]] !== f[2]); }
+        else if (f[0] === '!=') { items = items.filter((it) => !eqValue(it[f[1]], f[2])); }
         else if (f[0] === '<') { items = items.filter((it) => cmpValue(it[f[1]]) < cmpValue(f[2])); }
         else if (f[0] === '>') { items = items.filter((it) => cmpValue(it[f[1]]) > cmpValue(f[2])); }
         else if (f[0] === '<=') { items = items.filter((it) => cmpValue(it[f[1]]) <= cmpValue(f[2])); }
@@ -153,7 +158,7 @@ export const wixDataMock = _selfBind({
         else if (f[0] === 'has') { items = items.filter((it) => Array.isArray(it[f[1]]) && it[f[1]].includes(f[2])); }
         else if (f[0] === 'some') { items = items.filter((it) => Array.isArray(it[f[1]]) && it[f[1]].some((v) => f[2].includes(v))); }
         else if (Array.isArray(f[1])) { items = items.filter((it) => f[1].includes(it[f[0]])); }
-        else { items = items.filter((it) => it[f[0]] === f[1]); }
+        else { items = items.filter((it) => eqValue(it[f[0]], f[1])); }
       }
       return items;
     };

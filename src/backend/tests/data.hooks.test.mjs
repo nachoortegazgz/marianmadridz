@@ -91,12 +91,14 @@ test('HOOK-CMS-DATETIME-01 normalizes all CitasF2 DateTime fields to Date object
     invoicingDate: '2026-11-12T09:20:00.000Z',
   };
   H.CitasF2_beforeInsert(item);
-  for (const field of ['slotStart', 'slotEnd', 'privacyNoticeAcceptedAt', 'invoicingDate']) {
-    assert.ok(item[field] instanceof Date, `${field} must be a Date`);
+  for (const field of ['slotStart', 'slotEnd', 'dateYmd', 'privacyNoticeAcceptedAt', 'invoicingDate']) {
+    assert.ok(item[field] instanceof Date, field + ' must be a Date');
   }
   assert.strictEqual(item.slotStart.toISOString(), '2026-11-12T08:30:00.000Z');
   assert.strictEqual(item.slotEnd.toISOString(), '2026-11-12T09:00:00.000Z');
+  assert.strictEqual(item.dateYmd.toISOString(), '2026-11-12T00:00:00.000Z');
   assert.throws(() => H.CitasF2_beforeInsert({ ...item, slotStart: 'not-a-date' }), /DATETIME/);
+  assert.throws(() => H.CitasF2_beforeInsert({ ...item, dateYmd: '2026-02-31' }), /dateYmd/);
 });
 
 test('HOOK-CMS-DATETIME-03 normalizes timeclock recordedAt', async () => {
