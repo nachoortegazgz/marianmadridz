@@ -87,7 +87,7 @@ El recuento de 32 issues se obtiene de la consulta GitHub del corte. Los título
 
 ## 5. Próxima secuencia recomendada
 
-1. Resolver el riesgo #1918 con trazabilidad de importes/medios de pago y pruebas contractuales offline, sin modificar código fiscal ni hacer pagos reales.
+1. Completar la aceptación Runtime pendiente de #1918: read-after-write, retry incierto, idempotencia y conciliación end-to-end; la corrección estática ya está integrada. Sin modificar código fiscal ni hacer pagos reales.
 2. Cerrar primero #525/#290/#416 con pruebas controladas y read-back en entorno autorizado; no alterar registros históricos para cuadrar caja.
 3. Obtener entorno Bookings no productivo realmente aislado y resolver #1212/#1204/#1210 antes de E2E dual.
 4. Ejecutar validación autenticada de roles TPV, My Bookings y accesibilidad en Wix Runtime.
