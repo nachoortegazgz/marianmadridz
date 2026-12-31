@@ -1,7 +1,7 @@
 # TPV personalizada — guía de desarrollo, depuración y despliegue
 
 **Tipo:** guía técnica canónica de implementación y aceptación TPV.  
-**Revisión:** 2026-12-21.  
+**Revisión:** 2026-12-31.  
 **Ámbito:** Wix Classic Editor + Velo, HTML Component `#htmlTPV`, TPV v3 y procesos Wix asociados.  
 **Autoridad:** [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) → [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) → esta guía → [README TPV v3](../src/backend/tpv/README.md) → código/tests del SHA → evidencia Runtime. [STATE-NOW](STATE-NOW.md) es la única fuente del estado actual.  
 **Fuente absorbida:** [ESPECIFICACIONES TPV 2.md](../ESPECIFICACIONES%20TPV%202.md), documento de requisitos de entrada, no contrato ejecutable ni prueba del estado actual.
@@ -283,6 +283,8 @@ No fusionar, publicar ni activar pagos, automatizaciones, notificaciones o remis
 
 
 ## 19. Interfaz táctil, teclado numérico y conciliación nativa — 2026-12-31
+
+La planificación, matriz de requisitos, escenarios E2E, registro de datos, DoD y gates de release se centralizan en [Matriz maestra de desarrollo TPV](TPV-DEVELOPMENT-MATRIX.md). Este documento define arquitectura y contratos; la matriz define el backlog de aceptación y evidencia por requisito.
 
 La UI de `#htmlTPV.txt` sigue el principio del wireframe de [Domestika — Interfaz de usuario para terminal de punto de venta](https://www.domestika.org/es/projects/98659-interfaz-de-usuario-para-terminal-de-punto-de-venta-tpv): retícula modular, botones grandes aptos para tacto y módulos reubicables según resolución. El tema actual usa cabecera grafito, superficies gris claro, botones de acción primaria verdes, catálogo en mosaico y totales con jerarquía reforzada. Es una adaptación de los principios, no una copia de recursos gráficos.
 
