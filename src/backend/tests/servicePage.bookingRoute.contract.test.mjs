@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mergeLocationQuery } from '../../public/mmUtils.js';
+import { resolveServicePageLookup } from '../../public/servicePageLookupCore.js';
 
 const pageSource = readFileSync(
   new URL('../../pages/Pagina de servicio 2.xnfr4.js', import.meta.url),
@@ -104,12 +105,26 @@ test('SERVICE-ROUTE-08 repeated booking messages cannot navigate to the calendar
   assert.match(pageSource, /BOOKING_NAVIGATION_IN_PROGRESS/);
 });
 
-test('SERVICE-ROUTE-09 current dynamic-page slug takes precedence over stale Wix query values', () => {
-  const explicitUrlIndex = pageSource.indexOf('const urlParams = new URL(location.url).searchParams');
-  const pathIndex = pageSource.indexOf('const path = await location.path()', explicitUrlIndex);
-  const queryFallbackIndex = pageSource.indexOf('const queryServiceId = text(query?.serviceId)', pathIndex);
-  assert.ok(explicitUrlIndex >= 0);
-  assert.ok(pathIndex > explicitUrlIndex);
-  assert.ok(queryFallbackIndex > pathIndex);
-  assert.match(pageSource, /"pagina-de-servicio-2"/);
+test('SERVICE-ROUTE-09 dynamic route slug wins over residual serviceId and query values', () => {
+  const isGuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || ''));
+  const normalize = (value) => String(value ?? '').trim().toLowerCase();
+  const excludedPaths = new Set(['service-page', 'servicios']);
+  const canonical = resolveServicePageLookup({
+    pathSegments: ['service-page', 'alisado-espejo-premium'],
+    explicitServiceId: '11111111-1111-4111-8111-111111111111',
+    queryServiceId: '22222222-2222-4222-8222-222222222222',
+    normalize,
+    isGuid,
+    excludedPaths,
+  });
+  assert.equal(canonical, 'alisado-espejo-premium');
+
+  assert.equal(resolveServicePageLookup({
+    pathSegments: ['service-page'],
+    explicitServiceId: '11111111-1111-4111-8111-111111111111',
+    normalize,
+    isGuid,
+    excludedPaths,
+  }), '11111111-1111-4111-8111-111111111111');
+  assert.match(pageSource, /resolveServicePageLookup\(/);
 });
