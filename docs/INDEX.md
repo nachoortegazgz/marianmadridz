@@ -110,6 +110,9 @@
 
 ## Fiscalidad
 
+- [Subsistema AEAT aislado y gates de aceptación (2026-12-31)](architecture/AEAT-ISOLATED-SUBSYSTEM-PLAN-2026-12-31.md) — fronteras de seguridad, flujo, normativa vigente, pruebas y gates de producción.
+
+
 - [Snapshot fiscal canónico](architecture/AEAT-CANONICAL-FISCAL-SNAPSHOT.md).
 - [Dossier Veri*Factu / QR](architecture/VERIFACTU-QR-IMPLEMENTATION-DOSSIER.md) — referencia técnica; no habilita producción fiscal.
 - [Provisioning CMS AEAT](integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md) — writers cerrados.
