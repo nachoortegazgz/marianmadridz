@@ -87,6 +87,8 @@ Contrato documentado del TPV v3:
 
 **Estado:** guard y capacidades implementados con pruebas offline; falta Runtime autenticado con MEMBER STAFF (ID configurado), MEMBER PROPIETARIO/Admin, MEMBER sin rol, USER desarrollador en Site ID correcto/incorrecto, USER Bookings Staff conectado con recurso ADMIN/ESTILISTA, USER desconectado, USER con recurso no allowlisted y USER sin mapping. Falta además verificar ACL nativa de la página en Wix Editor y el prompt/login de visitante. No declarar permisos Runtime PASS hasta ejecutar esos casos.
 
+La matriz de 33 botones, capacidades, ACL CMS live y anotaciones de colección está en [auditoría de acceso/roles/botones TPV (2026-12-31)](audits/2026-12-31-tpv-access-roles-buttons-cms.md). Contratos offline añadidos: `tpv.member-role-auth.integration.test.mjs` y `tpv.ui-role-button-matrix.contract.test.mjs`.
+
 ## 6. Datos, SSOT y persistencia
 
 ### 6.1 Entidades existentes documentadas
