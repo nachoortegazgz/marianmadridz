@@ -22,6 +22,12 @@ test("TPV UI capability context reuses the canonical backend role resolver", asy
     assert.match(capabilityBlock, /context\.roleWebsite === ROL_WEBSITE\.ADMIN/);
     assert.match(capabilityBlock, /isTpvMemberManagerRole\(context\.memberRole\)/);
     assert.match(capabilityBlock, /authorized && !isManager/);
+    for (const capability of [
+        "canOperateTpv", "canOpenCash", "canRegisterSales",
+        "canRegisterCashMovements", "canRefund", "canViewAudit",
+        "canExport", "canCloseCash",
+    ]) assert.match(capabilityBlock, new RegExp(capability));
+    assert.match(controller, /capabilities\?\.canOperateTpv === true/);
 
     const methodStart = securityWeb.indexOf("export const getTpvAccessContext = webMethod(");
     assert.ok(methodStart >= 0);
