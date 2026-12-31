@@ -3,11 +3,11 @@
 **Corte GitHub:** 2026-12-31 · **Fuente canónica:** [docs/STATE-NOW.md](docs/STATE-NOW.md).
 
 ## GitHub verificado en este corte
-- `main`: `265cd1e4ce4f9c35f7296a79b23c0dd064b98fb1`, commit de PR #2300.
-- PR #2300 integrada; corrección de `operationTimestamp` verificada en el código de main.
-- CI del SHA exacto: Wix platform guards [52898537115](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537115) y Backend offline quality gates [52898537118](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52898537118): SUCCESS.
-- PR abierta: #2304 (regresión contractual del timestamp). Su head SHA y checks no se pudieron verificar en este corte; permanece sin merge.
-- RELEASE: **NO-GO**.
+- `main`: `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
+- PR #2300 integrada: inicialización de `operationTimestamp` antes de usarlo en venta/pagos.
+- PR #2304 y #2306 integradas: regresión contractual que protege el timestamp compartido y el bloque de payment intents.
+- CI del SHA exacto: Backend offline quality gates [52899144786](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144786) y Wix platform guards [52899144714](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52899144714): SUCCESS.
+- PR abierta al corte: #2305 (consolidación documental). RELEASE: **NO-GO**.
 
 ## Límites de la observación
 En este corte solo se revalidó GitHub y el código del repositorio. No se consultó Wix Runtime/tenant ni Microsoft 365. Por tanto, las secciones históricas inferiores conservan su fecha y no describen una lectura live posterior. RELEASE sigue NO-GO.
