@@ -222,20 +222,13 @@ async function resolveServiceLookup() {
         );
     }
 
-    // Explicit URL parameters are authoritative. Wix's query object can also
-    // contain route/query values supplied by the editor; do not let those
-    // shadow the current dynamic service-page slug.
+    let explicitServiceId = "";
+    let explicitSlug = "";
     try {
         if (typeof location.url === "string" && location.url.trim()) {
             const urlParams = new URL(location.url).searchParams;
-            const explicitServiceId = text(urlParams.get("serviceId"));
-            if (explicitServiceId && _looksLikeGuid(explicitServiceId)) {
-                return explicitServiceId.toLowerCase();
-            }
-            const explicitSlug = normalizeLookupValue(urlParams.get("slug"));
-            if (explicitSlug) {
-                return explicitSlug;
-            }
+            explicitServiceId = text(urlParams.get("serviceId"));
+            explicitSlug = normalizeLookupValue(urlParams.get("slug"));
         }
     } catch (error) {
         console.warn("[servicio-2] No se pudieron resolver los parámetros explícitos de URL", {
@@ -243,28 +236,28 @@ async function resolveServiceLookup() {
         });
     }
 
-    // Dynamic page path identifies the currently selected catalog item. It
-    // takes precedence over query() fallback values that may belong to a
-    // previous Wix route.
+    // The dynamic route is canonical. A residual serviceId/slug query can
+    // survive Wix navigation and must never override /service-page/<slug>.
     const path = await location.path();
     const segments = Array.isArray(path) ? path : [];
     const lastSegment = normalizeLookupValue(segments[segments.length - 1]);
-    if (lastSegment) {
-        const excludedValue = lastSegment.toLowerCase().trim();
-        if (!EXCLUDED_PATHS.has(excludedValue)) {
-            return lastSegment;
-        }
+    if (lastSegment && !EXCLUDED_PATHS.has(lastSegment.toLowerCase().trim())) {
+        return lastSegment;
     }
 
-    // Keep Wix query fallback for Preview/editor routes that do not expose
-    // the dynamic item slug in location.path().
+    // Query parameters are only fallbacks for Preview/editor routes without
+    // a dynamic catalog slug in location.path().
+    if (explicitServiceId && _looksLikeGuid(explicitServiceId)) {
+        return explicitServiceId.toLowerCase();
+    }
+    if (explicitSlug) return explicitSlug;
+
     const queryServiceId = text(query?.serviceId);
     if (queryServiceId && _looksLikeGuid(queryServiceId)) {
         return queryServiceId.toLowerCase();
     }
 
-    const querySlug = normalizeLookupValue(query?.slug);
-    return querySlug || null;
+    return normalizeLookupValue(query?.slug) || null;
 }
 function buildBookingUrl(service) {
     if (
