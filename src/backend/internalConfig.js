@@ -993,7 +993,7 @@ export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
   DEFAULT_ENVIRONMENT: "TEST_EXTERNAL",
   PRODUCTION_APPROVED: false,
   AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false,
-  AEAT_TPV_FISCAL_WRITES_ENABLED: true,
+  AEAT_TPV_FISCAL_WRITES_ENABLED: false,
   ALLOWED_ENVIRONMENTS: Object.freeze(["TEST_EXTERNAL"]),
 });
 /** Compatibility exports derive from the single environment policy above. */
