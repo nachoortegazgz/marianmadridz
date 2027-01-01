@@ -193,7 +193,8 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
                 .sort((a, b) => Number(a.amountMinor) - Number(b.amountMinor));
             const physicalRows = wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || [];
             const saleMovements = physicalRows.filter((movement) =>
-                movement.saleId === SALE_ID && movement.movementType === "TPV_PAYMENT"
+                (movement.payloadFiscal?.ledgerRecord?.saleId || movement.saleId) === SALE_ID &&
+                movement.movementType === "TPV_PAYMENT"
             );
             assert.equal(saleReadback.paymentSelection.length, index + 1);
             assert.equal(saleReadback.paymentSelection.filter((payment) =>
