@@ -8,7 +8,6 @@ test("release gate requires explicit disabled external writers and complete book
     today: "2026-12-31",
     sources: {
       internalConfig: `
-        export const SHAREPOINT_SYNC_CONFIG = Object.freeze({ ENABLED: false });
         export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
         export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
           DEFAULT_ENVIRONMENT: "TEST_EXTERNAL",
