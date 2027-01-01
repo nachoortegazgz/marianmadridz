@@ -6,9 +6,9 @@
 
 ## Layout contract
 
-- Laptop viewport (minimum 1100 × 640 CSS pixels): fixed-height shell with compact header, optional session/sync rows, two-column work area and X/Z footer.
+- Laptop viewport (minimum 1100 × 640 CSS pixels, with an ultra-compact layout from 640–699 px high): fixed-height shell with compact header, optional session/sync rows, two-column work area and X/Z footer.
 - Catalog, pending booking balances, cash operations, ticket and payment controls remain visible in the main viewport. Long catalog/ticket/payment lists may scroll internally.
-- Tablet and mobile (up to 1099 CSS pixels): natural vertical flow and page scrolling; at 640 CSS pixels and below, payment and operation controls reflow to narrower columns.
+- Tablet and mobile (up to 1099 CSS pixels): natural vertical flow and page scrolling; at viewport widths of 640 CSS pixels and below, payment and operation controls reflow to narrower columns. From 640 to 699 px high, the desktop layout compresses controls and keeps scrolling confined to long lists.
 - Reduced-motion preference is respected.
 
 ## Validation boundary

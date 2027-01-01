@@ -1277,7 +1277,7 @@ body {
 
 /* Laptop-first single-viewport POS layout — presentation only; existing IDs and handlers remain unchanged. */
 .session-bar[hidden], #cashSyncBanner[hidden] { display:none !important; }
-@media (min-width: 1100px) and (min-height: 700px) {
+@media (min-width: 1100px) and (min-height: 640px) {
   html, body { width:100%; height:100%; min-height:0; overflow:hidden; }
   body { box-sizing:border-box; height:100dvh; padding:8px 10px; }
   *, *::before, *::after { box-sizing:border-box; }
@@ -1373,7 +1373,64 @@ body {
   .bottom-bar .close-action { min-height:42px; height:42px; padding:4px; border-radius:8px; }
   .bottom-bar .operation-icon { width:20px; height:20px; }
 }
-@media (min-width:1100px) and (max-height:699px) {
+@media (min-width:1100px) and (min-height:640px) and (max-height:699px) {
+  /* Compact laptop viewport: preserve the complete work surface without page scrolling. */
+  .shell { grid-template-rows:42px auto auto minmax(0,1fr) 36px; gap:5px; }
+  .top { height:42px; padding:4px 9px; }
+  .top .logo { width:30px; height:30px; }
+  .bar.session-bar { min-height:28px; padding:3px 8px; gap:6px; }
+  .bar.session-bar .btn { min-height:24px; padding:3px 8px; }
+  #cashSyncBanner:not([hidden]) { min-height:28px; padding:3px 8px; }
+  .grid { gap:5px; }
+  .grid > div { gap:5px !important; }
+  .grid > div:first-child { grid-template-rows:minmax(0,1fr) minmax(0,.5fr) auto; }
+  .grid > div:last-child { grid-template-rows:minmax(0,.46fr) minmax(0,1.54fr); }
+  .grid .panel { padding:6px 8px; gap:3px; border-radius:8px; }
+  .grid .panel > h2 { min-height:19px; margin:0 0 2px; padding:0 0 3px; font-size:12px; }
+  .tabs { gap:3px; margin-bottom:2px; }
+  .tabs .btn { min-height:24px; padding:2px 5px; font-size:10px; }
+  #bookingBalancesPanel > p { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+  #bookingBalancesPanel > label { gap:4px; font-size:9px; }
+  #bookingBalancesPanel .field { min-height:23px; padding:2px 5px; font-size:10px; }
+  #refreshBookingBalances { min-height:22px; padding:2px 6px; font-size:9px; }
+  #bookingBalancesList { max-height:24px; overflow:auto; }
+  .operations-panel h2 { margin-bottom:1px !important; }
+  .operations-grid { gap:3px; }
+  .operations-grid .operation-tile { min-height:25px !important; padding:2px; }
+  .operations-grid .operation-icon { width:15px; height:15px; }
+  #zExportMonthGroup { min-height:25px; padding:2px 4px; }
+  #zExportMonth { min-height:21px; font-size:9px; }
+  .ticket-lines { margin:0 0 2px; }
+  .ticket-line { padding:2px 4px; font-size:10px; }
+  .ticket-line .qty button { width:21px; height:21px; }
+  .totals { gap:1px; padding-top:2px; }
+  .totals .row { font-size:9px; line-height:1.1; }
+  .totals .total { font-size:15px; }
+  #saleReadiness { font-size:9px; line-height:1.1; }
+  #paymentNotice { -webkit-line-clamp:1; font-size:8px; line-height:1.1; }
+  .payment-methods { gap:3px; }
+  .payment-methods .btn { min-height:24px; padding:2px 3px; font-size:9px; }
+  .payment-input { gap:3px; }
+  .payment-input .field, .payment-input .btn { min-height:25px; padding:2px 5px; font-size:10px; }
+  .payment-input .btn { min-width:78px; }
+  #externalPaymentDetails .field { min-height:23px; padding:2px 5px; font-size:9px; }
+  .quick-cash { gap:3px; }
+  .quick-cash .btn { min-height:21px; padding:2px 4px; font-size:9px; }
+  .numeric-pad-panel { padding:3px !important; }
+  .numeric-pad-heading { margin:0 0 2px !important; }
+  .numeric-pad-heading h3 { font-size:10px; }
+  .numeric-pad { gap:2px !important; }
+  .numeric-key { min-height:21px !important; padding:1px !important; font-size:11px; }
+  .numeric-key-clear { min-height:20px !important; font-size:8px; }
+  #paymentList { min-height:18px; max-height:28px; padding:2px 4px; font-size:8px; }
+  .payment-row { font-size:8px; }
+  .payment-row .btn { min-height:19px; padding:1px 3px; font-size:8px; }
+  #saveSale { min-height:27px !important; margin:1px 0 0 !important; padding:3px 6px; font-size:11px !important; }
+  .bottom-bar { height:36px; gap:5px; }
+  .bottom-bar .close-action { min-height:36px; height:36px; padding:2px; }
+  .bottom-bar .operation-icon { width:17px; height:17px; }
+}
+@media (min-width:1100px) and (max-height:639px) {
   body { overflow:auto; }
   .shell { height:auto; min-height:100%; }
   .grid { grid-template-columns:minmax(0,1fr); }
