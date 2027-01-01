@@ -6,6 +6,7 @@
 - **CMS:** MovimientosCaja=1 QA evidence de 25 EUR con metadata synthetic/fixture/testRun, sin marcador PRUEBA estándar; TransaccionesTPV=14 simulated sin marcadores PRUEBA reconocibles; CitasF2=25 sin marcadores PRUEBA reconocibles; ControlOperativo=200; AeatFiscalLedger=0; AeatFiscalOutbox=0.
 - **TPV Preview:** PR #2400 corrigió el reintento tras carrera de hidratación y su test; CI de los tres workflows SUCCESS. Runtime read-only debe volver a ejecutarse autenticado; no hay Runtime PASS aún.
 - **Web pública:** la web publicada sigue mostrando `Bobby Fitness Studio`; la página legal contiene marcadores de plantilla y el enlace ODR ya discontinuado. No se editó ni publicó; los datos legales necesitan validación del titular.
+- **Anotación E2E:** el workflow valida `human_annotation` y la incluye en el run-name, pero `scripts/wix-published-site-tpv-e2e.mjs` no la lee ni la persiste en `ControlOperativo`; no existe read-back CMS de esa anotación. No ejecutar el workflow hasta cerrar este gap.
 - **Decisión:** **NO-GO**. E2E de escritura bloqueado por CajaActual declarada OPERATIVO y ausencia de anotaciones PRUEBA reconocibles en registros existentes. No cobros, notificaciones, writers externos, jobs ni remisiones AEAT.
 
 ---
