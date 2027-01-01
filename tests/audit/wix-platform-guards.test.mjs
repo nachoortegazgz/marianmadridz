@@ -30,7 +30,7 @@ const sourceText = sourceFiles.map((file) => ({
 
 test("TPV HTML Component provides laptop single-viewport and responsive breakpoints", () => {
   const html = readFileSync(path.join(root, "#htmlTPV.txt"), "utf8");
-  assert.match(html, /@media\s*\(min-width:\s*1100px\)\s*and\s*\(min-height:\s*640px\)/);
+  assert.match(html, /@media\s*\(min-width:\s*1100px\)\s*and\s*\(min-height:\s*700px\)/);
   assert.match(html, /grid-template-rows:\s*48px auto auto minmax\(0,1fr\) 42px/);
   assert.match(html, /@media\s*\(max-width:\s*1099px\)/);
   assert.match(html, /@media\s*\(max-width:\s*640px\)/);
