@@ -1,3 +1,21 @@
+# Addendum de consolidación — 2027-01-02 · main 54e09f4
+
+**HEAD verificado:** `main@54e09f413344663821cd6dfaaf788c48e19644b0`. PR #2408 (auditoría live, STATE-NOW, CHAT-HANDOFF e índice) y #2410 (matriz E2E y grafos) están fusionadas. PR #2409 y #2411 se cerraron sin merge por solapamiento/divergencia; sus cambios útiles quedaron portados a las PR integradas. La búsqueda posterior de PR abiertas debe permanecer en cero.
+
+**CI por SHA:**
+- PR #2408 head `c676c6ba04c5fe3e1ee08f63d9994bba48cf003f`: Backend 53217274287 SUCCESS; Wix platform guards 53217274273 SUCCESS; Documentation 53217274276 SUCCESS.
+- Post-merge #2408, `main@3c36fbb...`: Backend 53217432712 SUCCESS; Documentation 53217432617 SUCCESS. Platform guards no se disparó en push documental; sí pasó en la PR.
+- PR #2410 head `64a34fdd094e474a9d6749a2a41009300b5dea31`: Backend 53217667974 SUCCESS; Wix platform guards 53217668020 SUCCESS; Documentation 53217667816 SUCCESS.
+- Post-merge #2410, `main@54e09f413344663821cd6dfaaf788c48e19644b0`: Backend 53217832970 SUCCESS; Documentation 53217832943 SUCCESS. Platform guards no se disparó en push documental; sí pasó en la PR. El commit-status endpoint del HEAD muestra `Markdown local links=success`; no afirmar que platform-guards se publicó como status en ese SHA.
+
+**Documentación vigente:** la matriz `docs/E2E-RESERVAS-MATRIZ.md` corrige el snapshot Published del 2026-12-28: Wix GetSiteContext del 2027-01-02 devolvió Draft y el CMS sigue compartido con LIVE. El grafo estático de flujos incorpora la trazabilidad #2399–#2406 y addenda de aceptación. La auditoría live `docs/audits/2027-01-02-live-revalidation-and-handoff.md` contiene la lectura de Wix/SharePoint, límites de conectores y backlog.
+
+**Límites sin cambio:** A1 (#2400) integrado y tests offline, Runtime navegación NOT RUN; A2 bootstrap CajaActual canónico implementado en código, sin reset/lectura de estado live en este corte; A3 TPV-09 integración offline con tres cobros secuenciales/read-back/cierre Z, no Runtime. TPV #2405 CSS-only integrado, validación visual Preview pendiente. Wix continúa Draft; miembro QA APPROVED, roles efectivos y ACL de páginas no verificados. SharePoint: 2027/01 vacía, 2026/12 con tres elementos y listas MM_Integration con SIMULACRO/QA; no hubo writers ni cambios ACL. AEAT continúa TEST_EXTERNAL con escrituras TPV/comunicaciones externas/producción deshabilitadas.
+
+**Decisión:** RELEASE **NO-GO**. No resetear CajaActual, no ejecutar E2E con escritura, no publicar. Siguiente acción única: operador en Wix Editor con sesión autenticada ejecuta batería read-only en Draft y registra navegación TPV, ACL/roles y capturas responsive 1366×768 y 1100×640.
+
+---
+
 # Addendum de revalidación — 2027-01-02 · main 6f9a0bc
 
 **Baseline verificado en GitHub:** `main@6f9a0bc973da68f214271c4159624fa914ba399f`. La búsqueda de PR abiertas devuelve **0**. PR #2405 (layout responsive TPV) y #2406 (cierre documental) están fusionadas. El HEAD actual es un commit documental posterior que refresca evidencia de identidad TPV; su propio addendum menciona el padre `0edc1c8...`, no el HEAD posterior, por lo que este addendum prevalece para la referencia de rama.
