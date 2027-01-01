@@ -1016,7 +1016,7 @@ export function resolveAeatEnvironment(requestedEnvironment) {
 
 // Operational limits for the SharePoint incremental writer.
 export const SHAREPOINT_SYNC_CONFIG = Object.freeze({
-  ENABLED: false,
+  ENABLED: true,
   TIME_BUDGET_MS: 120000,
   BATCH_LIMIT: 25,
   LOCK_TTL_MS: 240000,
