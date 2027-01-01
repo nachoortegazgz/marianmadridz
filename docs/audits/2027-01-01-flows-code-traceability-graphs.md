@@ -269,6 +269,8 @@ La lectura consistente del tenant se realizó después de integrar el grafo. El 
 | ControlOperativo | 200 | recuento consistente |
 | AeatFiscalLedger / AeatFiscalOutbox | 0 / 0 | sin registros fiscales/outbox |
 
+- **Anotación E2E:** el workflow valida `human_annotation` y la incluye en el run-name, pero `scripts/wix-published-site-tpv-e2e.mjs` no la lee ni la persiste en `ControlOperativo`; no existe read-back CMS de esa anotación. No ejecutar el workflow hasta cerrar este gap.
+
 **E2E write gate:** cerrado. No se ejecutó el workflow de escritura compartida. El singleton de CajaActual declara OPERATIVO y no es elegible para la migración sintética estrecha; no se le cambia la naturaleza ni se le aplica ESTADO CERO. Las 14 transacciones y 25 CitasF2 no se consideran PRUEBA solo por estados simulated o por la fecha.
 
 **AEAT:** PR #2399 integró `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; producción y comunicaciones externas siguen false, entorno TEST_EXTERNAL. No se modificaron los módulos AEAT oficiales.
