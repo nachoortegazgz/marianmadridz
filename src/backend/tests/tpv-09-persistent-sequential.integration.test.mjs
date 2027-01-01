@@ -213,7 +213,7 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             assert.equal(saleReadback.totalVentaMinor - expectedPaid[index], 10000 - expectedPaid[index]);
             if (index < 2) {
                 assert.equal(saleReadback.status, "PENDING_PAYMENT");
-                assert.equal(response.data?.pendingBalanceMinor, 10000 - expectedPaid[index]);
+                assert.equal(response.pendingBalanceMinor, 10000 - expectedPaid[index]);
             } else {
                 assert.equal(saleReadback.status, "CONFIRMADA");
                 assert.equal(saleReadback.orderPaymentStatus, "PAID");
