@@ -265,6 +265,122 @@ function _getMemberId(member) {
 }
 
 /**
+ * Returns a minimized F1-only booking list for the authenticated site member.
+ * Candidate lookup is restricted by the session's verified member/contact IDs;
+ * ownership is rechecked in memory before any DTO is emitted.
+ */
+export const getMyF1Bookings = webMethod(
+    Permissions.SiteMember,
+    async () => {
+        try {
+            const member = await _getCurrentMemberInfo();
+            const memberId = _getMemberId(member);
+            const contactId = _safeTrim(member?.contactId || "");
+            if (!memberId || !_looksLikeGuid(contactId)) {
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: "AUTH_REQUIRED",
+                        message: "Inicia sesión para consultar tus reservas.",
+                    },
+                };
+            }
+
+            const ownershipFilter = wql.or(
+                wql.eq("contactDetails.memberId", memberId),
+                wql.eq("contactDetails.contactId", contactId),
+                wql.eq("memberId", memberId),
+                wql.eq("contactId", contactId)
+            );
+            let page = await queryItems({
+                dataCollectionId: CITAS_COL,
+                filter: ownershipFilter,
+                limit: 100,
+                offset: 0,
+                consistency: CONSISTENCY.STRONG,
+            });
+            const ownedBookings = [];
+
+            while (page) {
+                for (const cita of (Array.isArray(page.items) ? page.items : [])) {
+                    const meta = _getCitaMeta(cita);
+                    const contactDetails = cita?.contactDetails || meta.contactDetails || {};
+                    const storedMemberId = _safeTrim(
+                        contactDetails.memberId || cita?.memberId || meta.memberId || ""
+                    );
+                    const storedContactId = _safeTrim(
+                        contactDetails.contactId || cita?.contactId || meta.contactId || ""
+                    );
+                    const memberMatches = storedMemberId === memberId;
+                    const contactMatches = storedContactId === contactId;
+
+                    // Reject conflicting ownership evidence, even if the other
+                    // identifier happens to match the current session.
+                    if (
+                        (!memberMatches && !contactMatches) ||
+                        (storedMemberId && !memberMatches) ||
+                        (storedContactId && !contactMatches)
+                    ) {
+                        continue;
+                    }
+
+                    const bookingType = _safeTrim(
+                        cita?.bookingType || meta.bookingType || ""
+                    ).toUpperCase();
+                    if (bookingType !== "SIMPLE" && bookingType !== "DUAL_F1") {
+                        continue;
+                    }
+
+                    const bookingId = _safeTrim(
+                        cita?.[FIELD_BOOKING_ID] || cita?.bookingId || ""
+                    );
+                    if (!bookingId) continue;
+
+                    // Explicit allowlist: never serialize contact details, pair
+                    // tokens, metadata, trace IDs, staff/resource IDs or ledgers.
+                    const dto = {
+                        bookingId,
+                        bookingType,
+                        bookingStatus: _safeTrim(
+                            cita?.[FIELD_STATUS] || cita?.bookingStatus || ""
+                        ),
+                        serviceId: _safeTrim(
+                            cita?.[FIELD_SERVICE_ID] || cita?.serviceId || ""
+                        ),
+                        slotStart: cita?.[FIELD_SLOT_START] || cita?.slotStart || null,
+                        slotEnd: cita?.[FIELD_SLOT_END] || cita?.slotEnd || null,
+                        dateYmd: _safeTrim(cita?.dateYmd || ""),
+                        totalAmount: Number.isFinite(Number(cita?.totalAmount))
+                            ? Number(cita.totalAmount)
+                            : null,
+                    };
+                    ownedBookings.push(dto);
+                }
+                page = page.hasNext && typeof page.next === "function"
+                    ? await page.next()
+                    : null;
+            }
+
+            return ownedBookings;
+        } catch (error) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: error?.code === "AUTH_REQUIRED"
+                        ? "AUTH_REQUIRED"
+                        : "MY_F1_BOOKINGS_UNAVAILABLE",
+                    message: error?.code === "AUTH_REQUIRED"
+                        ? "Inicia sesión para consultar tus reservas."
+                        : "No se pudieron cargar tus reservas.",
+                },
+            };
+        }
+    }
+);
+
+/**
  * Returns only the authenticated member's booking contact fields.
  * Identity is resolved server-side; no member/contact IDs are accepted from the browser.
  */
