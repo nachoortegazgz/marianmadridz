@@ -5,7 +5,6 @@ import { evaluatePreCutoverGate } from "../../../scripts/ops/pre-cutover-gate.mj
 
 const validSources = {
   internalConfig: `
-    export const SHAREPOINT_SYNC_CONFIG = Object.freeze({ ENABLED: false });
     export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
     export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
       DEFAULT_ENVIRONMENT: "TEST_EXTERNAL",
