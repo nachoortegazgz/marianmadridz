@@ -24,7 +24,7 @@ const result = await runSharePointLibraryCanaryE2E({
 console.log(result);
 ```
 
-Expected: `status=SUCCESS`, `folderPath` ending in `/2027/01`, a 64-character `contentChecksum`, `generalSyncEnabled=true`, and `cronDispatchPerformed=false`.
+Expected: `status=SUCCESS`, `folderPath` ending in `/2027/01`, a 64-character `contentChecksum`, `generalSyncDispatched=true`, and `cronDispatchPerformed=false`.
 
 4. Verify the exact `PRUEBA-E2E-202701-001.json` item in the library and compare its content bytes SHA-256 with `contentChecksum`. Do not use the historical broad sync or outbox dispatcher.
 5. The canary is create-only. For cleanup, use SharePoint UI after verifying the exact filename and content marker `PRUEBA`; never delete by wildcard.
