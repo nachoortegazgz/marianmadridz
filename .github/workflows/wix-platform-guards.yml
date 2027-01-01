@@ -3,11 +3,6 @@ name: Wix platform guards
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "src/**"
-      - "tests/audit/**"
-      - "scripts/check-markdown-links.mjs"
-      - ".github/workflows/wix-platform-guards.yml"
   push:
     branches: [main]
     paths:
