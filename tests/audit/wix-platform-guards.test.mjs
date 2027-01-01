@@ -216,3 +216,18 @@ test("Wix Editor Preview booking E2E resolves page routes and waits for service 
   assert.ok(runner.includes("waitForServicePageHydration(page, expectedServiceName, 45000)"));
   assert.ok(runner.indexOf("waitForServicePageHydration(page, expectedServiceName") < runner.indexOf('clickPreviewText(page, /cat[aá]logo|reserva\\s*online|reservar/i'));
 });
+
+test("TPV Editor Preview sign-in redirects have a distinct sanitized auth failure", async () => {
+  const { assertPreviewContainerUrl } = await import("../../scripts/wix-preview-tpv-navigation.mjs");
+  assert.throws(
+    () => assertPreviewContainerUrl(
+      "https://users.wix.com/signin?token=must-not-leak",
+      "https://example.editor.wix.com/html/editor/web/renderer/external_preview/document/id"
+    ),
+    (error) => {
+      assert.equal(error.code, "WIX_PREVIEW_AUTH_REQUIRED");
+      assert.doesNotMatch(error.message, /must-not-leak|token/);
+      return true;
+    }
+  );
+});
