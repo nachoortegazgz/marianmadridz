@@ -505,7 +505,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                 concept: "Cobro TPV " + paymentMethod + " " + current._id + " " + paymentIntentId,
                 operatorResourceId: current.operatorResourceId || null,
                 operatorId: current.operatorId || null,
-                traceId: current.traceId || traceId,
+                traceId,
             }
         );
         const ledgerItem = ledger?.item || ledger?.data || ledger;
