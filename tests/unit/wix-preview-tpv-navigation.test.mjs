@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { navigateExternalPreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, hasPreviewCandidateLabel } from "../../scripts/wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, hasPreviewCandidateLabel, collectVisiblePreviewCandidateLabels } from "../../scripts/wix-preview-tpv-navigation.mjs";
 
 function missingItem(label) {
     return Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label), {
@@ -130,6 +130,32 @@ test("Editor Preview navigation errors remain distinct from authentication redir
     );
 });
 
+
+
+test("Preview candidate diagnostics ignore body text that is not a visible actionable navigation control", async () => {
+    const visibleItem = { isVisible: async () => true };
+    const actionableFrame = {
+        name: () => "editor-navigation",
+        url: () => "https://editor.wix.com/preview",
+        getByRole: (role, { name }) => ({
+            count: async () => role === "menuitem" && name.test("TPV") ? 1 : 0,
+            nth: () => visibleItem,
+        }),
+    };
+    const textOnlyFrame = {
+        name: () => "editor-document",
+        url: () => "https://editor.wix.com/preview/document",
+        getByRole: () => ({ count: async () => 0 }),
+        getByText: () => ({ count: async () => 1, nth: () => visibleItem }),
+    };
+
+    assert.deepEqual(await collectVisiblePreviewCandidateLabels({
+        frames: () => [actionableFrame],
+    }), ["TPV"]);
+    assert.deepEqual(await collectVisiblePreviewCandidateLabels({
+        frames: () => [textOnlyFrame],
+    }), []);
+});
 
 test("Wix Preview locates menuitem controls in addition to links and buttons", async () => {
     const { clickPreviewTextInFrames } = await import("../../scripts/wix-preview-tpv-navigation.mjs");
