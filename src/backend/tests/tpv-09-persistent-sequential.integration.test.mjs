@@ -122,7 +122,12 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             reason: "PRUEBA TPV-09 offline persistent flow",
             terminalId: "PRUEBA-TPV-09",
         });
-        assert.equal(opened.status, "SUCCESS", JSON.stringify(opened));
+        assert.equal(opened.status, "SUCCESS", JSON.stringify({
+            opened,
+            cajaActual: wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL) || [],
+            movimientosCaja: wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || [],
+            controlOperativo: wixDataMock._store.get("ControlOperativo") || [],
+        }));
         const sessionId = opened.data.sessionId;
         assert.equal(sessionId, expectedSessionId);
 
