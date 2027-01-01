@@ -253,4 +253,28 @@ flowchart TD
 
 ## 11. Siguiente paso prioritario
 
-Con la corrección TPV ya integrada y CI offline verde en `main@b496b19...`, la siguiente prioridad es ejecutar la batería autenticada read-only de Wix Preview para resolver la navegación TPV y acreditar Runtime; después, preparar E2E controlado de escritura únicamente con los gates de datos compartidos y AEAT aislada. No activar cobros reales, notificaciones ni remisiones fiscales.
+Con la corrección TPV #2400 integrada y CI offline verde, la siguiente prioridad es ejecutar la batería autenticada read-only de Wix Preview sobre el código sincronizado en Editor. E2E controlado de escritura sigue bloqueado por CajaActual declarada OPERATIVO y por registros sin anotación PRUEBA reconocible. No activar cobros reales, notificaciones ni remisiones fiscales.
+
+
+## 12. Revalidación Wix CMS y Runtime — 2027-01-01
+
+La lectura consistente del tenant se realizó después de integrar el grafo. El sitio figura `Draft`, pero el CMS no es sandbox y comparte el plano de datos LIVE.
+
+| Colección | Recuento | Evidencia |
+|---|---:|---|
+| CajaActual | 1 | OPEN, 300 EUR, `environment=OPERATIVO`, `recordNature=CAJA_ACTUAL`, sin testRunId ni movimiento asociado |
+| MovimientosCaja | 1 | 25 EUR, `qa-evidence`, `environment=synthetic`, fixture/testRun presentes, sin PRUEBA estándar |
+| TransaccionesTPV | 14 | estados simulated/simulated-failed/simulated-refund; sin PRUEBA reconocible |
+| CitasF2 | 25 | sin PRUEBA reconocible |
+| ControlOperativo | 200 | recuento consistente |
+| AeatFiscalLedger / AeatFiscalOutbox | 0 / 0 | sin registros fiscales/outbox |
+
+**E2E write gate:** cerrado. No se ejecutó el workflow de escritura compartida. El singleton de CajaActual declara OPERATIVO y no es elegible para la migración sintética estrecha; no se le cambia la naturaleza ni se le aplica ESTADO CERO. Las 14 transacciones y 25 CitasF2 no se consideran PRUEBA solo por estados simulated o por la fecha.
+
+**AEAT:** PR #2399 integró `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; producción y comunicaciones externas siguen false, entorno TEST_EXTERNAL. No se modificaron los módulos AEAT oficiales.
+
+**Preview TPV:** PR #2400 integró el reintento de TPV directo tras la carrera de hidratación de frames. Backend quality, platform guards y Documentation quality SUCCESS en el head exacto de PR. Runtime read-only aún NOT RUN tras el merge.
+
+**Superficie pública:** el sitio publicado todavía muestra `Bobby Fitness Studio`; la página legal publicada conserva placeholders de NIF/email/cookies y enlace ODR discontinuado. El Editor está Draft; no se hizo publicación ni edición web.
+
+El baseline de los grafos de las secciones 1–11 sigue siendo el SHA indicado al principio del documento. Este apartado añade evidencia posterior y no eleva Runtime/E2E a PASS.
