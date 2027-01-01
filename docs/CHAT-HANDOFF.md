@@ -18,7 +18,8 @@
 2. Ejecutar `wix-preview-readonly-battery.yml` autenticado para validar la navegación TPV tras PR #2400.
 3. Obtener autorización explícita y reconciliación operativa del singleton CajaActual antes de cualquier inicialización o anotación.
 4. Regularizar los registros históricos con marcador PRUEBA solo si se confirma que son fixtures y mediante procedimiento que preserve original/auditoría; no reescribir ledgers a ciegas.
-5. Tras gates de caja, cliente QA, ventana reservada, automatizaciones/notificaciones y AEAT fail-closed, ejecutar E2E controlado con anotación `PRUEBA-AAAAMMDD-XXXXXXX`.
+5. Corregir y probar la persistencia/read-back de la anotación `human_annotation` en `ControlOperativo`.
+6. Tras gates de caja, cliente QA, ventana reservada, automatizaciones/notificaciones y AEAT fail-closed, ejecutar E2E controlado con anotación `PRUEBA-AAAAMMDD-XXXXXXX`.
 
 No se ejecutaron escrituras Wix, cobros, notificaciones, automatizaciones, jobs, SharePoint Graph, remisiones AEAT ni publicación.
 
