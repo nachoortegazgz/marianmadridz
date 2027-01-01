@@ -1,6 +1,6 @@
 const QA_CUSTOMER_NAME = "Nacho Ortega";
 const QA_CUSTOMER_EMAIL = "nachoortegazgz@gmail.com";
-const ANNOTATION_PATTERN = /^PRUEBA-\\d{8}-[A-Z0-9][A-Z0-9-]{2,31}$/;
+const ANNOTATION_PATTERN = /^PRUEBA-\d{8}-[A-Z0-9][A-Z0-9-]{2,31}$/;
 
 export function validateTpvSharedCmsWriteAuthorization(env = {}) {
     if (env.WIX_TPV_SHARED_CMS_WRITE_AUTHORIZED !== "YES") {
