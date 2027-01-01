@@ -35,7 +35,7 @@ export function evaluatePreCutoverGate({ cutoverDate, today, sources = {} }) {
   const config = sources.internalConfig || "";
   const code = sources.allCode || "";
 
-  if (/SHAREPOINT_SYNC_DISABLED|SHAREPOINT_SYNC_CONFIG\\s*=\\s*Object\\.freeze\\([\\s\\S]{0,700}?ENABLED\\s*:/.test(code + "\\n" + config)) {
+  if (/SHAREPOINT_SYNC_DISABLED|SHAREPOINT_SYNC_CONFIG\s*=\s*Object\.freeze\([\s\S]{0,700}?ENABLED\s*:/.test(code + "\n" + config)) {
     failures.push("SHAREPOINT_GLOBAL_SYNC_LATCH_PRESENT");
   }
   if (!/AEAT_TPV_FISCAL_WRITES_ENABLED\s*=\s*false/.test(config)) {
