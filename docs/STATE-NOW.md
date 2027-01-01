@@ -1,3 +1,35 @@
+# CORTE VIGENTE — 2027-01-02 · main 3c36fbb
+
+**HEAD verificado:** main@3c36fbb2d15aa9ea3a3c8f1b3620c0f06003e5f0. La auditoría live de este mismo corte está en [Revalidación live y handoff operativo — 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md) y es la evidencia principal para Wix/M365. Este addendum corrige el HEAD citado por el addendum anterior de 6f9a0bc; ese snapshot queda como histórico.
+
+## Estado de aceptación y riesgos
+
+- **RELEASE NO-GO.** No publicar Wix ni ejecutar escrituras E2E, reset de CajaActual, cobros/capturas, reservas de prueba, notificaciones, automatizaciones, jobs, SharePoint Graph writers ni remisiones AEAT.
+- **Wix:** MetaSite Draft, Editor clásico, Velo activo, EUR/Europe-Madrid; Bookings, Members, Payments, Stores V3, Invoices V1, Forms & Payments, Gift Cards, Blog y SEO instalados. Miembro QA figura APPROVED en Members API, pero sus roles TPV personalizados no son devueltos; roles efectivos y ACL nativa de páginas siguen sin verificar.
+- **CMS:** el estado Draft/Preview comparte el CMS LIVE. El reset de CajaActual Estado Cero y el vaciado de cuatro colecciones constan como evidencia histórica de PR #2402; no se ha hecho read-back de esas colecciones en este corte. No inferir que el singleton pueda inicializarse o sustituirse. Releer y clasificar antes de cualquier operación futura.
+- **TPV A1–A3:** navegación Preview #2400 integrada pero Runtime autenticado NOT RUN; bootstrap canónico CajaActual integrado con lock, singleton fijo y read-back en código, sin ejecución en tenant; TPV-09 cubre apertura, tres cobros secuenciales, read-back y cierre Z con dobles locales, no Runtime Wix. Responsive #2405 CSS-only, CI contractual verde, revisión visual Preview pendiente.
+- **AEAT:** código main en TEST_EXTERNAL, escrituras fiscales TPV false, comunicaciones externas false y producción false; módulos oficiales AEAT/SIF/QR no alterados.
+- **SharePoint:** lectura marian@ confirma partición 2027/01 vacía, 2026/12 con 3 elementos y listas MM_Integration con registros SIMULACRO/QA. ACL de carpetas examinadas: Integrantes read, Propietarios owner, Marian/admin write, Contable read. No se cambiaron ACL ni se ejecutó writer.
+- **Bookings:** escritura E2E bloqueada por CMS compartido; no crear/cancelar reservas. Mantener invariantes duales F1/F2 y AEAT aislada.
+
+## GitHub y CI
+
+- HEAD 3c36fbb es un commit documental de revalidación live posterior a 6f9a0bc; no modifica lógica funcional.
+- En la revalidación actual se observa Documentation quality SUCCESS (run 53217432617) y status Markdown local links SUCCESS. Backend offline quality gates push run 53217432712 estaba IN_PROGRESS al redactar este corte; consultar su resultado antes de atribuir PASS al HEAD. Wix platform guards no se observó en este evento push documental.
+- La PR documental anterior #2409 pasó sus tres checks, pero fue cerrada sin merge al avanzar main concurrentemente y producir conflictos de solapamiento. Su sustituta se abrirá desde el HEAD actual para preservar la auditoría live más reciente.
+
+## Siguiente acción segura
+
+1. Fusionar la PR documental basada en 3c36fbb solo tras los tres checks del SHA final.
+2. En Wix Editor, ejecutar batería autenticada read-only en Draft y revisar navegación TPV; después verificar visualmente responsive en 1366×768 y 1100×640.
+3. Completar hashes de los cinco HTML Editor vs main y verificar ACL/roles; no publicar.
+4. Resolver persistencia/read-back de human_annotation y reconciliación de pagos/caja antes de cualquier E2E con escritura.
+5. Mantener SharePoint Runtime, Bookings writes, cobros reales, notificaciones, jobs y AEAT externos cerrados hasta los gates específicos.
+
+**Acciones de esta consolidación:** documentación GitHub exclusivamente; sin mutaciones Wix/CMS/M365, ni efectos económicos o externos.
+
+---
+
 # Addendum de revalidación — 2027-01-02 · main 6f9a0bc
 
 **Baseline verificado en GitHub:** `main@6f9a0bc973da68f214271c4159624fa914ba399f`. La búsqueda de PR abiertas devuelve **0**. PR #2405 (layout responsive TPV) y #2406 (cierre documental) están fusionadas. El HEAD actual es un commit documental posterior que refresca evidencia de identidad TPV; su propio addendum menciona el padre `0edc1c8...`, no el HEAD posterior, por lo que este addendum prevalece para la referencia de rama.
