@@ -231,3 +231,17 @@ test("TPV Editor Preview sign-in redirects have a distinct sanitized auth failur
     }
   );
 });
+
+test("TPV sign-in diagnostic does not classify unrelated hosts as Wix authentication", async () => {
+  const { assertPreviewContainerUrl } = await import("../../scripts/wix-preview-tpv-navigation.mjs");
+  assert.throws(
+    () => assertPreviewContainerUrl(
+      "https://unrelated.example/signin",
+      "https://example.editor.wix.com/html/editor/web/renderer/external_preview/document/id"
+    ),
+    (error) => {
+      assert.equal(error.code, "WIX_PREVIEW_CONTAINER_URL_CHANGED");
+      return true;
+    }
+  );
+});
