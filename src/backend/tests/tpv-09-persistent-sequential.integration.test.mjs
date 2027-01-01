@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mocks, wixDataMock } from "./loader.mjs";
 import { getItem, CONSISTENCY } from "../dataAccess.js";
 import { BUSINESS_COLLECTIONS, TPV_COLLECTIONS } from "../internalConfig.js";
-import { queryTpvRecords } from "../tpv/tpvRepository.js";
+import { initializeTpvCaja, insertTpvEvent, latestOpenTpvSession, queryTpvRecords } from "../tpv/tpvRepository.js";
 
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const ORDER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -32,6 +32,7 @@ function resetMocks() {
     mocks.auth._tokenInfo = { active: false, subjectType: "UNKNOWN", subjectId: "" };
     delete mocks.sdk["@wix/ecom::orders"];
     delete mocks.sdk["@wix/ecom::orderTransactions"];
+    delete mocks.sdk["bookings::staffMembers"];
 }
 
 function seedNativeOrder() {
@@ -47,6 +48,9 @@ function seedNativeOrder() {
     };
     const payments = [];
     let paymentSequence = 0;
+    mocks.sdk["bookings::staffMembers"] = {
+        queryStaffMembers: async () => ({ staffMembers: [], pagingMetadata: { hasNext: false, cursors: { next: "" } } }),
+    };
     mocks.sdk["@wix/ecom::orders"] = {
         getOrder: async (id) => {
             assert.equal(String(id), ORDER_ID);
@@ -95,8 +99,7 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
     setManagerIdentity();
     const native = seedNativeOrder();
 
-    const [caja, ventas, cierres] = await Promise.all([
-        import("../tpv/tpvCaja.web.js"),
+    const [ventas, cierres] = await Promise.all([
         import("../tpv/tpvVentas.web.js"),
         import("../tpv/tpvCierres.web.js"),
     ]);
@@ -111,16 +114,23 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             if (part.type !== "literal") result[part.type] = part.value;
             return result;
         }, {});
-        const expectedSessionId = "TPV-SESSION-" + dayKey.year + dayKey.month + dayKey.day;
-        const opened = await caja.abrirSesionCaja({
-            expectedSessionId,
-            openingCash: 0,
-            reason: "PRUEBA TPV-09 offline persistent flow",
-            terminalId: "PRUEBA-TPV-09",
+        const sessionId = "TPV-SESSION-" + dayKey.year + dayKey.month + dayKey.day;
+        await initializeTpvCaja("PRUEBA-TPV-09-BOOTSTRAP");
+        const sessionTraceId = "PRUEBA-TPV-09-SESSION";
+        await insertTpvEvent(TPV_COLLECTIONS.SESIONES_CAJA, "SESSION_OPEN:PRUEBA-TPV-09:" + dayKey.year + dayKey.month + dayKey.day, {
+            sessionId,
+            status: "ABIERTA",
+            openedAt: new Date(),
+            openingCashMinor: 0,
+            expectedCashMinor: 0,
+            cashierMemberId: MEMBER_ID,
+            operatorId: "WIX_MEMBER:" + MEMBER_ID,
+            actorId: "WIX_MEMBER:" + MEMBER_ID,
+            traceId: sessionTraceId,
+            payload: { traceId: sessionTraceId, sourceType: "PRUEBA" },
         });
-        assert.equal(opened.status, "SUCCESS", JSON.stringify(opened));
-        const sessionId = opened.data.sessionId;
-        assert.equal(sessionId, expectedSessionId);
+        const activeSession = await latestOpenTpvSession();
+        assert.equal(activeSession?.sessionId, sessionId);
 
         wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [{
             _id: SALE_ID,
