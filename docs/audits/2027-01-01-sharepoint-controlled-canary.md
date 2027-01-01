@@ -29,17 +29,21 @@ Expected: `status=SUCCESS`, `folderPath` ending in `/2027/01`, a 64-character `c
 4. Verify the exact `PRUEBA-E2E-202701-001.json` item in the library and compare its content bytes SHA-256 with `contentChecksum`. Do not use the historical broad sync or outbox dispatcher.
 5. The canary is create-only. For cleanup, use SharePoint UI after verifying the exact filename and content marker `PRUEBA`; never delete by wildcard.
 
-## PowerShell folder audit (read-only)
+## PowerShell folder audit (read-only, exact 2027/01 route)
 
-Run from an authenticated operator workstation with Microsoft Graph PowerShell:
+The legacy `Test-SharePointCanaryAndParity.ps1` pins its own path to `QA_Annotations/2026/12`; do not pass it a different path. For this E2E partition, use this read-only Graph request instead (no upload, delete, or permission change):
 
 ```powershell
-.\scripts\m365\Test-SharePointCanaryAndParity.ps1 `
-  -Mode Audit `
-  -TenantId $env:MM_GRAPH_TENANT_ID `
-  -DriveId $env:MM_GRAPH_DRIVE_ID `
-  -ParentPath '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/2027/01' `
-  -ExpectedAccount $env:MM_GRAPH_OPERATOR_ACCOUNT
+Import-Module Microsoft.Graph.Authentication
+Connect-MgGraph -TenantId $env:MM_GRAPH_TENANT_ID -Scopes 'Files.Read.All' -NoWelcome
+$driveId = $env:MM_GRAPH_DRIVE_ID
+$path = '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/2027/01'
+$encoded = (($path -split '/') | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/'
+$uri = "https://graph.microsoft.com/v1.0/drives/$driveId/root:/$encoded"
+$folder = Invoke-MgGraphRequest -Method GET -Uri $uri -OutputType PSObject
+if (-not $folder.id -or -not $folder.folder) { throw '2027/01 canary folder is not provisioned.' }
+$folder | Select-Object id,name,webUrl | ConvertTo-Json -Compress
+Disconnect-MgGraph
 ```
 
-The current PowerShell canary script pins its own QA path to `QA_Annotations/2026/12`; use it only after updating that script in a separately reviewed delegated-canary task. The Wix Runtime method above is the authoritative app-only canary for this flow.
+This checks folder existence only. The authoritative app-only write/read-back SHA-256 test is the Wix Runtime method above; do not use the legacy delegated Apply mode as a substitute.
