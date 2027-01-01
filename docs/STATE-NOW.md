@@ -214,6 +214,8 @@ Este addendum prevalece únicamente para el estado GitHub/CI de este corte; no r
 - `ControlOperativo`: 200 filas.
 - `AeatFiscalLedger=0`, `AeatFiscalOutbox=0`.
 
+- **Anotación E2E:** el workflow valida `human_annotation` y la incluye en el run-name, pero `scripts/wix-published-site-tpv-e2e.mjs` no la lee ni la persiste en `ControlOperativo`; no existe read-back CMS de esa anotación. No ejecutar el workflow hasta cerrar este gap.
+
 **Consecuencia E2E:** NO ejecutar `wix-preview-controlled-tpv-write-e2e.yml` todavía. El workflow escribe en CMS compartido/LIVE aunque use Editor Preview. El singleton está declarado OPERATIVO y los registros TPV/Citas no cumplen el marcador PRUEBA. No usar fechas, nombres de estado `simulated` ni etiquetas `qa-evidence` para inferir autorización. Requiere reconciliación y anotación explícita aprobada, ventana de caja reservada, confirmación de cliente QA, automations/notificaciones guardadas y gate de efectos externos.
 
 **AEAT:** en `main`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`, entorno `TEST_EXTERNAL`. PR #2399 solo modificó el gate en `internalConfig.js` y los contratos; no se modificó `aeat*.js`, SIF, hash, QR ni validador. El estado de código del Editor Wix no está sincronizado/verificado contra este SHA.
