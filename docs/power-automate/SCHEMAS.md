@@ -145,7 +145,7 @@ When constructing Graph path-based URLs, URI-encode each path segment independen
 
 ### Fase 3 readiness gates
 
-- SharePoint sync in Wix remains disabled; this webhook is an alert-only destination and does not enable a Wix writer.
+- This Power Automate webhook is an alert-only destination; it neither runs nor replaces the canonical Wix → Graph → SharePoint writer.
 - No Teams workflow URL, connection, or secret is stored in this repository.
 - Do not enable the flow until the owner validates the trigger, connector licensing, recipients, and a synthetic `PRUEBA` event.
 - A successful Teams post is not reconciliation evidence and does not change `RELEASE: NO-GO`.
