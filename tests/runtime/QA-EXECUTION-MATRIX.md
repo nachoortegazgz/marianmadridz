@@ -22,7 +22,7 @@
 - AEAT permanece sellada en `TEST_EXTERNAL`; no tocar `aeat*.js` ni `services/aeat_validator/`.
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`; cero `wix-data` directo, cero `suppressAuth`, cero secretos/PII en logs o commits.
 - El CMS del Test Site es LIVE compartido con Published; `rc=test-site` no es aislamiento. No realizar escrituras E2E de negocio en este preflight. Una anotación sintética `QAE2ESimulaciones` fue insertada/read-back por Wix Data API (1 resultado exacto; colección total 11), pero esto no acredita el WebMethod Velo ni TPV Runtime. No repetir escrituras CMS hasta validar Runtime/permisos/aislamiento.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`. Cursores, uploads y notificaciones permanecen sin ejecutar.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; el cron general está habilitado en código, pero Runtime app-only, permisos efectivos, uploads y read-back siguen pendientes. `EXECUTION_TRACES_SYNC_ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false` mantienen cerrados los writers de trazas/anotaciones automáticas.
 - El propietario confirma `QA_Annotations/2026/12` y `QA_Annotations/2027/01` provisionadas; no se obtuvo read-back independiente en este corte.
 - No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`; F2 simplificada usa el ledger/ticket propio.
 - La lectura Graph actual con el Drive ID canónico confirma `05_Paquetes_Gestoria_Trimestral/2026-T4` y sus tres subcarpetas (`Acuse_Envio_AEAT`, `Mayor_Contable`, `Resumen_IVA_IRPF`). La ruta `2026/T4` era un supuesto incorrecto del código/runbook y queda retirada; el writer debe resolver la carpeta existente `AAAA-Tn` sin crear ni mover carpetas.
@@ -196,14 +196,14 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 | Webhooks Wix | Runtime pendiente | Evento nativo → filtro → normalización → idempotencia → persistencia → proyección/read-back → conciliación. |
 | F1/F2 | Runtime pendiente | F1 visible/reservable; F2 oculta/no reservable; mismo recurso y gap exacto; cancelación/reprogramación dual. |
 | Roles TPV | Tenant/Runtime pendiente | Confirmar rol STAFF y PROPIETARIO efectivos; no duplicar autorización ni aceptar roles del navegador. |
-| SharePoint Graph | Bloqueado por gates | Sync general y QA sync permanecen deshabilitados; no ejecutar upload hasta autorización específica y verificación de ACL/ruta. |
+| SharePoint Graph | Runtime pendiente | Sync general habilitado en código y cron horario; verificar preflight app-only, ruta, permisos efectivos y read-back SHA-256. El writer de trazas permanece deshabilitado por su gate independiente. |
 | Fiscal/AEAT | Fuera del MVP | Solo TEST_EXTERNAL; no tocar código oficial ni habilitar producción/remisiones. |
 
 ### Invariantes de ejecución
 
 - CMS es LIVE compartido; `rc=test-site` no proporciona aislamiento de datos.
 - Payments TEST declarado por el propietario no sustituye la verificación por flujo/proveedor; no capturar ni cobrar.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `QA_ANNOTATIONS_SYNC_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`, `QA_RECORD_MARKERS_ENABLED=false`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=true`, `EXECUTION_TRACES_SYNC_ENABLED=false`, `QA_ANNOTATIONS_SYNC_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`, `QA_RECORD_MARKERS_ENABLED=false`.
 - No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`; no usar `wix-data` directo ni `suppressAuth`.
 - Toda escritura QA debe ser identificada como `PRUEBA`, tener gate explícito, read-back y plan de reset; no crear bibliotecas paralelas.
 
