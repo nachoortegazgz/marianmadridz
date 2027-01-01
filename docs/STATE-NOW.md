@@ -8,7 +8,7 @@
 - CajaActual bootstrap canónico está implementado con lock, singleton fijo y read-back; no se ha ejecutado en tenant ni sustituye un singleton existente. Evidencia histórica de reset PR #2402 no sustituye un read-back inmediato.
 - SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration con SIMULACRO/QA; ACL de carpetas examinadas sin cambios; writer Runtime no ejecutado.
 - AEAT en main: TEST_EXTERNAL, escrituras fiscales TPV false, comunicaciones externas false, aprobación producción false; módulos oficiales intactos.
-- El commit 54e09f4 actualiza grafos y matriz E2E con Draft. Backend push run 53217832970 estaba IN_PROGRESS al redactar; Documentation run 53217832943 SUCCESS y status Markdown local links SUCCESS. Consultar resultado del backend antes de atribuir CI completo al HEAD. Wix platform guards no se observó en push documental.
+- El commit 54e09f4 actualiza grafos y matriz E2E con Draft. Backend push run 53217832970 SUCCESS; Documentation run 53217832943 SUCCESS y status Markdown local links SUCCESS. Consultar resultado del backend antes de atribuir CI completo al HEAD. Wix platform guards no se observó en push documental.
 
 **Siguiente acción:** operador desde Wix Editor autenticado ejecuta batería read-only con expected_site_state=draft y revisa artefacto; después captura visual TPV en 1366×768 y 1100×640 y verifica ACL/roles. No ejecutar el workflow TPV write ni publicar.
 
