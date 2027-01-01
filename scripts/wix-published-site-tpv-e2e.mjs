@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
 import { validateTpvSharedCmsWriteAuthorization } from "./wix-tpv-write-authorization.mjs";
-import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, clickPreviewTextInFrames } from "./wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, clickPreviewTextInFrames, hasPreviewCandidateLabel } from "./wix-preview-tpv-navigation.mjs";
 
 function safeUrl(value) {
     try {
@@ -320,8 +320,12 @@ async function navigateExternalPreviewToTpv(targetPage) {
         clickPreviewText,
         waitForTpvFrame,
         isDirectItemVisible: async () => {
-            const diagnostics = await previewNavigationSnapshot(targetPage);
-            return diagnostics.frames.some((item) => item.candidateLabels.some((value) => /^TPV$/i.test(value)));
+            // Reuse the exact snapshot captured when the direct lookup failed.
+            // A second read can race Wix Preview iframe hydration and incorrectly
+            // send navigation to "Más..." after TPV was already rendered.
+            const diagnostics = report.previewNavigationFailure?.diagnostics ||
+                await previewNavigationSnapshot(targetPage);
+            return hasPreviewCandidateLabel(diagnostics, "TPV");
         },
         onDirectLookupFailure: async () => {
             report.previewNavigationFallback = {
