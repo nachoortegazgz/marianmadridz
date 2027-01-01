@@ -267,7 +267,8 @@ export const DEPOSIT_POLICY = Object.freeze({
   UNIVERSAL_CHANNELS_ENABLED: true,
 });
 
-export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
+/** TEST_EXTERNAL may persist local fiscal evidence; all external delivery stays disabled. */
+export const AEAT_TPV_FISCAL_WRITES_ENABLED = true;
 
 /** All outbound AEAT gateway/worker communication stays disconnected. */
 export const AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false;
@@ -994,8 +995,11 @@ export function isValidGuid(value) {
 
 /** Central AEAT environment gate; production approval remains deliberately false. */
 export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
+  ENVIRONMENT_MODE: "TEST_EXTERNAL",
   DEFAULT_ENVIRONMENT: "TEST_EXTERNAL",
   PRODUCTION_APPROVED: false,
+  AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false,
+  AEAT_TPV_FISCAL_WRITES_ENABLED: true,
   ALLOWED_ENVIRONMENTS: Object.freeze(["TEST_EXTERNAL"]),
 });
 
