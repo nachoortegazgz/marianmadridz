@@ -328,10 +328,12 @@ function _fingerprintOf(record) {
         if (key === "idempotencyKey" || key === "payload" || VOLATILE_FIELDS.has(key)) continue;
         stable[key] = stripVolatile(value);
     }
-    return stableSerialize({
-        record: stable,
-        payload: stripVolatile(record?.payload || {}),
-    });
+    return createHash("sha256")
+        .update(stableSerialize({
+            record: stable,
+            payload: stripVolatile(record?.payload || {}),
+        }), "utf8")
+        .digest("hex");
 }
 
 function _testTransactionId(collection, key) {
