@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
 import { validateTpvSharedCmsWriteAuthorization } from "./wix-tpv-write-authorization.mjs";
-import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, clickPreviewTextInFrames, hasPreviewCandidateLabel } from "./wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, clickPreviewTextInFrames, hasPreviewCandidateLabel, collectVisiblePreviewCandidateLabels } from "./wix-preview-tpv-navigation.mjs";
 
 function safeUrl(value) {
     try {
@@ -276,24 +276,13 @@ function assertPersistedPaymentOutcome(envelope, name, expectedStatus, expectedP
 }
 
 async function previewNavigationSnapshot(targetPage) {
-    const frames = await Promise.all(targetPage.frames().map(async (candidate) => {
-        let candidateLabels = [];
-        try {
-            const bodyText = await candidate.locator("body").innerText({ timeout: 2000 });
-            candidateLabels = [...new Set(bodyText.split(/\r?\n/)
-                .map((value) => value.trim().replace(/\s+/g, " "))
-                .filter((value) => value.length > 0 && value.length <= 40 &&
-                    /^(?:más(?:\.{3}|…)?|more(?:\.{3}|…)?|tpv|log in|sign in|iniciar sesión|acceder)$/i.test(value)))]
-                .slice(0, 20);
-        } catch (_) {
-            // Cross-origin or not-yet-hydrated frames may not expose readable text.
-        }
-        return {
-            name: candidate.name() || null,
-            url: safeUrl(candidate.url()),
-            candidateLabels,
-        };
-    }));
+    const frames = await Promise.all(targetPage.frames().map(async (candidate) => ({
+        name: candidate.name() || null,
+        url: safeUrl(candidate.url()),
+        candidateLabels: await collectVisiblePreviewCandidateLabels({
+            frames: () => [candidate],
+        }),
+    })));
     return {
         pageTitle: await targetPage.title().catch(() => null),
         pageUrl: safeUrl(targetPage.url()),
