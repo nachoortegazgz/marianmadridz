@@ -140,7 +140,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${WIX_TPV_STORAGE_STATE_JSON:-}" || { echo "WIX_TPV_STORAGE_STATE_JSON_REQUIRED" >&2; exit 1; }
-          test -n "${WIX_TPV_CUSTOMER_PHONE:-}" || { echo "WIX_TPV_CUSTOMER_PHONE_REQUIRED" >&2; exit 1; }
+          test -n "${WIX_QA_CUSTOMER_PHONE:-}" || { echo "WIX_TPV_CUSTOMER_PHONE_REQUIRED" >&2; exit 1; }
           echo "WIX_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-preview/storage-state.json" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/mm-preview"
           node --input-type=module <<'NODE'
