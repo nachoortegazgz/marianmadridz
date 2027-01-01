@@ -1,3 +1,14 @@
+export function hasPreviewCandidateLabel(diagnostics, label) {
+    const expected = String(label || "").trim();
+    if (!expected || !Array.isArray(diagnostics?.frames)) return false;
+    const pattern = expected === "Más..." ? /^más(?:\\.{3}|…)?$/i : new RegExp("^" + expected.replace(/[.*+?^${}()|[\\]\\]/g, "\\export async function navigateExternalPreviewToTpv({
+") + "$", "i");
+    return diagnostics.frames.some((frame) =>
+        Array.isArray(frame?.candidateLabels) &&
+        frame.candidateLabels.some((value) => pattern.test(String(value || "").trim()))
+    );
+}
+
 export async function navigateExternalPreviewToTpv({
     targetPage,
     clickPreviewText,
