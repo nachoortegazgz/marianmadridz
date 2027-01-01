@@ -28,7 +28,7 @@ test("TPV MEMBER staff role is authorized without a Bookings Staff mapping", asy
         assert.equal(context.authorized, true);
         assert.equal(context.identityType, "MEMBER");
         assert.equal(context.memberId, MEMBER_ID);
-        assert.equal(context.memberRole, "STAFF MIEMBROS ROL");
+        assert.equal(context.memberRole, "STAFF");
         assert.equal(context.resourceId, null);
         await requireTpvStaffCollaboratorAccess("tpv-member-staff-guard");
         await assert.rejects(
@@ -143,7 +143,7 @@ test("TPV MEMBER STAFF access remains authorized when the Wix role display title
     try {
         const context = await getTpvStaffCollaboratorAccessContext("tpv-member-staff-id-only");
         assert.equal(context.authorized, true);
-        assert.equal(context.memberRole, "STAFF MIEMBROS ROL");
+        assert.equal(context.memberRole, "STAFF");
         await requireTpvStaffCollaboratorAccess("tpv-member-staff-id-only-guard");
     } finally {
         reset();
