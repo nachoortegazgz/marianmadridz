@@ -327,10 +327,12 @@ function _fingerprintOf(record) {
         if (key === "idempotencyKey" || key === "payload" || VOLATILE_FIELDS.has(key)) continue;
         stable[key] = stripVolatile(value);
     }
-    return stableSerialize({
-        record: stable,
-        payload: stripVolatile(record?.payload || {}),
-    });
+    return createHash("sha256")
+        .update(stableSerialize({
+            record: stable,
+            payload: stripVolatile(record?.payload || {}),
+        }), "utf8")
+        .digest("hex");
 }
 
 function _testTransactionId(collection, key) {
@@ -1440,7 +1442,7 @@ async function _projectPersistedTpvEvent(collection, record, recordId, hash, ide
     }
 }
 
-function _sessionCajaPatch(caja, record, eventHash, requestFingerprint) {
+function _sessionCajaPatch(caja, record, eventHash) {
     const openedAt = record.openedAt instanceof Date ? record.openedAt : new Date(record.openedAt || Date.now());
     const openingCash = Number(record.openingCashMinor || 0) / 100;
     const previousRuntime = getTpvRuntimeState(caja);
@@ -1577,7 +1579,7 @@ function _sessionCajaPatch(caja, record, eventHash, requestFingerprint) {
                 operatorId: String(record.operatorId || record.cashierMemberId || "").trim() || null,
                 operatorDisplayName: String(record.operatorDisplayName || "").trim() || null,
                 operatorResourceId: String(record.operatorResourceId || "").trim() || null,
-                requestFingerprint: String(record.requestFingerprint || requestFingerprint || "") || null,
+                requestFingerprint: String(record.requestFingerprint || eventHash || "") || null,
                 openedAt,
                 closePending: false,
                 closePendingAt: null,
@@ -1798,8 +1800,7 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
                 if (caja.closedAt == null && currentSession) {
                     throw new Error("TPV_PREVIOUS_SESSION_NOT_CLOSED");
                 }
-                const eventHash = createHash("sha256").update(fingerprint).digest("hex");
-                const updated = _sessionCajaPatch(caja, record, eventHash, fingerprint);
+                const updated = _sessionCajaPatch(caja, record, fingerprint);
                 await assertFiscalLedgerLock(lock);
                 const saved = await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
                 return { item: _sessionFromCaja(saved), replayed: false };
