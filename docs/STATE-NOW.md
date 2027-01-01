@@ -1,3 +1,21 @@
+# CORTE VIGENTE — 2027-01-02 · main 54e09f4
+
+**HEAD verificado:** main@54e09f413344663821cd6dfaaf788c48e19644b0. La matriz E2E y los grafos ya incluyen la revalidación Draft mediante el commit 54e09f4; este addendum actualiza el puntero de estado que seguía en 6f9a0bc. Fuente live principal: [Revalidación live y handoff operativo — 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md).
+
+- **RELEASE NO-GO.** Wix Draft, Editor clásico, Velo activo; CMS compartido con LIVE. No reservas/cancelaciones E2E, reset CajaActual, cobros reales, notificaciones, automatizaciones, jobs, SharePoint writers ni AEAT.
+- Miembro QA figura APPROVED; roles personalizados TPV y ACL de página no verificados.
+- TPV #2400 retry navegación integrado (Runtime autenticado NOT RUN); #2405 CSS responsive integrado (visual Preview NOT RUN); TPV-09 es offline con dobles locales, no Runtime.
+- CajaActual bootstrap canónico está implementado con lock, singleton fijo y read-back; no se ha ejecutado en tenant ni sustituye un singleton existente. Evidencia histórica de reset PR #2402 no sustituye un read-back inmediato.
+- SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration con SIMULACRO/QA; ACL de carpetas examinadas sin cambios; writer Runtime no ejecutado.
+- AEAT en main: TEST_EXTERNAL, escrituras fiscales TPV false, comunicaciones externas false, aprobación producción false; módulos oficiales intactos.
+- El commit 54e09f4 actualiza grafos y matriz E2E con Draft. Backend push run 53217832970 estaba IN_PROGRESS al redactar; Documentation run 53217832943 SUCCESS y status Markdown local links SUCCESS. Consultar resultado del backend antes de atribuir CI completo al HEAD. Wix platform guards no se observó en push documental.
+
+**Siguiente acción:** operador desde Wix Editor autenticado ejecuta batería read-only con expected_site_state=draft y revisa artefacto; después captura visual TPV en 1366×768 y 1100×640 y verifica ACL/roles. No ejecutar el workflow TPV write ni publicar.
+
+**Esta sesión:** actualización documental únicamente; sin escrituras Wix/CMS/M365 ni efectos económicos/externos.
+
+---
+
 # Addendum de revalidación — 2027-01-02 · main 6f9a0bc
 
 **Baseline verificado en GitHub:** `main@6f9a0bc973da68f214271c4159624fa914ba399f`. La búsqueda de PR abiertas devuelve **0**. PR #2405 (layout responsive TPV) y #2406 (cierre documental) están fusionadas. El HEAD actual es un commit documental posterior que refresca evidencia de identidad TPV; su propio addendum menciona el padre `0edc1c8...`, no el HEAD posterior, por lo que este addendum prevalece para la referencia de rama.
