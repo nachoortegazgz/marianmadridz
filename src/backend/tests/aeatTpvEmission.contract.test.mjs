@@ -10,7 +10,10 @@ test("AEAT TPV fiscal ledger/outbox writer is disabled before any configuration 
         readFile(sourceUrl, "utf8"),
         readFile(configUrl, "utf8"),
     ]);
-    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED = false/);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED = true/);
+    assert.match(config, /ENVIRONMENT_MODE: "TEST_EXTERNAL"/);
+    assert.match(config, /PRODUCTION_APPROVED: false/);
+    assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false/);
     const start = source.indexOf("export async function appendAeatFiscalRecordForTpvSale");
     assert.ok(start >= 0);
     const body = source.slice(start);
@@ -26,6 +29,16 @@ test("AEAT TPV writer uses the elevated secrets reader and defers unavailable co
     assert.match(source, /getFiscalIssuerConfig\(traceId\)/);
     assert.match(source, /AEAT_FISCAL_CONFIG_UNAVAILABLE/);
     assert.doesNotMatch(source, /CONFIG_SISTEMA_FISCAL|MapaStaff|getItem\(/);
+});
+
+test("AEAT TPV writer records an auditable missing-issuer skip without blocking the sale", async () => {
+    const source = await readFile(sourceUrl, "utf8");
+    assert.match(source, /SKIPPED_MISSING_ISSUER_CONFIG/);
+    assert.match(source, /AEAT TPV fiscal emission skipped: issuer configuration unavailable/);
+    assert.match(source, /buildVerifactuQrUrl/);
+    assert.match(source, /mode: "PREVERIFACTU"/);
+    assert.match(source, /snapshot: \{ \.\.\.mapped\.snapshot, qrPayload \}/);
+    assert.doesNotMatch(source, /B[0-9]{8}/);
 });
 
 test("AEAT TPV writer defers zero-rate tax mapping and partial outbox failure", async () => {
