@@ -26,6 +26,7 @@
 ## Auditorías
 
 - [Grafos de trazabilidad y verificación de flujos (2027-01-01)](audits/2027-01-01-flows-code-traceability-graphs.md) — mapas estáticos de reservas, TPV/caja, seguridad, persistencia, integraciones y límites de aceptación.
+
 ## Auditorías vigentes — 2026-12-30
 - [Revalidación GitHub–Wix, Members/CMS y Automations](audits/2026-12-30-github-wix-members-cms-automations.md) — HEAD/PR, falta de evidencia de conexión GitHub Integration, cuatro Custom Embeds, 45 colecciones, Data Permissions y campos Members sensibles; issues #2254/#2255.
 - [Revalidación P0 de Wix Automations](audits/2026-12-30-wix-automation-p0-revalidation.md) — inventario de 166 automatizaciones, 14 ACTIVE, dos tareas Agent Maker sin run history accesible por API; issue #520.
