@@ -23,3 +23,7 @@ La primera ejecución de Backend offline quality gates detectó un error de sint
 Las validaciones offline y los guards de plataforma no sustituyen la ejecución autenticada en Wix Preview/Runtime. La aceptación Runtime requiere ejecutar el workflow correspondiente con sesión de operador vigente y revisar sus artefactos. No se afirma que haya ocurrido una escritura CMS ni una transacción real en este cierre.
 
 El workflow Documentation quality se ejecuta cuando hay cambios Markdown; Backend offline quality gates y Wix platform guards validan código y plataforma según sus disparadores configurados.
+
+## Cierre de PR duplicada
+
+La PR #2371 contenía únicamente los tres archivos de diagnóstico ya integrados por #2370. Se compararon los blobs contra `main` y eran idénticos; su cierre no introdujo diferencias de árbol respecto al commit anterior. Se conserva el registro para explicar la secuencia de commits y el cierre final de PRs.
