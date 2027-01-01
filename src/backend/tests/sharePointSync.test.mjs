@@ -70,24 +70,22 @@ function makeDeps(overrides = {}) {
     };
     return deps;
 }
-test("SharePoint registry sync is enabled by the canonical runtime gate and scheduled runner", async () => {
+test("SharePoint business sync has no global enable/disable latch and is dispatched by the hourly job", async () => {
     const { readFileSync } = await import("node:fs");
     const configSource = readFileSync(new URL("../internalConfig.js", import.meta.url), "utf8");
     const runnerSource = readFileSync(new URL("../exports/sharePointSync.js", import.meta.url), "utf8");
     const cronSource = readFileSync(new URL("../crons.js", import.meta.url), "utf8");
-    assert.match(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,100}ENABLED\s*:\s*true/);
-    assert.equal(SHAREPOINT_SYNC_CONFIG.ENABLED, true);
-    assert.match(runnerSource, /SHAREPOINT_SYNC_CONFIG\.ENABLED === true/);
-    assert.match(cronSource, /export async function syncSharePointRegistryJob\(\) \{\s*return runSharePointSync\(\);/);
-    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\.freeze\(\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\]\);/);
-    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\.freeze\(\[[^\]]+\]\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
+    assert.doesNotMatch(configSource, /SHAREPOINT_SYNC_CONFIG[\\s\\S]{0,150}ENABLED\\s*:/);
+    assert.doesNotMatch(runnerSource, /SHAREPOINT_SYNC_DISABLED|sharePointSyncEnabled|SHAREPOINT_SYNC_CONFIG\\.ENABLED/);
+    assert.match(cronSource, /export async function syncSharePointRegistryJob\\(\\) \\{\\s*return runSharePointSync\\(\\);/);
+    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\\.freeze\\(\\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\\]\\);/);
+    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\\.freeze\\(\\[[^\\]]+\\]\\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
 
     const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._queries.length, 1, "enabled sync must query its selected business domain");
+    assert.equal(deps._queries.length, 1, "business sync must query its selected domain without an activation adapter");
 });
-
 test("SharePoint execution-trace method remains independently gated and cannot write while disabled", async () => {
     const { readFileSync } = await import("node:fs");
     const webSource = readFileSync(new URL("../exports/sharePointPreflight.web.js", import.meta.url), "utf8");
