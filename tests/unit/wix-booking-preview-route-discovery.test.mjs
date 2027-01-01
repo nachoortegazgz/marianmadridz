@@ -141,10 +141,11 @@ test("read-only battery jobs are independent and Booking write E2E is manually a
     assert.doesNotMatch(battery, /run_bookings_after_tpv_failure/);
     assert.match(manualWorkflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(manualWorkflow, /^\s+pull_request:/m);
-    assert.match(manualWorkflow, /human_annotation:[\s\S]*required:\s*true/);
+    assert.match(manualWorkflow, /human_annotation:\s*\n\s+description:[^\n]*\n\s+required:\s*true/);
     assert.match(manualWorkflow, /authorize_shared_cms_write:[\s\S]*required:\s*true[\s\S]*default:\s*false/);
     assert.match(manualWorkflow, /if: inputs\.authorize_shared_cms_write == true/);
     assert.match(manualWorkflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION/);
+    assert.match(manualWorkflow, /Marcador PRUEBA obligatorio/);
     assert.match(manualWorkflow, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
 });
 
