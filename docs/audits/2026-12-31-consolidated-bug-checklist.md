@@ -1,3 +1,5 @@
+> **Snapshot histórico 2026-12-31:** BUG-03 describe el estado previo a la decisión del propietario del 2027-01-01. El latch global fue retirado y la sincronización general está autorizada; no mantener este bug como bloqueo actual. La aceptación Runtime/Graph sigue pendiente.
+
 # Checklist consolidada de bugs y bloqueos — corte 2026-12-31
 
 **Base funcional verificada:** `main` @ `91c199e07ec04331a8c47c0fa699a2551ee4b661` (PR #2351 fue documental y se fusionó después en `3bb1e4c602715e966c6f12269ef83ed304b2b8ef`).
