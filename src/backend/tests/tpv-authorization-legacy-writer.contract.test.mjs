@@ -41,7 +41,8 @@ test("retired caja tombstones and dedicated flag are removed; active projections
         source("cajas.web.js"),
     ]);
 
-    assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED: true/);
+    assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false/);
     assert.doesNotMatch(config, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED/);
     for (const symbol of [
         "registerManualTransaction",
