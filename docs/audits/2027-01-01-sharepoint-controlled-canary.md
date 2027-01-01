@@ -2,12 +2,12 @@
 
 ## Safety contract
 
-- The scheduled/general writer remains closed: `SHAREPOINT_SYNC_CONFIG.ENABLED = false`.
+- The scheduled/general business writer is authorized and has no global enable/disable latch; it runs through `syncSharePointRegistryJob`.
 - `runSharePointSync()` and the general raw-source dispatcher are not called by the canary.
 - The canary requires `requireMarianManager()` and writes exactly one synthetic JSON annotation with a `PRUEBA-` filename.
 - Fixed destination: `MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/2027/01`.
 - Upload uses the canonical `Sites.Selected` app-only credentials, Graph conflict behavior `fail`, and SHA-256 byte read-back. No secret values or business PII are included.
-- This is not proof of Wix Runtime execution until the deployed Wix Draft/Preview WebMethod returns `SUCCESS`.
+- This canary validates only its own synthetic annotation path. It does not prove the scheduled general writer's Wix Runtime execution, Graph ACL or business-record reconciliation.
 
 ## Wix Runtime E2E
 
@@ -24,7 +24,7 @@ const result = await runSharePointLibraryCanaryE2E({
 console.log(result);
 ```
 
-Expected: `status=SUCCESS`, `folderPath` ending in `/2027/01`, a 64-character `contentChecksum`, `generalSyncEnabled=false`, and `cronDispatchPerformed=false`.
+Expected: `status=SUCCESS`, `folderPath` ending in `/2027/01`, a 64-character `contentChecksum`, `generalSyncEnabled=true`, and `cronDispatchPerformed=false`.
 
 4. Verify the exact `PRUEBA-E2E-202701-001.json` item in the library and compare its content bytes SHA-256 with `contentChecksum`. Do not use the historical broad sync or outbox dispatcher.
 5. The canary is create-only. For cleanup, use SharePoint UI after verifying the exact filename and content marker `PRUEBA`; never delete by wildcard.
