@@ -77,9 +77,9 @@ test("SharePoint business sync has no global enable/disable latch and is dispatc
     const cronSource = readFileSync(new URL("../crons.js", import.meta.url), "utf8");
     assert.doesNotMatch(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,150}ENABLED\s*:/);
     assert.doesNotMatch(runnerSource, /SHAREPOINT_SYNC_DISABLED|sharePointSyncEnabled|SHAREPOINT_SYNC_CONFIG\.ENABLED/);
-    assert.match(cronSource, /export async function syncSharePointRegistryJob\\(\\) \\{\\s*return runSharePointSync\\(\\);/);
-    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\\.freeze\\(\\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\\]\\);/);
-    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\\.freeze\\(\\[[^\\]]+\\]\\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
+    assert.match(cronSource, /export async function syncSharePointRegistryJob\(\) \{\s*return runSharePointSync\(\);/);
+    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\.freeze\(\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\]\);/);
+    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\.freeze\(\[[^\]]+\]\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
 
     const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], deps });
