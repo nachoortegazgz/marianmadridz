@@ -86,6 +86,7 @@ jobs:
           node --check scripts/wix-booking-editor-preview-qa-e2e.mjs
           node --check scripts/wix-booking-preview-readonly-e2e.mjs
           node --check scripts/published-site-url-guard.mjs
+          bash -n scripts/github-main-ruleset.sh
 
       - name: Install locked dependencies
         id: install-deps
