@@ -1440,7 +1440,7 @@ async function _projectPersistedTpvEvent(collection, record, recordId, hash, ide
     }
 }
 
-function _sessionCajaPatch(caja, record, eventHash) {
+function _sessionCajaPatch(caja, record, eventHash, requestFingerprint) {
     const openedAt = record.openedAt instanceof Date ? record.openedAt : new Date(record.openedAt || Date.now());
     const openingCash = Number(record.openingCashMinor || 0) / 100;
     const previousRuntime = getTpvRuntimeState(caja);
@@ -1577,7 +1577,7 @@ function _sessionCajaPatch(caja, record, eventHash) {
                 operatorId: String(record.operatorId || record.cashierMemberId || "").trim() || null,
                 operatorDisplayName: String(record.operatorDisplayName || "").trim() || null,
                 operatorResourceId: String(record.operatorResourceId || "").trim() || null,
-                requestFingerprint: String(record.requestFingerprint || eventHash || "") || null,
+                requestFingerprint: String(record.requestFingerprint || requestFingerprint || "") || null,
                 openedAt,
                 closePending: false,
                 closePendingAt: null,
@@ -1798,7 +1798,8 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
                 if (caja.closedAt == null && currentSession) {
                     throw new Error("TPV_PREVIOUS_SESSION_NOT_CLOSED");
                 }
-                const updated = _sessionCajaPatch(caja, record, fingerprint);
+                const eventHash = createHash("sha256").update(fingerprint).digest("hex");
+                const updated = _sessionCajaPatch(caja, record, eventHash, fingerprint);
                 await assertFiscalLedgerLock(lock);
                 const saved = await updateItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, updated);
                 return { item: _sessionFromCaja(saved), replayed: false };
