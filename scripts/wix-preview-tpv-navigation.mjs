@@ -46,7 +46,7 @@ export function assertPreviewContainerUrl(actualUrl, expectedUrl) {
     }
 
     if (actual.hostname.toLowerCase() === "users.wix.com" &&
-        /^\\/signin(?:\\/|$)/i.test(actual.pathname)) {
+        (actual.pathname === "/signin" || actual.pathname.startsWith("/signin/")) {
         const error = new Error(
             "WIX_PREVIEW_AUTH_REQUIRED: Wix redirected the Editor Preview session to sign-in. " +
             "Refresh WIX_TPV_STORAGE_STATE_JSON with an authenticated Wix Editor session."
