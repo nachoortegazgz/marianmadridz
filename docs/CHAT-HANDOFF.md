@@ -1,3 +1,35 @@
+# HANDOFF OPERATIVO — 2027-01-02 · main 2ce94c3
+
+## Reentrada verificada
+- Repositorio `nachoortegazgz/marianmadridz`, rama `main`, HEAD `2ce94c30db118e473c544adf7d3c82037ea12246`.
+- PR #2408, #2410 y #2412 integradas. PR #2409, #2411 y #2413 cerradas sin merge por duplicidad/divergencia.
+- CI post-merge HEAD: Backend 53218199559 SUCCESS; Documentation 53218199495 SUCCESS; Markdown local links SUCCESS. Platform guards no se ejecutó en push documental; sí pasó en PR #2408 y #2410.
+- Wix MetaSite Draft. CMS compartido; no reset ni E2E de escritura.
+- SharePoint marian@: 2027/01 vacía; 2026/12 con 3 elementos; listas MM_Integration con SIMULACRO/QA. No se alteró nada.
+- AEAT fail-closed: TEST_EXTERNAL, escrituras fiscales TPV=false, comunicaciones externas=false, PRODUCTION_APPROVED=false.
+
+## Trabajo consolidado
+- A1 navegación Preview #2400 integrada; tests offline, Runtime autenticado NOT RUN.
+- A2 bootstrap canónico CajaActual: lock, singleton fijo, Date dinámico, importes cero/CERRADA y read-back en código. No sustituir el singleton real compartido.
+- A3 TPV-09: apertura WebMethod, tres cobros secuenciales, read-back y cierre Z en integración offline con dobles; no Runtime Wix.
+- Responsive TPV #2405 CSS-only integrado; layout contractual desde 1100×640; validación visual Preview pendiente.
+- Matriz E2E y grafos actualizados con Wix Draft, CMS compartido y límites de aceptación.
+- Issues abiertas relevantes: #525, #290, #416, #523, #520, #1210, #1204, #2254, #2236, #1616, #1918, #522 y #2255.
+
+## Bloqueos / no expuesto
+- Wix Editor: sincronización byte a byte de cinco HTML, ACL de páginas y roles TPV efectivos.
+- Wix Preview: batería autenticada read-only y validación visual pendientes; no hay navegador gráfico/dispatch de workflow en esta conexión.
+- SharePoint: ACL/índices únicos de listas, herencia, append-only y version limit no expuestos.
+- Entra ID global, Security Defaults, Break Glass y appRoleAssignments requieren admin@ / consola Entra.
+- No ejecutar reset CajaActual, workflows TPV write, pagos, reservas, automatizaciones, notificaciones, Graph writers ni AEAT.
+
+## Próxima acción
+Operador en Wix Editor: ejecutar `wix-preview-readonly-battery.yml` con `expected_site_state=draft`; verificar navegación TPV, roles/ACL y responsive en 1366×768 y 1100×640; registrar capturas. Mantener RELEASE **NO-GO** hasta aceptación Runtime/E2E y conciliación.
+
+Detalle: [auditoría live 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md) · [STATE-NOW](STATE-NOW.md).
+
+---
+
 # HANDOFF OPERATIVO — 2027-01-02 · MAIN 54e09f4
 
 ## Reentrada verificada
