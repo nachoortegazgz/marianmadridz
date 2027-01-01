@@ -406,7 +406,7 @@ export const abrirSesionCaja = webMethod(
                 const [sessionReadback, movementReadback, auditReadback, cashierSnapshot] = await Promise.all([
                     queryTpvRecords(TPV_COLLECTIONS.SESIONES_CAJA, wql.eq("sessionId", sessionId)),
                     queryTpvRecords(TPV_COLLECTIONS.MOVIMIENTOS_CAJA, wql.eq("sessionId", sessionId)),
-                    queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, wql.eq("entityId", sessionId)),
+                    queryTpvRecords(TPV_COLLECTIONS.AUDITORIA, wql.eq("dedupeKey", idempotencyKey + ":AUDIT")),
                     readTpvCajaSnapshot(),
                 ]);
                 // Sessions are a projection of the fixed cash-register singleton; their _id
