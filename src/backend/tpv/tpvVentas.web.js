@@ -485,7 +485,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
 
         const saleCompleted = payment.paymentStatus === "PAID" &&
             sumConfirmedTpvPayments(current.paymentSelection) + amountMinor === Number(current.totalVentaMinor);
-        const ledger = await insertTpvEvent(
+        const ledger = await withTpvSessionLock(current.sessionId, traceId, async () => insertTpvEvent(
             TPV_COLLECTIONS.PAGOS,
             current._id + ":PAYMENT:" + paymentIntentId,
             {
@@ -507,7 +507,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                 operatorId: current.operatorId || null,
                 traceId: current.traceId || traceId,
             }
-        );
+        ));
         const ledgerItem = ledger?.item || ledger?.data || ledger;
         const ledgerMovementId = String(ledgerItem?._id || ledgerItem?.transactionId || "");
         if (!/^TPV_[a-f0-9]{64}$/i.test(ledgerMovementId)) throw new Error("TPV_PAYMENT_LEDGER_ID_INVALID");
