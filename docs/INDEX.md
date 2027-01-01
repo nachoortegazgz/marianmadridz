@@ -23,6 +23,10 @@
 
 - [Consolidación GitHub y limpieza de deuda (2026-12-31)](audits/2026-12-31-github-state-revalidation.md) — HEAD actual, PR/CI, cambios recientes de reservas y TPV, deuda residual y límites de Runtime.
 
+## Auditorías vigentes — 2027-01-02
+
+- [Revalidación live y handoff operativo — 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md) — HEAD/PR/CI, A1–A3 TPV, Wix Draft/QA, SharePoint partitions/ACL/listas y bloqueos Runtime.
+
 ## Auditorías vigentes — 2027-01-01
 
 - [Grafos de trazabilidad y verificación de flujos (2027-01-01)](audits/2027-01-01-flows-code-traceability-graphs.md) — mapas estáticos de reservas, TPV/caja, seguridad, persistencia, integraciones y límites de aceptación.

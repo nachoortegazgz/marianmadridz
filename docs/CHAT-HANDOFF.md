@@ -1,3 +1,35 @@
+# HANDOFF OPERATIVO — 2027-01-02 · main 6f9a0bc
+
+## Reentrada verificada
+- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`, HEAD `6f9a0bc973da68f214271c4159624fa914ba399f`.
+- PR abiertas: 0. PR #2405 y #2406 integradas; HEAD posterior es un commit documental de identidad TPV.
+- CI: PR #2406 con Backend/platform-guards/Documentation SUCCESS sobre su head; post-merge main Backend/Documentation SUCCESS. En el HEAD actual, Backend run 53216914545 y Documentation run 53216914441 SUCCESS. Platform guards no corre en push de cambios solo documentales por el filtro de paths. El commit-status endpoint del HEAD muestra solo Markdown local links=success.
+- Wix MetaSite continúa Draft. CMS es compartido; no hay autorización para reset ni E2E de escritura.
+- SharePoint marian@: 2027/01 vacía; 2026/12 con 3 elementos; listas MM_Integration con registros SIMULACRO/QA. ACL carpeta Integrantes read. No se alteró nada.
+- AEAT sigue fail-closed en código: TEST_EXTERNAL, escrituras TPV=false, comunicaciones externas=false, PRODUCTION_APPROVED=false.
+
+## Trabajo de código ya integrado
+- A1 navegación Preview (#2400): integrado y testado offline; Runtime autenticado NOT RUN.
+- A2 bootstrap canónico CajaActual: integrado; lock, singleton fijo, Date dinámico, importes cero/CERRADA y read-back. No sustituir el singleton real compartido.
+- A3 TPV-09: test persistente offline con apertura real WebMethod, tres cobros secuenciales, read-back y cierre Z; no Runtime Wix.
+- Responsive TPV #2405 integrado, CSS-only. Layout contractual desde 1100×640; validación visual Preview pendiente.
+- Identidad/roles: código y tests contractuales ya presentes en main; asignaciones efectivas del miembro QA y ACL nativa de página siguen sin verificar.
+- Issues abiertas relevantes: #525, #290, #416, #523, #520, #1210, #1204, #2254, #2236, #1616, #1918, #522 y #2255.
+
+## Bloqueos / no expuesto
+- Wix Editor: comparación byte a byte de los cinco HTML, ACL de páginas y roles TPV efectivos; la consulta de miembros no expone roles personalizados.
+- Wix Preview: no hay herramienta de navegador/dispatch de workflows disponible en esta conexión; ejecutar batería read-only manualmente con sesión autenticada.
+- SharePoint: ACL/índices únicos de listas, herencia de listas, append-only y version limit no expuestos por el conector.
+- Entra ID global, Security Defaults, Break Glass y appRoleAssignments requieren admin@ / consola Entra.
+- No ejecutar reset CajaActual, workflows TPV write, pagos, reservas, automatizaciones, notificaciones, Graph writers ni AEAT.
+
+## Próxima acción
+Operador en Wix Editor: ejecutar `wix-preview-readonly-battery.yml` con `expected_site_state=draft`; verificar navegación TPV, roles/ACL y responsive en 1366×768 y 1100×640; registrar capturas y resultado. Mantener RELEASE **NO-GO** hasta aceptación Runtime/E2E y conciliación.
+
+Detalle y evidencia: [auditoría live 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md) · [STATE-NOW](STATE-NOW.md).
+
+---
+
 # HANDOFF OPERATIVO — 2027-01-01 · MAIN cd3fbb6
 
 ## Estado verificado
