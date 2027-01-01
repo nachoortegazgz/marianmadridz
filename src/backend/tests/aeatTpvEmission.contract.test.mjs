@@ -5,8 +5,9 @@ import { readFile } from "node:fs/promises";
 const sourceUrl = new URL("../aeatTpvEmission.js", import.meta.url);
 const configUrl = new URL("../internalConfig.js", import.meta.url);
 const gatewayUrl = new URL("../aeatGatewayBridge.js", import.meta.url);
+const salesUrl = new URL("../tpv/tpvVentas.web.js", import.meta.url);
 
-test("AEAT TPV fiscal ledger/outbox writer is disabled before any configuration read or write", async () => {
+test("AEAT TPV fiscal ledger/outbox writes are enabled only for the isolated TEST_EXTERNAL path", async () => {
     const [source, config] = await Promise.all([
         readFile(sourceUrl, "utf8"),
         readFile(configUrl, "utf8"),
@@ -86,4 +87,15 @@ test("AEAT gateway worker, submit, refresh and consultation paths all retain the
         const body = bridge.slice(start, start + 1400);
         assert.match(body, /assertAeatExternalCommunicationsEnabled\(\);/, name + " is fail-closed");
     }
+});
+
+test("TPV V1 success envelope records AEAT degradation as metadata, not as a payment prerequisite", async () => {
+    const source = await readFile(salesUrl, "utf8");
+    const start = source.indexOf("async function saleSuccessEnvelope");
+    const end = source.indexOf("\n}", start);
+    const body = source.slice(start, end);
+    assert.match(body, /await appendAeatFiscalRecordForTpvSale\(record, traceId\)/);
+    assert.match(body, /aeatStatus: aeatResult\.status/);
+    assert.match(body, /aeatResult,/);
+    assert.doesNotMatch(body, /if \(aeatResult|throw.*aeatResult|aeatResult\.status.*throw/);
 });
