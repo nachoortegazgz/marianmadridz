@@ -267,7 +267,7 @@ test('SECURITY-TPV-COLLABORATOR-02 USER manager access is bound to explicit Book
   mocks.members._current = null;
   mocks.memberRoles._roles = [
     { _id: 'a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc', title: 'STAFF MIEMBROS ROL' },
-    { title: 'ROL MIEMBROS PROPIETARIO' },
+    { _id: '3a929562-bc31-46ac-8799-6daec4be5db2', title: 'PROPIETARIO MIEMBROS ROL' },
     { name: 'Admin' },
   ];
   mocks.memberRoles._error = new Error('USER roles are not bound to this token subject');
