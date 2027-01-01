@@ -19,7 +19,7 @@ PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2
 - Grupo POS sin impuestos ES=0% existe pero no está asignado a productos; el builder fiscal rechaza tasas <=0.
 
 ## Gates e invariantes
-- AEAT: TEST_EXTERNAL únicamente; producción no aprobada; escrituras fiscales y comunicaciones externas false.
+- AEAT: `TEST_EXTERNAL`; `AEAT_TPV_FISCAL_WRITES_ENABLED=true`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`.
 - Render Blueprint `exs-dcr6ng3l550s73ead2rg` creado en Nacho's workspace, `autoSync=false`, `existingResources=create_new`; plan falló `need_payment_info` para DB/API/worker, `resources=[]`. No recursos ni certificados.
 - SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; runner incremental y cron horario habilitados. `EXECUTION_TRACES_SYNC_ENABLED=false` conserva el carril de trazas cerrado. La partición 2027/01 está provisionada; Runtime Wix, permisos Graph app-only y read-back del writer general pendientes.
 - Bridge `PROTOCOL_VERSION=1`; pagos TPV V1 EFECTIVO/TARJETA/BIZUM. Invoices V1, Gift Cards y Pricing Plans no activos en TPV V1. `tpvValidation.normalizePayments()` aún rechaza más de un pago por venta (`TPV_PAYMENT_BATCH_UNSUPPORTED`); multi-tender solicitado no está implementado.
