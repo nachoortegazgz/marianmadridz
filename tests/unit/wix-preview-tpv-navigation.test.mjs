@@ -123,7 +123,7 @@ test("Editor Preview navigation errors remain distinct from authentication redir
         ),
         (error) => {
             assert.equal(error.code, "WIX_PREVIEW_CONTAINER_URL_CHANGED");
-            assert.match(error.message, /unexpected\\.example/);
+            assert.ok(error.message.includes("unexpected.example"));
             assert.doesNotMatch(error.message, /secret/);
             return true;
         }
