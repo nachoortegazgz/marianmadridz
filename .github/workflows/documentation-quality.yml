@@ -3,13 +3,6 @@ name: Documentation quality
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "**/*.md"
-      - "**/*.mdx"
-      - "scripts/check-markdown-links.mjs"
-      - "scripts/check-ai-governance.mjs"
-      - "tests/audit/documentation-governance.test.mjs"
-      - ".github/workflows/documentation-quality.yml"
   push:
     branches: [main, "docs/**"]
     paths:
