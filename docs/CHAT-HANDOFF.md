@@ -1,3 +1,30 @@
+# HANDOFF OPERATIVO — 2027-01-01 · MAIN cd3fbb6
+
+## Estado verificado
+- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`, HEAD `cd3fbb62685803ac921e4a917ab297dd9f63888d`.
+- PR #2397 (auditoría grafos), #2399 (gate AEAT fail-closed) y #2400 (navegación TPV Preview) integradas.
+- PR #2399: Backend quality gates, Wix platform guards y Documentation quality SUCCESS; post-merge backend quality y platform guards SUCCESS.
+- PR #2400: Backend quality gates, Wix platform guards y Documentation quality SUCCESS en el SHA probado; merge confirmado. La navegación Runtime aún no se ha repetido.
+- Wix Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: estado Draft. El CMS sigue siendo el plano compartido LIVE.
+- AEAT en código main: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`, `TEST_EXTERNAL`. Módulos oficiales AEAT intactos.
+- CMS: CajaActual=1 OPEN/300 EUR, environment OPERATIVO, sin PRUEBA; MovimientosCaja=1 qa-evidence/25 EUR con metadata synthetic pero sin PRUEBA estándar; TransaccionesTPV=14 simulated sin PRUEBA reconocible; CitasF2=25 sin PRUEBA reconocible; ControlOperativo=200; AeatFiscalLedger=0; AeatFiscalOutbox=0.
+- Web pública: el dominio sigue sirviendo la versión publicada; Members muestra `Bobby Fitness Studio` y la página legal mantiene marcadores de plantilla/ODR retirado.
+
+## Decisión
+**RELEASE NO-GO.** No resetear CajaActual ni ejecutar E2E de escritura. El singleton está declarado OPERATIVO y el workflow TPV controlado escribe en CMS compartido. No inferir naturaleza PRUEBA por `simulated`, fecha o `qa-evidence`.
+
+## Siguiente acción
+1. Sincronizar y verificar byte a byte el código de `main` en Wix Editor (Velo), sin publicar.
+2. Ejecutar `wix-preview-readonly-battery.yml` autenticado para validar la navegación TPV tras PR #2400.
+3. Obtener autorización explícita y reconciliación operativa del singleton CajaActual antes de cualquier inicialización o anotación.
+4. Regularizar los registros históricos con marcador PRUEBA solo si se confirma que son fixtures y mediante procedimiento que preserve original/auditoría; no reescribir ledgers a ciegas.
+5. Corregir y probar la persistencia/read-back de la anotación `human_annotation` en `ControlOperativo`.
+6. Tras gates de caja, cliente QA, ventana reservada, automatizaciones/notificaciones y AEAT fail-closed, ejecutar E2E controlado con anotación `PRUEBA-AAAAMMDD-XXXXXXX`.
+
+No se ejecutaron escrituras Wix, cobros, notificaciones, automatizaciones, jobs, SharePoint Graph, remisiones AEAT ni publicación.
+
+---
+
 > **Snapshot histórico:** este handoff refleja el corte post PR #2310/#2308 (HEAD `bbc9f084...`). El estado actual y las decisiones posteriores están en [STATE-NOW](STATE-NOW.md) y [REALITY](../REALITY.md). En particular, la decisión de PR #2337 (default-off) fue supersedida por autorización explícita del propietario el 2027-01-01; PR #2374 eliminó el latch global y está integrada en main. Consultar STATE-NOW para aceptación Runtime.
 
 # HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2310 / #2308

@@ -196,3 +196,30 @@ Release comercial permanece **NO-GO** hasta completar aceptación Runtime/E2E, c
 - No se ejecutaron writers fiscales/AEAT, pagos reales, publicación Wix, modificaciones de CMS/ACL, ni operaciones destructivas. Las integraciones y flags conservan el estado documentado en las secciones de evidencia live anteriores.
 
 Este addendum prevalece únicamente para el estado GitHub/CI de este corte; no reemplaza evidencias Runtime ni cierra issues cuyo criterio de aceptación exige validación en Wix.
+
+
+---
+
+# REVALIDACIÓN OPERATIVA — 2027-01-01 · PR #2397/#2399/#2400
+
+**GitHub verificado:** `nachoortegazgz/marianmadridz`, `main@cd3fbb62685803ac921e4a917ab297dd9f63888d`. PR #2397 (grafos de trazabilidad), #2399 (gate fiscal AEAT) y #2400 (reintento navegación Preview TPV) integradas. CI de #2399: Backend offline quality gates SUCCESS (run 53202894553), Wix platform guards SUCCESS (53202894609), Documentation quality SUCCESS (53202894661). CI de #2400 sobre head `3015a100ae78aae0bd0124ee41161f75fe5f6201`: Backend offline quality gates SUCCESS (53203132052), platform guards SUCCESS (53203132116), Documentation quality SUCCESS (53203131990). La navegación se corrigió en código y test unitario; el Runtime Preview aún debe repetirse.
+
+**Wix Site:** Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado `Draft` verificado mediante contexto Wix. Esto no aísla el CMS: las colecciones leídas son el plano de datos compartido de Wix.
+
+**Lectura consistente CMS (Wix Data API V2, 2027-01-01, solo lectura):**
+- `CajaActual`: 1 singleton `SINGLE_ITEM_ID`, estado `OPEN`, apertura/efectivo/esperado/contado 300 EUR, diferencia 0, `posIntegrationStatus=PENDING_RECONCILIATION`, `snapshotSource=INITIAL_OPENING`, `recordNature=CAJA_ACTUAL`, `environment=OPERATIVO`, `fixtureId=CAJA-PRINCIPAL`, `testRunId` vacío, `cashMovementId` vacío. **No es un fixture PRUEBA verificable. No resetear ni migrar a cero sin autorización y reconciliación física/operativa.**
+- `MovimientosCaja`: 1 fila, 25 EUR, `recordNature=qa-evidence`, `environment=synthetic`, fixture y testRun presentes, sin marcador estándar `PRUEBA-AAAAMMDD-XXXXXXX`, ni session/order/transaction correlacionados. El clasificador de legado actual no reconoce esta combinación como marcador PRUEBA.
+- `TransaccionesTPV`: 14 filas con estados `simulated`, `simulated-failed`, `simulated-refund`; 0 marcadores PRUEBA reconocibles y 0 combinaciones completas `environment=synthetic + fixtureId + testRunId` en la proyección consultada.
+- `CitasF2`: 25 filas; 0 marcadores PRUEBA reconocibles en la proyección consultada.
+- `ControlOperativo`: 200 filas.
+- `AeatFiscalLedger=0`, `AeatFiscalOutbox=0`.
+
+- **Anotación E2E:** el workflow valida `human_annotation` y la incluye en el run-name, pero `scripts/wix-published-site-tpv-e2e.mjs` no la lee ni la persiste en `ControlOperativo`; no existe read-back CMS de esa anotación. No ejecutar el workflow hasta cerrar este gap.
+
+**Consecuencia E2E:** NO ejecutar `wix-preview-controlled-tpv-write-e2e.yml` todavía. El workflow escribe en CMS compartido/LIVE aunque use Editor Preview. El singleton está declarado OPERATIVO y los registros TPV/Citas no cumplen el marcador PRUEBA. No usar fechas, nombres de estado `simulated` ni etiquetas `qa-evidence` para inferir autorización. Requiere reconciliación y anotación explícita aprobada, ventana de caja reservada, confirmación de cliente QA, automations/notificaciones guardadas y gate de efectos externos.
+
+**AEAT:** en `main`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`, entorno `TEST_EXTERNAL`. PR #2399 solo modificó el gate en `internalConfig.js` y los contratos; no se modificó `aeat*.js`, SIF, hash, QR ni validador. El estado de código del Editor Wix no está sincronizado/verificado contra este SHA.
+
+**Superficie pública:** la web publicada sigue accesible aunque el sitio en Editor figure Draft. La lectura web mostró el bloque Members `Bobby Fitness Studio` y la página legal contiene marcadores `[Rellenar con otras]`, NIF/email de plantilla y enlace ODR retirado. No se editó ni publicó la web; los datos legales reales requieren validación del titular.
+
+**Release:** **NO-GO**. No se hicieron escrituras Wix CMS, cobros/capturas, reservas, notificaciones, automatizaciones, jobs, SharePoint Graph, remisiones AEAT ni cambios ACL. CI PASS no equivale a Runtime/E2E PASS.

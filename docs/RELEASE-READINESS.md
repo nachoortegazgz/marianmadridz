@@ -1,4 +1,17 @@
-## Addendum vigente — revalidación final 2026-12-31
+## Addendum vigente — revalidación 2027-01-01
+
+- **GitHub:** `main@cd3fbb62685803ac921e4a917ab297dd9f63888d`; PR #2397/#2399/#2400 integradas. CI de las PR: Backend quality, platform guards y Documentation quality SUCCESS en los SHA revisados.
+- **AEAT:** `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`, `TEST_EXTERNAL`. El gate evita ledger/outbox AEAT desde TPV; código AEAT oficial sin cambios.
+- **Wix:** Site en Draft; CMS sigue compartido/LIVE. CajaActual 1 OPEN/300 EUR con `environment=OPERATIVO`, sin marcador PRUEBA y sin movimiento vinculado. No inicializar ni resetear.
+- **CMS:** MovimientosCaja=1 QA evidence de 25 EUR con metadata synthetic/fixture/testRun, sin marcador PRUEBA estándar; TransaccionesTPV=14 simulated sin marcadores PRUEBA reconocibles; CitasF2=25 sin marcadores PRUEBA reconocibles; ControlOperativo=200; AeatFiscalLedger=0; AeatFiscalOutbox=0.
+- **TPV Preview:** PR #2400 corrigió el reintento tras carrera de hidratación y su test; CI de los tres workflows SUCCESS. Runtime read-only debe volver a ejecutarse autenticado; no hay Runtime PASS aún.
+- **Web pública:** la web publicada sigue mostrando `Bobby Fitness Studio`; la página legal contiene marcadores de plantilla y el enlace ODR ya discontinuado. No se editó ni publicó; los datos legales necesitan validación del titular.
+- **Anotación E2E:** el workflow valida `human_annotation` y la incluye en el run-name, pero `scripts/wix-published-site-tpv-e2e.mjs` no la lee ni la persiste en `ControlOperativo`; no existe read-back CMS de esa anotación. No ejecutar el workflow hasta cerrar este gap.
+- **Decisión:** **NO-GO**. E2E de escritura bloqueado por CajaActual declarada OPERATIVO y ausencia de anotaciones PRUEBA reconocibles en registros existentes. No cobros, notificaciones, writers externos, jobs ni remisiones AEAT.
+
+---
+
+## Addendum histórico — revalidación 2026-12-31
 
 - **Base funcional:** `main` @ `91c199e07ec04331a8c47c0fa699a2551ee4b661`; PR #2337/#2338/#2339/#2341/#2342/#2343/#2344/#2348/#2349/#2350 integradas. PR #2351 documental fusionada en `3bb1e4c602715e966c6f12269ef83ed304b2b8ef`.
 - **SharePoint:** sincronización general autorizada por el propietario. PR #2374 propone retirar el latch global y mantener cron horario directo; hasta su merge, `main` conserva `SHAREPOINT_SYNC_CONFIG.ENABLED=true`. `EXECUTION_TRACES_SYNC_ENABLED=false` permanece independiente. Preflight, permisos Graph app-only efectivos y upload/read-back requieren aceptación Runtime.
