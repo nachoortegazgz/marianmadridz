@@ -64,3 +64,22 @@ test("SharePoint preflight remains admin-only and read-only", () => {
     assert.match(method, /runSharePointPreflight\(/);
     assert.doesNotMatch(method, /runSharePointSync\(/);
 });
+
+test("SharePoint app-only preflight requires Marian manager authorization without CONNECTED state", () => {
+    const method = blockBetween(
+        "export const runSharePointAppOnlyPreflight",
+        "/** Admin-only source/route/SHA preflight"
+    );
+    assert.match(method, /await requireMarianManager\(\)/);
+    assert.doesNotMatch(method, /requireTpvMarianManager|CONNECTED/);
+});
+
+test("SharePoint canary is manager-only, single-artifact and does not invoke general sync", () => {
+    const start = source.indexOf("export const runSharePointLibraryCanaryE2E");
+    assert.ok(start >= 0);
+    const method = source.slice(start);
+    assert.match(method, /webMethod\(\s*Permissions\.Anyone/);
+    assert.match(method, /await requireMarianManager\(\)/);
+    assert.match(method, /runSharePointLibraryCanary\(/);
+    assert.doesNotMatch(method, /runSharePointSync|dispatchPendingRawSourceExports/);
+});

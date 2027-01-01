@@ -6,6 +6,7 @@ import { logger } from "backend/logger";
 import { runSharePointPreflight } from "backend/exports/sharePointPreflightCore";
 import { requireMarianManager, requireTpvMarianManager } from "backend/security";
 import { runSharePointSync } from "backend/exports/sharePointSync";
+import { runSharePointLibraryCanary } from "backend/exports/sharePointCanaryCore";
 
 const elevatedGetSecretValue = elevate(secrets.getSecretValue);
 async function readSecret(name) {
@@ -34,6 +35,7 @@ async function readSecret(name) {
 export const runSharePointAppOnlyPreflight = webMethod(
     Permissions.Admin,
     async () => {
+        await requireMarianManager();
         const result = await runSharePointPreflight({
             getSecret: readSecret,
             fetchFn: wixFetch.fetch,
@@ -112,4 +114,25 @@ export const preflightExecutionTracesToSharePoint = webMethod(
 export const syncExecutionTracesToSharePoint = webMethod(
     Permissions.Anyone,
     async () => runExecutionTraceSharePointSync(false)
+);
+
+/**
+ * One-file, owner-authorized canary for the canonical SharePoint library.
+ * Fixed to the synthetic 2027/01 audit partition; it never invokes sync/outbox.
+ */
+export const runSharePointLibraryCanaryE2E = webMethod(
+    Permissions.Anyone,
+    async (request = {}) => {
+        await requireMarianManager();
+        const result = await runSharePointLibraryCanary({
+            canaryId: request?.canaryId,
+        });
+        logger.info("MM SHAREPOINT LIBRARY CANARY", {
+            status: result.status,
+            folderPath: result.folderPath,
+            contentChecksum: result.contentChecksum,
+            alreadyExisted: result.alreadyExisted,
+        });
+        return result;
+    }
 );
