@@ -24,7 +24,6 @@ function makeDeps(overrides = {}) {
     const alerts = [];
     let clock = 0;
     const deps = {
-        sharePointSyncEnabled: true, // Legacy test fixture property; production runner does not read a global enable switch.
         executionTracesSyncEnabled: true,
         now: () => new Date("2026-12-22T12:00:00.000Z"),
         monotonicNow: () => clock,
@@ -71,36 +70,37 @@ function makeDeps(overrides = {}) {
     };
     return deps;
 }
-test("SharePoint registry sync exposes a disabled declaration without changing scheduled runner behavior", async () => {
+test("SharePoint registry sync is enabled by the canonical runtime gate and scheduled runner", async () => {
     const { readFileSync } = await import("node:fs");
     const configSource = readFileSync(new URL("../internalConfig.js", import.meta.url), "utf8");
     const runnerSource = readFileSync(new URL("../exports/sharePointSync.js", import.meta.url), "utf8");
     const cronSource = readFileSync(new URL("../crons.js", import.meta.url), "utf8");
-    assert.match(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,100}ENABLED\s*:\s*false/);
-    assert.equal(SHAREPOINT_SYNC_CONFIG.ENABLED, false);
-    assert.match(runnerSource, /SHAREPOINT_SYNC_DISABLED/);
-    assert.match(runnerSource, /deps\.sharePointSyncEnabled === true/);
-    assert.doesNotMatch(cronSource, /SHAREPOINT_SYNC_CONFIG|SHAREPOINT_SYNC_DISABLED/);
-    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\.freeze\(\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\]\);/);
-    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\.freeze\(\[[^\]]+\]\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
-    assert.match(cronSource, /export async function syncSharePointRegistryJob\(\) \{\s*return runSharePointSync\(\);/);
+    assert.match(configSource, /SHAREPOINT_SYNC_CONFIG[\\s\\S]{0,100}ENABLED\\s*:\\s*true/);
+    assert.equal(SHAREPOINT_SYNC_CONFIG.ENABLED, true);
+    assert.match(runnerSource, /SHAREPOINT_SYNC_CONFIG\\.ENABLED === true/);
+    assert.match(cronSource, /export async function syncSharePointRegistryJob\\(\\) \\{\\s*return runSharePointSync\\(\\);/);
+    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\\.freeze\\(\\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\\]\\);/);
+    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\\.freeze\\(\\[[^\\]]+\\]\\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
 
     const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._queries.length, 1, "normal sync must query its selected business domain");
+    assert.equal(deps._queries.length, 1, "enabled sync must query its selected business domain");
 });
 
-test("SharePoint scheduled writer is a no-op when the global gate is disabled", async () => {
-    const deps = makeDeps({ deps: { sharePointSyncEnabled: false } });
-    const result = await runSharePointSync({ domains: ["tpv"], deps });
-    assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
-    assert.equal(deps._queries.length, 0, "disabled writer must not query Wix CMS");
-    assert.equal(deps._uploads.length, 0, "disabled writer must not upload to SharePoint");
-    assert.equal(deps._rows.size, 0, "disabled writer must not create locks or cursors");
-    assert.equal(deps._alerts.length, 0, "disabled writer must not emit operational alerts");
+test("SharePoint execution-trace method remains independently gated and cannot write while disabled", async () => {
+    const { readFileSync } = await import("node:fs");
+    const webSource = readFileSync(new URL("../exports/sharePointPreflight.web.js", import.meta.url), "utf8");
+    const configSource = readFileSync(new URL("../executionTracesConfig.js", import.meta.url), "utf8");
+    assert.match(webSource, /export const syncExecutionTracesToSharePoint/);
+    assert.match(webSource, /requireTpvMarianManager\\("sharepoint-execution-traces"\\)/);
+    assert.match(configSource, /EXECUTION_TRACES_SYNC_ENABLED\\s*=\\s*false/);
+    const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
+    const result = await runSharePointSync({ domains: ["executionTraces"], deps });
+    assert.deepEqual(result, { status: "SKIPPED", reason: "EXECUTION_TRACES_SYNC_DISABLED", synced: 0 });
+    assert.equal(deps._queries.length, 0);
+    assert.equal(deps._uploads.length, 0);
 });
-
 test("SharePoint dry-run remains read-only", async () => {
     const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], dryRun: true, deps });
