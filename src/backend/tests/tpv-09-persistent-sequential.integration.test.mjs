@@ -132,6 +132,8 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             opened,
             sessions: sessionRecords.map((record) => ({ sessionId: record.sessionId, status: record.status, openingCashMinor: record.openingCashMinor })),
             movements: movementRecords.filter((record) => record.sessionId === expectedSessionId).map((record) => ({ id: record._id, idempotencyKey: record.idempotencyKey, movementType: record.movementType, amountMinor: record.amountMinor, paymentMethod: record.paymentMethod })),
+            expectedMovementId: movementRecords.find((record) => record.sessionId === expectedSessionId)?.id,
+            auditMovementId: auditRecords.find((record) => record.entityId === expectedSessionId)?.payload?.movementId,
             audits: auditRecords.filter((record) => record.entityId === expectedSessionId).map((record) => ({ dedupeKey: record.dedupeKey, action: record.action, entityId: record.entityId })),
             snapshot: openingSnapshot,
         }));
