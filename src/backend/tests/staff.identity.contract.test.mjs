@@ -154,7 +154,7 @@ test('SECWEB-MEMBER-01 manager identity matches canonical Wix contactId and fail
         resource: { workingHoursSchedules: [], eventsSchedule: {} },
         associatedWixIdentity: {
           identificationData: { contactId, memberId },
-          connection: { status: 'CONNECTED' },
+          connection: { status: 'DISCONNECTED' },
         },
       }];
       return {
