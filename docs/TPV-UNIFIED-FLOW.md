@@ -16,7 +16,7 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta y orquesta. La visibilidad de la página TPV es una ACL nativa de Wix Members, separada de la autorización de los WebMethods; Wix no transmite esa ACL a las llamadas backend. La ACL de página debe conceder acceso a `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`, y su asignación efectiva debe comprobarse en Wix Editor/Runtime.
+Frontend presenta y orquesta. La visibilidad de la página TPV es una ACL nativa de Wix Members, separada de la autorización de los WebMethods; Wix no transmite esa ACL a las llamadas backend. La ACL de página debe conceder acceso a `STAFF MIEMBROS ROL` y `PROPIETARIO MIEMBROS ROL`, y su asignación efectiva debe comprobarse en Wix Editor/Runtime.
 
 La autorización backend vigente distingue identidades:
 - `MEMBER`: el subject del token activo debe coincidir exactamente con el miembro actual. `wix-members-backend.currentMember.getRoles()` se consulta en servidor. STAFF se reconoce por el ID Wix inmutable `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` (el título visible no autoriza por sí solo); PROPIETARIO por el ID Wix inmutable `3a929562-bc31-46ac-8799-6daec4be5db2` (resuelve a `ADMIN`); el rol de sistema `Admin` también prevalece como manager. Los títulos sueltos no autorizan.
@@ -113,8 +113,8 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 La página TPV debe usar exclusivamente la configuración nativa de Wix Members para decidir qué miembros pueden abrirla. Los únicos roles autorizados en esa configuración son:
 
-- `ROL MIEMBROS STAFF`
-- `ROL MIEMBROS PROPIETARIO`
+- `STAFF MIEMBROS ROL`
+- `PROPIETARIO MIEMBROS ROL`
 
 No mantener listas paralelas de roles, usuarios, staff o capacidades en `internalConfig.js`, CMS, HTML ni WebMethods TPV v3.
 
