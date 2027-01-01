@@ -1,3 +1,16 @@
+export function hasPreviewCandidateLabel(diagnostics, label) {
+    const expected = String(label || "").trim().toLowerCase();
+    if (!expected || !Array.isArray(diagnostics?.frames)) return false;
+    return diagnostics.frames.some((frame) =>
+        Array.isArray(frame?.candidateLabels) &&
+        frame.candidateLabels.some((value) => {
+            const candidate = String(value || "").trim().toLowerCase();
+            return candidate === expected ||
+                (expected === "más..." && candidate === "más…");
+        })
+    );
+}
+
 export async function navigateExternalPreviewToTpv({
     targetPage,
     clickPreviewText,
