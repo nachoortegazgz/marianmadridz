@@ -28,6 +28,18 @@ const sourceText = sourceFiles.map((file) => ({
   text: readFileSync(file, "utf8")
 }));
 
+test("TPV HTML Component provides laptop single-viewport and responsive breakpoints", () => {
+  const html = readFileSync(path.join(root, "#htmlTPV.txt"), "utf8");
+  assert.match(html, /@media\s*\(min-width:\s*1100px\)\s*and\s*\(min-height:\s*700px\)/);
+  assert.match(html, /grid-template-rows:\s*48px auto auto minmax\(0,1fr\) 42px/);
+  assert.match(html, /@media\s*\(max-width:\s*1099px\)/);
+  assert.match(html, /@media\s*\(max-width:\s*640px\)/);
+  for (const id of ["catalogList", "ticketLines", "paymentMethods", "paymentAmount", "numericPad", "saveSale", "ticketX", "ticketZ", "bookingBalancesPanel"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /#saveSale\s*\{[^}]*min-height:\s*31px/s);
+});
+ 
 test("Wix Git Integration: no legacy .jsw or permissions.json files", () => {
   const all = walk(src).map((file) => path.relative(src, file).replaceAll(path.sep, "/"));
   assert.deepEqual(all.filter((file) => file.endsWith(".jsw")), []);
