@@ -1,3 +1,5 @@
+> **EVIDENCIA HISTÓRICA — 2026-12-29:** esta lectura documenta solo el preflight de aquel corte. Las frases sobre gate global cerrado/no-op describen un estado anterior y no son instrucciones vigentes. La decisión del propietario de 2027-01-01 autoriza el writer general sin latch; la aceptación de escritura Runtime sigue pendiente.
+
 # Evidencia Runtime — preflight Microsoft Graph app-only
 Fecha de ejecución declarada por el operador: 2026-12-29 12:45:43.582 UTC
 Repositorio inspeccionado: `nachoortegazgz/marianmadridz`
