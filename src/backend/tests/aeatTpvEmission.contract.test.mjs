@@ -12,7 +12,7 @@ test("AEAT TPV fiscal ledger/outbox writes are enabled only for the isolated TES
         readFile(sourceUrl, "utf8"),
         readFile(configUrl, "utf8"),
     ]);
-    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED: true/);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED: false/);
     assert.match(config, /ENVIRONMENT_MODE: "TEST_EXTERNAL"/);
     assert.match(config, /PRODUCTION_APPROVED: false/);
     assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false/);
