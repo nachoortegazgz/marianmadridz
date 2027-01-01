@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 await import("./loader.mjs");
+const { runSharePointLibraryCanary } = await import("../exports/sharePointCanaryCore.js");
 const {
     uploadAndVerifySharePointPackage,
     getSharePointConfigurationStatus,
@@ -245,6 +246,7 @@ function canonicalArtifact(sourceDomain, content = { atomic: true }) {
 
 function canonicalDeps({ domain = "bookings", conflict = false, missingFolder = false, readbackOverride = null, siteId = CANONICAL_SITE_ID } = {}) {
     const roots = {
+        documents: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/2027/01",
         bookings: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/2026/12",
         cash: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/2026/12",
         labor: "07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/12",
@@ -395,4 +397,48 @@ test("both SharePoint upload entrypoints use one shared PUT and read-back verifi
     assert.match(source.slice(packageStart, canonicalStart), /return _putAndVerifyGraphFile\(/);
     assert.match(source.slice(canonicalStart), /const verified = await _putAndVerifyGraphFile\(/);
     assert.equal((source.match(/async function _putAndVerifyGraphFile\(/g) || []).length, 1);
+});
+
+
+test("2027/01 SharePoint canary uses the real canonical Graph writer with create-only upload and SHA-256 read-back", async () => {
+    const mock = canonicalDeps({ domain: "documents" });
+    const result = await runSharePointLibraryCanary(
+        { canaryId: "PRUEBA-E2E-202701-CI01" },
+        {
+            graphDependencies: mock.deps,
+        },
+    );
+    const expectedContent = JSON.stringify({
+        schema: "MM_SHAREPOINT_LIBRARY_CANARY_V1",
+        marker: "PRUEBA",
+        canaryId: "PRUEBA-E2E-202701-CI01",
+        purpose: "Synthetic E2E write/read-back SHA-256 parity check",
+        targetLibrary: "MarianMadrid_RegistroFiscal",
+        targetPartition: "2027/01",
+    });
+    const expectedChecksum = createHash("sha256").update(expectedContent, "utf8").digest("hex");
+    assert.equal(result.status, "SUCCESS");
+    assert.equal(result.fileName, "PRUEBA-E2E-202701-CI01.json");
+    assert.equal(result.folderPath, "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/2027/01");
+    assert.equal(result.contentChecksum, expectedChecksum);
+    assert.equal(result.generalSyncDispatched, false);
+    assert.equal(result.cronDispatchPerformed, false);
+    assert.equal(mock.calls.filter((call) => call.method === "PUT").length, 1);
+    assert.ok(mock.calls.some((call) => call.method === "GET" && call.path.endsWith("/items/raw-file-1/content")));
+    const uploadCall = mock.calls.find((call) => call.method === "PUT");
+    assert.ok(uploadCall);
+    assert.ok(decodeURIComponent(uploadCall.path).includes("/08_Documentos/2027/01/PRUEBA-E2E-202701-CI01.json:/content"));
+    assert.match(uploadCall.search, /conflictBehavior=fail/);
+    assert.equal(mock.calls.some((call) => call.method === "DELETE" || call.method === "PATCH"), false);
+});
+
+test("2027/01 SharePoint canary rejects tampered Graph read-back and does not report success", async () => {
+    const mock = canonicalDeps({ domain: "documents", readbackOverride: "tampered-canary-bytes" });
+    await assert.rejects(
+        runSharePointLibraryCanary(
+            { canaryId: "PRUEBA-E2E-202701-CI02" },
+            { graphDependencies: mock.deps },
+        ),
+        { code: "C3_GRAPH_READBACK_CHECKSUM_MISMATCH" },
+    );
 });
