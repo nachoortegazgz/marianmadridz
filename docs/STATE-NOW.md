@@ -1,3 +1,38 @@
+# CORTE VIGENTE — 2027-01-02 · main 0edc1c8
+
+**Baseline GitHub verificada:** `main@0edc1c8dda6db8f92b2084cf3191dfe504035f50` (merge documental PR #2406, posterior a la implementación TPV #2405). Rama de consolidación documental en curso: `docs/reconcile-runtime-state-2027-01-02`.
+
+## Estado de aceptación
+
+- **Release: NO-GO.** No se ha autorizado publicar el sitio ni activar cobros reales, notificaciones, automatizaciones, jobs de escritura, remisiones AEAT ni E2E con mutación sobre el CMS compartido.
+- **Wix:** lectura de contexto de sitio realizada el 2027-01-02: sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado **Draft**, Editor clásico (`Editor`), Velo habilitado, zona `Europe/Madrid`, EUR; Wix Bookings instalado, Stores Catalog V3 e Invoices V1. La lectura no demuestra que el código de GitHub esté sincronizado con el Editor.
+- **TPV UI:** PR #2405 integrada (CSS responsive, sin cambios de markup/handlers/protocolo/lógica); escritorio de una vista desde 1100×640 CSS px, variante compacta 640–699 px de alto y fallback con scroll por debajo de 640 px. CI de PR SUCCESS sobre `279288d30dc0839a772b437b61e3b85e6e05a522`. **Renderizado visual Wix Preview NOT RUN**; PR #2406 documenta expresamente esa limitación.
+- **Navegación TPV Preview:** PR #2400 integrada con reintento de lookup directo de TPV tras la carrera de hidratación del menú. El workflow autenticado `wix-preview-readonly-battery.yml` aún debe repetirse con sesión válida; no declarar Runtime PASS.
+- **CMS QA:** la evidencia de PR #2402 registra vaciado con read-back de `TransaccionesTPV` (14→0), `TrazabilidadEjecuciones` (19→0), `MovimientosCaja` (1→0) y `RegistroIntegracion` (8→0), y reset de `CajaActual` al Estado Cero (`CERRADA`, importes/contadores cero). PR #2403 actualiza el read-back de los tres índices nuevos a `ACTIVE`. También constan 611 etiquetas traducidas en 14 colecciones propias, sin alterar claves ni tipos. Son evidencias fechadas del tenant, **no una nueva lectura CMS en este corte**. No inferir aislamiento: Draft y Preview comparten el CMS LIVE.
+- **AEAT:** en `src/backend/internalConfig.js` del HEAD actual están verificados `ENVIRONMENT_MODE=TEST_EXTERNAL`, `PRODUCTION_APPROVED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false` (PR #2399). Código fiscal oficial sin cambios en esta consolidación.
+- **SharePoint:** la sincronización general está autorizada por decisión previa del propietario y el latch global fue eliminado por PR #2374; no hay evidencia aquí de ejecución Runtime del cron ni de upload/read-back Graph. El dominio `executionTraces` sigue con gate independiente `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- **Reservas:** la matriz histórica conserva escrituras bloqueadas; no se ha ejecutado E2E de creación/cancelación. La invariancia dual F1/F2 permanece: dos bookings simples vinculados, mismo recurso, F2 = F1.end + exposición, sin Multiservice.
+
+## GitHub y CI verificados
+
+- PR #2397 (grafos reconciliados), #2399 (AEAT fail-closed), #2400 (navegación Preview), #2401–#2404 (evidencias operativas/CMS/autorización), #2405 (layout responsive) y #2406 (cierre documental) constan integradas.
+- HEAD `0edc1c8dda6db8f92b2084cf3191dfe504035f50`: workflows push observados: Backend offline quality gates run **53216140662 SUCCESS** y Documentation quality run **53216140700 SUCCESS**; status `Markdown local links` SUCCESS. No se observó un run push de Wix platform guards para este commit; no se afirma ese check en este SHA.
+- PR #2405: Wix platform guards **53215733240**, Documentation quality **53215733252** y Backend offline quality gates **53215733262**, todos SUCCESS sobre el head probado `279288d30dc0839a772b437b61e3b85e6e05a522`.
+- Búsqueda actual de PR abiertas: 0 resultados antes de abrir esta PR de documentación.
+
+## Siguiente secuencia segura
+
+1. Fusionar esta consolidación documental tras CI verde y verificar checks del SHA final.
+2. Repetir batería autenticada read-only TPV Preview; revisar el artefacto y no habilitar Bookings writer.
+3. Ejecutar revisión visual del layout TPV en Wix Editor Preview en 1366×768 y 1100×640, sin publicar.
+4. Antes de anotar o resetear datos de caja, volver a leer `CajaActual` y clasificar los registros; el CMS es compartido.
+5. Resolver persistencia/read-back de `human_annotation` antes de usarla como evidencia E2E.
+6. Mantener bloqueadas escrituras de reservas, cobros reales, notificaciones, jobs/writers externos y remisión AEAT hasta gates y autorización específicos.
+
+**Acciones de esta consolidación:** solo documentación GitHub. Sin mutaciones Wix/CMS, pagos, notificaciones, automatizaciones, Graph, jobs ni AEAT.
+
+---
+
 # Revalidación de estado — 2027-01-01 · SharePoint owner-authorized sync
 
 **Decisión vigente:** el propietario autoriza la sincronización incremental general Wix → Microsoft Graph → biblioteca canónica MarianMadrid_RegistroFiscal. La implementación sin latch se integró mediante PR #2374 (squash) en `main` @ `0b8a928ed736d42ed721ea5951b9af10b72b6346`. El código ya no contiene `SHAREPOINT_SYNC_CONFIG.ENABLED` ni `SHAREPOINT_SYNC_DISABLED`. Los checks pre-merge pasaron sobre el head `1262473e710a8a0bade541d60fc338f458b5d48e`. Los checks post-merge pasaron sobre `main@0b8a928ed736d42ed721ea5951b9af10b72b6346`: Backend quality gates SUCCESS (211 suites, 1.792 pass, 0 fail; run 53160821507), Wix platform guards SUCCESS (run 53160821618) y Markdown local links SUCCESS (run 53160821562).
