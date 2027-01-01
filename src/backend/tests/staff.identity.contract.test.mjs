@@ -232,7 +232,7 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard uses exact Wix member role without 
     const access = await security.getTpvStaffCollaboratorAccessContext('tpv-member-access');
     assert.equal(access.identityType, 'MEMBER');
     assert.equal(access.memberId, memberId);
-    assert.equal(access.memberRole, 'STAFF MIEMBROS ROL');
+    assert.equal(access.memberRole, 'STAFF');
     assert.equal(access.authorized, true);
     await security.requireTpvStaffCollaboratorAccess('tpv-member-staff');
     await assert.rejects(
@@ -370,7 +370,7 @@ test('SECURITY-TPV-COLLABORATOR-04 MEMBER STAFF role does not inherit manager ac
   try {
     const access = await security.requireTpvStaffCollaboratorAccess('member-staff-access');
     assert.equal(access.identityType, 'MEMBER');
-    assert.equal(access.memberRole, 'STAFF MIEMBROS ROL');
+    assert.equal(access.memberRole, 'STAFF');
     assert.equal(access.authorized, true);
     await assert.rejects(
       security.requireTpvMarianManager('member-staff-manager'),
