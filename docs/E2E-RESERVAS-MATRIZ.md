@@ -1,3 +1,18 @@
+# Revalidación de entorno — 2027-01-02 · main 3c36fbb
+
+La auditoría live más reciente confirma que Wix está en **Draft**, Editor clásico, Velo activo. El encabezado y las observaciones que indican Published en el snapshot del 2026-12-28 son históricos y quedan supersedidos. Fuente de estado y detalle: [Revalidación live y handoff operativo — 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md).
+
+- El CMS es compartido con LIVE; ?rc=test-site no aísla escrituras. Draft/Preview no es sandbox.
+- Navegación TPV #2400 integrada; el runner autenticado read-only aún no se ha ejecutado en este corte.
+- TPV responsive #2405 integrada y con CI contractual SUCCESS; visual Preview pendiente.
+- El miembro QA figura APPROVED, pero los roles personalizados y la ACL de páginas no están verificados.
+- No ejecutar workflows de escritura ni crear/cancelar reservas; la escritura E2E permanece BLOCKED. No cobros, notificaciones ni remisiones AEAT.
+- La evidencia histórica de CajaActual Estado Cero y vaciado de cuatro colecciones (PR #2402) no sustituye un read-back inmediato ni una clasificación antes de una futura mutación.
+
+**Siguiente criterio:** batería autenticada read-only en Wix Editor Preview, validación visual y verificación de ACL/roles. Solo reconsiderar E2E con escritura después de acreditar aislamiento efectivo de CMS/notificaciones y autorización específica.
+
+---
+
 # Estado vigente post-merge — 2026-12-28
 
 - PR #1840 integrada por squash en `main`, commit `4e14bcaf71eadc5a68a4f0192b5554681f76e527`.
