@@ -24,6 +24,7 @@ const rawLine = {
     appId: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
     currency: "EUR",
     tipoLinea: "SERVICIO",
+    concepto: "Servicio de prueba",
     cantidad: 1,
     precioUnitario: 10.33,
     descuentoImporte: 0,
