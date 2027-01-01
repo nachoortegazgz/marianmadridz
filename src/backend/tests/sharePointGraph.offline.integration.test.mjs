@@ -425,7 +425,10 @@ test("2027/01 SharePoint canary uses the real canonical Graph writer with create
     assert.equal(result.cronDispatchPerformed, false);
     assert.equal(mock.calls.filter((call) => call.method === "PUT").length, 1);
     assert.ok(mock.calls.some((call) => call.method === "GET" && call.path.endsWith("/items/raw-file-1/content")));
-    assert.ok(mock.calls.some((call) => call.method === "POST" && call.path.endsWith("/children")));
+    const uploadCall = mock.calls.find((call) => call.method === "PUT");
+    assert.ok(uploadCall);
+    assert.ok(decodeURIComponent(uploadCall.path).includes("/08_Documentos/2027/01/PRUEBA-E2E-202701-CI01.json:/content"));
+    assert.match(uploadCall.search, /conflictBehavior=fail/);
     assert.equal(mock.calls.some((call) => call.method === "DELETE" || call.method === "PATCH"), false);
 });
 
