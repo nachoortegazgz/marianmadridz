@@ -10,6 +10,7 @@ if [[ "$MODE" != "--check" && "$MODE" != "--apply" ]]; then
   exit 2
 fi
 command -v gh >/dev/null 2>&1 || { echo "GitHub CLI (gh) is required." >&2; exit 2; }
+command -v jq >/dev/null 2>&1 || { echo "jq is required." >&2; exit 2; }
 gh auth status >/dev/null
 
 payload="$(cat <<'JSON'
