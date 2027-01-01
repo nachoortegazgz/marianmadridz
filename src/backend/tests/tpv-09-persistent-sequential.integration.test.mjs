@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { mocks, wixDataMock } from "./loader.mjs";
 import { getItem, CONSISTENCY } from "../dataAccess.js";
 import { BUSINESS_COLLECTIONS, TPV_COLLECTIONS } from "../internalConfig.js";
-import { insertTpvEvent, queryTpvRecords, withTpvSessionLock } from "../tpv/tpvRepository.js";
-import { makeTpvPayload } from "../tpv/tpvUtils.js";
+import { queryTpvRecords } from "../tpv/tpvRepository.js";
 
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const ORDER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -123,37 +122,12 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             reason: "PRUEBA TPV-09 offline persistent flow",
             terminalId: "PRUEBA-TPV-09",
         });
-        if (opened.status !== "SUCCESS") {
-            try {
-                await withTpvSessionLock(expectedSessionId, opened.traceId, async () => insertTpvEvent(
-                    TPV_COLLECTIONS.MOVIMIENTOS_CAJA,
-                    "SESSION_OPEN:" + dayKey.year + dayKey.month + dayKey.day + ":MOVEMENT",
-                    {
-                        sessionId: expectedSessionId,
-                        movementType: "APERTURA",
-                        amountMinor: 0,
-                        paymentMethod: "EFECTIVO",
-                        reason: "PRUEBA TPV-09 offline persistent flow",
-                        status: "CONFIRMADO",
-                        createdAt: new Date(wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)?.[0]?.openedAt || Date.now()),
-                        operatorId: "WIX_MEMBER:" + MEMBER_ID,
-                        actorId: "WIX_MEMBER:" + MEMBER_ID,
-                        traceId: opened.traceId,
-                        payload: makeTpvPayload({
-                            dayKey: dayKey.year + dayKey.month + dayKey.day,
-                            openingCashMinor: 0,
-                            openingSessionId: expectedSessionId,
-                            operatorId: "WIX_MEMBER:" + MEMBER_ID,
-                            operatorResourceId: null,
-                            traceId: opened.traceId,
-                        }),
-                    }
-                ));
-            } catch (diagnosticError) {
-                throw new Error("SESSION_OPEN_DIAGNOSTIC:" + String(diagnosticError?.code || diagnosticError?.message || diagnosticError));
-            }
-        }
-        assert.equal(opened.status, "SUCCESS", JSON.stringify(opened));
+        assert.equal(opened.status, "SUCCESS", JSON.stringify({
+            opened,
+            cajaActual: wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL) || [],
+            movimientosCaja: wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || [],
+            controlOperativo: wixDataMock._store.get("ControlOperativo") || [],
+        }));
         const sessionId = opened.data.sessionId;
         assert.equal(sessionId, expectedSessionId);
 
