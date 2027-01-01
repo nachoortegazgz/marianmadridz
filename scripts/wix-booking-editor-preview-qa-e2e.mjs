@@ -18,7 +18,8 @@ assert.equal(process.env.WIX_BOOKING_QA_WRITE_AUTHORIZED, "true", "BOOKING_SHARE
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(storageStatePath, "WIX_BOOKING_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(expectedMemberName, "WIX_BOOKING_QA_EXPECTED_MEMBER_NAME_REQUIRED");
-assert.ok(!humanAnnotation || (humanAnnotation.length >= 3 && humanAnnotation.length <= 200), "WIX_BOOKING_QA_HUMAN_ANNOTATION_TOO_SHORT_OR_TOO_LONG");
+assert.ok(/^PRUEBA-\d{8}-[A-Z0-9-]{7,32}$/.test(humanAnnotation), "BOOKING_QA_HUMAN_ANNOTATION_PRUEBA_MARKER_REQUIRED");
+assert.ok(humanAnnotation.length <= 200, "BOOKING_QA_HUMAN_ANNOTATION_TOO_LONG");
 
 function validateEditorPreviewUrl(value, label) {
     const url = new URL(value);
