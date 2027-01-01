@@ -1,4 +1,4 @@
-> **Snapshot histórico:** este handoff refleja el corte post PR #2310/#2308 (HEAD `bbc9f084...`). El estado actual y las decisiones posteriores están en [STATE-NOW](STATE-NOW.md) y [REALITY](../REALITY.md). En particular, el gate SharePoint default-off fue restablecido por PR #2337; no ejecutar las decisiones históricas de #2308 como estado vigente.
+> **Snapshot histórico:** este handoff refleja el corte post PR #2310/#2308 (HEAD `bbc9f084...`). El estado actual y las decisiones posteriores están en [STATE-NOW](STATE-NOW.md) y [REALITY](../REALITY.md). En particular, la decisión de PR #2337 (default-off) fue supersedida por autorización explícita del propietario el 2027-01-01; el writer general opera sin latch global. Consultar STATE-NOW para aceptación Runtime.
 
 # HANDOFF OPERATIVO — 2026-12-31 · CORTE POST PR #2310 / #2308
 
@@ -13,7 +13,7 @@
 ## Trabajo consolidado
 - TPV #2310: ACL nativa Wix como único filtro de acceso/visibilidad de página; HTML sin gating de rol/capacidad. Guards de WebMethods permanecen en backend; precondiciones operativas de sesión/quote/importe siguen aplicando.
 - TPV #2309: teclado numérico accesible, interfaz táctil modular y conciliación contractual.
-- SharePoint #2308: retirado el gate global `SHAREPOINT_SYNC_CONFIG.ENABLED`; cron horario delega en runner incremental. Se mantienen privacidad/proyección, permisos Graph, lock, idempotencia, CAS y gate independiente `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- SharePoint: writer general sin latch global; cron horario delega en runner incremental, autorizado por el propietario el 2027-01-01. Se mantienen privacidad/proyección, permisos Graph, lock, idempotencia, CAS y gate independiente `EXECUTION_TRACES_SYNC_ENABLED=false`.
 - No se ejecutaron cobros, devoluciones, cierres Z, sincronización Graph real, cambios ACL/secretos, automatizaciones ni publicación Wix en esta fase.
 
 ## Validación externa
