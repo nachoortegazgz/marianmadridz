@@ -6,7 +6,7 @@ import { AEAT_SCHEMA_SET_VERSION, AEAT_SCHEMA_BUNDLE_SHA256 } from "backend/aeat
 import { logger } from "backend/logger";
 import { getSecretValue } from "backend/secretAccess";
 import { SECRETS } from "backend/mmSecrets";
-import { AEAT_EXTERNAL_COMMUNICATIONS_ENABLED } from "backend/internalConfig";
+import { AEAT_ENVIRONMENT_CONFIG, AEAT_EXTERNAL_COMMUNICATIONS_ENABLED } from "backend/internalConfig";
 
 const LEDGER = "AeatFiscalLedger";
 const OUTBOX = "AeatFiscalOutbox";
@@ -15,8 +15,13 @@ const GATEWAY_HOST_SUFFIXES = Object.freeze([".onrender.com", ".up.railway.app"]
 const log = logger;
 
 function assertAeatExternalCommunicationsEnabled() {
-    if (AEAT_EXTERNAL_COMMUNICATIONS_ENABLED !== true) {
-        throw new Error("AEAT_EXTERNAL_COMMUNICATIONS_DISABLED");
+    if (AEAT_EXTERNAL_COMMUNICATIONS_ENABLED !== true ||
+        AEAT_ENVIRONMENT_CONFIG.AEAT_EXTERNAL_COMMUNICATIONS_ENABLED !== true ||
+        (AEAT_ENVIRONMENT_CONFIG.ENVIRONMENT_MODE === "PRODUCTION" &&
+            AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED !== true)) {
+        const error = new Error("AEAT_EXTERNAL_COMMUNICATIONS_DISABLED");
+        error.code = "AEAT_EXTERNAL_COMMUNICATIONS_DISABLED";
+        throw error;
     }
 }
 

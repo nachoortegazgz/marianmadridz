@@ -341,9 +341,10 @@ test("TPV records external payments only after confirmation and keeps AEAT write
     assert.match(nativeCommerce, /This operation does not collect or authorize money/);
     assert.match(nativeCommerce, /TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED/);
     assert.match(writeContract, /externalPaymentConfirmed !== true/);
-    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED = false/);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED: true/);
     assert.match(emission, /AEAT_TPV_FISCAL_WRITES_DISABLED/);
-    assert.doesNotMatch(emission, /wix\.request|fetch\(|qrCode|qrUrl/i);
+    assert.match(emission, /buildVerifactuQrUrl|qrUrl/);
+    assert.doesNotMatch(emission, /wix\.request|fetch\(/i);
 });
 
 
