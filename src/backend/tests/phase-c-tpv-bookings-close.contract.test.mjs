@@ -22,6 +22,7 @@ const sale = {
 const rawLine = {
     itemId: "a0a75e2a-e194-437b-b8b3-64225a29b6c3",
     appId: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
+    currency: "EUR",
     tipoLinea: "SERVICIO",
     cantidad: 1,
     precioUnitario: 10.33,
