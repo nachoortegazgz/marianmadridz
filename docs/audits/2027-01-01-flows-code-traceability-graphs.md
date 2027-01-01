@@ -288,3 +288,43 @@ El baseline de los grafos de las secciones 1–11 sigue siendo el SHA indicado a
 - La familia de autorización legacy sigue consumida por `security.web.js` y módulos de staff/operativa; el contexto TPV por roles MEMBER/USER es específico. No hacer una sustitución masiva por similitud de nombres.
 - La búsqueda de referencias a `StoreCatalog/Products` no encontró consumidores en código fuente actual; la app usa Stores V3. Las colecciones legacy son gestionadas por Wix y no se borran desde el repositorio. La autoridad de catálogo/inventario del código sigue siendo Stores V3.
 - `accountingLedger.js` y `aeatFiscalLedger.js` conservan dominios distintos deliberadamente. No unificar ni migrar registros históricos entre ellos.
+
+
+---
+
+## Addendum de revalidación — 2027-01-02
+
+**HEAD actual contrastado:** `main@0edc1c8dda6db8f92b2084cf3191dfe504035f50`. Los grafos de este documento siguen siendo una trazabilidad estática cuya inspección base es `b496b19cf7e122a4da1463a7bc78b2393255eb68`; este addendum registra cambios posteriores relevantes y evita presentar el baseline anterior como HEAD actual.
+
+### Cambios posteriores que afectan a los circuitos
+
+| PR / merge | Cambio contrastado | Impacto sobre el grafo / aceptación |
+|---|---|---|
+| #2399 / `b68765ed24ca5d97a559f07abaf1347ca339e18b` | `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; comunicaciones externas y aprobación de producción siguen false; `TEST_EXTERNAL`. | Refuerza el cierre fail-closed de la frontera fiscal. No se modifica el código oficial AEAT ni se habilita remisión. |
+| #2400 / `cd3fbb62685803ac921e4a917ab297dd9f63888d` | Reintento de navegación directa TPV tras carrera de hidratación del menú Preview, con tests. | Mejora el runner/flujo de QA; no demuestra que se haya repetido la navegación en Runtime. |
+| #2401–#2403 | Revalidación documental y evidencia CMS; cuatro colecciones de registro vaciadas con read-back, CajaActual Estado Cero, etiquetas y tres índices finalmente ACTIVE. | Evidencia del tenant fechada 2027-01-01; no confundir con una lectura nueva ni con aislamiento CMS. |
+| #2404 / `3c0b2efd3cdb944b5c5330d419ba53806f31dd29` | Cierre documental de auditoría de identidad y autorización TPV; los contratos USER/MEMBER ya estaban en main según esa revisión. | No añade nueva prueba de ACL efectiva ni autorización Runtime. |
+| #2405 / `5ab6ed845fbf29184128348c39fad1b1da943534` | CSS-only para viewport de portátil 1100×640 y variante compacta 640–699 px; tests contractuales. | No altera nodos de negocio del grafo TPV. La validación visual en Wix Preview permanece pendiente. |
+| #2406 / `0edc1c8dda6db8f92b2084cf3191dfe504035f50` | Cierre documental de implementación estética y checklist visual. | Confirma el límite CI offline ≠ renderizado Runtime. |
+
+### Estado externo revalidado
+
+- Wix GetSiteContext consultado el 2027-01-02: sitio Draft, Editor clásico, Velo enabled, Bookings instalado, Stores V3, Invoices V1, Europe/Madrid y EUR.
+- PR #2405 tiene los tres workflows requeridos SUCCESS sobre su SHA de head. En el HEAD actual `0edc1c8...` se observaron Backend offline quality gates y Documentation quality SUCCESS; el status Markdown local links es SUCCESS. No se observó Wix platform guards ejecutado por push sobre ese HEAD.
+- La corrección del read-back de apertura TPV por `dedupeKey` ya estaba integrada antes del baseline de este grafo (PR #2393 corregida y documentada en PR #2397); el contrato de read-back y TPV-09 offline siguen sin acreditar Wix Runtime.
+- El estado Draft no convierte el CMS en sandbox. La matriz E2E de reservas debe leerse con el addendum actual de `docs/E2E-RESERVAS-MATRIZ.md`; las instrucciones de Published de su snapshot 2026-12-28 son históricas.
+
+### Matriz de aceptación actualizada
+
+| Circuito | Estado actualizado |
+|---|---|
+| G-01 Seguridad backend | Contratos de identidad/rol inspeccionados y documentados; ACL efectiva y prueba USER/MEMBER Runtime pendientes. |
+| G-02/G-03 Reservas simple/dual | Código y pruebas offline localizadas; escritura/read-back E2E en Bookings V2 no ejecutada y bloqueada por CMS compartido. |
+| G-04 Compensación/replay/concurrencia | No elevar a PASS Runtime; suites offline deben ejecutarse sobre SHA actual para nueva evidencia. |
+| G-05/G-06 TPV venta/apertura | Read-back apertura corregido en main; TPV-09 cubre WebMethod y flujo secuencial con dobles locales; Runtime Wix no ejecutado. |
+| G-07 X/Z | Contratos y lógica localizados; Runtime no ejecutado. |
+| G-08 Roles y autorización | Contratos en main; tenant ACL y autorización real aún no comprobados. |
+| G-09 SharePoint | Writer general autorizado e integrado; cron, secretos/grants efectivos y upload/read-back Runtime no comprobados. |
+| G-10 AEAT | Gates fail-closed verificados en código; remisión externa no habilitada ni ejecutada. |
+
+**Criterio de cierre de esta auditoría:** CI SUCCESS no equivale a Runtime, y Runtime read-only no equivale a E2E con escrituras. No ejecutar mutaciones de CMS, cobros, notificaciones, SharePoint Graph, jobs ni AEAT como parte de esta actualización documental.
