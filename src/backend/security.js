@@ -157,6 +157,7 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
     const staff = await findStaffByResourceId(candidate.resourceId, traceId, { fresh: true });
     if (!staff ||
         staff.resourceId !== candidate.resourceId ||
+        staff.contactId !== contactId ||
         staff.memberId !== currentMemberId) {
         log.warn("Bookings resource identity mismatch", {
             traceId,
