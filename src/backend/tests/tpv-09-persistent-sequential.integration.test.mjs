@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mocks, wixDataMock } from "./loader.mjs";
 import { getItem, CONSISTENCY } from "../dataAccess.js";
 import { BUSINESS_COLLECTIONS, TPV_COLLECTIONS } from "../internalConfig.js";
-import { queryTpvRecords } from "../tpv/tpvRepository.js";
+import { queryTpvRecords, readTpvCajaSnapshot } from "../tpv/tpvRepository.js";
 
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const ORDER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -122,11 +122,18 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             reason: "PRUEBA TPV-09 offline persistent flow",
             terminalId: "PRUEBA-TPV-09",
         });
+        const [sessionRecords, movementRecords, auditRecords, openingSnapshot] = await Promise.all([
+            queryTpvRecords(TPV_COLLECTIONS.SESIONES_CAJA),
+            queryTpvRecords(TPV_COLLECTIONS.MOVIMIENTOS_CAJA),
+            queryTpvRecords(TPV_COLLECTIONS.AUDITORIA),
+            readTpvCajaSnapshot(),
+        ]);
         assert.equal(opened.status, "SUCCESS", JSON.stringify({
             opened,
-            cajaActual: wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL) || [],
-            movimientosCaja: wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || [],
-            controlOperativo: wixDataMock._store.get("ControlOperativo") || [],
+            sessions: sessionRecords.map((record) => ({ sessionId: record.sessionId, status: record.status, openingCashMinor: record.openingCashMinor })),
+            movements: movementRecords.filter((record) => record.sessionId === expectedSessionId).map((record) => ({ id: record._id, idempotencyKey: record.idempotencyKey, movementType: record.movementType, amountMinor: record.amountMinor, paymentMethod: record.paymentMethod })),
+            audits: auditRecords.filter((record) => record.entityId === expectedSessionId).map((record) => ({ dedupeKey: record.dedupeKey, action: record.action, entityId: record.entityId })),
+            snapshot: openingSnapshot,
         }));
         const sessionId = opened.data.sessionId;
         assert.equal(sessionId, expectedSessionId);
