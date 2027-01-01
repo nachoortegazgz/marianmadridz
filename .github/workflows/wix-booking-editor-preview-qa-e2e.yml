@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       human_annotation:
-        description: "Anotación manual opcional del operador para identificar la reserva de prueba"
+        description: "Marcador PRUEBA obligatorio para identificar la reserva sintética de QA"
         required: true
         type: string
       authorize_shared_cms_write:
