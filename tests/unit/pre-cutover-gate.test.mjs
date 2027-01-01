@@ -4,7 +4,6 @@ import { evaluatePreCutoverGate } from "../../scripts/ops/pre-cutover-gate.mjs";
 
 const validSources = {
   internalConfig: `
-    export const SHAREPOINT_SYNC_CONFIG = Object.freeze({ ENABLED: false });
     export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
     export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
       DEFAULT_ENVIRONMENT: "TEST_EXTERNAL",
@@ -26,14 +25,13 @@ test("strict gate passes only when every code invariant is explicit and safe", (
   }), { pass: true, failures: [] });
 });
 
-test("strict gate blocks missing SharePoint, booking zero-deposit and universal channel policies", () => {
+test("strict gate blocks missing AEAT and booking zero-deposit and universal channel policies", () => {
   const result = evaluatePreCutoverGate({
     cutoverDate: "2026-12-31", today: "2026-12-31",
     sources: { ...validSources, internalConfig: "export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;" },
   });
   assert.equal(result.pass, false);
   assert.deepEqual(result.failures, [
-    "SHAREPOINT_SYNC_ENABLED_FALSE_NOT_DECLARED",
     "AEAT_PRODUCTION_APPROVAL_NOT_FALSE",
     "AEAT_TEST_EXTERNAL_ONLY_NOT_DECLARED",
     "DEPOSIT_POLICY_FREE_ZERO_NOT_EXPLICIT",
@@ -41,6 +39,13 @@ test("strict gate blocks missing SharePoint, booking zero-deposit and universal 
   ]);
 });
 
+test("strict gate rejects a reintroduced global SharePoint sync latch", () => {
+  const result = evaluatePreCutoverGate({
+    cutoverDate: "2026-12-31", today: "2026-12-31",
+    sources: { ...validSources, internalConfig: validSources.internalConfig + '\nexport const SHAREPOINT_SYNC_CONFIG = Object.freeze({ ENABLED: false });' },
+  });
+  assert.deepEqual(result.failures, ["SHAREPOINT_GLOBAL_SYNC_LATCH_PRESENT"]);
+});
 test("strict gate blocks synthetic trace backdoors", () => {
   const result = evaluatePreCutoverGate({
     cutoverDate: "2026-12-31", today: "2026-12-31",
