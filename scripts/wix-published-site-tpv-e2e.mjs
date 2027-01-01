@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
 import { validateTpvSharedCmsWriteAuthorization } from "./wix-tpv-write-authorization.mjs";
-import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl } from "./wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl } from "./wix-preview-tpv-navigation.mjs";
 
 function safeUrl(value) {
     try {
@@ -806,7 +806,24 @@ async function run() {
     report.tpvPageHttpStatus = containerResponse.status();
 
     if (runtimeTarget === "preview" && editorPreviewTarget) {
-        assert.equal(page.url(), startUrl.href, "WIX_PREVIEW_CONTAINER_URL_CHANGED");
+        phase = "tpv-editor-authentication";
+        try {
+            assertPreviewContainerUrl(page.url(), startUrl.href);
+        } catch (error) {
+            if (error?.code === "WIX_PREVIEW_AUTH_REQUIRED") {
+                report.authenticationFailure = "WIX_SIGNIN_REDIRECT";
+                report.authenticatedBrowser = false;
+                report.browserAuthenticationDiagnostics = {
+                    ...report.browserAuthenticationDiagnostics,
+                    established: false,
+                    reason: "WIX_SIGNIN_REDIRECT",
+                    redirectTarget: safeUrl(page.url()),
+                };
+                await persistReport();
+            }
+            throw error;
+        }
+        phase = "tpv-page-navigation";
         frame = await navigateExternalPreviewToTpv(page);
         report.previewNavigation = {
             topLevelUrl: new URL(page.url()).origin + new URL(page.url()).pathname,
@@ -1882,6 +1899,16 @@ try {
     await inspectOwnedE2eSessionAfterFailure();
     if (report.result !== "BLOCKED") report.result = "FAIL";
     report.failedPhase = phase;
+    if (error?.code === "WIX_PREVIEW_AUTH_REQUIRED") {
+        report.authenticationFailure = "WIX_SIGNIN_REDIRECT";
+        report.authenticatedBrowser = false;
+        report.browserAuthenticationDiagnostics = {
+            ...report.browserAuthenticationDiagnostics,
+            established: false,
+            reason: "WIX_SIGNIN_REDIRECT",
+            redirectTarget: safeUrl(page?.url()),
+        };
+    }
     report.error = {
         code: error?.code || "TPV_PUBLISHED_SITE_E2E_FAILED",
         message: String(error?.message || error).slice(0, 1000),
