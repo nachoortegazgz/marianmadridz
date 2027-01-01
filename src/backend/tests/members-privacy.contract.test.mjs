@@ -42,7 +42,7 @@ test("MEMBERS-PRIVACY-03 native Wix system collection ANYONE ACL is not treated 
         "utf8",
     );
     assert.match(docs, /Members\/FullData[\s\S]*read=ANYONE/);
-    assert.match(docs, /ANYONE[\s\S]*does not prove[\s\S]*field-level redaction/i);
+    assert.match(docs, /ANYONE[\s\S]*no demuestra[\s\S]*redacción por campo/i);
     assert.match(docs, /anonymous Runtime[\s\S]*authenticated Runtime/i);
 });
 
