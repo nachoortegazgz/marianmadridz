@@ -827,6 +827,9 @@ const createEcomNamespaceMock = (namespaceName) => new Proxy({}, {
 });
 export const taxCalculation = createEcomNamespaceMock("taxCalculation");
 export const taxSettings = createEcomNamespaceMock("taxSettings");
+export const manualTaxMappings = createEcomNamespaceMock("manualTaxMappings");
+export const taxGroups = createEcomNamespaceMock("taxGroups");
+export const taxRegions = createEcomNamespaceMock("taxRegions");
 export const orderBilling = createEcomNamespaceMock("orderBilling");
 export const ordersSettings = createEcomNamespaceMock("ordersSettings");
 export const abandonedCheckouts = new Proxy({}, {
