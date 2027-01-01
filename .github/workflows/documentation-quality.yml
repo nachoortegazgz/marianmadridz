@@ -68,12 +68,12 @@ jobs:
         run: node scripts/check-markdown-links.mjs
 
       - name: Publish required commit status
-        if: always() && github.event_name == 'pull_request'
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STATUS_STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
           STATUS_CONTEXT: "Markdown local links"
-          TARGET_SHA: ${{ github.event.pull_request.head.sha }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           payload="$(node -e 'process.stdout.write(JSON.stringify({state: process.env.STATUS_STATE, context: process.env.STATUS_CONTEXT, description: process.env.STATUS_CONTEXT + " " + process.env.STATUS_STATE, target_url: process.env.TARGET_URL}))')"
