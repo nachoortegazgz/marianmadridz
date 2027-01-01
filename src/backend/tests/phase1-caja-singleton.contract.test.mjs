@@ -30,7 +30,8 @@ test("PHASE1-TPV-01 authorization errors remain generic and never request reconc
 
 test("PHASE1-TPV-02 retired caja tombstones and their dedicated flag are removed", async () => {
     const [config, cajas] = await Promise.all([source("internalConfig.js"), source("cajas.web.js")]);
-    assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED: true/);
+    assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false/);
     assert.doesNotMatch(config, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED/);
     for (const symbol of ["registerManualTransaction", "registerBookingPayment", "_legacyFiscalWriterDisabled", "getMovimientoByBooking"]) {
         assert.doesNotMatch(cajas, new RegExp(symbol));
