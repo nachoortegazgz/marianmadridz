@@ -47,7 +47,7 @@ test("Wix Preview TPV navigation falls back to Más only when direct TPV is not 
         onDirectLookupFailure: (error) => { directFailure = error; },
     });
 
-    assert.deepEqual(calls.map(({ label }) => label), ["TPV", "Más...", "TPV"]);
+    assert.deepEqual(calls.map(({ label }) => label), ["TPV", "Más..."]);
     assert.equal(calls[0].timeout, 2500);
     assert.equal(directFailure.code, "WIX_PREVIEW_MENU_ITEM_NOT_FOUND");
     assert.equal(directFailure.label, "TPV");
