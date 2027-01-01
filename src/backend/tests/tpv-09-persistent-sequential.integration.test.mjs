@@ -151,6 +151,8 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             medioPago: null,
             requiresReconciliation: false,
             createdAt: new Date(),
+            recordTimestamp: new Date(),
+            requestFingerprint: "a".repeat(64),
             operatorId: "WIX_MEMBER:" + MEMBER_ID,
             traceId: "PRUEBA-TPV-09-SEQUENTIAL",
         }]);
