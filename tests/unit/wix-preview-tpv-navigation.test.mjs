@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { navigateExternalPreviewToTpv, buildTpvPageUrl } from "../../scripts/wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl } from "../../scripts/wix-preview-tpv-navigation.mjs";
 
 function missingItem(label) {
     return Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label), {
@@ -92,4 +92,40 @@ test("TPV URL builder does not add Test Site markers to Published navigation", (
     const result = buildTpvPageUrl({ tpvPagePath: "/tpv", startUrl, runtimeTarget: "published" });
     assert.equal(result.href, "https://www.marianmadrid.es/tpv");
     assert.equal(result.search, "");
+});
+
+test("Editor Preview authentication redirects to Wix sign-in with a specific actionable error", () => {
+    assert.throws(
+        () => assertPreviewContainerUrl(
+            "https://users.wix.com/signin?redirectTo=https%3A%2F%2Fexample.test%2Fpreview&token=secret",
+            "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/id"
+        ),
+        (error) => {
+            assert.equal(error.code, "WIX_PREVIEW_AUTH_REQUIRED");
+            assert.match(error.message, /WIX_TPV_STORAGE_STATE_JSON/);
+            assert.doesNotMatch(error.message, /secret|redirectTo/);
+            return true;
+        }
+    );
+});
+
+test("Editor Preview container URL is preserved when Wix does not redirect", () => {
+    const originalUrl = "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/id?metaSiteId=site";
+    assert.equal(assertPreviewContainerUrl(originalUrl, originalUrl), true);
+    assert.equal(originalUrl, "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/id?metaSiteId=site");
+});
+
+test("Editor Preview navigation errors remain distinct from authentication redirects", () => {
+    assert.throws(
+        () => assertPreviewContainerUrl(
+            "https://unexpected.example/path?token=secret",
+            "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/id"
+        ),
+        (error) => {
+            assert.equal(error.code, "WIX_PREVIEW_CONTAINER_URL_CHANGED");
+            assert.ok(error.message.includes("unexpected.example"));
+            assert.doesNotMatch(error.message, /secret/);
+            return true;
+        }
+    );
 });
