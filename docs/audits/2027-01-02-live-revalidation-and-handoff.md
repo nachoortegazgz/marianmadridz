@@ -1,3 +1,20 @@
+# Addendum post-merge — 2027-01-02 · main 54e09f4
+
+El HEAD vigente de `main` es `54e09f413344663821cd6dfaaf788c48e19644b0`, tras PR #2408 y #2410. El contenido de la auditoría live de abajo corresponde a la lectura de conectores efectuada el 2027-01-02 y sigue siendo la evidencia de tenant; los merges posteriores #2408/#2410 fueron exclusivamente documentales y no modificaron Wix, CMS, SharePoint ni configuración.
+
+## CI verificada
+- PR #2408: head `c676c6ba04c5fe3e1ee08f63d9994bba48cf003f`; Backend 53217274287, platform-guards 53217274273 y Documentation 53217274276 SUCCESS.
+- Post-merge #2408: `main@3c36fbb...`; Backend 53217432712 y Documentation 53217432617 SUCCESS.
+- PR #2410: head `64a34fdd094e474a9d6749a2a41009300b5dea31`; Backend 53217667974, platform-guards 53217668020 y Documentation 53217667816 SUCCESS.
+- Post-merge #2410: `main@54e09f4...`; Backend 53217832970 y Documentation 53217832943 SUCCESS.
+- Wix platform guards se ejecutó y pasó en ambas PR; no se disparó en los pushes posteriores porque ambos merges fueron solo documentales y el workflow restringe los paths de push. El status publicado en el HEAD actual es Markdown local links SUCCESS; no inventar un status platform-guards en ese SHA.
+
+PR #2409 y #2411 se cerraron sin merge por solapamiento/divergencia. Sus cambios útiles quedaron consolidados en #2408 y #2410 y el handoff/STATE-NOW se refresca en esta actualización.
+
+**Estado Runtime no cambia:** Wix sigue Draft; no se ejecutó batería Preview autenticada ni revisión visual, no se hicieron escrituras CMS/Bookings/TPV, no se publicaron páginas ni se ejecutaron writers Graph o remisiones AEAT. RELEASE sigue **NO-GO**.
+
+---
+
 # Revalidación live y handoff operativo — 2027-01-02
 
 ## 1. Alcance y método
