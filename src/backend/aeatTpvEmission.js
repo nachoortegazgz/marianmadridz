@@ -3,12 +3,32 @@ import { getFiscalIssuerConfig } from "backend/secretAccess";
 import { isValidNifOrEuVat } from "backend/validation";
 import { buildAeatSnapshotFromTpv } from "backend/aeatWixAdapter";
 import { buildAeatAltaRecordXml } from "backend/aeatRecordBuilder";
+import { buildVerifactuQrUrl } from "backend/aeatQr";
 import { appendAeatFiscalRecordFromBuilder } from "backend/aeatFiscalLedger";
 import { logger } from "backend/logger";
 import { resolveAeatMadridIssueDate, resolveAeatTpvInvoiceType } from "backend/aeatTpvEmissionCore";
 
 function deferred(code, traceId, extra = {}) {
     return Object.freeze({ status: "DEFERRED", code, traceId, ...extra });
+}
+
+function skippedMissingIssuerConfig(code, traceId, transactionId) {
+    const safeCode = /^[A-Z0-9_]{3,80}$/.test(String(code || ""))
+        ? String(code) : "AEAT_FISCAL_CONFIG_UNAVAILABLE";
+    logger.error("AEAT TPV fiscal emission skipped: issuer configuration unavailable", {
+        traceId,
+        transactionId,
+        status: "SKIPPED_MISSING_ISSUER_CONFIG",
+        errorCode: safeCode,
+        environment: "TEST_EXTERNAL",
+    });
+    return Object.freeze({
+        status: "SKIPPED_MISSING_ISSUER_CONFIG",
+        code: safeCode,
+        traceId,
+        ledgerPersisted: false,
+        externalCommunications: false,
+    });
 }
 
 
@@ -58,7 +78,7 @@ export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
     try {
         config = await getFiscalIssuerConfig(traceId);
     } catch (error) {
-        return deferred(String(error?.code || "AEAT_FISCAL_CONFIG_UNAVAILABLE"), traceId);
+        return skippedMissingIssuerConfig(error?.code, traceId, id);
     }
 
     const generatedAt = new Date().toISOString();
@@ -107,6 +127,19 @@ export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
                     });
                 }
                 const invoice = { ...mapped.aeat.invoice, number: invoiceNumber };
+                const qrIssueDate = date.issueDate.split("-").reverse().join("-");
+                const qrUrl = buildVerifactuQrUrl({
+                    issuerTaxId: mapped.aeat.issuer.taxId,
+                    invoiceNumber,
+                    issueDate: qrIssueDate,
+                    totalAmount: Number(saleRecord.totalVentaMinor) / 100,
+                    environment: "TEST_EXTERNAL",
+                });
+                const qrPayload = Object.freeze({
+                    mode: "PREVERIFACTU",
+                    environment: "TEST_EXTERNAL",
+                    url: qrUrl,
+                });
                 const xml = buildAeatAltaRecordXml({
                     environment: "TEST_EXTERNAL",
                     canonicalSnapshot: mapped.snapshot,
@@ -121,7 +154,7 @@ export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
                 return {
                     recordType: "ALTA",
                     ledgerRecordId: "AEAT_LEDGER_" + id,
-                    snapshot: mapped.snapshot,
+                    snapshot: { ...mapped.snapshot, qrPayload },
                     aeatHashFields: {
                         issuerTaxId: mapped.aeat.issuer.taxId,
                         invoiceNumber,
