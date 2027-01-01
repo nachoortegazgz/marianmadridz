@@ -15,7 +15,7 @@
 ## GitHub y CI
 
 - HEAD 3c36fbb es un commit documental de revalidación live posterior a 6f9a0bc; no modifica lógica funcional.
-- En la revalidación actual se observa Documentation quality SUCCESS (run 53217432617) y status Markdown local links SUCCESS. Backend offline quality gates push run 53217432712 estaba IN_PROGRESS al redactar este corte; consultar su resultado antes de atribuir PASS al HEAD. Wix platform guards no se observó en este evento push documental.
+- En la revalidación actual se observa Documentation quality SUCCESS (run 53217432617) y status Markdown local links SUCCESS. Backend offline quality gates push run 53217432712 terminó SUCCESS. Wix platform guards no se observó en este evento push documental.
 - La PR documental anterior #2409 pasó sus tres checks, pero fue cerrada sin merge al avanzar main concurrentemente y producir conflictos de solapamiento. Su sustituta se abrirá desde el HEAD actual para preservar la auditoría live más reciente.
 
 ## Siguiente acción segura
