@@ -41,11 +41,11 @@ test("TPV MEMBER staff role is authorized without a Bookings Staff mapping", asy
 });
 
 test("TPV MEMBER owner role is authorized for staff and manager operations", async () => {
-    setMemberRole({ title: "ROL MIEMBROS PROPIETARIO" });
+    setMemberRole({ _id: "3a929562-bc31-46ac-8799-6daec4be5db2", title: "PROPIETARIO MIEMBROS ROL" });
     try {
         const context = await getTpvStaffCollaboratorAccessContext("tpv-member-owner");
         assert.equal(context.authorized, true);
-        assert.equal(context.memberRole, "ROL MIEMBROS PROPIETARIO");
+        assert.equal(context.memberRole, "ADMIN");
         await requireTpvStaffCollaboratorAccess("tpv-member-owner-guard");
         assert.equal(await requireTpvMarianManager("tpv-member-owner-manager"), true);
     } finally {
@@ -158,7 +158,7 @@ function setUserIdentity(userId) {
     };
 }
 
-function mockConnectedStaff(userId, resourceId = STYLIST_RESOURCE_ID) {
+function mockConnectedStaff(userId, resourceId = STYLIST_RESOURCE_ID, connectionStatus = "CONNECTED") {
     mocks.sdk["bookings::staffMembers"] = {
         queryStaffMembers: async () => ({
             staffMembers: [{
@@ -167,7 +167,7 @@ function mockConnectedStaff(userId, resourceId = STYLIST_RESOURCE_ID) {
                 name: "Connected collaborator",
                 serviceProvider: true,
                 associatedWixIdentity: {
-                    connection: { status: "CONNECTED" },
+                    connection: { status: connectionStatus },
                     identificationData: { wixUserId: userId },
                 },
                 resource: {},
@@ -213,7 +213,7 @@ test("TPV developer USER is rejected when the Wix token belongs to another site"
     }
 });
 
-test("TPV USER is authorized only by exact CONNECTED Bookings identity and explicit website role", async () => {
+test("TPV USER is authorized by exact Bookings identity and explicit website role", async () => {
     const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     setUserIdentity(userId);
     mockConnectedStaff(userId, STYLIST_RESOURCE_ID);
@@ -239,7 +239,27 @@ test("TPV USER is authorized only by exact CONNECTED Bookings identity and expli
     }
 });
 
-test("TPV USER connected ESTILISTA receives staff capabilities only", async () => {
+test("TPV USER with DISCONNECTED Bookings identity is authorized by exact wixUserId and allowed website role", async () => {
+    const userId = "98989898-9898-4989-8989-989898989898";
+    setUserIdentity(userId);
+    mockConnectedStaff(userId, STYLIST_RESOURCE_ID, "DISCONNECTED");
+    staffDirectory.invalidateStaffCache();
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-disconnected-staff");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, true);
+        assert.equal(context.wixUserId, userId);
+        assert.equal(context.roleWebsite, "ESTILISTA");
+        assert.equal(context.resourceId, STYLIST_RESOURCE_ID);
+        await requireTpvStaffCollaboratorAccess("tpv-user-disconnected-staff-guard");
+    } finally {
+        delete mocks.sdk["bookings::staffMembers"];
+        staffDirectory.invalidateStaffCache();
+        reset();
+    }
+});
+
+test("TPV USER ESTILISTA receives staff capabilities only", async () => {
     const userId = "12121212-1212-4212-8212-121212121212";
     setUserIdentity(userId);
     mockConnectedStaff(userId, STYLIST_RESOURCE_ID);
@@ -263,7 +283,7 @@ test("TPV USER connected ESTILISTA receives staff capabilities only", async () =
     }
 });
 
-test("TPV USER connected ADMIN resource receives manager capabilities", async () => {
+test("TPV USER ADMIN resource receives manager capabilities", async () => {
     const userId = "13131313-1313-4313-8313-131313131313";
     setUserIdentity(userId);
     mockConnectedStaff(userId, ADMIN_RESOURCE_ID);
@@ -304,7 +324,7 @@ test("TPV USER manager access requires explicit ADMIN Bookings resource mapping"
     }
 });
 
-test("TPV USER cannot inherit Wix STAFF or Admin roles without a connected Bookings mapping", async () => {
+test("TPV USER cannot inherit Wix STAFF or Admin roles without a Bookings mapping", async () => {
     const userId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
     setUserIdentity(userId);
     mocks.memberRoles._roles = [
@@ -367,7 +387,7 @@ test("TPV USER Bookings provider outage fails closed even when Wix role lookup r
     }
 });
 
-test("TPV USER with CONNECTED Bookings identity but unmapped resource role is denied without fallback", async () => {
+test("TPV USER with Bookings identity but unmapped resource role is denied without fallback", async () => {
     const userId = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd";
     setUserIdentity(userId);
     mockConnectedStaff(userId, "dededede-dede-4ede-8ede-dededededede");
