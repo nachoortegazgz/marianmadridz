@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mocks, wixDataMock } from "./loader.mjs";
 import { getItem, CONSISTENCY } from "../dataAccess.js";
 import { BUSINESS_COLLECTIONS, TPV_COLLECTIONS } from "../internalConfig.js";
-import { initializeTpvCaja, insertTpvEvent, latestOpenTpvSession, queryTpvRecords } from "../tpv/tpvRepository.js";
+import { initializeTpvCaja, insertTpvEvent, latestOpenTpvSession, queryTpvRecords, withTpvSessionLock } from "../tpv/tpvRepository.js";
 
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const ORDER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -117,17 +117,19 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
         const sessionId = "TPV-SESSION-" + dayKey.year + dayKey.month + dayKey.day;
         await initializeTpvCaja("PRUEBA-TPV-09-BOOTSTRAP");
         const sessionTraceId = "PRUEBA-TPV-09-SESSION";
-        await insertTpvEvent(TPV_COLLECTIONS.SESIONES_CAJA, "SESSION_OPEN:PRUEBA-TPV-09:" + dayKey.year + dayKey.month + dayKey.day, {
-            sessionId,
-            status: "ABIERTA",
-            openedAt: new Date(),
-            openingCashMinor: 0,
-            expectedCashMinor: 0,
-            cashierMemberId: MEMBER_ID,
-            operatorId: "WIX_MEMBER:" + MEMBER_ID,
-            actorId: "WIX_MEMBER:" + MEMBER_ID,
-            traceId: sessionTraceId,
-            payload: { traceId: sessionTraceId },
+        await withTpvSessionLock(sessionId, sessionTraceId, async () => {
+            await insertTpvEvent(TPV_COLLECTIONS.SESIONES_CAJA, "SESSION_OPEN:PRUEBA-TPV-09:" + dayKey.year + dayKey.month + dayKey.day, {
+                sessionId,
+                status: "ABIERTA",
+                openedAt: new Date(),
+                openingCashMinor: 0,
+                expectedCashMinor: 0,
+                cashierMemberId: MEMBER_ID,
+                operatorId: "WIX_MEMBER:" + MEMBER_ID,
+                actorId: "WIX_MEMBER:" + MEMBER_ID,
+                traceId: sessionTraceId,
+                payload: { traceId: sessionTraceId },
+            });
         });
         const activeSession = await latestOpenTpvSession();
         assert.equal(activeSession?.sessionId, sessionId);
