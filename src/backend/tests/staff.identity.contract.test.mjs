@@ -93,27 +93,44 @@ test('STAFF-SDK-03 missing events schedule fails closed instead of using working
   assert.equal(await staff.getStaffEventsScheduleId(RESOURCE_ID), null);
 });
 
-test('STAFF-SDK-02 disconnected staff identity never exposes a Contact ID', async () => {
-  staff.invalidateStaffCache();
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async () => ({
-      staffMembers: [{
-        _id: STAFF_MEMBER_ID,
-        resourceId: RESOURCE_ID,
-        name: 'Ana',
-        associatedWixIdentity: {
-          identificationData: { contactId: CONTACT_ID, wixUserId: '88888888-8888-4888-8888-888888888888' },
-          connection: { status: 'DISCONNECTED' },
-        },
-      }],
-      pagingMetadata: { hasNext: false, cursors: {} },
-    }),
-  };
+test('STAFF-SDK-02 disconnected and pending identities preserve all identificationData IDs', async () => {
+  for (const status of ['DISCONNECTED', 'PENDING']) {
+    staff.invalidateStaffCache();
+    mocks.sdk['bookings::staffMembers'] = {
+      queryStaffMembers: async () => ({
+        staffMembers: [{
+          _id: STAFF_MEMBER_ID,
+          resourceId: RESOURCE_ID,
+          name: 'Ana',
+          serviceProvider: true,
+          associatedWixIdentity: {
+            identificationData: {
+              contactId: CONTACT_ID,
+              memberId: '66666666-6666-4666-8666-666666666666',
+              wixUserId: '88888888-8888-4888-8888-888888888888',
+            },
+            connection: { status },
+          },
+        }],
+        pagingMetadata: { hasNext: false, cursors: { next: '' } },
+      }),
+    };
 
-  const result = await staff.findStaffByResourceId(RESOURCE_ID);
-  assert.equal(result.identityStatus, 'DISCONNECTED');
-  assert.equal(result.contactId, '');
-  assert.equal(result.wixUserId, '');
+    const byResource = await staff.findStaffByResourceId(RESOURCE_ID);
+    assert.equal(byResource.identityStatus, status);
+    assert.equal(byResource.contactId, CONTACT_ID);
+    assert.equal(byResource.memberId, '66666666-6666-4666-8666-666666666666');
+    assert.equal(byResource.wixUserId, '88888888-8888-4888-8888-888888888888');
+
+    staff.invalidateStaffCache();
+    const byContact = await staff.findStaffByContactId(CONTACT_ID);
+    assert.equal(byContact.contactId, CONTACT_ID);
+    assert.equal(byContact.memberId, '66666666-6666-4666-8666-666666666666');
+
+    const byWixUser = await staff.findStaffByWixUserId('88888888-8888-4888-8888-888888888888');
+    assert.equal(byWixUser.wixUserId, '88888888-8888-4888-8888-888888888888');
+    assert.equal(byWixUser.identityStatus, status);
+  }
 });
 
 
