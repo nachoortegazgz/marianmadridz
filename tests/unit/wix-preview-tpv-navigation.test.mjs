@@ -129,3 +129,41 @@ test("Editor Preview navigation errors remain distinct from authentication redir
         }
     );
 });
+
+
+test("Wix Preview locates menuitem controls in addition to links and buttons", async () => {
+    const { clickPreviewTextInFrames } = await import("../../scripts/wix-preview-tpv-navigation.mjs");
+    const calls = [];
+    const item = { isVisible: async () => true, click: async () => calls.push("clicked") };
+    const frame = {
+        getByRole: (role) => ({ count: async () => role === "menuitem" ? 1 : 0, nth: () => item }),
+        getByText: () => ({ count: async () => 0 }),
+    };
+    await clickPreviewTextInFrames({ targetPage: { frames: () => [frame] }, pattern: /^TPV$/i, label: "TPV", timeoutMs: 20 });
+    assert.deepEqual(calls, ["clicked"]);
+});
+
+test("Wix Preview preserves click interception as a distinct failure", async () => {
+    const { clickPreviewTextInFrames } = await import("../../scripts/wix-preview-tpv-navigation.mjs");
+    const frame = {
+        getByRole: (role) => ({ count: async () => role === "menuitem" ? 1 : 0, nth: () => ({
+            isVisible: async () => true,
+            click: async () => { throw new Error("intercepted by overlay"); },
+        }) }),
+        getByText: () => ({ count: async () => 0 }),
+    };
+    await assert.rejects(() => clickPreviewTextInFrames({
+        targetPage: { frames: () => [frame] }, pattern: /^TPV$/i, label: "TPV", timeoutMs: 20,
+    }), { code: "WIX_PREVIEW_MENU_ITEM_CLICK_FAILED" });
+});
+
+test("Wix Preview does not fall back to Más when TPV is rendered but not actionable", async () => {
+    const calls = [];
+    await assert.rejects(() => navigateExternalPreviewToTpv({
+        targetPage: {},
+        clickPreviewText: async (_page, _pattern, label) => { calls.push(label); throw missingItem("TPV"); },
+        isDirectItemVisible: async () => true,
+        waitForTpvFrame: async () => ({}),
+    }), { code: "WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE" });
+    assert.deepEqual(calls, ["TPV"]);
+});
