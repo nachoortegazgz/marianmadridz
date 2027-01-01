@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mocks, wixDataMock } from "./loader.mjs";
 import { getItem, CONSISTENCY } from "../dataAccess.js";
 import { BUSINESS_COLLECTIONS, TPV_COLLECTIONS } from "../internalConfig.js";
-import { latestOpenTpvSession, queryTpvRecords } from "../tpv/tpvRepository.js";
+import { latestOpenTpvSession, queryTpvRecords, readTpvCajaSnapshot } from "../tpv/tpvRepository.js";
 import { abrirSesionCaja } from "../tpv/tpvCaja.web.js";
 
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
@@ -122,8 +122,18 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             reason: "PRUEBA: apertura TPV-09 integración persistente",
             terminalId: "PRUEBA-TPV-09",
         });
+        const [sessionReadback, movementReadback, auditReadback, cashierSnapshot] = await Promise.all([
+            queryTpvRecords(TPV_COLLECTIONS.SESIONES_CAJA),
+            queryTpvRecords(TPV_COLLECTIONS.MOVIMIENTOS_CAJA),
+            queryTpvRecords(TPV_COLLECTIONS.AUDITORIA),
+            readTpvCajaSnapshot(),
+        ]);
         assert.equal(opened.status, "SUCCESS", JSON.stringify({
             opened,
+            sessionReadback,
+            movementReadback,
+            auditReadback,
+            cashierSnapshot,
             persistedRows: [...wixDataMock._store.entries()].map(([collection, rows]) => ({
                 collection,
                 rows: (rows || []).map((row) => ({
@@ -137,6 +147,19 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
                     traceId: row.traceId,
                     dedupeKey: row.dedupeKey,
                     action: row.action,
+                    idempotencyKey: row.payloadFiscal?.idempotencyKey,
+                    requestFingerprint: row.payloadFiscal?.requestFingerprint,
+                    ledgerSessionId: row.payloadFiscal?.ledgerRecord?.sessionId,
+                    ledgerMovementType: row.payloadFiscal?.ledgerRecord?.movementType,
+                    runtime: row.conceptOperations?.tpvRuntime ? {
+                        sessionId: row.conceptOperations.tpvRuntime.sessionId,
+                        eventHash: row.conceptOperations.tpvRuntime.eventHash,
+                        sourceType: row.conceptOperations.tpvRuntime.sourceType,
+                        siteId: row.conceptOperations.tpvRuntime.siteId,
+                        ledgerVersion: row.conceptOperations.tpvRuntime.ledgerVersion,
+                        schemaVersion: row.conceptOperations.tpvRuntime.schemaVersion,
+                    } : null,
+                    payloadAction: row.payload?.action,
                 })),
             })),
         }));
