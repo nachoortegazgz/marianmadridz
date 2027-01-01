@@ -19,9 +19,9 @@ PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2
 - Grupo POS sin impuestos ES=0% existe pero no está asignado a productos; el builder fiscal rechaza tasas <=0.
 
 ## Gates e invariantes
-- AEAT: TEST_EXTERNAL únicamente; producción no aprobada; escrituras fiscales y comunicaciones externas false.
+- AEAT: `TEST_EXTERNAL`; `AEAT_TPV_FISCAL_WRITES_ENABLED=true`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`.
 - Render Blueprint `exs-dcr6ng3l550s73ead2rg` creado en Nacho's workspace, `autoSync=false`, `existingResources=create_new`; plan falló `need_payment_info` para DB/API/worker, `resources=[]`. No recursos ni certificados.
-- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; runner hace early-return SKIPPED antes de efectos; dryRun solo lectura.
+- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; runner incremental y cron horario habilitados. `EXECUTION_TRACES_SYNC_ENABLED=false` conserva el carril de trazas cerrado. La partición 2027/01 está provisionada; Runtime Wix, permisos Graph app-only y read-back del writer general pendientes.
 - Bridge `PROTOCOL_VERSION=1`; pagos TPV V1 EFECTIVO/TARJETA/BIZUM. Invoices V1, Gift Cards y Pricing Plans no activos en TPV V1. `tpvValidation.normalizePayments()` aún rechaza más de un pago por venta (`TPV_PAYMENT_BATCH_UNSUPPORTED`); multi-tender solicitado no está implementado.
 - Release **NO-GO**: faltan Runtime Wix, sincronización/publicación Editor, ACL efectivas, conciliación económica de los 19 bookings y gates operativos.
 
@@ -85,8 +85,8 @@ GetSiteContext revalidado el 2026-12-31: sitio Marian Madrid Peluquería y Esté
 
 ## Gates e invariantes
 
-- AEAT/Veri*Factu: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; producción no aprobada; único entorno permitido `TEST_EXTERNAL`.
-- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el runner retorna SKIPPED antes de efectos. `EXECUTION_TRACES_SYNC_ENABLED=false` es independiente. Runtime/Graph, ACL efectiva, upload/read-back y conciliación E2E siguen sin aceptación.
+- AEAT/Veri*Factu: `AEAT_TPV_FISCAL_WRITES_ENABLED=true` en `TEST_EXTERNAL`; comunicaciones externas deshabilitadas y `PRODUCTION_APPROVED=false`.
+- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; el runner incremental y el cron horario están habilitados. `EXECUTION_TRACES_SYNC_ENABLED=false` sigue siendo independiente y cerrado. La biblioteca y partición `2027/01` han sido verificadas por el operador; Runtime Wix, permisos efectivos app-only, upload/read-back del writer general y conciliación E2E siguen pendientes.
 - Fichajes: `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - Hardware TPV no homologado; no inferir captura/settlement real de tarjeta o Bizum.
 - No usar Wix Test Site como sandbox aislado sin demostrar aislamiento de CMS y efectos externos.
