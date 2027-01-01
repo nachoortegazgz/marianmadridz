@@ -85,10 +85,6 @@ export async function navigateExternalPreviewToTpv({
                 throw fallbackError;
             }
         }
-        if (await isDirectItemVisible(targetPage)) {
-            // A successful click is expected to navigate; a still-visible item is
-            // not itself an error because Wix may keep the menu mounted.
-        }
     }
     return waitForTpvFrame(targetPage, frameTimeoutMs);
 }
