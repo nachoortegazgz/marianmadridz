@@ -31,11 +31,9 @@ export function resolveTpvMemberRole(roles) {
 }
 
 export function isTpvMemberAuthorizedRole(role) {
-    return role === TPV_MEMBER_ROLES.STAFF ||
-        role === TPV_MEMBER_ROLES.OWNER ||
-        role === "ADMIN";
+    return role === "STAFF" || role === "ADMIN";
 }
 
 export function isTpvMemberManagerRole(role) {
-    return role === TPV_MEMBER_ROLES.OWNER || role === "ADMIN";
+    return role === "ADMIN";
 }
