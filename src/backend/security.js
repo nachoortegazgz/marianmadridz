@@ -5,7 +5,7 @@ distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
 TPV WebMethods use Permissions.Anyone only as transport; every protected
 operation enforces requireTpvStaffCollaboratorAccess() server-side. MEMBER
 identities require an exact active-member/token subject match and an approved
-server-side Wix role. USER collaborator identities require an exact CONNECTED
+server-side Wix role. USER collaborator identities require an exact
 Bookings Staff mapping by wixUserId and an explicitly configured website role;
 Site Member roles are not reused for USER tokens. Manager-only operations
 require the MEMBER owner/Admin role or an explicitly configured ADMIN Bookings
@@ -39,7 +39,6 @@ import {
     findStaffByContactId,
     findStaffByResourceId,
     findStaffByWixUserId,
-    listStaff,
 } from "backend/staff";
 
 import { makeTraceId } from "public/mmUtils";
@@ -137,23 +136,8 @@ function _createAccessDeniedError(requiredRole, reason = null, traceId = null) {
     return error;
 }
 
-function _createStaffIdentityNotConnectedError(traceId) {
-    const error = new Error("STAFF_IDENTITY_NOT_CONNECTED");
-    error.code = "STAFF_IDENTITY_NOT_CONNECTED";
-    error.traceId = traceId || null;
-    return error;
-}
-
-async function _throwIfAllStaffIdentitiesDisconnected(traceId) {
-    const directory = await listStaff(traceId);
-    if (directory.length > 0 &&
-        directory.every((staff) => staff.identityStatus === "DISCONNECTED")) {
-        throw _createStaffIdentityNotConnectedError(traceId);
-    }
-}
-
 // Site-member ownership uses the Contact ID shared by the current member
-// and the connected Bookings staff identity. Email alone never grants access.
+// and the Bookings staff identity. Email alone never grants access.
 async function _resolveStaffByIdentity(memberInfo, traceId) {
     const contactId = _safeString(memberInfo?.contactId);
     if (!isValidGuid(contactId)) return null;
@@ -162,7 +146,6 @@ async function _resolveStaffByIdentity(memberInfo, traceId) {
     if (!currentMemberId) return null;
 
     const candidate = await findStaffByContactId(contactId, traceId);
-    if (!candidate) await _throwIfAllStaffIdentitiesDisconnected(traceId);
     if (!candidate?.resourceId || candidate.memberId !== currentMemberId) {
         log.warn("Staff identity does not match current Wix member", {
             traceId,
@@ -624,7 +607,7 @@ function _createStaffCollaboratorAccessError(code, traceId) {
 
 /**
  * Shared authorization boundary for staff-only WebMethods.
- * The current Wix member must match a CONNECTED Bookings Staff identity by
+ * The current Wix member must match a Bookings Staff identity by
  * both memberId and contactId. Email and MapaStaff are not authorization keys.
  */
 export async function requireStaffCollaboratorAccess(traceId = null) {
@@ -725,7 +708,7 @@ export async function getTpvIdentityContext(traceId = null) {
  *
  * MEMBER: the active Site Member identity and approved Wix role are required.
  * USER: the exact site allowlisted developer identity is authorized directly;
- * other USER collaborators require a CONNECTED Bookings Staff record matching
+ * other USER collaborators require a Bookings Staff record matching
  * wixUserId and an explicitly configured website role. Site Member roles are
  * not reused for USER tokens because they are not bound to that subject.
  * Manager-only operations require MEMBER OWNER/ADMIN, the allowlisted developer,
@@ -817,7 +800,7 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
         } catch (cause) {
             // Bookings is the authorization source for USER collaborators.
             // Provider failures and ambiguous mappings therefore fail closed.
-            log.warn("TPV USER connected Bookings Staff authorization lookup failed closed", {
+            log.warn("TPV USER Bookings Staff authorization lookup failed closed", {
                 traceId: traceId || null,
                 errorCode: String(cause?.code || "STAFF_IDENTITY_LOOKUP_UNAVAILABLE"),
             });
@@ -828,7 +811,6 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
         const roleWebsite = _readStaffRole(staff);
         const authorized = Boolean(
             staff &&
-            staff.identityStatus === "CONNECTED" &&
             staff.wixUserId === identity.subjectId &&
             staff.resourceId &&
             ALLOWED_STAFF_ROLES.includes(roleWebsite)
