@@ -376,13 +376,6 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: false,
     }),
-    STAFF_IDENTITY_NOT_CONNECTED: Object.freeze({
-        message: "Los perfiles de personal de Wix Bookings no están vinculados a cuentas de usuario.",
-        solution: "En Wix > Bookings > Personal, conecta Marian, Andrea y Alba con sus respectivas cuentas Wix. Después vuelve a cargar la TPV.",
-        recoverable: true,
-        retryable: false,
-        requiresReconciliation: false,
-    }),
     TPV_SALE_NOT_READY: Object.freeze({
         message: "La venta todavía no está autorizada para cobrar.",
         solution: "Revisa el desglose fiscal, la configuración de precios, la confirmación del pago y el estado del writer TPV.",

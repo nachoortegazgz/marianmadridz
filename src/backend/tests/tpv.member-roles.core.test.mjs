@@ -8,18 +8,21 @@ import {
 
 test("TPV staff authorization uses the exact Wix role ID as its sole identifier", () => {
     const staffRole = { _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" };
-    assert.equal(resolveTpvMemberRole([staffRole]), "STAFF MIEMBROS ROL");
+    assert.equal(resolveTpvMemberRole([staffRole]), "STAFF");
     assert.equal(resolveTpvMemberRole([{ title: "STAFF MIEMBROS ROL" }]), null);
-    assert.equal(resolveTpvMemberRole([{ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "Any display title" }]), "STAFF MIEMBROS ROL");
+    assert.equal(resolveTpvMemberRole([{ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "Any display title" }]), "STAFF");
     assert.equal(resolveTpvMemberRole([{ _id: "00000000-0000-0000-0000-000000000000", title: "STAFF MIEMBROS ROL" }]), null);
-    assert.equal(resolveTpvMemberRole([{ title: "ROL MIEMBROS PROPIETARIO" }]), "ROL MIEMBROS PROPIETARIO");
+    assert.equal(resolveTpvMemberRole([{ title: "PROPIETARIO MIEMBROS ROL" }]), null);
+    assert.equal(resolveTpvMemberRole([{ title: "ROL MIEMBROS PROPIETARIO" }]), null);
+    assert.equal(resolveTpvMemberRole([{ _id: "3a929562-bc31-46ac-8799-6daec4be5db2", title: "PROPIETARIO MIEMBROS ROL" }]), "ADMIN");
+    assert.equal(resolveTpvMemberRole([{ _id: "3a929562-bc31-46ac-8799-6daec4be5db2", title: "Renamed title" }]), "ADMIN");
     assert.equal(resolveTpvMemberRole([{ name: "Admin" }]), "ADMIN");
     assert.equal(resolveTpvMemberRole([{ title: "Customer" }]), null);
 });
 
 test("TPV owner role has manager authority; staff role does not", () => {
     const staff = resolveTpvMemberRole([{ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" }]);
-    const owner = resolveTpvMemberRole([{ title: "ROL MIEMBROS PROPIETARIO" }]);
+    const owner = resolveTpvMemberRole([{ _id: "3a929562-bc31-46ac-8799-6daec4be5db2", title: "PROPIETARIO MIEMBROS ROL" }]);
     assert.equal(isTpvMemberAuthorizedRole(staff), true);
     assert.equal(isTpvMemberManagerRole(staff), false);
     assert.equal(isTpvMemberAuthorizedRole(owner), true);
@@ -31,10 +34,10 @@ test("TPV owner role has manager authority; staff role does not", () => {
 
 test("TPV manager roles take precedence over STAFF when Wix returns multiple roles", () => {
     const staff = { _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" };
-    const owner = { title: "ROL MIEMBROS PROPIETARIO" };
+    const owner = { _id: "3a929562-bc31-46ac-8799-6daec4be5db2", title: "PROPIETARIO MIEMBROS ROL" };
     const admin = { name: "Admin" };
 
-    assert.equal(resolveTpvMemberRole([staff, owner]), "ROL MIEMBROS PROPIETARIO");
+    assert.equal(resolveTpvMemberRole([staff, owner]), "ADMIN");
     assert.equal(resolveTpvMemberRole([staff, admin]), "ADMIN");
     assert.equal(resolveTpvMemberRole([owner, admin]), "ADMIN");
     assert.equal(resolveTpvMemberRole([staff, owner, admin]), "ADMIN");
