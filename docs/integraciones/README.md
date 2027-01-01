@@ -31,10 +31,11 @@ El estado Draft actual prevalece sobre snapshots históricos que describían Pub
 
 ## 3. SharePoint / Microsoft Graph
 
-**Contrato de código:**
-- El writer incremental general no tiene interruptor global ni retorno `SHAREPOINT_SYNC_DISABLED`.
+**Contrato objetivo de PR #2374 (pendiente de merge):**
+- El writer incremental general no tendrá interruptor global ni retorno `SHAREPOINT_SYNC_DISABLED`.
 - `syncSharePointRegistryJob()` invoca directamente `runSharePointSync()` cada hora (`9 * * * *`).
 - `SHAREPOINT_SYNC_CONFIG` contiene solo límites operativos (tiempo, lote, lock, overlap y safety lag), no una política de activación.
+- Hasta integrar la PR, `main` conserva `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; el writer está autorizado, pero el latch redundante sigue presente en `main`.
 - `EXECUTION_TRACES_SYNC_ENABLED=false` se mantiene como gate independiente del dominio de trazas, fuera de los dominios de negocio por defecto.
 - La decisión de activar el writer general está autorizada por el propietario. Runtime/Graph/ACL/upload/read-back y conciliación E2E siguen pendientes de evidencia.
 
