@@ -54,6 +54,29 @@ test("Wix Preview TPV navigation falls back to Más only when direct TPV is not 
     assert.equal(result, expectedFrame);
 });
 
+test("Wix Preview retries direct TPV after Más is missing during late iframe hydration", async () => {
+    const calls = [];
+    let directAttempts = 0;
+    const expectedFrame = {};
+    const result = await navigateExternalPreviewToTpv({
+        targetPage: {},
+        clickPreviewText: async (_page, _pattern, label) => {
+            calls.push(label);
+            if (label === "TPV") {
+                directAttempts += 1;
+                if (directAttempts === 1) throw missingItem("TPV");
+                return;
+            }
+            throw missingItem("Más...");
+        },
+        waitForTpvFrame: async () => expectedFrame,
+        onDirectLookupFailure: async () => {},
+    });
+
+    assert.deepEqual(calls, ["TPV", "Más...", "TPV"]);
+    assert.equal(result, expectedFrame);
+});
+
 test("Wix Preview TPV navigation does not hide ambiguous or unrelated navigation failures", async () => {
     const unexpected = Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS: TPV"), {
         code: "WIX_PREVIEW_MENU_ITEM_AMBIGUOUS",
