@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
+import { validateTpvSharedCmsWriteAuthorization } from "./wix-tpv-write-authorization.mjs";
 import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl } from "./wix-preview-tpv-navigation.mjs";
 
 function safeUrl(value) {
@@ -30,6 +31,9 @@ const testCustomerName = String(process.env.WIX_QA_CUSTOMER_NAME || "").trim();
 const testCustomerEmail = String(process.env.WIX_QA_CUSTOMER_EMAIL || "").trim();
 const testCustomerPhone = String(process.env.WIX_QA_CUSTOMER_PHONE || "").trim();
 const testCustomerConfirmed = process.env.WIX_TPV_TEST_CUSTOMER_CONFIRMED === "YES";
+const sharedCmsWriteAuthorization = writeMode
+    ? validateTpvSharedCmsWriteAuthorization(process.env)
+    : null;
 const automationsGuarded = process.env.WIX_TPV_AUTOMATIONS_GUARDED === "YES";
 const noCustomerNotificationsConfirmed = process.env.WIX_TPV_NO_CUSTOMER_NOTIFICATIONS === "YES";
 const fictitiousTransactionsConfirmed = process.env.WIX_TPV_FICTITIOUS_TRANSACTIONS === "YES";
@@ -79,7 +83,8 @@ if (writeMode) {
     assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "E2E writes require an immutable GITHUB_SHA for QA evidence");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Editor Preview");
-    assert.ok(cmsSandboxEnabledConfirmed, "E2E writes require explicit confirmation that CMS Sandbox is ON in Wix Advanced Settings");
+    assert.ok(cmsSandboxEnabledConfirmed || sharedCmsWriteAuthorization?.authorized === true,
+        "E2E writes require Wix CMS Sandbox confirmation or the separately audited shared-CMS authorization path");
     assert.ok(wixAppLiveWritesAcknowledged, "E2E writes require explicit acknowledgement that Wix App collections remain LIVE and may affect the published site");
     assert.ok(qaWindowReserved, "E2E writes require WIX_TPV_QA_WINDOW_RESERVED=YES after reserving the cashier for QA and preventing concurrent live operations");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
@@ -138,10 +143,10 @@ const report = {
         ? "WIX_EDITOR_PREVIEW"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "test-site" ? "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY" : runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
+        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : sharedCmsWriteAuthorization?.authorized ? "WIX_EDITOR_PREVIEW_SHARED_CMS_EXPLICITLY_AUTHORIZED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "test-site" ? "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY" : runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
+        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : sharedCmsWriteAuthorization?.authorized ? "WIX_EDITOR_PREVIEW_SHARED_CMS_EXPLICITLY_AUTHORIZED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
@@ -159,7 +164,7 @@ const report = {
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && (cmsSandboxEnabledConfirmed || sharedCmsWriteAuthorization?.authorized === true) && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,

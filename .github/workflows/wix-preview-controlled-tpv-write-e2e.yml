@@ -1,0 +1,183 @@
+name: Wix TPV controlled shared-CMS write E2E
+run-name: "TPV controlled write — ${{ inputs.human_annotation }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorize_shared_cms_write:
+        description: "Authorize synthetic TPV writes to the shared Wix CMS (LIVE data plane)"
+        required: true
+        default: false
+        type: boolean
+      human_annotation:
+        description: "Required marker PRUEBA-YYYYMMDD-SUFFIX"
+        required: true
+        type: string
+      confirm_qa_customer:
+        description: "Confirm the unique QA customer Nacho Ortega (nachoortegazgz@gmail.com)"
+        required: true
+        default: false
+        type: boolean
+      confirm_qa_site:
+        description: "Confirm this exact Editor Preview is reserved for QA"
+        required: true
+        default: false
+        type: boolean
+      acknowledge_live_wix_app_data:
+        description: "Acknowledge Wix App collections remain LIVE and writes may affect published data"
+        required: true
+        default: false
+        type: boolean
+      confirm_qa_window_reserved:
+        description: "Confirm the cashier is reserved and no concurrent live operation is running"
+        required: true
+        default: false
+        type: boolean
+      confirm_external_effects_guarded:
+        description: "Confirm real charges, notifications and AEAT effects are guarded"
+        required: true
+        default: false
+        type: boolean
+      confirm_automations_guarded:
+        description: "Confirm relevant Wix Automations are disabled or scoped to QA"
+        required: true
+        default: false
+        type: boolean
+      confirm_no_customer_notifications:
+        description: "Confirm native Wix and app customer notifications are disabled or scoped to QA"
+        required: true
+        default: false
+        type: boolean
+      confirm_fictitious_transactions:
+        description: "Confirm every generated transaction is fictitious QA data"
+        required: true
+        default: false
+        type: boolean
+      opening_cash:
+        description: "Synthetic opening cash amount in EUR (for example 300.00)"
+        required: true
+        default: "300.00"
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: wix-tpv-controlled-shared-cms-write
+  cancel-in-progress: false
+
+jobs:
+  controlled-write:
+    if: inputs.authorize_shared_cms_write == true
+    name: "TPV V1 sale/payment/read-back — designated QA customer"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      WIX_TPV_TARGET: preview
+      WIX_PREVIEW_URL: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
+      WIX_TPV_PAGE_PATH: /tpv
+      WIX_TPV_E2E_MODE: e2e
+      WIX_TPV_E2E_ALLOW_WRITES: "YES"
+      WIX_TPV_SHARED_CMS_WRITE_AUTHORIZED: "YES"
+      WIX_TPV_HUMAN_ANNOTATION: ${{ inputs.human_annotation }}
+      WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
+      WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.confirm_qa_site && 'YES' || 'NO' }}
+      WIX_TPV_CMS_SANDBOX_CONFIRMED: "NO"
+      WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED: ${{ inputs.acknowledge_live_wix_app_data && 'YES' || 'NO' }}
+      WIX_TPV_QA_WINDOW_RESERVED: ${{ inputs.confirm_qa_window_reserved && 'YES' || 'NO' }}
+      WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.confirm_external_effects_guarded && 'YES' || 'NO' }}
+      WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.confirm_automations_guarded && 'YES' || 'NO' }}
+      WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: ${{ inputs.confirm_no_customer_notifications && 'YES' || 'NO' }}
+      WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.confirm_fictitious_transactions && 'YES' || 'NO' }}
+      WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.confirm_qa_customer && 'YES' || 'NO' }}
+      WIX_QA_CUSTOMER_NAME: "Nacho Ortega"
+      WIX_QA_CUSTOMER_EMAIL: "nachoortegazgz@gmail.com"
+      WIX_QA_CUSTOMER_PHONE: ${{ secrets.WIX_QA_CUSTOMER_PHONE }}
+      WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
+      WIX_TPV_E2E_REPORT: tpv-controlled-write-summary.json
+      PLAYWRIGHT_CHANNEL: msedge
+
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Validate explicit authorization and marker before installing runtime
+        run: |
+          set -euo pipefail
+          test "${{ inputs.authorize_shared_cms_write }}" = "true"
+          node --input-type=module <<'NODE'
+          import { validateTpvSharedCmsWriteAuthorization } from "./scripts/wix-tpv-write-authorization.mjs";
+          const result = validateTpvSharedCmsWriteAuthorization(process.env);
+          console.log("TPV_SHARED_CMS_AUTHORIZATION=VALIDATED");
+          console.log("TPV_QA_MARKER=" + result.marker);
+          console.log("TPV_DATA_PLANE=" + result.dataPlane);
+          NODE
+          for flag in WIX_TPV_QA_SITE_CONFIRMED WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED WIX_TPV_QA_WINDOW_RESERVED WIX_TPV_EXTERNAL_EFFECTS_GUARDED WIX_TPV_AUTOMATIONS_GUARDED WIX_TPV_NO_CUSTOMER_NOTIFICATIONS WIX_TPV_FICTITIOUS_TRANSACTIONS; do
+            test "${!flag}" = "YES" || { echo "TPV_WRITE_PRECONDITION_FAILED: $flag" >&2; exit 1; }
+          done
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.22.1"
+          cache: npm
+
+      - name: Install locked repository dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate runner and contractual guards
+        run: |
+          node --check scripts/wix-published-site-tpv-e2e.mjs
+          node --test src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs tests/unit/wix-tpv-write-authorization.test.mjs
+
+      - name: Materialize private authenticated Editor Preview state
+        run: |
+          set -euo pipefail
+          test -n "${WIX_TPV_STORAGE_STATE_JSON:-}" || { echo "WIX_TPV_STORAGE_STATE_JSON_REQUIRED" >&2; exit 1; }
+          test -n "${WIX_QA_CUSTOMER_PHONE:-}" || { echo "WIX_TPV_CUSTOMER_PHONE_REQUIRED" >&2; exit 1; }
+          echo "WIX_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-preview/storage-state.json" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/mm-preview"
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { writeFile } from "node:fs/promises";
+          const state = JSON.parse(process.env.WIX_TPV_STORAGE_STATE_JSON);
+          assert.ok(Array.isArray(state.cookies), "PREVIEW_STORAGE_STATE_COOKIES_REQUIRED");
+          assert.ok(Array.isArray(state.origins), "PREVIEW_STORAGE_STATE_ORIGINS_REQUIRED");
+          await writeFile(process.env.RUNNER_TEMP + "/mm-preview/storage-state.json", JSON.stringify(state), { mode: 0o600 });
+          console.log("PREVIEW_STORAGE_STATE=VALIDATED");
+          NODE
+
+      - name: Install isolated Playwright and Microsoft Edge
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund @playwright/test@1.65.2 playwright@1.65.2
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
+          echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+
+      - name: Execute controlled TPV V1 sale, payment and read-back
+        run: |
+          set -euo pipefail
+          export WIX_STORAGE_STATE_PATH="$RUNNER_TEMP/mm-preview/storage-state.json"
+          export PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"
+          node scripts/wix-published-site-tpv-e2e.mjs
+
+      - name: Remove private storage state
+        if: always()
+        run: rm -f "$RUNNER_TEMP/mm-preview/storage-state.json"
+
+      - name: Upload anonymized controlled-write evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: tpv-controlled-write-${{ github.run_id }}
+          path: tpv-controlled-write-summary.json
+          if-no-files-found: warn
+          retention-days: 7
