@@ -32,8 +32,9 @@ test("AEAT gateway WebMethods require Wix Admin and the application admin guard"
 test("AEAT outbound gateway bridge is fail-closed before CMS access or HTTP", async () => {
     const config = await read("src/backend/internalConfig.js");
     const bridge = await read("src/backend/aeatGatewayBridge.js");
-    assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false/);
+    assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false/);
     assert.match(bridge, /function assertAeatExternalCommunicationsEnabled\(\)/);
+    assert.match(config, /PRODUCTION_APPROVED: false/);
     assert.match(bridge, /async function gatewayRequest\([\s\S]*?assertAeatExternalCommunicationsEnabled\(\);[\s\S]*?await fetch\(/);
     for (const name of [
         "submitAeatFiscalRecordInternal",
