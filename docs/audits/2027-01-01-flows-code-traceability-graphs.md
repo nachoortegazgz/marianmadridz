@@ -278,3 +278,11 @@ La lectura consistente del tenant se realizó después de integrar el grafo. El 
 **Superficie pública:** el sitio publicado todavía muestra `Bobby Fitness Studio`; la página legal publicada conserva placeholders de NIF/email/cookies y enlace ODR discontinuado. El Editor está Draft; no se hizo publicación ni edición web.
 
 El baseline de los grafos de las secciones 1–11 sigue siendo el SHA indicado al principio del documento. Este apartado añade evidencia posterior y no eleva Runtime/E2E a PASS.
+
+
+### Deuda/duplicidades: decisión de no borrar sin prueba de huérfano
+
+- `src/backend/cajas.web.js` **no es código muerto**: búsqueda de consumidores en el HEAD revisado encuentra imports desde `eventLog.js`, `crons.js` y `events.js`, además de suites de reconciliación/proyección. Mantiene funciones de soporte como `updateCajaActualFromMovement`, `verifyFiscalHashChainIntegrity` y `queueFiscalRecovery`. `src/backend/tpv/tpvCaja.web.js` es el entrypoint de sesión TPV consumido por `tpvPageController.js` y `ZONA MARIAN`. No eliminar ni fusionar módulos hasta separar contratos y migrar consumidores con tests.
+- La familia de autorización legacy sigue consumida por `security.web.js` y módulos de staff/operativa; el contexto TPV por roles MEMBER/USER es específico. No hacer una sustitución masiva por similitud de nombres.
+- La búsqueda de referencias a `StoreCatalog/Products` no encontró consumidores en código fuente actual; la app usa Stores V3. Las colecciones legacy son gestionadas por Wix y no se borran desde el repositorio. La autoridad de catálogo/inventario del código sigue siendo Stores V3.
+- `accountingLedger.js` y `aeatFiscalLedger.js` conservan dominios distintos deliberadamente. No unificar ni migrar registros históricos entre ellos.
