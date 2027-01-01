@@ -1,3 +1,5 @@
+> **EVIDENCIA HISTÓRICA — 2026-12-31:** esta lectura corresponde al SHA indicado en el cuerpo y precede a la autorización del propietario de 2027-01-01. No usar sus afirmaciones de writer cerrado como estado actual. La decisión vigente está en [STATE-NOW](../STATE-NOW.md); el gate independiente de executionTraces permanece cerrado.
+
 # Evidencia de anotación sintética SharePoint — 2026-12-31
 
 ## Resultado

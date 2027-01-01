@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO — 2026-12-31:** las invariantes y ausencia de escrituras de esta auditoría son ciertas para el corte documentado, no describen la autorización posterior del writer SharePoint general. Consultar [STATE-NOW](../STATE-NOW.md) para el estado actual.
+
 # Revalidación GitHub y Wix — 2026-12-31 (post TPV capabilities)
 
 ## Baseline GitHub

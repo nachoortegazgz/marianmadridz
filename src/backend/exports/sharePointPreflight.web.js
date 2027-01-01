@@ -109,7 +109,7 @@ export const preflightExecutionTracesToSharePoint = webMethod(
 
 /**
  * Manual owner-only writer for the PII-free execution trace domain.
- * It cannot enable or run the business-domain sync or its cron.
+ * It does not dispatch the business-domain sync or its scheduled cron.
  */
 export const syncExecutionTracesToSharePoint = webMethod(
     Permissions.Anyone,

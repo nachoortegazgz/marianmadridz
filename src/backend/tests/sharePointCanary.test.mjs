@@ -36,7 +36,7 @@ test("canary requires a matching SHA-256 read-back from the isolated upload adap
     assert.equal(result.status, "SUCCESS");
     assert.equal(result.folderPath, "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/2027/01");
     assert.match(result.contentChecksum, /^[a-f0-9]{64}$/);
-    assert.equal(result.generalSyncEnabled, false);
+    assert.equal(result.generalSyncDispatched, false);
     assert.equal(result.cronDispatchPerformed, false);
 });
 

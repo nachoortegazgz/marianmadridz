@@ -598,14 +598,9 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
-    // External SharePoint writes stay disabled by default. The injected flag is
-    // an internal test adapter only; the scheduled cron supplies no deps and
-    // therefore cannot bypass the production SSOT gate. Read-only dryRun is
-    // intentionally available while the writer remains disabled.
-    const syncEnabled = deps.sharePointSyncEnabled === true || SHAREPOINT_SYNC_CONFIG.ENABLED === true;
-    if (!syncEnabled && dryRun !== true) {
-        return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
-    }
+    // Business-domain sync is the canonical scheduled path. Safety is enforced
+    // by source allowlists, Graph authorization, locking, idempotency, checksums
+    // and cursor CAS; there is no global activation latch or test-only bypass.
     const includesExecutionTraces = Array.isArray(domains) && domains.includes("executionTraces");
     if (includesExecutionTraces &&
         (deps.executionTracesSyncEnabled ?? EXECUTION_TRACES_SYNC_ENABLED) !== true &&

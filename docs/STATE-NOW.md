@@ -1,9 +1,23 @@
+# Revalidación de estado — 2027-01-01 · SharePoint owner-authorized sync
+
+**Decisión vigente:** el propietario autoriza la sincronización incremental general Wix → Microsoft Graph → biblioteca canónica MarianMadrid_RegistroFiscal. La implementación sin latch está en la rama `fix/phase-a-sharepoint-canonical-writer`, PR #2374; aún no está integrada en `main`. El `main` base de la PR es `bf2469a7cdd68993dff4f17743b0d2f9833fec27` y conserva el flag anterior hasta integrar la PR. No reintroducir `SHAREPOINT_SYNC_CONFIG.ENABLED` ni `SHAREPOINT_SYNC_DISABLED`.
+
+**Controles que permanecen en la rama:** proyección allowlist y minimización, bloqueo de campos personales no aprobados, validación de destino canónico, credenciales y permisos Graph, lock, idempotencia create-only, SHA-256/read-back, cursores CAS, paginación y presupuesto. `EXECUTION_TRACES_SYNC_ENABLED=false` sigue aislando el dominio de trazas, que no forma parte del sync de negocio por defecto.
+
+**Estado de aceptación:** el job `syncSharePointRegistryJob` está declarado en `jobs.config` cada hora y llama al runner normal en el código de la rama. No se ha verificado que el SHA de la rama esté desplegado en Wix Draft/Runtime, que el cron tenant esté instalado/activo ni que el writer general haya completado upload/read-back desde Wix. No declarar E2E PASS hasta evidencia real. La autorización del propietario permite la sincronización general, pero no autoriza publicación comercial ni remisión AEAT.
+
+**Revalidación de contención y privacidad — Wix 2027-01-01:** Automations V2: 12 activas iniciales; se desactivaron de forma reversible 2 APPLICATION de formulario y 3 PREINSTALLED modificables; read-back final = 7 ACTIVE, todas PREINSTALLED con `disableStatusChange=true`. No se dispararon triggers ni notificaciones. Members Custom Fields: 13 metadatos; email custom y alergias/medicación PRIVATE; campos de dirección, nacimiento, teléfono y check-in PRIVATE; default privacy PRIVATE; perfil visible solo a miembros autenticados; candidatos a perfil público ANYONE. No se leyeron valores personales ni se ejecutó prueba anónima Runtime. Issue #2254 sigue abierta por verificación Runtime; #520 sigue abierta por 7 automatizaciones protegidas e historial no disponible.
+
+**Integridad:** no se han modificado datos CMS, cursores, locks, ACL, secretos, permisos Graph ni archivos SharePoint. Sí se modificaron estados de cinco automatizaciones mediante Update Automation V2, con read-back y configuración preservada.
+
+---
+
 # Addendum de revalidación live — 2026-12-31
 
 **Base funcional `main`:** `91c199e07ec04331a8c47c0fa699a2551ee4b661`. PR #2351 añadió solo documentación y quedó fusionada en `3bb1e4c602715e966c6f12269ef83ed304b2b8ef`; el código Runtime no cambió. Las evidencias de snapshots anteriores en este documento son históricas; este addendum prevalece para el estado actual.
 
 ## Cambios integrados
-PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2341 (purga legacy ALERT), #2342 (bridge), #2343 (invalidación por webhooks), #2344 (auditoría Render TEST_EXTERNAL), #2348 (gates CSV Z), #2349 (retención expiresAt), #2350 (fallo parcial de caché) y #2351 (auditoría documental) integradas. PR #2339/#2343/#2348/#2349/#2350 tienen Backend/Wix guards SUCCESS en PR y post-merge; PR #2344 tiene Backend/Documentation PR y post-merge SUCCESS.
+PR #2337 (bloqueo temporal SharePoint, posteriormente supersedido por la decisión del propietario de 2027-01-01), #2338 (checklist), #2339 (slug canónico), #2341 (purga legacy ALERT), #2342 (bridge), #2343 (invalidación por webhooks), #2344 (auditoría Render TEST_EXTERNAL), #2348 (gates CSV Z), #2349 (retención expiresAt), #2350 (fallo parcial de caché) y #2351 (auditoría documental) integradas. PR #2339/#2343/#2348/#2349/#2350 tienen Backend/Wix guards SUCCESS en PR y post-merge; PR #2344 tiene Backend/Documentation PR y post-merge SUCCESS.
 
 ## Wix CMS / Bookings — lectura live read-only
 - ControlOperativo=199; 5 COMPENSATION COMPLETED; 0 PENDING_RECOVERY; 2 WEBHOOK_CLAIM FAILED_RETRYABLE (attempts=1, HANDLER_FAILED); 21 ALERT sin expiresAt (20 OPEN, 1 RESOLVED).
@@ -21,7 +35,7 @@ PR #2337 (SharePoint default-off), #2338 (checklist), #2339 (slug canónico), #2
 ## Gates e invariantes
 - AEAT: `TEST_EXTERNAL`; `AEAT_TPV_FISCAL_WRITES_ENABLED=true`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`.
 - Render Blueprint `exs-dcr6ng3l550s73ead2rg` creado en Nacho's workspace, `autoSync=false`, `existingResources=create_new`; plan falló `need_payment_info` para DB/API/worker, `resources=[]`. No recursos ni certificados.
-- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; runner incremental y cron horario habilitados. `EXECUTION_TRACES_SYNC_ENABLED=false` conserva el carril de trazas cerrado. La partición 2027/01 está provisionada; Runtime Wix, permisos Graph app-only y read-back del writer general pendientes.
+- SharePoint: writer incremental general sin interruptor global; cron horario programado y runner directo. Runtime Wix, cron tenant, permisos Graph app-only y upload/read-back del writer general pendientes. `EXECUTION_TRACES_SYNC_ENABLED=false` conserva el carril de trazas cerrado. La partición 2027/01 está provisionada; Runtime Wix, permisos Graph app-only y read-back del writer general pendientes.
 - Bridge `PROTOCOL_VERSION=1`; pagos TPV V1 EFECTIVO/TARJETA/BIZUM. Invoices V1, Gift Cards y Pricing Plans no activos en TPV V1. `tpvValidation.normalizePayments()` aún rechaza más de un pago por venta (`TPV_PAYMENT_BATCH_UNSUPPORTED`); multi-tender solicitado no está implementado.
 - Release **NO-GO**: faltan Runtime Wix, sincronización/publicación Editor, ACL efectivas, conciliación económica de los 19 bookings y gates operativos.
 
@@ -45,7 +59,7 @@ PR integradas:
 - #2306 test contractual acotado `bdccc78335c834b34be36af6ce34c3b37b2526e5`.
 - #2309 interfaz TPV táctil, teclado numérico, test contractual y conciliación Wix/CMS `86623f506ea51396929de44bc23b3015a53d36e3`.
 - #2310 elimina el filtro UI por roles/capacidades; Wix Members ACL nativa es la única frontera de acceso/visibilidad de la página. Merge `b1c96bafeafc5cde1f2ab941936f159f307fd3d9`.
-- #2308 retiró inicialmente el gate; PR #2337 lo restableció como default-off. `runSharePointSync()` retorna SKIPPED antes de efectos mientras `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. Merge #2337 `72def854da235e5dc9e2b939b40823eeda05d049`.
+- #2308 retiró inicialmente el gate; PR #2337 lo restauró temporalmente. Esa reversión quedó supersedida por la decisión explícita del propietario del 2027-01-01: retirar el interruptor global y ejecutar el runner normal. La aceptación Runtime/Graph sigue pendiente.
 - #2311 audita TPV, Wix Apps y colecciones; añade contratos de botones/bridge y corrige `CitasF2.dateYmd` DATETIME y lookup por slot. Merge `88657755b1bb4f209a207f6c9fc43da851838b8d`.
 
 CI de PR #2309, head `c4066f44030a82035c684e132010914f0f899d38`:
@@ -86,7 +100,7 @@ GetSiteContext revalidado el 2026-12-31: sitio Marian Madrid Peluquería y Esté
 ## Gates e invariantes
 
 - AEAT/Veri*Factu: `AEAT_TPV_FISCAL_WRITES_ENABLED=true` en `TEST_EXTERNAL`; comunicaciones externas deshabilitadas y `PRODUCTION_APPROVED=false`.
-- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; el runner incremental y el cron horario están habilitados. `EXECUTION_TRACES_SYNC_ENABLED=false` sigue siendo independiente y cerrado. La biblioteca y partición `2027/01` han sido verificadas por el operador; Runtime Wix, permisos efectivos app-only, upload/read-back del writer general y conciliación E2E siguen pendientes.
+- SharePoint: writer incremental general sin interruptor global; cron horario programado y runner directo. Runtime Wix, cron tenant, permisos Graph app-only y upload/read-back del writer general pendientes. `EXECUTION_TRACES_SYNC_ENABLED=false` sigue siendo independiente y cerrado. La biblioteca y partición `2027/01` han sido verificadas por el operador; Runtime Wix, permisos efectivos app-only, upload/read-back del writer general y conciliación E2E siguen pendientes.
 - Fichajes: `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - Hardware TPV no homologado; no inferir captura/settlement real de tarjeta o Bizum.
 - No usar Wix Test Site como sandbox aislado sin demostrar aislamiento de CMS y efectos externos.

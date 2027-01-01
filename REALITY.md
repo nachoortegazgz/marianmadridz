@@ -14,7 +14,7 @@ Se revalidaron GitHub, Wix REST/CMS read-only y código. No se ejecutaron Wix Ru
 ## Invariantes de código reconsultadas
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`.
 - `AEAT_ENVIRONMENT_CONFIG.DEFAULT_ENVIRONMENT="TEST_EXTERNAL"`, `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`, `PRODUCTION_APPROVED=false`.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `runSharePointSync()` retorna `SKIPPED/SHAREPOINT_SYNC_DISABLED` antes de efectos; dryRun es lectura.
+- El writer general SharePoint no tiene latch global; `syncSharePointRegistryJob()` delega directamente en `runSharePointSync()`. Runtime/Graph upload/read-back no probado.
 - `EXECUTION_TRACES_SYNC_ENABLED=false`; `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - `PROTOCOL_VERSION=1`; pagos TPV V1: EFECTIVO/TARJETA/BIZUM.
 - Acceso CMS propio centralizado en `src/backend/dataAccess.js` con `@wix/data` y `auth.elevate`.
@@ -42,7 +42,7 @@ Blueprint `exs-dcr6ng3l550s73ead2rg` creado en Nacho's workspace, `autoSync=fals
 - HEAD de GitHub `main` observado: `ffda9332c7af3f5d16a7a41f9f055100e1a919f0`.
 - Escritura delegada manual de una anotación sintética en la carpeta canónica `QA_Annotations/2026/12`: PASS; fetch posterior y SHA-256 coincidentes. Archivo `PRUEBA-20261231-SP-ANNOT-001.json`, item `01KPIOMP3A253T7X77NVH23EEUTSZQBTNJ`.
 - ACL delegada: Marian Madrid y Admin Marian Madrid=`write`; Integrantes=`read`; Propietarios=`owner`; Contable Chester=`read`. La carpeta `Ejecuciones/2026/12` también existe y presenta los mismos permisos delegados.
-- No se modificaron ACL, grants, secretos ni configuración. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false` siguen cerrados; writer app-only Wix/Runtime no probado. Véase [auditoría de anotación](docs/audits/2026-12-31-sharepoint-delegated-annotation-readback.md).
+- En ese corte histórico no se modificaron ACL, grants ni secretos; el estado del writer general quedó posteriormente supersedido por la autorización del propietario de 2027-01-01. `EXECUTION_TRACES_SYNC_ENABLED=false` continúa cerrado; writer app-only Wix/Runtime no probado. Véase [auditoría de anotación](docs/audits/2026-12-31-sharepoint-delegated-annotation-readback.md).
 
 El resto del cuerpo conserva el snapshot original del 2026-12-30; sus valores no son estado vivo. Para el estado posterior prevalece el addendum anterior y la revalidación más reciente.
 

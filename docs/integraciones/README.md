@@ -31,12 +31,13 @@ El estado Draft actual prevalece sobre snapshots históricos que describían Pub
 
 ## 3. SharePoint / Microsoft Graph
 
-**Código de main verificado:**
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` se mantiene en `src/backend/internalConfig.js`.
-- `runSharePointSync()` aplica el gate global antes de lock, CMS, Graph, cursores y alertas; con writer cerrado devuelve `SKIPPED/SHAREPOINT_SYNC_DISABLED`. `dryRun` permanece como lectura.
-- `syncSharePointRegistryJob()` sigue programado cada hora (`9 * * * *`), pero el runner no escribe mientras el gate siga cerrado.
-- `EXECUTION_TRACES_SYNC_ENABLED` permanece independiente: `executionTraces` también devuelve `SKIPPED` cuando ese gate está cerrado.
-- PR #2337 restableció el gate default-off y añadió prueba de ausencia de efectos laterales. El cambio no acredita Runtime/Graph/ACL/upload/read-back; no se ejecutó sincronización real.
+**Contrato objetivo de PR #2374 (pendiente de merge):**
+- El writer incremental general no tendrá interruptor global ni retorno `SHAREPOINT_SYNC_DISABLED`.
+- `syncSharePointRegistryJob()` invoca directamente `runSharePointSync()` cada hora (`9 * * * *`).
+- `SHAREPOINT_SYNC_CONFIG` contiene solo límites operativos (tiempo, lote, lock, overlap y safety lag), no una política de activación.
+- Hasta integrar la PR, `main` conserva `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; el writer está autorizado, pero el latch redundante sigue presente en `main`.
+- `EXECUTION_TRACES_SYNC_ENABLED=false` se mantiene como gate independiente del dominio de trazas, fuera de los dominios de negocio por defecto.
+- La decisión de activar el writer general está autorizada por el propietario. Runtime/Graph/ACL/upload/read-back y conciliación E2E siguen pendientes de evidencia.
 
 **Aceptación externa pendiente:** identidad app-only efectiva, grant Sites.Selected, ACL efectiva, upload/read-back SHA-256, idempotencia y conciliación extremo a extremo. Las atestaciones históricas del operador no se presentan como una nueva lectura API independiente.
 

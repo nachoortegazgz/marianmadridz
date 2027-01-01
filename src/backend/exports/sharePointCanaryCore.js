@@ -59,7 +59,7 @@ export async function runSharePointLibraryCanary(input = {}, deps = {}) {
         folderPath: CANARY_PATH,
         contentChecksum: expectedChecksum,
         alreadyExisted: result.alreadyExisted === true,
-        generalSyncEnabled: false,
+        generalSyncDispatched: false,
         cronDispatchPerformed: false,
     });
 }
