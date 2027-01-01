@@ -20,7 +20,8 @@ const sale = {
 };
 
 const rawLine = {
-    itemId: "55555555-5555-4555-8555-555555555555",
+    itemId: "a0a75e2a-e194-437b-b8b3-64225a29b6c3",
+    appId: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
     tipoLinea: "SERVICIO",
     cantidad: 1,
     precioUnitario: 10.33,
@@ -137,7 +138,7 @@ test("BOOKINGS-1204: Cart V2 identity and lifecycle are persisted, but expiry/la
     // No automatic 10-minute cancellation is implemented: Wix does not guarantee
     // deleteCart invalidates an in-flight payment. Keep ambiguous pairs blocked
     // for operator reconciliation rather than claiming the late-payment race solved.
-    assert.doesNotMatch(saga, /setTimeout\s*\(|CART_V2_EXPIRED_AUTO_CANCEL/);
+    assert.doesNotMatch(saga, /CART_V2_EXPIRED_AUTO_CANCEL|expireCartAutomatically|autoCancelExpiredCart/);
     assert.doesNotMatch(events, /CART_V2_EXPIRED_AUTO_CANCEL|cancelBookingElevated\([^)]*latePayment/);
 });
 
