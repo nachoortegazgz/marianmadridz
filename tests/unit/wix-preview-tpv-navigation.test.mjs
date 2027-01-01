@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { navigateExternalPreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl } from "../../scripts/wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, hasPreviewCandidateLabel } from "../../scripts/wix-preview-tpv-navigation.mjs";
 
 function missingItem(label) {
     return Object.assign(new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label), {
@@ -166,4 +166,18 @@ test("Wix Preview does not fall back to Más when TPV is rendered but not action
         waitForTpvFrame: async () => ({}),
     }), { code: "WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE" });
     assert.deepEqual(calls, ["TPV"]);
+});
+
+
+test("Preview navigation keeps the TPV candidate from the failed lookup snapshot across iframe hydration races", () => {
+    const failureSnapshot = {
+        frames: [
+            { candidateLabels: ["TPV"] },
+            { candidateLabels: ["Más..."] },
+        ],
+    };
+    assert.equal(hasPreviewCandidateLabel(failureSnapshot, "TPV"), true);
+    assert.equal(hasPreviewCandidateLabel({ frames: [{ candidateLabels: ["Más..."] }] }, "TPV"), false);
+    assert.equal(hasPreviewCandidateLabel(failureSnapshot, "Más..."), true);
+    assert.equal(hasPreviewCandidateLabel({ frames: [] }, "TPV"), false);
 });
