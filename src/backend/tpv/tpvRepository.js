@@ -26,6 +26,7 @@ import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
 import { assertTpvSessionLockOwnership, createTpvCajaProjectionLockReleaseError } from "backend/tpv/tpvLockCore";
 import { buildCanonicalSyntheticLegacyCajaProjection, buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyUnverifiedCajaActualReconciliable, isSyntheticLegacyCajaActualMigratable } from "backend/tpv/tpvCajaReconciliationCore";
+export { buildCanonicalTpvCajaBootstrap };
 import {
 
     addMinorUnitDelta,
