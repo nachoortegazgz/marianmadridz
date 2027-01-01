@@ -288,3 +288,36 @@ El baseline de los grafos de las secciones 1–11 sigue siendo el SHA indicado a
 - La familia de autorización legacy sigue consumida por `security.web.js` y módulos de staff/operativa; el contexto TPV por roles MEMBER/USER es específico. No hacer una sustitución masiva por similitud de nombres.
 - La búsqueda de referencias a `StoreCatalog/Products` no encontró consumidores en código fuente actual; la app usa Stores V3. Las colecciones legacy son gestionadas por Wix y no se borran desde el repositorio. La autoridad de catálogo/inventario del código sigue siendo Stores V3.
 - `accountingLedger.js` y `aeatFiscalLedger.js` conservan dominios distintos deliberadamente. No unificar ni migrar registros históricos entre ellos.
+
+
+---
+
+## Addendum de revalidación — 2027-01-02 · main 3c36fbb
+
+**HEAD actual:** main@3c36fbb2d15aa9ea3a3c8f1b3620c0f06003e5f0. El mapa de secciones 1–11 conserva su baseline de inspección original; este addendum lo alinea con la auditoría live [2027-01-02](2027-01-02-live-revalidation-and-handoff.md) y con las integraciones posteriores. No convierte pruebas offline ni lectura tenant en aceptación E2E.
+
+### Estado verificado de circuitos
+
+- **Seguridad/identidad:** código y tests contractuales USER/MEMBER/STAFF documentados en main. El miembro QA aparece APPROVED, pero Members API no expone los roles TPV personalizados; ACL de páginas y roles efectivos quedan NOT VERIFIED.
+- **Caja:** initializeTpvCaja() usa lock de proyección, singleton fijo, valida y conserva uno existente, bootstrap con new Date() y read-back. Es contrato de código; no prueba el contenido live ni autoriza a sustituir CajaActual.
+- **TPV-09:** la integración offline invoca abrirSesionCaja, ejecuta tres cobros secuenciales, verifica read-back de venta/pago/movimiento y cierre Z. Utiliza dobles Wix CMS/eCommerce; no es Runtime.
+- **TPV UI:** #2405 CSS-only; layout contractual a 1100×640 y variante compacta 640–699. No cambia grafo de negocio. Vista visual Preview NOT RUN.
+- **Navegación TPV Preview:** #2400 contiene retry tras hidratación tardía; workflow autenticado no ejecutado en el corte live.
+- **Bookings duales:** no E2E con escrituras; CMS compartido. F1/F2 siguen dos bookings simples vinculados, mismo recurso, F2 = F1.end + exposición, sin Multiservice.
+- **SharePoint:** la lectura marian@ confirma partición 2027/01 vacía y 2026/12 con tres elementos; listas MM_Integration con registros SIMULACRO/QA. No acredita writer Wix→Graph ni reconciliación real; no se ejecutó.
+- **AEAT:** TEST_EXTERNAL, AEAT_TPV_FISCAL_WRITES_ENABLED=false, AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false, PRODUCTION_APPROVED=false. Módulos oficiales sin cambios; no remisión.
+
+### Límites de aceptación
+
+| Circuito | Estado al corte 3c36fbb |
+|---|---|
+| G-01 identidad y autorización | Contratos de código; ACL y roles efectivos Runtime pendientes. |
+| G-02/G-03 Bookings simple/dual | No escritura E2E; bloqueado por CMS compartido. |
+| G-04 compensación/replay/concurrencia | Suite offline localizada; no Runtime ni ejecución nueva acreditada en este corte. |
+| G-05/G-06 venta/apertura TPV | TPV-09 offline y read-back por dedupeKey integrados; Runtime pendiente. |
+| G-07 X/Z | Contratos/offline; Runtime pendiente. |
+| G-08 roles TPV | Código y tests; roles efectivos/ACL no verificados. |
+| G-09 SharePoint Graph | Lectura documental M365; writer Runtime no ejecutado. |
+| G-10 AEAT | Gates fail-closed verificados; remisión externa cerrada. |
+
+**Criterio:** CI SUCCESS ≠ Runtime; Runtime read-only ≠ E2E con escrituras; CMS Draft ≠ sandbox. No ejecutar mutaciones, cobros, notificaciones, jobs, Graph writer ni AEAT como parte de esta auditoría.
