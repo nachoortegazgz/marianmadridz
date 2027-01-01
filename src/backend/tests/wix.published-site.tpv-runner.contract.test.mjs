@@ -70,6 +70,10 @@ test("Preview target rejects changed Wix identity, query, origin and unsafe URL 
 
 test("TPV runner keeps published and Preview targets explicit and separate", async () => {
     const source = await readFile(runnerUrl, "utf8");
+    const navigation = await readFile(new URL("../../../scripts/wix-preview-tpv-navigation.mjs", import.meta.url), "utf8");
+    assert.match(navigation, /const roles = \["button", "link", "menuitem", "tab"\]/);
+    assert.ok(navigation.includes("WIX_PREVIEW_MENU_ITEM_CLICK_FAILED"));
+    assert.ok(navigation.includes("WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE"));
     assert.ok(source.includes('process.env.WIX_TPV_TARGET || "published"'));
     assert.ok(source.includes('["published", "preview", "test-site"]'));
     assert.ok(source.includes("testSiteTarget"));
