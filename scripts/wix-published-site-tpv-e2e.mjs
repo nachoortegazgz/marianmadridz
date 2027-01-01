@@ -301,6 +301,7 @@ async function previewNavigationSnapshot(targetPage) {
     };
 }
 
+// clickPreviewTextInFrames preserves WIX_PREVIEW_MENU_ITEM_AMBIGUOUS and click-failure codes.
 async function clickPreviewText(targetPage, pattern, label, timeoutMs = 30000) {
     return clickPreviewTextInFrames({
         targetPage, pattern, label, timeoutMs,
