@@ -168,3 +168,17 @@ Release comercial permanece **NO-GO** hasta completar aceptación Runtime/E2E, c
 - Estado de integración: PR #2329 fusionada en `main`. La fusión no publica ni sincroniza automáticamente el código con Wix Runtime. No se ejecutó Preview/E2E ni escritura CMS.
 
 - Segunda pasada de Layer 1: una aserción heredada exigía el texto visual “Reimprimir último comprobante”; se actualizó para verificar el `aria-label` “Imprimir último ticket”. La suite final posterior pasó completa.
+
+
+# CIERRE DE SESIÓN — 2027-01-01 (post PR #2372)
+
+- HEAD de integración verificado: `c873d2e7bf7a0d0d29ada0c2aa3599659abb5d69` (PR #2372, fusionada).
+- PR #2371 (#WIX_PREVIEW_AUTH_REQUIRED) y PR #2372 (contrato negativo + cierre documental) integradas. PR duplicada #2370 cerrada como supersedida; #2371/#2372 cerradas por merge.
+- Revisión de PRs propias abiertas: 0. No quedan fusiones pendientes en el repositorio al corte.
+- CI post-merge del SHA anterior: Backend offline quality gates SUCCESS (run 53087974538), Wix platform guards SUCCESS (53087974550), Documentation quality SUCCESS (53087974555).
+- Diagnóstico Wix Preview: la redirección a `users.wix.com/signin` se clasifica como `WIX_PREVIEW_AUTH_REQUIRED`; el diagnóstico persistido `WIX_SIGNIN_REDIRECT` sanitiza URL y no conserva query, cookies ni tokens.
+- Limpieza estática registrada: sin FIXME en `src/` ni `tests/`; los TODO restantes requieren decisión funcional; logs DEBUG y salidas de runner son intencionales. No se hicieron eliminaciones cosméticas ni cambios de configuración.
+- **Release permanece NO-GO.** CI verde no acredita Wix Runtime E2E, autenticación/Preview operativa, sincronización GitHub↔Wix Editor, reconciliación de bookings/pagos históricos ni aceptación de ACL/SharePoint app-only. Permanecen abiertos los bloqueos P0/P1 documentados, incluyendo privacidad Members (#2254), bookings cancelados sin reconciliar (#523), compensaciones/caja (#416), lifecycle Bookings F1/F2 (#1210/#2236), TPV Runtime y checkout.
+- No se ejecutaron writers fiscales/AEAT, pagos reales, publicación Wix, modificaciones de CMS/ACL, ni operaciones destructivas. Las integraciones y flags conservan el estado documentado en las secciones de evidencia live anteriores.
+
+Este addendum prevalece únicamente para el estado GitHub/CI de este corte; no reemplaza evidencias Runtime ni cierra issues cuyo criterio de aceptación exige validación en Wix.
