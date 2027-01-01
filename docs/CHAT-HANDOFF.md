@@ -1,3 +1,19 @@
+# HANDOFF OPERATIVO — 2027-01-02 · MAIN 3c36fbb
+
+## Reentrada verificada
+- Repo nachoortegazgz/marianmadridz, rama main, HEAD 3c36fbb2d15aa9ea3a3c8f1b3620c0f06003e5f0.
+- Auditoría live más reciente integrada en main: docs/audits/2027-01-02-live-revalidation-and-handoff.md; prevalece sobre snapshots previos de 6f9a0bc y anteriores.
+- Wix Draft; CMS compartido; miembro QA APPROVED pero roles personalizados y ACL de páginas no verificados.
+- SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos; listas MM_Integration contienen SIMULACRO/QA; no se ejecutó writer.
+- AEAT fail-closed: TEST_EXTERNAL, escrituras fiscales TPV false, comunicaciones externas false, aprobación de producción false.
+- TPV #2400 navegación retry integrado (Runtime NOT RUN), #2405 CSS responsive integrado (visual Preview NOT RUN), TPV-09 offline no equivale a Runtime.
+- RELEASE NO-GO. No reset CajaActual, Bookings writes, cobros, notificaciones, Graph writers, jobs ni remisiones AEAT.
+
+## Próxima acción concreta
+Operador desde Wix Editor autenticado: ejecutar wix-preview-readonly-battery.yml con expected_site_state=draft; registrar navegación TPV, ACL/roles y capturas responsive 1366×768 y 1100×640. No ejecutar el workflow TPV write.
+
+---
+
 # HANDOFF OPERATIVO — 2027-01-02 · main 6f9a0bc
 
 ## Reentrada verificada
