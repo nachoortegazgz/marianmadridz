@@ -17,8 +17,8 @@ IDENTITY: staffMemberId identifica al profesional Bookings; resourceId
 */
  /*
  P2 OFFICIAL REFERENCE: dev.wix.com — Bookings Staff Member Object.
- Identity authorization compares memberId for MEMBER sessions and wixUserId for
- USER sessions. Both identifiers are accepted only when connection.status is CONNECTED.
+ Identity identifiers are read from identificationData regardless of connection
+ status; authorization still requires exact subject and role matching.
  */
 import { staffMembers } from "@wix/bookings";
 import { contactsV5 } from "@wix/crm";
@@ -93,15 +93,9 @@ function _normalizeStaffMember(staff) {
     const identity = staff.associatedWixIdentity || {};
     const identityStatus = _safeTrim(identity.connection?.status || "").toUpperCase();
     const identificationData = identity.identificationData || {};
-    const contactId = identityStatus === "CONNECTED"
-        ? _safeTrim(identificationData.contactId || "")
-        : "";
-    const memberId = identityStatus === "CONNECTED"
-        ? _safeTrim(identificationData.memberId || "")
-        : "";
-    const wixUserId = identityStatus === "CONNECTED"
-        ? _safeTrim(identificationData.wixUserId || "")
-        : "";
+    const contactId = _safeTrim(identificationData.contactId || "");
+    const memberId = _safeTrim(identificationData.memberId || "");
+    const wixUserId = _safeTrim(identificationData.wixUserId || "");
     const workingHoursSchedules = Array.isArray(resource.workingHoursSchedules)
         ? resource.workingHoursSchedules
         : [];
