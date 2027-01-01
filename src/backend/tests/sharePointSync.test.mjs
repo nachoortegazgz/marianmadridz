@@ -75,12 +75,12 @@ test("SharePoint registry sync is enabled by the canonical runtime gate and sche
     const configSource = readFileSync(new URL("../internalConfig.js", import.meta.url), "utf8");
     const runnerSource = readFileSync(new URL("../exports/sharePointSync.js", import.meta.url), "utf8");
     const cronSource = readFileSync(new URL("../crons.js", import.meta.url), "utf8");
-    assert.match(configSource, /SHAREPOINT_SYNC_CONFIG[\\s\\S]{0,100}ENABLED\\s*:\\s*true/);
+    assert.match(configSource, /SHAREPOINT_SYNC_CONFIG[\s\S]{0,100}ENABLED\s*:\s*true/);
     assert.equal(SHAREPOINT_SYNC_CONFIG.ENABLED, true);
-    assert.match(runnerSource, /SHAREPOINT_SYNC_CONFIG\\.ENABLED === true/);
-    assert.match(cronSource, /export async function syncSharePointRegistryJob\\(\\) \\{\\s*return runSharePointSync\\(\\);/);
-    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\\.freeze\\(\\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\\]\\);/);
-    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\\.freeze\\(\\[[^\\]]+\\]\\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
+    assert.match(runnerSource, /SHAREPOINT_SYNC_CONFIG\.ENABLED === true/);
+    assert.match(cronSource, /export async function syncSharePointRegistryJob\(\) \{\s*return runSharePointSync\(\);/);
+    assert.match(runnerSource, /const DEFAULT_DOMAINS = Object\.freeze\(\["bookings", "orders", "payments", "refunds", "tpv", "cash", "inventory"\]\);/);
+    assert.doesNotMatch(runnerSource.match(/const DEFAULT_DOMAINS = Object\.freeze\(\[[^\]]+\]\);/)?.[0] || "", /invoices|labor|closures|executionTraces/);
 
     const deps = makeDeps();
     const result = await runSharePointSync({ domains: ["tpv"], deps });
@@ -93,8 +93,8 @@ test("SharePoint execution-trace method remains independently gated and cannot w
     const webSource = readFileSync(new URL("../exports/sharePointPreflight.web.js", import.meta.url), "utf8");
     const configSource = readFileSync(new URL("../executionTracesConfig.js", import.meta.url), "utf8");
     assert.match(webSource, /export const syncExecutionTracesToSharePoint/);
-    assert.match(webSource, /requireTpvMarianManager\\("sharepoint-execution-traces"\\)/);
-    assert.match(configSource, /EXECUTION_TRACES_SYNC_ENABLED\\s*=\\s*false/);
+    assert.match(webSource, /requireTpvMarianManager\("sharepoint-execution-traces"\)/);
+    assert.match(configSource, /EXECUTION_TRACES_SYNC_ENABLED\s*=\s*false/);
     const deps = makeDeps({ deps: { executionTracesSyncEnabled: false } });
     const result = await runSharePointSync({ domains: ["executionTraces"], deps });
     assert.deepEqual(result, { status: "SKIPPED", reason: "EXECUTION_TRACES_SYNC_DISABLED", synced: 0 });
