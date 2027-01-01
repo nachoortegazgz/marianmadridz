@@ -1,0 +1,86 @@
+# Cierre de sesión — preparación CMS QA — 2027-01-01
+
+## Baseline GitHub
+- Repositorio: `nachoortegazgz/marianmadridz`.
+- Rama base comprobada: `main`.
+- HEAD base al iniciar esta consolidación: `d472f1bbb55fc8f8fe7d243f4693efc042842bc3`.
+- Búsqueda GitHub `repo:nachoortegazgz/marianmadridz is:open`: 0 PR abiertas. No había PR pendiente que cerrar.
+- Los cambios de configuración CMS descritos abajo se realizaron directamente en el tenant Wix mediante Wix Data API V2; no equivalen a un despliegue de código.
+
+## Mutaciones CMS ejecutadas y verificadas
+Sitio Wix: `188bed94-177c-4bc9-a9f0-35080d874f3e`.
+
+### Vaciado de registros
+Se truncaron exactamente estas cuatro colecciones propias:
+| Colección | Antes | Después |
+|---|---:|---:|
+| TransaccionesTPV | 14 | 0 |
+| TrazabilidadEjecuciones | 19 | 0 |
+| MovimientosCaja | 1 | 0 |
+| RegistroIntegracion | 8 | 0 |
+
+Cada truncate devolvió HTTP 200 y los recuentos posteriores fueron cero. No se truncaron catálogos ni colecciones nativas de Wix. Tampoco se modificaron `AeatFiscalLedger`, `AeatFiscalOutbox`, configuración AEAT ni SharePoint.
+
+### CajaActual
+Se actualizó el singleton `SINGLE_ITEM_ID` / `CAJA_PRINCIPAL` al Estado Cero y se leyó de nuevo desde Wix:
+- `cashRegisterStatus=CERRADA`
+- `openingCashAmount=0`, `cashAmount=0`
+- Todos los campos monetarios y contadores verificados en cero.
+- `posIntegrationStatus=NO_ENVIADO`, `snapshotSource=TPV_LEDGER`.
+- Fecha de registro: `2027-01-01T21:39:25.189Z`.
+- Trace: `CMS_FACTORY_ZERO_RESET_1798839565189`.
+- Se guardó un resumen del estado sintético anterior bajo `conceptOperations.tpvRuntime.legacyProjection`.
+- Read-back: PASS. No se registró movimiento económico ni se llamó a cobros.
+
+**Nota de precedencia:** esta evidencia de mutación directa del tenant es posterior y supersede las descripciones anteriores de CajaActual OPEN/300 EUR contenidas en snapshots históricos. No reescribir los históricos; consultar este addendum para el estado posterior a las 21:39:25Z.
+
+## Etiquetas públicas de campos
+Se usó el endpoint oficial Wix Data API V2 `PATCH /wix-data/v2/collections/{dataCollectionId}/patch-field`, modificando solo `displayName` y manteniendo las claves técnicas y tipos.
+
+Resultado: 611 etiquetas traducidas, 0 errores, en 14 colecciones propias:
+- CajaActual: 83
+- CitasF2: 25
+- ComplementosCatalogo: 13
+- ConfigRegistroJornada: 20
+- ControlOperativo: 30
+- HistoricoCierresZ: 62
+- LibroAsientosContablesDetalle: 97
+- MapaStaff: 46
+- MovimientosCaja: 107
+- RegistroIntegracion: 17
+- RegistrosHorariosStaff: 43
+- ServiciosCatalogo: 39
+- TransaccionesTPV: 20
+- TrazabilidadEjecuciones: 9
+
+No se modificaron etiquetas de colecciones AEAT ni de colecciones gestionadas por apps Wix. Las etiquetas son metadata de CMS y no cambian nombres de campos consumidos por Velo.
+
+## Índices
+Lectura de índices existente: se conservaron los índices activos y únicos. No se borraron ni reemplazaron índices existentes.
+
+Se solicitaron tres índices nuevos, sin unicidad:
+| Colección | Índice | Campos | ID | Estado último read-back |
+|---|---|---|---|---|
+| TrazabilidadEjecuciones | ix_trace_execution_id | executionId ASC | 0ed9a08a-59ad-4641-8fa1-9e4a958b0b84 | BUILDING |
+| TrazabilidadEjecuciones | ix_trace_trace_id | traceId ASC | 3bdc7560-8de4-45a7-90a9-2359bb22758e | BUILDING |
+| TransaccionesTPV | ix_tpv_session_order | sessionId ASC, orderId ASC | 7c09ed66-99a5-4f74-9a00-e4b40dfe9ba2 | BUILDING |
+
+No declarar índices listos hasta que Wix los devuelva como `ACTIVE`. No repetir su creación; consultar estado. Las demás colecciones conservan los índices existentes, sin añadir redundancias ni superar límites.
+
+## Límites de alcance
+- No se borraron registros de ControlOperativo, CitasF2, HistoricoCierresZ, LibroAsientosContablesDetalle, RegistrosHorariosStaff, MapaStaff ni catálogos. La petición anterior autorizó eliminar registros excepto colecciones de consulta, pero no se realizó truncado masivo de esos dominios porque los registros pueden contener controles, reservas, asientos o evidencia operativa no clasificados. Su limpieza requiere clasificación por contrato y dependencias, no inferencia por fecha/estado.
+- No se alteraron configuraciones AEAT, SharePoint, writers externos, permisos, automatizaciones, notificaciones ni cobros.
+- El CMS es el tenant compartido; el estado Draft del Editor no lo convierte en sandbox.
+- Etiquetas CMS no sustituyen actualización del contrato versionado `docs/ESQUEMA_CMS.md`; las claves/tipos físicos permanecen sin cambios. Este addendum registra la evidencia de tenant.
+
+## Validación y cierre
+- Vaciados: 4/4 PASS con recuento posterior cero.
+- Estado Cero: read-back PASS; campos monetarios/contadores cero.
+- Etiquetas: 611 actualizadas, 0 fallos.
+- Índices: creados, aún BUILDING; verificación de ACTIVE pendiente.
+- PR abiertas al inicio: 0. No se cerró ninguna PR porque no había ninguna abierta.
+- CI: esta consolidación documental requiere los checks de la PR antes de merge. No se declara CI PASS anticipadamente.
+- No se ejecutó E2E Runtime ni se realizaron cobros, notificaciones o remisiones AEAT.
+
+## Siguiente paso
+Consultar los tres índices hasta estado ACTIVE o FAILED. Después, auditar las consultas reales de las colecciones restantes y decidir índices adicionales solo con evidencia de filtros/ordenamientos. Para registros restantes, clasificar contratos, relaciones y naturaleza antes de cualquier borrado adicional.
