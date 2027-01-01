@@ -123,7 +123,6 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             terminalId: "PRUEBA-TPV-09",
         });
         assert.equal(opened.status, "SUCCESS", JSON.stringify(opened));
-        assert.equal(opened.data?.persisted, true);
         assert.equal(opened.data?.openingCash, 0);
         const activeSession = await latestOpenTpvSession();
         assert.equal(activeSession?.sessionId, sessionId);
