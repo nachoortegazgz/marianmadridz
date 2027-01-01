@@ -267,12 +267,6 @@ export const DEPOSIT_POLICY = Object.freeze({
   UNIVERSAL_CHANNELS_ENABLED: true,
 });
 
-/** TEST_EXTERNAL may persist local fiscal evidence; all external delivery stays disabled. */
-export const AEAT_TPV_FISCAL_WRITES_ENABLED = true;
-
-/** All outbound AEAT gateway/worker communication stays disconnected. */
-export const AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false;
-
 /**
  * Booking participant notifications remain disabled until a separately reviewed
  * production release explicitly enables the customer-notification path.
@@ -1002,6 +996,11 @@ export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
   AEAT_TPV_FISCAL_WRITES_ENABLED: true,
   ALLOWED_ENVIRONMENTS: Object.freeze(["TEST_EXTERNAL"]),
 });
+/** Compatibility exports derive from the single environment policy above. */
+export const AEAT_EXTERNAL_COMMUNICATIONS_ENABLED =
+  AEAT_ENVIRONMENT_CONFIG.AEAT_EXTERNAL_COMMUNICATIONS_ENABLED;
+export const AEAT_TPV_FISCAL_WRITES_ENABLED =
+  AEAT_ENVIRONMENT_CONFIG.AEAT_TPV_FISCAL_WRITES_ENABLED;
 
 export function resolveAeatEnvironment(requestedEnvironment) {
   const requested = typeof requestedEnvironment === "string" && requestedEnvironment.trim()
