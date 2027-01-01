@@ -13,9 +13,10 @@ test("Bookings write E2E is manual and uses the operator-supplied annotation", a
     ]);
     assert.match(workflow, /workflow_dispatch:/);
     assert.doesNotMatch(workflow, /^\s{2}pull_request:/m);
-    assert.match(workflow, /human_annotation:[\s\S]*required:\s*true/);
+    assert.match(workflow, /human_annotation:\s*\n\s+description:[^\n]*\n\s+required:\s*true/);
     assert.match(workflow, /WIX_BOOKING_QA_HUMAN_ANNOTATION:\s*\$\{\{\s*inputs\.human_annotation\s*\}\}/);
-    assert.match(runner, /humanAnnotation\.length >= 3 && humanAnnotation\.length <= 200/);
+    assert.ok(runner.includes("PRUEBA-\\d{8}-[A-Z0-9-]{7,32}"));
+    assert.match(runner, /BOOKING_QA_HUMAN_ANNOTATION_PRUEBA_MARKER_REQUIRED/);
     assert.match(runner, /preferences\.fill\(humanAnnotation\)/);
     assert.doesNotMatch(runner, /createQaRecordMarker|qaMarker|recordMarker/);
     assert.match(runner, /WIX_BOOKING_QA_WRITE_AUTHORIZED/);
