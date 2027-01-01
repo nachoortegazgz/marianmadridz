@@ -122,7 +122,23 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             reason: "PRUEBA: apertura TPV-09 integración persistente",
             terminalId: "PRUEBA-TPV-09",
         });
-        assert.equal(opened.status, "SUCCESS", JSON.stringify(opened));
+        assert.equal(opened.status, "SUCCESS", JSON.stringify({
+            opened,
+            persistedRows: [...wixDataMock._store.entries()].map(([collection, rows]) => ({
+                collection,
+                rows: (rows || []).map((row) => ({
+                    _id: row._id,
+                    idempotencyKey: row.idempotencyKey,
+                    sessionId: row.sessionId,
+                    status: row.status,
+                    movementType: row.movementType,
+                    payloadFiscal: row.payloadFiscal ? {
+                        logicalCollection: row.payloadFiscal.logicalCollection,
+                        requestFingerprint: row.payloadFiscal.requestFingerprint,
+                    } : null,
+                })),
+            })),
+        }));
         assert.equal(opened.data?.persisted, true);
         assert.equal(opened.data?.openingCash, 0);
         const activeSession = await latestOpenTpvSession();
