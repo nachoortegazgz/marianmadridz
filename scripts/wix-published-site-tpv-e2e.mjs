@@ -146,7 +146,7 @@ const report = {
         ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : sharedCmsWriteAuthorization?.authorized ? "WIX_EDITOR_PREVIEW_SHARED_CMS_EXPLICITLY_AUTHORIZED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "test-site" ? "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY" : runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
+        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : sharedCmsWriteAuthorization?.authorized ? "WIX_EDITOR_PREVIEW_SHARED_CMS_EXPLICITLY_AUTHORIZED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
@@ -164,7 +164,7 @@ const report = {
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && (cmsSandboxEnabledConfirmed || sharedCmsWriteAuthorization?.authorized === true) && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
