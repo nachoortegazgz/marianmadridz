@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { mocks, wixDataMock } from "./loader.mjs";
 import { getItem, CONSISTENCY } from "../dataAccess.js";
 import { BUSINESS_COLLECTIONS, TPV_COLLECTIONS } from "../internalConfig.js";
-import { initializeTpvCaja, insertTpvEvent, latestOpenTpvSession, queryTpvRecords, withTpvSessionLock } from "../tpv/tpvRepository.js";
+import { latestOpenTpvSession, queryTpvRecords } from "../tpv/tpvRepository.js";
+import { abrirSesionCaja } from "../tpv/tpvCaja.web.js";
 
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const ORDER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -115,24 +116,18 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             return result;
         }, {});
         const sessionId = "TPV-SESSION-" + dayKey.year + dayKey.month + dayKey.day;
-        await initializeTpvCaja("PRUEBA-TPV-09-BOOTSTRAP");
-        const sessionTraceId = "PRUEBA-TPV-09-SESSION";
-        await withTpvSessionLock(sessionId, sessionTraceId, async () => {
-            await insertTpvEvent(TPV_COLLECTIONS.SESIONES_CAJA, "SESSION_OPEN:PRUEBA-TPV-09:" + dayKey.year + dayKey.month + dayKey.day, {
-                sessionId,
-                status: "ABIERTA",
-                openedAt: new Date(),
-                openingCashMinor: 0,
-                expectedCashMinor: 0,
-                cashierMemberId: MEMBER_ID,
-                operatorId: "WIX_MEMBER:" + MEMBER_ID,
-                actorId: "WIX_MEMBER:" + MEMBER_ID,
-                traceId: sessionTraceId,
-                payload: { traceId: sessionTraceId },
-            });
+        const opened = await abrirSesionCaja({
+            expectedSessionId: sessionId,
+            openingCash: 0,
+            reason: "PRUEBA: apertura TPV-09 integración persistente",
+            terminalId: "PRUEBA-TPV-09",
         });
+        assert.equal(opened.status, "SUCCESS", JSON.stringify(opened));
+        assert.equal(opened.data?.persisted, true);
+        assert.equal(opened.data?.openingCash, 0);
         const activeSession = await latestOpenTpvSession();
         assert.equal(activeSession?.sessionId, sessionId);
+        assert.equal(activeSession?.openingCashMinor, 0);
 
         wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [{
             _id: SALE_ID,
