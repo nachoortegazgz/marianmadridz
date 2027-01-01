@@ -32,6 +32,7 @@ test("TPV HTML Component provides laptop single-viewport and responsive breakpoi
   const html = readFileSync(path.join(root, "#htmlTPV.txt"), "utf8");
   assert.match(html, /@media\s*\(min-width:\s*1100px\)\s*and\s*\(min-height:\s*640px\)/);
   assert.match(html, /grid-template-rows:\s*48px auto auto minmax\(0,1fr\) 42px/);
+  assert.match(html, /grid-template-rows:\s*42px auto auto minmax\(0,1fr\) 36px/);
   assert.match(html, /@media\s*\(min-width:1100px\)\s*and\s*\(min-height:640px\)\s*and\s*\(max-height:699px\)/);
   assert.match(html, /@media\s*\(min-width:1100px\)\s*and\s*\(max-height:639px\)/);
   assert.match(html, /\.numeric-key\s*\{[^}]*min-height:\s*21px/s);
