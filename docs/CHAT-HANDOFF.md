@@ -1,3 +1,25 @@
+# HANDOFF OPERATIVO — 2027-01-02 · MAIN 0edc1c8
+
+## Estado verificado en esta reentrada
+- Repositorio `nachoortegazgz/marianmadridz`, rama `main`, HEAD `0edc1c8dda6db8f92b2084cf3191dfe504035f50`.
+- PR #2397, #2399–#2406 integradas; búsqueda de PR abiertas previa a esta consolidación: 0.
+- CI del HEAD: Backend offline quality gates run 53216140662 SUCCESS; Documentation quality run 53216140700 SUCCESS; status Markdown local links SUCCESS. Wix platform guards no observado para este evento push.
+- Wix GetSiteContext: sitio Draft, Editor clásico, Velo enabled; Bookings instalado, Stores V3, Invoices V1; Europe/Madrid, EUR.
+- AEAT fail-closed en código: TEST_EXTERNAL, fiscal TPV writes false, external communications false, production approval false.
+- CMS: evidencia fechada PR #2402/#2403 de reset CajaActual Estado Cero, vaciado de cuatro colecciones de registro, 611 display labels y tres índices ACTIVE. No se hizo nueva lectura CMS en esta sesión; tenant compartido, no usar como sandbox.
+- TPV: fix navegación Preview #2400 y CSS compacto #2405 integrados. CI PASS; Runtime navegación/visual aún NOT RUN.
+- Release NO-GO. No cobros reales, publicación, notificaciones, escrituras Bookings, Graph Runtime ni remisiones AEAT.
+
+## Trabajo de esta sesión
+- Reconciliación documental de grafos, estado vigente, matriz E2E y handoff contra el HEAD y el contexto Wix actual.
+- Solo commits documentales en rama aislada; sin cambios de código de negocio ni mutaciones externas.
+- Pendiente de abrir PR, CI sobre SHA nuevo, merge y verificación post-merge.
+
+## Próxima acción concreta
+Repetir `wix-preview-readonly-battery.yml` con sesión autenticada actual y revisar artefacto; después realizar checklist visual TPV en Wix Editor Preview. Mantener bloqueada toda escritura E2E hasta resolver CMS compartido, CajaActual y gates de notificaciones/AEAT.
+
+---
+
 # HANDOFF OPERATIVO — 2027-01-01 · MAIN cd3fbb6
 
 ## Estado verificado
