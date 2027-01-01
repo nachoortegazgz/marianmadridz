@@ -26,6 +26,7 @@ const suites = [
   "powerAutomateInventory.contract.test.mjs",
   "sharePointGraphRetry.test.mjs",
   "tpv.caja-reconciliation.core.test.mjs",
+  "phase-c-tpv-bookings-close.contract.test.mjs",
   "cajaActual.concurrent-writers.test.mjs",
   "compensation.qa-synthetic-disposition.test.mjs",
   "tpv.admin-migrations.contract.test.mjs",
