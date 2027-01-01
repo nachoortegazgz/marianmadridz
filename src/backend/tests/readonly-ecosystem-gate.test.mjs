@@ -20,7 +20,7 @@ test("C3-READONLY-01 SharePoint registry export is not blocked by a global exter
 });
 
 test("C3-READONLY-02 AEAT remains independently isolated", () => {
-  assert.equal(AEAT_TPV_FISCAL_WRITES_ENABLED, true);
+  assert.equal(AEAT_TPV_FISCAL_WRITES_ENABLED, false);
   assert.equal(AEAT_EXTERNAL_COMMUNICATIONS_ENABLED, false);
   assert.equal(AEAT_ENVIRONMENT_CONFIG.ENVIRONMENT_MODE, "TEST_EXTERNAL");
   assert.deepEqual(AEAT_ENVIRONMENT_CONFIG.ALLOWED_ENVIRONMENTS, ["TEST_EXTERNAL"]);
