@@ -129,39 +129,19 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             readTpvCajaSnapshot(),
         ]);
         assert.equal(opened.status, "SUCCESS", JSON.stringify({
-            opened,
-            sessionReadback,
-            movementReadback,
-            auditReadback,
-            cashierSnapshot,
-            persistedRows: [...wixDataMock._store.entries()].map(([collection, rows]) => ({
-                collection,
-                rows: (rows || []).map((row) => ({
-                    _id: row._id,
-                    idempotencyKey: row.idempotencyKey,
-                    sessionId: row.sessionId,
-                    status: row.status,
-                    movementType: row.movementType,
-                    cashRegisterStatus: row.cashRegisterStatus,
-                    projectionStatus: row.projectionStatus,
-                    traceId: row.traceId,
-                    dedupeKey: row.dedupeKey,
-                    action: row.action,
-                    idempotencyKey: row.payloadFiscal?.idempotencyKey,
-                    requestFingerprint: row.payloadFiscal?.requestFingerprint,
-                    ledgerSessionId: row.payloadFiscal?.ledgerRecord?.sessionId,
-                    ledgerMovementType: row.payloadFiscal?.ledgerRecord?.movementType,
-                    runtime: row.conceptOperations?.tpvRuntime ? {
-                        sessionId: row.conceptOperations.tpvRuntime.sessionId,
-                        eventHash: row.conceptOperations.tpvRuntime.eventHash,
-                        sourceType: row.conceptOperations.tpvRuntime.sourceType,
-                        siteId: row.conceptOperations.tpvRuntime.siteId,
-                        ledgerVersion: row.conceptOperations.tpvRuntime.ledgerVersion,
-                        schemaVersion: row.conceptOperations.tpvRuntime.schemaVersion,
-                    } : null,
-                    payloadAction: row.payload?.action,
-                })),
+            opened: { status: opened.status, code: opened.error?.code },
+            sessionReadback: sessionReadback.map((row) => ({
+                sessionId: row.sessionId, status: row.status, openingCashMinor: row.openingCashMinor,
             })),
+            movementReadback: movementReadback.map((row) => ({
+                idempotencyKey: row.idempotencyKey, movementType: row.movementType,
+                sessionId: row.sessionId, amountMinor: row.amountMinor, paymentMethod: row.paymentMethod,
+            })),
+            auditReadback: auditReadback.map((row) => ({
+                dedupeKey: row.dedupeKey, action: row.action, entityId: row.entityId,
+                movementId: row.payload?.movementId,
+            })),
+            cashierSnapshot,
         }));
         assert.equal(opened.data?.openingCash, 0);
         const activeSession = await latestOpenTpvSession();
