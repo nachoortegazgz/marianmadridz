@@ -86,7 +86,7 @@ GetSiteContext revalidado el 2026-12-31: sitio Marian Madrid Peluquería y Esté
 ## Gates e invariantes
 
 - AEAT/Veri*Factu: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; producción no aprobada; único entorno permitido `TEST_EXTERNAL`.
-- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el runner retorna SKIPPED antes de efectos. `EXECUTION_TRACES_SYNC_ENABLED=false` es independiente. Runtime/Graph, ACL efectiva, upload/read-back y conciliación E2E siguen sin aceptación.
+- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=true`; el runner incremental y el cron horario están habilitados. `EXECUTION_TRACES_SYNC_ENABLED=false` sigue siendo independiente y cerrado. La biblioteca y partición `2027/01` han sido verificadas por el operador; Runtime Wix, permisos efectivos app-only, upload/read-back del writer general y conciliación E2E siguen pendientes.
 - Fichajes: `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - Hardware TPV no homologado; no inferir captura/settlement real de tarjeta o Bizum.
 - No usar Wix Test Site como sandbox aislado sin demostrar aislamiento de CMS y efectos externos.
