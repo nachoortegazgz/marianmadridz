@@ -196,7 +196,13 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             assert.equal(saleReadback.paymentSelection.length, index + 1);
             assert.equal(saleReadback.paymentSelection.filter((payment) =>
                 payment.confirmed === true && /^TPV_[a-f0-9]{64}$/i.test(payment.ledgerMovementId || "")
-            ).length, index + 1);
+            ).length, index + 1, JSON.stringify({
+                response,
+                paymentSelection: saleReadback.paymentSelection,
+                paymentReadback,
+                saleMovements,
+                nativeOrder: native.readOrder(),
+            }));
             assert.equal(paymentReadback.length, index + 1);
             assert.equal(saleMovements.length, index + 1);
             assert.equal(native.readOrder().paymentStatus, expectedStatuses[index]);
