@@ -53,6 +53,27 @@ test("TPV MEMBER owner role is authorized for staff and manager operations", asy
     }
 });
 
+test("TPV MEMBER owner display title without the immutable role ID is denied", async () => {
+    for (const role of [
+        { title: "PROPIETARIO MIEMBROS ROL" },
+        { title: "ROL MIEMBROS PROPIETARIO" },
+    ]) {
+        setMemberRole(role);
+        try {
+            const context = await getTpvStaffCollaboratorAccessContext("tpv-member-owner-title-only");
+            assert.equal(context.authenticated, true);
+            assert.equal(context.authorized, false);
+            assert.equal(context.memberRole, null);
+            await assert.rejects(
+                () => requireTpvStaffCollaboratorAccess("tpv-member-owner-title-only-guard"),
+                { code: "FORBIDDEN" },
+            );
+        } finally {
+            reset();
+        }
+    }
+});
+
 test("TPV MEMBER STAFF capabilities allow cashier and sales work but deny manager-only actions", async () => {
     setMemberRole({ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" });
     try {
@@ -73,7 +94,7 @@ test("TPV MEMBER STAFF capabilities allow cashier and sales work but deny manage
 });
 
 test("TPV MEMBER owner capabilities include manager-only operations", async () => {
-    setMemberRole({ title: "ROL MIEMBROS PROPIETARIO" });
+    setMemberRole({ _id: "3a929562-bc31-46ac-8799-6daec4be5db2", title: "PROPIETARIO MIEMBROS ROL" });
     try {
         const capabilities = await getTpvAccessCapabilities("tpv-member-owner-capabilities");
         assert.equal(capabilities.authorized, true);
