@@ -236,7 +236,7 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
         assert.deepEqual(native.payments.map((payment) =>
             payment.regularPaymentDetails.paymentMethodName.userDefinedName.predefined ||
             payment.regularPaymentDetails.paymentMethodName.userDefinedName.custom
-        ), ["CASH", "TARJETA · TPV EXTERNO", "BIZUM · EXTERNO"]);
+        ), ["CASH", "Tarjeta · TPV externo", "Bizum · externo"]);
 
         const closed = await cierres.generarCierreZ({
             sessionId,
