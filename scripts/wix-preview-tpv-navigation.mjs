@@ -11,6 +11,33 @@ export function hasPreviewCandidateLabel(diagnostics, label) {
     );
 }
 
+export async function collectVisiblePreviewCandidateLabels(targetPage) {
+    const candidates = [
+        { label: "TPV", pattern: /^TPV$/i },
+        { label: "Más...", pattern: /^Más(?:\\.\\.\\.|…)?$/i },
+        { label: "More...", pattern: /^More(?:\\.\\.\\.|…)?$/i },
+        { label: "Sign in", pattern: /^(?:sign in|log in|iniciar sesión|acceder)$/i },
+    ];
+    const roles = ["button", "link", "menuitem", "tab"];
+    const visibleLabels = new Set();
+    for (const frame of targetPage.frames()) {
+        for (const role of roles) {
+            for (const candidate of candidates) {
+                try {
+                    const locator = frame.getByRole(role, { name: candidate.pattern });
+                    const count = await locator.count();
+                    for (let index = 0; index < count; index += 1) {
+                        if (await locator.nth(index).isVisible()) visibleLabels.add(candidate.label);
+                    }
+                } catch (_) {
+                    // Preview frames can be detached or replaced while Wix hydrates navigation.
+                }
+            }
+        }
+    }
+    return [...visibleLabels];
+}
+
 export async function navigateExternalPreviewToTpv({
     targetPage,
     clickPreviewText,
