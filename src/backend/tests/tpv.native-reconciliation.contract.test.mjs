@@ -343,7 +343,8 @@ test("TPV records external payments only after confirmation and keeps AEAT write
     assert.match(writeContract, /externalPaymentConfirmed !== true/);
     assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED: true/);
     assert.match(emission, /AEAT_TPV_FISCAL_WRITES_DISABLED/);
-    assert.doesNotMatch(emission, /wix\.request|fetch\(|qrCode|qrUrl/i);
+    assert.match(emission, /buildVerifactuQrUrl|qrUrl/);
+    assert.doesNotMatch(emission, /wix\\.request|fetch\\(/i);
 });
 
 
