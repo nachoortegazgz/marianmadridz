@@ -7,7 +7,7 @@ const configUrl = new URL("../internalConfig.js", import.meta.url);
 const gatewayUrl = new URL("../aeatGatewayBridge.js", import.meta.url);
 const salesUrl = new URL("../tpv/tpvVentas.web.js", import.meta.url);
 
-test("AEAT TPV fiscal ledger/outbox writes are enabled only for the isolated TEST_EXTERNAL path", async () => {
+test("AEAT TPV fiscal ledger/outbox writer is fail-closed for MVP", async () => {
     const [source, config] = await Promise.all([
         readFile(sourceUrl, "utf8"),
         readFile(configUrl, "utf8"),
