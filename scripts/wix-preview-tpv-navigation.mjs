@@ -3,6 +3,7 @@ export async function navigateExternalPreviewToTpv({
     clickPreviewText,
     waitForTpvFrame,
     onDirectLookupFailure = () => {},
+    isDirectItemVisible = async () => false,
     directLookupTimeoutMs = 2500,
     frameTimeoutMs = 90000,
 }) {
@@ -11,6 +12,12 @@ export async function navigateExternalPreviewToTpv({
     } catch (error) {
         if (error?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND" || error?.label !== "TPV") {
             throw error;
+        }
+        if (await isDirectItemVisible(targetPage)) {
+            const visibleError = new Error("WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE: TPV is rendered but no actionable control was located.");
+            visibleError.code = "WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE";
+            visibleError.label = "TPV";
+            throw visibleError;
         }
         await onDirectLookupFailure(error);
         await clickPreviewText(targetPage, /^Más(?:\.\.\.|…)?$/i, "Más...");
@@ -73,4 +80,65 @@ function safePreviewUrl(value) {
     } catch (_) {
         return "INVALID_URL";
     }
+}
+
+
+export async function clickPreviewTextInFrames({ targetPage, pattern, label, timeoutMs = 30000, onNotFound = () => {} }) {
+    const deadline = Date.now() + timeoutMs;
+    const roles = ["button", "link", "menuitem", "tab"];
+    while (Date.now() < deadline) {
+        const visibleMatches = [];
+        for (const candidate of targetPage.frames()) {
+            for (const role of roles) {
+                try {
+                    const semantic = candidate.getByRole(role, { name: pattern });
+                    const count = await semantic.count();
+                    for (let index = 0; index < count; index += 1) {
+                        const item = semantic.nth(index);
+                        if (await item.isVisible()) visibleMatches.push(item);
+                    }
+                } catch (_) {
+                    // Wix can replace frames during Preview hydration.
+                }
+            }
+        }
+        if (visibleMatches.length === 0) {
+            for (const candidate of targetPage.frames()) {
+                try {
+                    const locator = candidate.getByText(pattern, { exact: true });
+                    const count = await locator.count();
+                    for (let index = 0; index < count; index += 1) {
+                        const item = locator.nth(index);
+                        if (await item.isVisible()) visibleMatches.push(item);
+                    }
+                } catch (_) {
+                    // Cross-origin and detached frames may not expose text.
+                }
+            }
+        }
+        if (visibleMatches.length > 1) {
+            const error = new Error("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS: " + label);
+            error.code = "WIX_PREVIEW_MENU_ITEM_AMBIGUOUS";
+            error.label = label;
+            throw error;
+        }
+        if (visibleMatches.length === 1) {
+            try {
+                await visibleMatches[0].click({ timeout: 5000 });
+                return;
+            } catch (cause) {
+                const error = new Error("WIX_PREVIEW_MENU_ITEM_CLICK_FAILED: " + label + " — " + String(cause?.message || cause || "unknown"));
+                error.code = "WIX_PREVIEW_MENU_ITEM_CLICK_FAILED";
+                error.label = label;
+                error.cause = cause;
+                throw error;
+            }
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    await onNotFound();
+    const error = new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label);
+    error.code = "WIX_PREVIEW_MENU_ITEM_NOT_FOUND";
+    error.label = label;
+    throw error;
 }
