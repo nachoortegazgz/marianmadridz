@@ -1,3 +1,35 @@
+# HANDOFF OPERATIVO — 2027-01-02 · main 54e09f4
+
+## Reentrada verificada
+- Repositorio `nachoortegazgz/marianmadridz`, rama `main`, HEAD `54e09f413344663821cd6dfaaf788c48e19644b0`.
+- PR #2408 y #2410 integradas; PR #2409 y #2411 cerradas sin merge por duplicidad/divergencia. PR abiertas: 0 en la última búsqueda.
+- CI PR #2410: Backend 53217667974, platform-guards 53217668020 y Documentation 53217667816 SUCCESS sobre su SHA. Post-merge main: Backend 53217832970 y Documentation 53217832943 SUCCESS; platform guards no corre en push documental, aunque pasó en la PR. Status del HEAD: Markdown local links SUCCESS.
+- Wix MetaSite Draft. CMS compartido; no reset ni E2E de escritura.
+- SharePoint marian@: 2027/01 vacía; 2026/12 con 3 elementos; listas MM_Integration con SIMULACRO/QA. No se alteró nada.
+- AEAT fail-closed: TEST_EXTERNAL, escrituras fiscales TPV=false, comunicaciones externas=false, PRODUCTION_APPROVED=false.
+
+## Trabajo consolidado
+- A1 navegación Preview #2400 integrada; tests offline, Runtime autenticado NOT RUN.
+- A2 bootstrap canónico CajaActual: lock, singleton fijo, Date dinámico, importes cero/CERRADA y read-back en código. No sustituir el singleton real compartido.
+- A3 TPV-09: apertura WebMethod, tres cobros secuenciales, read-back y cierre Z en integración offline con dobles; no Runtime Wix.
+- Responsive TPV #2405 CSS-only integrado; layout contractual desde 1100×640; validación visual Preview pendiente.
+- Matriz E2E y grafos actualizados con Wix Draft, CMS compartido y límites de aceptación.
+- Issues abiertas relevantes: #525, #290, #416, #523, #520, #1210, #1204, #2254, #2236, #1616, #1918, #522 y #2255.
+
+## Bloqueos / no expuesto
+- Wix Editor: sincronización byte a byte de cinco HTML, ACL de páginas y roles TPV efectivos.
+- Wix Preview: batería autenticada read-only y validación visual pendiente; no hay navegador gráfico/dispatch de workflow en esta conexión.
+- SharePoint: ACL/índices únicos de listas, herencia, append-only y version limit no expuestos.
+- Entra ID global, Security Defaults, Break Glass y appRoleAssignments requieren admin@ / consola Entra.
+- No ejecutar reset CajaActual, workflows TPV write, pagos, reservas, automatizaciones, notificaciones, Graph writers ni AEAT.
+
+## Próxima acción
+Operador en Wix Editor: ejecutar `wix-preview-readonly-battery.yml` con `expected_site_state=draft`; verificar navegación TPV, roles/ACL y responsive en 1366×768 y 1100×640; registrar capturas. Mantener RELEASE **NO-GO** hasta aceptación Runtime/E2E y conciliación.
+
+Detalle: [auditoría live 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md) · [STATE-NOW](STATE-NOW.md).
+
+---
+
 # HANDOFF OPERATIVO — 2027-01-02 · main 6f9a0bc
 
 ## Reentrada verificada
