@@ -43,7 +43,7 @@ test("MEMBERS-PRIVACY-03 native Wix system collection ANYONE ACL is not treated 
     );
     assert.match(docs, /Members\/FullData[\s\S]*read=ANYONE/);
     assert.match(docs, /ANYONE[\s\S]*no demuestra[\s\S]*redacción por campo/i);
-    assert.match(docs, /anonymous Runtime[\s\S]*authenticated Runtime/i);
+    assert.match(docs, /anónimo[\s\S]*autenticado/i);
 });
 
 test("E2E event handlers contain no direct customer email or automation dispatch API", () => {
