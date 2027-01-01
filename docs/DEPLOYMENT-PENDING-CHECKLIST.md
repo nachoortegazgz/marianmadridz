@@ -9,7 +9,7 @@
 - [x] [OPERADOR — evidencia externa aportada] Particionado mensual M365: 28 rutas declaradas PRESENT para 2026/12 y 2027/01; el read-back Graph previo confirma rutas representativas de cierres Z, Facturas y Ejecuciones.
 - [x] [OPERADOR — evidencia externa aportada] Entra app `Sites.Selected` exclusivo y grant de sitio `write` verificado por `Verify-SiteGrant.ps1`.
 - [x] [OPERADOR — evidencia externa aportada] Preflight Capa 3 desde Wix Runtime: `identityValid=true`, `reachable=true`, HTTP 200.
-- [x] [VERIFICADO EN CÓDIGO] `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el standby seguro se conserva.
+- [x] [VERIFICADO EN CÓDIGO, ACTUALIZADO 2027-01-01] Retirado el interruptor global; el runner incremental general y el cron horario están habilitados por autorización del propietario. Runtime/Graph upload-readback pendientes.
 - [x] [OPERADOR — evidencia externa aportada] Política de reservas simplificada: canales PRESENCIAL y ONLINE, depósito 0 EUR, confirmación presencial sin pasarela y online por Checkout.
 - [x] [HISTORIAL DE IMPLEMENTACIÓN] Soporte de cobro TPV POS para reservas presenciales sin pedido previo, seguridad de modales y exportaciones CSV integrados en ramas principales según registro de PRs; Runtime autenticado pendiente.
 
@@ -20,7 +20,7 @@
 - [ ] Ejecutar limpieza controlada de los cuatro elementos QA identificados en el informe de auditoría, con procedimiento de cutover y retención; no borrar desde ChatGPT ni modificar ACL de Auditoría.
 - [ ] Revalidar roles TPV, cierre Z, conciliación y widgets en Runtime autenticado.
 
-**Invariantes:** `RELEASE: NO-GO`; AEAT/Veri*Factu permanece en `TEST_EXTERNAL`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `PRODUCTION_APPROVED=false`; `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. No activar PA-01..PA-05 ni escritores externos por esta checklist.
+**Invariantes:** `RELEASE: NO-GO`; AEAT/Veri*Factu permanece en `TEST_EXTERNAL`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `PRODUCTION_APPROVED=false`. El writer general SharePoint está autorizado por el propietario y no usa latch global; su Runtime/Graph read-back sigue pendiente. Esta autorización no activa PA-01..PA-05 ni otros writers.
 
 # Checklist de despliegue — Capa Externa Wix + M365
 
