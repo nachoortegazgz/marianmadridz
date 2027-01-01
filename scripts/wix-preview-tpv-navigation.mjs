@@ -60,8 +60,10 @@ export async function navigateExternalPreviewToTpv({
             throw visibleError;
         }
         await onDirectLookupFailure(error);
+        let openedMore = false;
         try {
             await clickPreviewText(targetPage, /^Más(?:\\.\\.\\.|…)?$/i, "Más...");
+            openedMore = true;
         } catch (fallbackError) {
             if (fallbackError?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND" || fallbackError?.label !== "Más...") {
                 throw fallbackError;
@@ -84,6 +86,9 @@ export async function navigateExternalPreviewToTpv({
                 fallbackError.cause = retryError;
                 throw fallbackError;
             }
+        }
+        if (openedMore) {
+            await clickPreviewText(targetPage, /^TPV$/i, "TPV");
         }
     }
     return waitForTpvFrame(targetPage, frameTimeoutMs);
