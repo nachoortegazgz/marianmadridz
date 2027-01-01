@@ -1,7 +1,8 @@
 const TPV_MEMBER_ROLES = Object.freeze({
+    OWNER_ID: "3a929562-bc31-46ac-8799-6daec4be5db2",
+    OWNER: "PROPIETARIO MIEMBROS ROL",
     STAFF_ID: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc",
     STAFF: "STAFF MIEMBROS ROL",
-    OWNER: "ROL MIEMBROS PROPIETARIO",
 });
 
 function normalizeRoleTitle(value) {
@@ -10,23 +11,19 @@ function normalizeRoleTitle(value) {
 
 /**
  * Resolves authorization from roles returned by Wix server-side CurrentMember.getRoles().
- * STAFF authorization uses only the configured immutable Wix role ID.
- * The owner role remains the existing exact Wix role title until its ID is supplied.
+ * OWNER and STAFF authorization use only their configured immutable Wix role IDs.
  */
 export function resolveTpvMemberRole(roles) {
     try {
         const roleList = Array.isArray(roles) ? roles : [];
-        const titles = new Set(roleList.map((role) => normalizeRoleTitle(role?.title)).filter(Boolean));
         const systemNames = new Set(roleList.map((role) => normalizeRoleTitle(role?.name)).filter(Boolean));
+        const roleIds = new Set(roleList.map((role) => String(role?._id || "").trim()).filter(Boolean));
 
         // Manager roles must win when Wix returns several roles together. In
         // particular, currentMember.getRoles() adds { name: "Admin" } for site
         // owners/contributors with admin permissions.
-        if (systemNames.has("ADMIN")) return "ADMIN";
-        if (titles.has(TPV_MEMBER_ROLES.OWNER)) return TPV_MEMBER_ROLES.OWNER;
-        if (roleList.some((role) => String(role?._id || "").trim() === TPV_MEMBER_ROLES.STAFF_ID)) {
-            return TPV_MEMBER_ROLES.STAFF;
-        }
+        if (systemNames.has("ADMIN") || roleIds.has(TPV_MEMBER_ROLES.OWNER_ID)) return "ADMIN";
+        if (roleIds.has(TPV_MEMBER_ROLES.STAFF_ID)) return "STAFF";
         return null;
     } catch {
         return null;
