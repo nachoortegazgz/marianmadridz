@@ -4,13 +4,14 @@ import { readFile } from "node:fs/promises";
 
 const sourceUrl = new URL("../aeatTpvEmission.js", import.meta.url);
 const configUrl = new URL("../internalConfig.js", import.meta.url);
+const gatewayUrl = new URL("../aeatGatewayBridge.js", import.meta.url);
 
 test("AEAT TPV fiscal ledger/outbox writer is disabled before any configuration read or write", async () => {
     const [source, config] = await Promise.all([
         readFile(sourceUrl, "utf8"),
         readFile(configUrl, "utf8"),
     ]);
-    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED = true/);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED: true/);
     assert.match(config, /ENVIRONMENT_MODE: "TEST_EXTERNAL"/);
     assert.match(config, /PRODUCTION_APPROVED: false/);
     assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false/);
@@ -61,4 +62,28 @@ test("unexpected AEAT writer failures are logged with traceId and do not expose 
     assert.match(source, /logger\.error\("AEAT TPV emission deferred"/);
     assert.match(source, /traceId,[\s\S]*?transactionId: id,[\s\S]*?errorCode/);
     assert.doesNotMatch(source, /error\?\.message/);
+});
+
+test("AEAT gateway worker, submit, refresh and consultation paths all retain the local outbox when external delivery is disabled", async () => {
+    const [bridge, config] = await Promise.all([
+        readFile(gatewayUrl, "utf8"),
+        readFile(configUrl, "utf8"),
+    ]);
+    assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED: false/);
+    assert.match(config, /PRODUCTION_APPROVED: false/);
+    assert.match(bridge, /function assertAeatExternalCommunicationsEnabled\(\)[\s\S]*?AEAT_EXTERNAL_COMMUNICATIONS_ENABLED !== true[\s\S]*?AEAT_ENVIRONMENT_CONFIG\.AEAT_EXTERNAL_COMMUNICATIONS_ENABLED !== true[\s\S]*?PRODUCTION_APPROVED !== true/);
+    assert.equal((bridge.match(/await fetch\(/g) || []).length, 1);
+    assert.ok((bridge.match(/assertAeatExternalCommunicationsEnabled\(\);/g) || []).length >= 6);
+    for (const name of [
+        "submitAeatFiscalRecordInternal",
+        "refreshAeatFiscalDeliveryInternal",
+        "requestAeatConsultaInternal",
+        "refreshAeatConsultaInternal",
+        "syncAeatFiscalGatewayInternal",
+    ]) {
+        const start = bridge.indexOf("export async function " + name);
+        assert.ok(start >= 0, name + " exists");
+        const body = bridge.slice(start, start + 1400);
+        assert.match(body, /assertAeatExternalCommunicationsEnabled\(\);/, name + " is fail-closed");
+    }
 });
