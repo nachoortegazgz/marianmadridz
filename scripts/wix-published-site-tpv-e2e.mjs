@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
 import { validateTpvSharedCmsWriteAuthorization } from "./wix-tpv-write-authorization.mjs";
-import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl } from "./wix-preview-tpv-navigation.mjs";
+import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, clickPreviewTextInFrames } from "./wix-preview-tpv-navigation.mjs";
 
 function safeUrl(value) {
     try {
@@ -302,56 +302,14 @@ async function previewNavigationSnapshot(targetPage) {
 }
 
 async function clickPreviewText(targetPage, pattern, label, timeoutMs = 30000) {
-    const deadline = Date.now() + timeoutMs;
-    while (Date.now() < deadline) {
-        const visibleMatches = [];
-        for (const candidate of targetPage.frames()) {
-            try {
-                // Prefer semantic controls; Wix Editor can expose menu items as
-                // buttons/links whose accessible name is not a text-node locator.
-                for (const role of ["button", "link"]) {
-                    const semantic = candidate.getByRole(role, { name: pattern });
-                    const count = await semantic.count();
-                    for (let index = 0; index < count; index += 1) {
-                        const item = semantic.nth(index);
-                        if (await item.isVisible()) visibleMatches.push(item);
-                    }
-                }
-            } catch (_) {
-                // Wix can replace the menu frame while Preview hydrates.
-            }
-        }
-        // Fall back to exact rendered text only when no semantic control matched.
-        if (visibleMatches.length === 0) {
-            for (const candidate of targetPage.frames()) {
-                try {
-                    const locator = candidate.getByText(pattern, { exact: true });
-                    const count = await locator.count();
-                    for (let index = 0; index < count; index += 1) {
-                        const item = locator.nth(index);
-                        if (await item.isVisible()) visibleMatches.push(item);
-                    }
-                } catch (_) {
-                    // Wix can replace the menu frame while Preview hydrates.
-                }
-            }
-        }
-        if (visibleMatches.length > 1) {
-            throw new Error("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS: " + label);
-        }
-        if (visibleMatches.length === 1) {
-            await visibleMatches[0].click({ timeout: 5000 });
-            return;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-    const diagnostics = await previewNavigationSnapshot(targetPage);
-    report.previewNavigationFailure = { label, diagnostics };
-    await persistReport();
-    throw Object.assign(
-        new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label + " — " + JSON.stringify(diagnostics)),
-        { code: "WIX_PREVIEW_MENU_ITEM_NOT_FOUND", label }
-    );
+    return clickPreviewTextInFrames({
+        targetPage, pattern, label, timeoutMs,
+        onNotFound: async () => {
+            const diagnostics = await previewNavigationSnapshot(targetPage);
+            report.previewNavigationFailure = { label, diagnostics };
+            await persistReport();
+        },
+    });
 }
 
 async function navigateExternalPreviewToTpv(targetPage) {
@@ -359,6 +317,10 @@ async function navigateExternalPreviewToTpv(targetPage) {
         targetPage,
         clickPreviewText,
         waitForTpvFrame,
+        isDirectItemVisible: async () => {
+            const diagnostics = await previewNavigationSnapshot(targetPage);
+            return diagnostics.frames.some((item) => item.candidateLabels.some((value) => /^TPV$/i.test(value)));
+        },
         onDirectLookupFailure: async () => {
             report.previewNavigationFallback = {
                 directTpvLookup: report.previewNavigationFailure || {
