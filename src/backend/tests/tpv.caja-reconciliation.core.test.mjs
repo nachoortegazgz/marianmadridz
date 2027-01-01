@@ -106,9 +106,15 @@ test("unverified CajaActual transitions to a canonical closed bootstrap without 
     assert.equal(updated.openingCashAmount, 0);
     assert.equal(updated.expectedCash, 0);
     assert.equal(updated.countedCash, 0);
-    assert.equal(updated.lastOperationId, null);
-    assert.equal(updated.lastOperationType, null);
-    assert.equal(updated.lastOperationStatus, null);
+    assert.equal(updated.lastOperationId, "SIN_OPERACION");
+    assert.equal(updated.lastOperationType, "INITIAL_STATE");
+    assert.equal(updated.lastOperationPaymentMethod, "NONE");
+    assert.equal(updated.lastOperationStatus, "NONE");
+    assert.equal(updated.lastOperationAmount, 0);
+    assert.equal(updated.lastOperationAt.getTime(), now.getTime());
+    assert.equal(updated.operationDateHour.getTime(), now.getTime());
+    assert.equal(updated.recordTimestamp.getTime(), now.getTime());
+    assert.equal(updated._updatedDate.getTime(), now.getTime());
     assert.equal(updated.cashMovementId, null);
     assert.equal(updated.differenceReason, null);
     assert.deepEqual(updated.sequenceCounters, { invoice: 12, ticket: 8 });
