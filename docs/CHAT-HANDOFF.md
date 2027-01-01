@@ -1,3 +1,18 @@
+# HANDOFF OPERATIVO — 2027-01-02 · MAIN 2ce94c3
+
+## Reentrada verificada
+- Repositorio nachoortegazgz/marianmadridz, rama main, HEAD 2ce94c30db118e473c544adf7d3c82037ea12246 (PR #2412 integrada).
+- CI PR #2412: Backend, Wix platform guards y Documentation SUCCESS sobre 54902cdc8f1c5eedbd5751b2a51e64e7404d8a78.
+- Wix Draft; CMS compartido; miembro QA APPROVED, roles TPV y ACL de página no verificados.
+- TPV #2400 retry navegación integrado (Runtime NOT RUN); #2405 CSS responsive integrado (visual Preview NOT RUN); TPV-09 offline no equivale a Runtime.
+- SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration SIMULACRO/QA; no writer Runtime.
+- AEAT fail-closed. RELEASE NO-GO. No reset CajaActual, Bookings writes, cobros, notificaciones, Graph writers, jobs ni remisiones AEAT.
+
+## Próxima acción concreta
+Operador en Wix Editor autenticado: ejecutar wix-preview-readonly-battery.yml con expected_site_state=draft; revisar artefacto, navegación TPV, ACL/roles y capturas responsive 1366×768 y 1100×640. No ejecutar workflow TPV write ni publicar.
+
+---
+
 # HANDOFF OPERATIVO — 2027-01-02 · MAIN 54e09f4
 
 ## Reentrada verificada
