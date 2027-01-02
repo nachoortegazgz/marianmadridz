@@ -14,8 +14,8 @@ export function hasPreviewCandidateLabel(diagnostics, label) {
 export async function collectVisiblePreviewCandidateLabels(targetPage) {
     const candidates = [
         { label: "TPV", pattern: /^TPV$/i },
-        { label: "Más...", pattern: /^Más(?:\\.\\.\\.|…)?$/i },
-        { label: "More...", pattern: /^More(?:\\.\\.\\.|…)?$/i },
+        { label: "Más...", pattern: /^Más(?:\.\.\.|…)?$/i },
+        { label: "More...", pattern: /^More(?:\.\.\.|…)?$/i },
         { label: "Sign in", pattern: /^(?:sign in|log in|iniciar sesión|acceder)$/i },
     ];
     const roles = ["button", "link", "menuitem", "tab"];
@@ -62,7 +62,7 @@ export async function navigateExternalPreviewToTpv({
         await onDirectLookupFailure(error);
         let openedMore = false;
         try {
-            await clickPreviewText(targetPage, /^Más(?:\\.\\.\\.|…)?$/i, "Más...");
+            await clickPreviewText(targetPage, /^Más(?:\.\.\.|…)?$/i, "Más...");
             openedMore = true;
         } catch (fallbackError) {
             if (fallbackError?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND" || fallbackError?.label !== "Más...") {
