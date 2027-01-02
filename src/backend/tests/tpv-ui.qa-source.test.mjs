@@ -410,7 +410,7 @@ test("TPV production UI has no payment simulator and records only confirmed offl
 
 test("TPV catalog search, category exploration and individual ticket removal stay wired", async () => {
     const html = await read("%23htmlTPV.txt");
-    const script = html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1] || "";
+    const script = html.split("<script>")[1]?.split("</script>")[0] || "";
     assert.doesNotThrow(() => new Script(script));
     assert.match(html, /id="catalogSearch"[^>]*type="search"/);
     assert.match(html, /id="catalogCategoryTree"[^>]*aria-label="Explorar catálogo por categorías"/);
