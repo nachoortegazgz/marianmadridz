@@ -11,12 +11,12 @@
 ## Evidencia QA anotada en Wix
 - En `CitasF2`, 22 de 25 filas se vincularon al cliente de prueba por coincidencia exacta con el email de la reserva nativa; 22/22 quedaron marcadas `recordNature=PRUEBA`.
 - Read-back registrado: 25 filas antes/después; solo cambió `recordNature` en las 22 filas elegibles; 3 filas no se tocaron. Esta operación de anotación ya ocurrió y está documentada en PR #2438.
-- Dos parejas futuras de Alisado están marcadas PRUEBA, pero mantienen sus slots nativos anteriores; F2 sigue en 55 min frente a 85 min de la definición actual. No se modificaron reservas. No ejecutar reschedule de una sola fase: el evento nativo puede activar reparación de pareja. El método Velo controlado requiere Runtime autenticado y validación de journal/evento.
+- Alisado: la familia nueva `Alisado Espejo Premium` está alineada (Bookings F1 45 min, F2 oculta 85 min; catálogo 45+20+85=150). La familia legacy `Terapia de Alisado Espejo Premium` también está alineada internamente (F1 45, F2 oculta 55; catálogo 45+20+55=120). Las dos parejas futuras PRUEBA usan la familia nueva, pero sus reservas existentes conservan F1 50/55 min y F2 55 min; el gap F1.end→F2.start es 20 min exactos. No se modificaron slots. Coexisten dos familias con duraciones comerciales distintas; decisión del propietario pendiente sobre conservar ambas o retirar/migrar la legacy. Los PATCH del nuevo catálogo pueden ser visibles en LIVE porque Draft no aísla CMS; no revertir ni repetir sin autorización.
 - La auditoría documental vigente mantiene 19 reservas históricas CANCELED/PAID sin proyección CitasF2 y 19 alertas OPEN; seis pedidos correlacionados son POS (5 PAID, 1 FULLY_REFUNDED), cuatro pedidos y 13 reservas sin pedido continúan sin clasificación financiera demostrada. No fabricar ledger ni inferir canal/naturaleza.
 - Siete automatizaciones Wix preinstaladas permanecen ACTIVE y protegidas contra cambios; dos alertas de privacidad SharePoint y dos alertas de revisión nocturna Z siguen OPEN.
 
 ## Wix / entorno / límites
-- El readback de catálogo documenta dos PATCH condicionales sobre `ServiciosCatalogo` para Alisado F1/F2 (F1 phase2 55→85 y total 120→150; F2 phase1 45→85, exposure 20→0, phase2 85→0 y total 150→85). Se ejecutaron bajo la declaración previa de aislamiento de QA; evidencia posterior confirma que Draft no aísla CMS/Wix Apps. Tratar esos cambios como potencialmente visibles para actividad LIVE hasta decisión del propietario. No revertir ni repetir escrituras sin autorización; no se modificaron servicios nativos de Bookings.
+- Dos PATCH condicionales sobre `ServiciosCatalogo` actualizaron la familia nueva Alisado F1/F2 para alinearla con los servicios nativos Bookings (F1 45 + 20 exposición + F2 85 = 150; F2 simple 85). La familia legacy permanece F1 45/F2 55 = 120 y también coincide con sus servicios nativos. Los PATCH pueden ser visibles en LIVE porque Draft no aísla CMS/Wix Apps. El propietario debe decidir si ambas familias comerciales deben coexistir; no revertir, ocultar ni repetir escrituras sin autorización.
 - Wix GetSiteContext confirma sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Editor clásico, Velo activo, Wix Bookings, Payments, Stores Catalog V3, Members Area e Invoices V1.
 - Draft no demuestra aislamiento. El CMS/Test Site se ha descrito como compartido con LIVE en evidencia previa; no ejecutar escrituras de QA, reschedules, caja ni pagos hasta volver a verificar aislamiento de tenant.
 - No se ejecutó Runtime E2E, Preview autenticado, checkout, reschedule, TPV write, pagos/capturas, notificaciones, automatizaciones, jobs, SharePoint writer ni remisión AEAT en esta sesión.
@@ -468,3 +468,11 @@ See [live Wix MVP readback](audits/2027-01-02-live-wix-mvp-readback.md) for exac
 
 
 **CajaActual live read-back (2027-01-02):** Wix Data V2 confirms one `SINGLE_ITEM_ID` singleton (`singletonKey=CAJA_PRINCIPAL`) with `cashRegisterStatus=CERRADA`, all opening/payment/total/count/expected/difference amounts zero, `lastOperationType=INITIAL_STATE`, `lastOperationStatus=NONE`, and no `cashMovementId`. `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=0`. This supersedes older snapshots (0 rows / 300 EUR pending) as the current tenant state. Read-only; no writer executed. Runtime concurrency acceptance remains open.
+
+
+## Servicio Alisado — comparación de familias y reservas existentes (2027-01-02)
+
+- Nueva `Alisado Espejo Premium`: Bookings F1 45 min (`fc05f4c9-f118-4a07-bde3-a972c7b08a49`), F2 oculta 85 min (`4b68d8c8-ca2f-42b8-a6a9-a40b514b950f`); CMS 45+20+85=150 y F2=85.
+- Legacy `Terapia de Alisado Espejo Premium`: Bookings F1 45 min (`bf38879e-c4bc-4620-9979-e03c5df9f0cd`), F2 oculta 55 min (`eed43902-8818-4e89-b050-a2c585df23d0`); CMS 45+20+55=120 y F2=55.
+- Ambas familias están alineadas con sus servicios nativos. Las dos reservas futuras PRUEBA usan la familia nueva, pero preservan duraciones de reserva anteriores (F1 observado 50/55 min y F2 55 min); F1.end→F2.start es exactamente 20 min en ambas. No se tocaron slots.
+- Pendiente decisión del propietario sobre mantener ambas ofertas (150 vs 120 min) o retirar/migrar la legacy. Los PATCH CMS pueden afectar LIVE; no revertir ni ocultar sin autorización.
