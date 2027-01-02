@@ -1880,13 +1880,21 @@ const CONTROLLED_DUAL_RESCHEDULE_ACTIVE_STATUSES = new Set([
     DUAL_RESCHEDULE_STATUS.CMS_PROJECTED,
 ]);
 
-async function _findControlledDualRescheduleJournal(pairToken, bookingId, startDate, endDate, resourceId, serviceId) {
+async function _findControlledDualRescheduleJournal(
+    pairToken,
+    bookingId,
+    startDate,
+    endDate,
+    resourceId,
+    serviceId
+) {
     const normalizedPairToken = _safeTrim(pairToken);
     const normalizedBookingId = _safeTrim(bookingId);
     if (!normalizedPairToken || !normalizedBookingId) return null;
 
     const result = await dalQuery(CONTROL_OPERATIVO_COL)
         .eq("eventType", "DUAL_RESCHEDULE_JOURNAL")
+        .descending("_createdDate")
         .limit(100)
         .find(STRONG_READ);
     const rows = result?.items || [];
