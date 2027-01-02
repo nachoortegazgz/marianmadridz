@@ -5,7 +5,7 @@
 ## Reentrada y trabajo integrado
 - PR #2436 integrada: plan oficial de integración/pruebas VeriFactu; merge commit `ddbd835294bc29427eff9221aac675be4fe1e33e`. CI post-merge exacta: Documentation quality run [53243160101](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160101) SUCCESS; Backend offline quality gates run [53243160064](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160064) SUCCESS.
 - PR #2438 integrada: evidencia de anotaciones QA y gate seguro de reschedule dual; merge commit actual `2f5e7b14923b5214f7e1799382093beaccdb6af0`. Documentation quality run [53243622381](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622381) SUCCESS. Backend offline quality gates run [53243622300](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622300) SUCCESS, completado 2027-01-02 03:44:13Z sobre el SHA exacto `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
-- PR #2440 permanece abierta: correlación de eventos de reschedule dual con journal. Head actual `9eef1b527f5ef3a6aca150382227df9e7e9077d6` incorpora comparación exacta del target start/end, recurso y servicio tanto para journal activo como completado, y test negativo de evento activo discrepante. Los tres checks de ese head (Backend quality gates, platform-guards y Markdown local links) estaban IN_PROGRESS en la última lectura; **NO MERGE** hasta que todos terminen SUCCESS.
+- PR #2440 permanece abierta: correlación de eventos de reschedule dual con journal. Head actual `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a` usa el payload real del writer (`targetF1/targetF2.localStartDate/localEndDate`, `selectedResourceId` y `target*.serviceId`) y normaliza fechas Europe/Madrid; tests cubren target activo exacto/discrepante y journal completado. En la última lectura Backend run [53243942635] y Wix platform guards [53243942630] estaban PENDING/QUEUED, Documentation run [53243942629] PENDING; **NO MERGE** hasta SUCCESS en los tres checks de este SHA.
 - PR #2441 (handoff documental) también está abierta y ha recibido actualizaciones de evidencia; consultar sus checks del head más reciente antes de fusionar.
 
 ## Evidencia QA anotada en Wix
@@ -25,7 +25,7 @@
 **RELEASE / MVP: NO-GO.** CI offline PASS no sustituye Runtime/E2E, aislamiento, ACL, conciliación financiera/fiscal ni aceptación operativa. No publicar Wix ni habilitar efectos reales.
 
 ## Próxima sesión — orden de ejecución
-1. Revalidar main, PR #2439 y checks actuales. Corregir el defecto de correlación del journal activo: comparar el evento con target de fase, recurso y servicio; test positivo y test negativo; reejecutar suites y merge solo con checks del SHA final verdes.
+1. Revalidar PR #2440 y sus checks del SHA final; fusionar solo tras SUCCESS de Backend offline quality gates, Wix platform guards y Documentation quality. Después continuar con P0 financieros y de automatización en modo read-only.
 2. Verificar de forma read-only el estado real de automatizaciones y su contención; no cambiar su estado.
 3. Resolver P0 de integridad/conciliación financiera (#525, #416, #523, #290, #520) con evidencia de productores, readers y estado real; no crear compensaciones ni ledger artificial.
 4. Resolver lifecycle dual F1/F2 y pago Cart V2 (#1210, #1204, #1212) en entorno no productivo verdaderamente aislado; nunca mutar solo F1 o F2.
