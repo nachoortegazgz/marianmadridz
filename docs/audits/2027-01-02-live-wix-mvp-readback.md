@@ -200,3 +200,10 @@ No booking slot, participant notification, payment, cash, ledger or AEAT effect 
 PR #2440 is merged in `main@54052160a78ddb64f024eb9a4a11af15e9fcf110`. The Booking Rescheduled handler now correlates an event to `DUAL_RESCHEDULE_JOURNAL` by pairToken and phase bookingId. Active journal events are suppressed only when local phase start/end, selected resource and phase service match the journal target. Completed events additionally require the persisted result slot to match. A stale or mismatched journal does not suppress a later native reschedule; lookup failure retains the critical alert path. Contract tests cover matching active target, mismatched active target, completed exact slot and resource mismatch. Backend quality gates, Wix platform guards and Markdown local links passed on PR head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`.
 
 This is code/CI evidence only, not Wix Runtime acceptance. No booking was rescheduled in the PR or during this verification. The two future Alisado F2 bookings remain at 55 minutes; the controlled Velo method, availability validation, native persistence and sibling consistency still require authenticated Runtime E2E in an isolated tenant.
+
+
+## Post-merge read-only CajaActual state — 2027-01-02
+
+Current Wix Data V2 read-back confirms one `CajaActual` singleton (`SINGLE_ITEM_ID`, `singletonKey=CAJA_PRINCIPAL`) with `cashRegisterStatus=CERRADA`; all opening, cash/card/Bizum/POS/other, sales-count, last-operation, counted, expected and difference amounts are zero. `lastOperationType=INITIAL_STATE`, `lastOperationStatus=NONE`, `lastOperationPaymentMethod=NONE`, `cashMovementId=null`, payment statuses `NOT_APPLICABLE`. `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=0`.
+
+This read-only observation supersedes older snapshots as the current tenant state. It confirms the singleton is at ESTADO CERO; it does not validate Runtime concurrency, sale writes, reconciliation or close-Z behavior. No writer was invoked.
