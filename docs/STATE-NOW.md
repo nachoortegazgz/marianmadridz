@@ -365,3 +365,10 @@ Este addendum prevalece únicamente para el estado GitHub/CI de este corte; no r
 **PR #2417:** permanece abierta; API de PR/patch devuelve 0 archivos mientras la rama tiene seis commits divergentes. No fusionar hasta reconciliar el diff. Informe completo: [auditoría profunda TPV y decisión E2E](audits/2027-01-02-tpv-deep-e2e-audit.md).
 
 **Esta sesión:** solo lectura externa y documentación versionada en rama aislada. Sin mutaciones Wix/CMS/M365, efectos económicos ni publicación.
+
+
+# LIVE WIX READBACK — 2027-01-02 · MVP correction and acceptance gates
+
+See [live Wix MVP readback](audits/2027-01-02-live-wix-mvp-readback.md) for exact evidence, conditional CMS corrections, the 24-pair validation, the two future bookings requiring owner decision, TPV zero-state and remaining release gates.
+
+**Current decision: RELEASE NO-GO.** The F1/F2 CMS/native duration drift for Alisado was corrected and all 24 dual catalogue contracts now pass. Two future Alisado bookings retain 55-minute F2 intervals while the service is now 85 minutes; the availability engine offers same-resource slots immediately after those old ends. Do not modify those bookings or send notifications without explicit owner approval. TPV Runtime E2E and the isolated test boundary remain unproven.
