@@ -686,3 +686,23 @@ test("HTML widgets do not download remote font families superseded by the Avenir
       label + " must not fetch unused font assets");
   }
 });
+
+
+test("Business Coach presents beginner-friendly cards and never fabricates unavailable rankings", () => {
+  for (const section of ["coachTops", "coachFinance", "coachMarketing", "coachLearning", "coachOverview"]) {
+    assert.match(adminHtml, new RegExp('id="' + section + '"'), section + " section must exist");
+  }
+  for (const label of ["TOP SERVICIOS", "TOP CLIENTELA", "TOP PRODUCTOS", "TOP HORARIOS", "TOP CAMPAÑAS"]) {
+    assert.ok(adminHtml.includes(label), label + " must have an explicit card");
+  }
+  assert.match(adminHtml, /FUENTE PENDIENTE|SIN ATRIBUCIÓN|NO CALCULABLE/);
+  assert.match(adminHtml, /<h4>Ticket medio<\/h4>/);
+  assert.match(adminHtml, /Ventas no son beneficio/);
+  assert.match(adminHtml, /function renderCoachSalesChart\(data\)/);
+  assert.match(adminHtml, /coachSalesPreviousBar/);
+  assert.match(adminHtml, /coachSalesCurrentBar/);
+  const chartStart = adminHtml.indexOf("function renderCoachSalesChart(data)");
+  const chartEnd = adminHtml.indexOf("\n      function renderCoachOverview", chartStart);
+  assert.ok(chartStart >= 0 && chartEnd > chartStart);
+  assert.doesNotMatch(adminHtml.slice(chartStart, chartEnd), /innerHTML\s*=/);
+});
