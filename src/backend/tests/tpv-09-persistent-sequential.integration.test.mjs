@@ -6,6 +6,8 @@ import { BUSINESS_COLLECTIONS, TPV_COLLECTIONS } from "../internalConfig.js";
 import { assertTpvPaymentMethodsSupported } from "../tpv/tpvSalePreparationCore.js";
 import { latestOpenTpvSession, queryTpvRecords } from "../tpv/tpvRepository.js";
 import { abrirSesionCaja } from "../tpv/tpvCaja.web.js";
+import { registrarMovimientoCaja } from "../tpv/tpvMovimientos.web.js";
+import { assertTpvCajaIntegrity } from "../tpv/tpvUtils.js";
 
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const ORDER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -96,7 +98,8 @@ function zeroTenderCount() {
     };
 }
 
-test("TPV-09 persists three sequential tenders through the real WebMethod and closes Z only after read-back is fully paid", async () => {
+test("TPV-09 persists zero bootstrap, sequential tenders, cash movements, X/Z integrity and next zero opening", async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: new Date("2027-01-02T10:00:00.000Z") });
     resetMocks();
     setManagerIdentity();
     const native = seedNativeOrder();
@@ -240,19 +243,45 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             payment.regularPaymentDetails.paymentMethodName.userDefinedName.custom
         ), ["CASH", "Tarjeta · TPV externo", "Bizum · externo"]);
 
+        const entry = await registrarMovimientoCaja({
+            sessionId,
+            idempotencyKey: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+            movementType: "ENTRADA",
+            amount: 10,
+            paymentMethod: "EFECTIVO",
+            reason: "PRUEBA: entrada de caja",
+        });
+        assert.equal(entry.status, "SUCCESS", JSON.stringify(entry));
+        const exit = await registrarMovimientoCaja({
+            sessionId,
+            idempotencyKey: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02",
+            movementType: "SALIDA",
+            amount: 5,
+            paymentMethod: "EFECTIVO",
+            reason: "PRUEBA: salida de caja",
+        });
+        assert.equal(exit.status, "SUCCESS", JSON.stringify(exit));
+
+        const ticketX = await cierres.generarTicketX({ sessionId });
+        assert.equal(ticketX.status, "SUCCESS", JSON.stringify(ticketX));
+        assert.equal(ticketX.ticketX?.expectedCash, 35);
+        assert.equal(ticketX.ticketX?.cashIn, 10);
+        assert.equal(ticketX.ticketX?.cashOut, 5);
+        assert.equal(ticketX.ticketX?.reconciliationStatus, "MATCHED");
+
         const closed = await cierres.generarCierreZ({
             sessionId,
             idempotencyKey: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
             countAttempt: 1,
             countedByPaymentMethod: {
-                EFECTIVO: 30,
+                EFECTIVO: 35,
                 TARJETA: 50,
                 BIZUM: 20,
                 BONO: 0,
                 TARJETA_REGALO: 0,
                 OTROS: 0,
             },
-            cashWithdrawn: 0,
+            cashWithdrawn: 35,
             differenceReason: "",
         });
         assert.equal(closed.status, "SUCCESS", JSON.stringify(closed));
@@ -265,6 +294,7 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
         assert.equal(cajaReadback.length, 1);
         assert.equal(cajaReadback[0].cashRegisterStatus, "CERRADA");
         assert.equal(cajaReadback[0].conceptOperations?.tpvRuntime?.sessionId, sessionId);
+        assert.doesNotThrow(() => assertTpvCajaIntegrity(cajaReadback[0]));
 
         // TPV v3 Ticket Z is stored in the canonical MovimientosCaja physical ledger.
         // HistoricoCierresZ is legacy-only and its writer is denied by dataAccess policy.
@@ -280,6 +310,30 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
             0,
             "legacy HistoricoCierresZ must remain unwritten by TPV v3",
         );
+        // Move the deterministic clock to the next Madrid business day and prove
+        // that the next session opens from an explicitly declared zero fund.
+        t.mock.timers.setTime(new Date("2027-01-03T10:00:00.000Z").getTime());
+        const nextDayKey = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",
+        }).formatToParts(new Date()).reduce((result, part) => {
+            if (part.type !== "literal") result[part.type] = part.value;
+            return result;
+        }, {});
+        const nextSessionId = "TPV-SESSION-" + nextDayKey.year + nextDayKey.month + nextDayKey.day;
+        const reopened = await abrirSesionCaja({
+            expectedSessionId: nextSessionId,
+            openingCash: 0,
+            reason: "PRUEBA: reapertura siguiente jornada a cero",
+            terminalId: "PRUEBA-TPV-09-REOPEN",
+        });
+        assert.equal(reopened.status, "SUCCESS", JSON.stringify(reopened));
+        assert.equal(reopened.data?.openingCash, 0);
+        const reopenedCaja = wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL) || [];
+        assert.equal(reopenedCaja.length, 1);
+        assert.equal(reopenedCaja[0].cashRegisterStatus, "ABIERTA");
+        assert.equal(reopenedCaja[0].conceptOperations?.tpvRuntime?.sessionId, nextSessionId);
+        assert.doesNotThrow(() => assertTpvCajaIntegrity(reopenedCaja[0]));
+
         assert.equal(
             (wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) || [])
                 .filter((row) => row.controlType === "TPV_AUDIT_EVENT" && row.payload?.status === "PENDING_RECONCILIATION")
