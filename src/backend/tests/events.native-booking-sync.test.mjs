@@ -1913,6 +1913,9 @@ test("EVENT-BOOKING-RESCHEDULE-06 completed dual-reschedule journal suppresses o
       pairToken: PAIR_TOKEN,
       f1BookingId: BOOKING_ID,
       f2BookingId: F2_BOOKING_ID,
+      resourceId: RESOURCE_ID,
+      f1ServiceId: SERVICE_ID,
+      f2ServiceId: SERVICE_ID,
       status: "COMPLETED",
       result: {
         f1: { bookingId: BOOKING_ID, slotStart: "2026-11-10T10:00:00.000Z", slotEnd: "2026-11-10T10:30:00.000Z" },
