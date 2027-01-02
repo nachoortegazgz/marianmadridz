@@ -6,13 +6,16 @@ Corte de solo lectura realizado con GitHub, Wix Site Context/Members API y Micro
 
 ## 2. GitHub y código
 
+El commit `6f9a0bc...` es un follow-up documental sobre identidad TPV. El documento `docs/ops/2027-01-02-staff-identity-tpv-close.md` registra que la implementación y sus tests contractuales ya están en main y que no hubo cambios de código en esa intervención. Su addendum nombra `0edc1c8...` como HEAD padre; esta auditoría y el `STATE-NOW` actualizado prevalecen para el HEAD actual `6f9a0bc...`.
+
+
 ### Baseline
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Rama: `main`.
-- HEAD: `0edc1c8dda6db8f92b2084cf3191dfe504035f50`.
+- HEAD: `6f9a0bc973da68f214271c4159624fa914ba399f`.
 - PR abiertas: 0.
-- PR #2405 y #2406 integradas; #2406 crea el HEAD actual.
+- PR #2405 y #2406 integradas; #2406 creó el HEAD predecesor. El commit documental `6f9a0bc973da68f214271c4159624fa914ba399f` es el HEAD actual.
 
 ### CI
 
@@ -26,8 +29,10 @@ Corte de solo lectura realizado con GitHub, Wix Site Context/Members API y Micro
 | PR #2406 head — Documentation | 53215981377 | SUCCESS |
 | main HEAD `0edc1c8...` — Backend post-merge | 53216140662 | SUCCESS |
 | main HEAD — Documentation post-merge | 53216140700 | SUCCESS |
+| main HEAD `6f9a0bc...` — Backend post-merge | 53216914545 | SUCCESS |
+| main HEAD `6f9a0bc...` — Documentation post-merge | 53216914441 | SUCCESS |
 
-El workflow `wix-platform-guards.yml` sí pasó en la PR #2406, pero su trigger push limita paths a `src/**`, `tests/audit/**`, el checker de Markdown y el propio workflow. El merge #2406 fue solo documental, por lo que no se generó un run platform-guards en push. El endpoint de commit statuses consultado para el HEAD actual expone únicamente `Markdown local links=success`. No declarar que los tres contextos estén publicados como statuses en el HEAD de main.
+El workflow `wix-platform-guards.yml` sí pasó en la PR #2406, pero su trigger push limita paths a `src/**`, `tests/audit/**`, el checker de Markdown y el propio workflow. El merge #2406 fue solo documental, por lo que no se generó un run platform-guards en push. En el HEAD actual `6f9a0bc...`, el endpoint de commit statuses expone únicamente `Markdown local links=success`. No declarar que los tres contextos estén publicados como statuses en el HEAD de main.
 
 ### A1 — navegación Preview TPV
 

@@ -632,6 +632,248 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 }
 
 
+
+/* Retail POS modular-grid adaptation, inspired by the Domestika reference.
+   Presentation only: existing DOM, IDs, handlers, bridge and business logic remain untouched. */
+:root {
+  --bg: #e8ebee;
+  --surface: #f7f8f9;
+  --line: #cbd1d6;
+  --ink: #20272d;
+  --muted: #64717b;
+  --brand: #4b9b68;
+  --danger: #dc5558;
+  --ok: #48a36d;
+  --radius: 5px;
+}
+body {
+  background: #e8ebee;
+  color: #20272d;
+  font-family: "Avenir Next", Avenir, "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0;
+}
+.shell { max-width: 1800px; }
+.top {
+  background: #30373d;
+  border-color: #242a2f;
+  border-radius: 4px;
+  min-height: 54px;
+  padding: 7px 16px;
+  box-shadow: 0 2px 8px rgba(20,28,34,.18);
+}
+.top .brand strong {
+  font: 700 16px/1.2 "Avenir Next", Avenir, Arial, sans-serif;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.top .logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  background: #e1e5e8;
+  color: #30373d;
+  border: 0;
+  box-shadow: none;
+}
+.bar {
+  min-height: 42px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #f1f3f5;
+  box-shadow: none;
+}
+.field {
+  min-height: 38px;
+  border-radius: 3px;
+  border-color: #c8cfd4;
+  background: #fff;
+}
+.btn {
+  min-height: 42px;
+  border-radius: 4px;
+  border-color: #c5ccd1;
+  background: #e9edef;
+  color: #263039;
+  box-shadow: none;
+  font-weight: 650;
+}
+.btn:hover:not(:disabled) {
+  transform: none;
+  box-shadow: inset 0 0 0 1px rgba(48,55,61,.12);
+  background: #fff;
+}
+.btn.primary,
+.tabs .btn.active,
+.payment-methods .btn.active {
+  background: #4b9b68;
+  border-color: #3d8959;
+  color: #fff;
+  box-shadow: none;
+}
+.btn.primary:hover:not(:disabled) { background: #3e895a; }
+.btn.danger {
+  background: #e35b5e;
+  color: #fff;
+  border-color: #d34b50;
+}
+.btn.warning {
+  background: #e9edef;
+  color: #263039;
+  border-color: #c5ccd1;
+}
+.grid {
+  gap: 8px;
+  align-items: stretch;
+}
+.panel {
+  background: #f2f4f5;
+  border: 1px solid #cbd1d6;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(30,40,48,.08);
+  padding: 10px;
+}
+.panel h2 {
+  color: #35414a;
+  font: 700 13px/1.25 "Avenir Next", Avenir, Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #d5dade;
+  margin-bottom: 8px;
+}
+.catalog-item {
+  background: #e6eaed;
+  border-color: #d0d6da;
+  border-radius: 3px;
+  min-height: 44px;
+  padding: 8px 10px;
+}
+.catalog-item:hover { background: #fff; transform: none; }
+.catalog-item .price { color: #3d8758; }
+.ticket-line {
+  background: #fff;
+  border: 1px solid #d9dfe3;
+  border-radius: 3px;
+}
+.totals {
+  border-top: 1px solid #cbd1d6;
+  padding-top: 8px;
+}
+.totals .total {
+  color: #151b20;
+  font: 800 26px/1.1 "Avenir Next", Avenir, Arial, sans-serif;
+}
+.operations-grid {
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 7px;
+}
+.operations-grid .btn {
+  min-height: 52px;
+  background: #4b9b68;
+  border-color: #3c8959;
+  color: #fff;
+}
+.operations-grid .btn.danger { background: #e35b5e; border-color: #d34b50; }
+.operation-icon { width: 22px; height: 22px; stroke: currentColor; }
+.numeric-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 5px;
+}
+.numeric-key {
+  min-height: 38px;
+  border-radius: 50%;
+  border: 1px solid #c7ced3;
+  background: #dce1e4;
+  color: #20272d;
+  font-weight: 750;
+}
+.numeric-key-secondary { background: #cbd2d7; }
+.numeric-key-clear { background: #e35b5e; color: #fff; }
+.bottom-bar .btn { border-radius: 4px; }
+#bookingBalancesPanel { background: #e1e6e9; }
+#bookingBalancesList {
+  max-height: 100%;
+  overflow-y: auto;
+}
+@media (min-width: 1200px) and (min-height: 680px) {
+  html, body { height: 100%; overflow: hidden; }
+  body { min-height: 0; padding: 8px 10px; }
+  .shell {
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto auto minmax(0,1fr) auto;
+    gap: 7px;
+    overflow: hidden;
+  }
+  .top, .bar { margin: 0; }
+  .grid {
+    min-height: 0;
+    height: 100%;
+    grid-template-columns: minmax(205px,.78fr) minmax(390px,1.55fr) minmax(260px,.92fr);
+    grid-template-rows: minmax(0,.92fr) minmax(0,1.08fr);
+    overflow: hidden;
+  }
+  .grid > div { display: contents !important; }
+  .grid > div:first-child > .panel:first-child {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+  }
+  #bookingBalancesPanel {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .operations-panel {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 0;
+  }
+  .grid > div:last-child > .panel:first-child {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+  }
+  .grid > div:last-child > .panel:nth-child(2) {
+    grid-column: 3;
+    grid-row: 2;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .catalog-list, .ticket-lines { min-height: 0; max-height: none; }
+  .grid > div:first-child > .panel:first-child,
+  .grid > div:last-child > .panel:first-child,
+  .operations-panel { overflow: hidden; }
+  .catalog-list, .ticket-lines { overflow-y: auto; }
+  #bookingBalancesList { flex: 1 1 auto; min-height: 0; }
+  .operations-grid .btn { min-height: clamp(42px,6.4vh,58px); }
+  .payment-methods { gap: 5px; }
+  .payment-methods .btn { min-height: 38px; padding: 6px; }
+  .payment-input, .quick-cash { margin-bottom: 7px; }
+  .numeric-key { min-height: clamp(30px,4.7vh,42px); }
+  .bottom-bar { margin: 0; }
+  .bottom-bar .btn { min-height: 38px; }
+}
+@media (min-width: 800px) and (max-width: 1199px) {
+  .grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .grid > div { display: contents !important; }
+  .grid > div:first-child > .panel:first-child { grid-column: 1; }
+  #bookingBalancesPanel { grid-column: 1; }
+  .operations-panel { grid-column: 1; }
+  .grid > div:last-child > .panel:first-child { grid-column: 2; grid-row: 1; }
+  .grid > div:last-child > .panel:nth-child(2) { grid-column: 2; grid-row: 2; }
+}
+@media (max-width: 799px) {
+  .grid { grid-template-columns: minmax(0,1fr); }
+  .grid > div { display: flex !important; }
+  .panel h2 { font-size: 13px; }
+  .operations-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+
 </style>
 
   <!-- Responsive device adaptation: constrain media and form controls without overriding widget layout or action sizing. -->
@@ -1457,6 +1699,219 @@ body {
   .operations-grid .operation-tile, .numeric-key { transition:none !important; }
 }
 
+</style>
+
+
+<!-- Marian Madrid retail POS composition: preserves the existing control tree and business wiring. -->
+<style id="mm-blueprint-pos-layout">
+  :root {
+    --mm-pos-bg: #f3f1ed;
+    --mm-pos-panel: #fff;
+    --mm-pos-line: #d8d1c7;
+    --mm-pos-ink: #292722;
+    --mm-pos-muted: #746d63;
+    --mm-pos-accent: #b08d57;
+    --mm-pos-accent-dark: #8d6c3e;
+    --mm-pos-danger: #a2362a;
+    --mm-pos-soft: #eee8de;
+  }
+  html, body { width:100%; min-width:0; }
+  body {
+    background:var(--mm-pos-bg) !important;
+    color:var(--mm-pos-ink) !important;
+    font-family:"Avenir Light",Avenir,"Segoe UI",sans-serif !important;
+  }
+  .shell {
+    width:100%; max-width:none;
+    border:1px solid var(--mm-pos-line);
+    background:var(--mm-pos-panel);
+    box-shadow:0 12px 36px rgba(48,39,28,.12);
+    padding:clamp(7px,1vw,14px);
+    border-radius:8px;
+  }
+  .top {
+    background:var(--mm-pos-ink) !important;
+    color:#fff !important;
+    border:1px solid #1d1b18 !important;
+    border-radius:5px !important;
+    min-height:48px;
+    padding:7px 12px !important;
+  }
+  .top .brand strong { color:#fff; letter-spacing:.06em; text-transform:uppercase; }
+  .top .status, .top .status * { color:#eee7dc !important; }
+  .bar, .panel {
+    background:var(--mm-pos-panel) !important;
+    border:1px solid var(--mm-pos-line) !important;
+    border-radius:5px !important;
+    box-shadow:none !important;
+  }
+  .panel { padding:clamp(8px,1vw,13px) !important; min-width:0; }
+  .panel h2 {
+    color:var(--mm-pos-ink) !important;
+    border-bottom:1px solid var(--mm-pos-line);
+    padding-bottom:7px;
+    margin-bottom:8px;
+    font-size:clamp(12px,1vw,15px) !important;
+    letter-spacing:.035em;
+    text-transform:uppercase;
+  }
+  .grid { gap:8px !important; align-items:stretch; min-width:0; }
+  .grid > div { min-width:0; }
+  .field, input, select, textarea {
+    border:1px solid var(--mm-pos-line) !important;
+    border-radius:4px !important;
+    background:#fff !important;
+    color:var(--mm-pos-ink) !important;
+  }
+  .btn {
+    border:1px solid #cfc5b7 !important;
+    border-radius:4px !important;
+    background:var(--mm-pos-soft) !important;
+    color:var(--mm-pos-ink) !important;
+    box-shadow:none !important;
+    transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease,filter .16s ease;
+  }
+  .btn.primary, .tabs .btn.active, .payment-methods .btn.active {
+    background:var(--mm-pos-accent) !important;
+    border-color:var(--mm-pos-accent-dark) !important;
+    color:#fff !important;
+  }
+  .btn.danger, .btn.close-action#ticketZ {
+    background:var(--mm-pos-danger) !important;
+    border-color:#872b22 !important;
+    color:#fff !important;
+  }
+  .btn.warning { background:#eee5d7 !important; color:var(--mm-pos-ink) !important; }
+  .btn:hover:not(:disabled), .btn:focus-visible {
+    background:#fff !important;
+    border-color:var(--mm-pos-accent-dark) !important;
+    color:var(--mm-pos-ink) !important;
+    box-shadow:0 3px 10px rgba(75,58,34,.18) !important;
+    transform:translateY(-1px);
+    filter:none;
+  }
+  .btn.primary:hover:not(:disabled), .tabs .btn.active:hover:not(:disabled) {
+    background:var(--mm-pos-accent-dark) !important; color:#fff !important;
+  }
+  .btn.danger:hover:not(:disabled) { background:#872b22 !important; color:#fff !important; }
+  .btn:disabled { opacity:.42; cursor:not-allowed; transform:none; box-shadow:none !important; }
+  .catalog-item, .ticket-line {
+    background:#fff !important;
+    border:1px solid var(--mm-pos-line) !important;
+    border-radius:4px !important;
+  }
+  .catalog-item:hover { border-color:var(--mm-pos-accent) !important; }
+  .catalog-item .price { color:var(--mm-pos-accent-dark) !important; }
+  .totals { border-top:1px solid var(--mm-pos-line); padding-top:7px; }
+  .totals .total { color:var(--mm-pos-ink); }
+  .totals .total span:last-child {
+    color:var(--mm-pos-ink);
+    font-size:clamp(21px,2vw,30px);
+    font-weight:800;
+  }
+  .operations-grid {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px;
+  }
+  .operations-grid .operation-tile {
+    min-height:clamp(44px,6vh,62px);
+    background:var(--mm-pos-soft) !important;
+    border:1px solid var(--mm-pos-accent) !important;
+    color:var(--mm-pos-accent-dark) !important;
+  }
+  .operations-grid .operation-tile.danger { background:var(--mm-pos-danger) !important; color:#fff !important; }
+  .operation-icon { width:22px; height:22px; }
+  .numeric-key {
+    min-height:clamp(34px,5vh,48px);
+    border:1px solid var(--mm-pos-line) !important;
+    border-radius:50%;
+    background:#e9e4dc !important;
+    color:var(--mm-pos-ink) !important;
+    box-shadow:none !important;
+  }
+  .numeric-key:hover:not(:disabled) { background:#d8c6a9 !important; }
+  .numeric-key-clear { border-radius:4px; background:#e9e4dc !important; }
+  .bottom-bar { display:flex; gap:7px; margin-top:7px; }
+  .bottom-bar .btn { flex:1; min-height:38px; }
+  #bookingBalancesList, .catalog-list, .ticket-lines { min-height:0; }
+  #bookingBalancesPanel { display:flex; flex-direction:column; }
+  #bookingBalancesList { flex:1 1 auto; overflow:auto; }
+  .status, .muted, small, .subtitle { color:var(--mm-pos-muted); }
+  button[title], button[data-tpv-help] { cursor:pointer; }
+  button[title]:hover:not(:disabled) { position:relative; }
+  :where(button,input,select,textarea,[tabindex]:not([tabindex="-1"])):focus-visible {
+    outline:3px solid var(--mm-pos-accent-dark) !important;
+    outline-offset:2px !important;
+  }
+  @media (min-width:1100px) and (min-height:640px) {
+    html, body { height:100%; overflow:hidden; }
+    body { padding:clamp(6px,1vw,12px) !important; }
+    .shell {
+      height:calc(100dvh - clamp(12px,2vw,24px));
+      min-height:0;
+      display:grid;
+      grid-template-rows:auto auto minmax(0,1fr) auto;
+      gap:7px;
+      overflow:hidden;
+    }
+    .top, .bar { margin:0 0 0 !important; }
+    .grid {
+      min-height:0; height:100%; overflow:hidden;
+      display:grid;
+      grid-template-columns:minmax(205px,.78fr) minmax(360px,1.55fr) minmax(235px,.92fr);
+      grid-template-rows:minmax(0,1fr) minmax(0,1fr);
+      gap:8px !important;
+    }
+    .grid > div { display:contents !important; }
+    .grid > div:first-child > .panel:first-child {
+      grid-column:2; grid-row:1; min-height:0; overflow:hidden;
+    }
+    #bookingBalancesPanel {
+      grid-column:1; grid-row:1 / span 2;
+      min-height:0; overflow:hidden;
+    }
+    .operations-panel {
+      grid-column:3; grid-row:1; min-height:0; overflow:auto;
+    }
+    .grid > div:last-child > .panel:first-child {
+      grid-column:2; grid-row:2; min-height:0; overflow:hidden;
+    }
+    .grid > div:last-child > .panel:nth-child(2) {
+      grid-column:3; grid-row:2; min-height:0; overflow:auto;
+    }
+    .catalog-list, .ticket-lines { overflow:auto; max-height:none; flex:1 1 auto; }
+    .payment-methods { gap:5px; }
+    .payment-methods .btn { min-height:34px; padding:5px; }
+    .payment-input, .quick-cash { margin-bottom:5px; }
+    .numeric-key { min-height:clamp(30px,4.2vh,42px); }
+    #saveSale { min-height:40px !important; margin-top:7px !important; font-size:15px !important; }
+    .operations-grid .operation-tile { min-height:clamp(42px,5.6vh,56px); }
+    .bottom-bar { margin:0; }
+  }
+  @media (min-width:800px) and (max-width:1099px) {
+    html, body { height:auto; min-height:100%; overflow:auto; }
+    .shell { height:auto; min-height:0; display:block; overflow:visible; }
+    .grid { height:auto; overflow:visible; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .grid > div { display:contents !important; }
+    .grid > div:first-child > .panel:first-child { grid-column:1; grid-row:1; }
+    #bookingBalancesPanel { grid-column:1; grid-row:2; }
+    .operations-panel { grid-column:1; grid-row:3; }
+    .grid > div:last-child > .panel:first-child { grid-column:2; grid-row:1; }
+    .grid > div:last-child > .panel:nth-child(2) { grid-column:2; grid-row:2 / span 2; }
+  }
+  @media (max-width:799px) {
+    html, body { height:auto; min-height:100%; overflow:auto; }
+    .shell { height:auto; min-height:0; display:block; overflow:visible; }
+    .grid { display:flex; flex-direction:column; height:auto; overflow:visible; }
+    .grid > div { display:flex !important; flex-direction:column; }
+    .operations-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .catalog-list { max-height:320px; overflow:auto; }
+    .ticket-lines { max-height:260px; overflow:auto; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .btn, .catalog-item, .numeric-key { transition:none !important; }
+  }
 </style>
 
 </head>
@@ -5270,5 +5725,80 @@ body {
   init();
 })();
 </script>
+
+<script id="mm-tpv-button-help">
+(function () {
+  "use strict";
+  const HELP_BY_ID = Object.freeze({
+    retryCashState: "Vuelve a consultar el estado de la caja en Wix.",
+    openCash: "Inicia una sesión de caja con el fondo de apertura indicado.",
+    tabServicios: "Muestra los servicios disponibles para añadir al ticket.",
+    tabProductos: "Muestra los productos disponibles para añadir al ticket.",
+    tabPersonalizada: "Tarifa personalizada no disponible: pendiente de autorización.",
+    refreshBookingBalances: "Actualiza las reservas de Wix que tienen saldo pendiente.",
+    cashIn: "Registra una entrada de efectivo por un concepto distinto a una venta.",
+    cashOut: "Registra una salida de efectivo por un concepto distinto a una venta.",
+    refund: "Inicia el flujo autorizado de devolución en efectivo.",
+    cashSummary: "Consulta el resumen y saldo actual de la caja.",
+    audit: "Consulta el historial de caja y su trazabilidad.",
+    exportMovements: "Descarga el listado de movimientos de caja.",
+    exportAudit: "Descarga las evidencias del historial de auditoría.",
+    exportZCurrent: "Exporta los cierres Z disponibles de esta sesión.",
+    exportZMonthly: "Exporta los cierres Z del mes seleccionado.",
+    printLast: "Reimprime el último justificante disponible en esta sesión.",
+    selectClient: "Busca y asigna un cliente al ticket actual.",
+    clearTicket: "Elimina las líneas del ticket actual antes de continuar.",
+    addPayment: "Añade el importe recibido al pago de esta venta.",
+    saveSale: "Registra la venta pendiente según el medio de pago confirmado.",
+    ticketX: "Abre el control X: consulta informativa sin cerrar la caja.",
+    ticketZ: "Inicia el cierre Z definitivo de la sesión de caja.",
+    clearCustomer: "Desvincula el cliente del ticket actual.",
+    searchCustomers: "Busca clientes para asignarlos al ticket.",
+    refundLoadOptions: "Consulta la venta original disponible para devolución.",
+    refundCalculate: "Calcula el importe de la devolución seleccionada.",
+    modalClose: "Cierra esta ventana sin confirmar la operación.",
+    modalCancel: "Cancela la operación y cierra la ventana.",
+    modalConfirm: "Confirma la acción descrita en esta ventana.",
+    printOpeningTicket: "Imprime o guarda el justificante de apertura.",
+    printTicketX: "Imprime o guarda el informe de control X.",
+    printTicketZ: "Imprime o guarda el justificante de cierre Z.",
+    toastDismiss: "Oculta este aviso."
+  });
+  function helpFor(button) {
+    if (HELP_BY_ID[button.id]) return HELP_BY_ID[button.id];
+    const method = button.getAttribute("data-method");
+    if (method === "EFECTIVO") return "Selecciona efectivo como medio de pago.";
+    if (method === "TARJETA") return "Selecciona tarjeta; confirma antes el cobro en el datáfono externo.";
+    if (method === "BIZUM") return "Selecciona Bizum; confirma antes el cobro en el proveedor externo.";
+    if (method) return "Medio de pago no habilitado en esta versión.";
+    const cash = button.getAttribute("data-cash");
+    if (cash === "exact") return "Rellena el importe pendiente exacto en efectivo.";
+    if (cash) return "Introduce " + cash + " euros como importe recibido.";
+    const key = button.getAttribute("data-payment-key");
+    if (key === "backspace") return "Borra el último dígito del importe recibido.";
+    if (key === "clear") return "Borra el importe recibido completo.";
+    if (key === "decimal") return "Introduce el separador decimal del importe.";
+    if (key) return "Añade el dígito " + key + " al importe recibido.";
+    if (button.classList.contains("catalog-item")) return "Añade este concepto del catálogo al ticket.";
+    const label = button.getAttribute("aria-label") || button.textContent.trim().replace(/\s+/g, " ");
+    if (label) return "Acción: " + label + ".";
+    return "";
+  }
+  function applyHelp(event) {
+    const button = event.target && event.target.closest
+      ? event.target.closest("button, [role='button']")
+      : null;
+    if (!button) return;
+    const help = helpFor(button);
+    if (!help) return;
+    if (!button.hasAttribute("title")) button.setAttribute("title", help);
+    if (!button.hasAttribute("aria-description")) button.setAttribute("aria-description", help);
+    button.setAttribute("data-tpv-help", "true");
+  }
+  document.addEventListener("pointerover", applyHelp, true);
+  document.addEventListener("focusin", applyHelp, true);
+})();
+</script>
+
 </body>
 </html>

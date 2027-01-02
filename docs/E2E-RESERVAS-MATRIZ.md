@@ -1,3 +1,18 @@
+# Revalidación de entorno — 2027-01-02
+
+**Estado actual del sitio (Wix GetSiteContext, 2027-01-02):** `Draft`, Editor clásico (`Editor`), Velo habilitado. El snapshot de esta matriz fechado 2026-12-28 que menciona `Published` es histórico y no describe el estado actual. No se ha sincronizado/publicado el HEAD GitHub al Editor en esta intervención.
+
+- El CMS es compartido con el sitio LIVE/Published; `?rc=test-site` no aísla las escrituras. Draft/Preview no es un sandbox de datos.
+- PR #2400 está integrada: el runner de navegación TPV reintenta la ruta directa tras la carrera de hidratación del menú. La batería autenticada read-only debe repetirse; la integración del fix no equivale a ejecución Runtime PASS.
+- PR #2405 está integrada: layout CSS responsive de TPV para escritorio 1100×640, variante compacta 640–699 px y fallback con scroll por debajo de 640 px. CI contractual SUCCESS; comprobación visual en Wix Preview aún pendiente.
+- PR #2406 registra el checklist visual de seis puntos y confirma que no se dispuso de navegador gráfico autenticado en aquella ejecución.
+- No se han ejecutado reservas de prueba, cancelaciones, escrituras CMS, cobros, notificaciones ni remisiones AEAT en esta revalidación.
+- Las escrituras E2E de reservas siguen BLOCKED. No despachar el workflow de escritura; el workflow autenticado read-only debe conservar los contadores de creación en cero.
+
+**Siguiente criterio:** completar primero navegación y revisión visual read-only en Wix Editor Preview. Solo después de comprobar el aislamiento efectivo de datos/notificaciones y la autorización específica podrá reconsiderarse cualquier prueba con escritura. La evidencia de CajaActual Estado Cero documentada en PR #2402 es fechada 2027-01-01 y no sustituye un read-back inmediato antes de futuras mutaciones.
+
+---
+
 # Estado vigente post-merge — 2026-12-28
 
 - PR #1840 integrada por squash en `main`, commit `4e14bcaf71eadc5a68a4f0192b5554681f76e527`.
@@ -178,3 +193,12 @@ Resultado de revisión: el diseño de cobro F1/validación de pareja es coherent
 - Reserva simple online Cart V2: 3/3 pruebas PASS. Dual online: 9/9 PASS; solo F1 entra en Cart V2, F2 queda OFFLINE/sin cargo y se confirma tras pago por el flujo de eventos; F2 oculto/no reservable se consulta como fase interna.
 - Parser de `SLOT_NOT_AVAILABLE` anidado, compensación y transición `COMPENSATED` verificada offline: PASS.
 - CI/offline no acredita Runtime ni escritura E2E. No hay reserva online real de prueba creada.
+
+
+## Addendum de revalidación post-merge — 2027-01-02
+
+- HEAD de `main`: `3c36fbb2d15aa9ea3a3c8f1b3620c0f06003e5f0` (PR #2408, documentación de estado y handoff).
+- PR #2408 pasó Backend quality gates, Wix platform guards y Documentation quality sobre `c676c6ba04c5fe3e1ee08f63d9994bba48cf003f` (runs 53217274287, 53217274273 y 53217274276).
+- Post-merge en main: Backend run 53217432712 SUCCESS y Documentation run 53217432617 SUCCESS. El push documental no disparó platform guards por el filtro de paths; el check sí pasó en la PR. No declarar Runtime PASS.
+- GetSiteContext del 2027-01-02 mantiene Wix en Draft y Velo activo. El CMS sigue compartido con LIVE; no se ha creado ni cancelado ninguna reserva E2E en esta actualización.
+- Las instrucciones Published del snapshot 2026-12-28 permanecen históricas. Mantener escrituras de Bookings bloqueadas hasta validar aislamiento y autorización específicos.

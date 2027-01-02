@@ -63,3 +63,37 @@ No se ejecutaron cobros reales, notificaciones, escritores externos ni remisione
 ## Cierre
 
 La tarea concreta de roles e identidad TPV está **implementada y cubierta por CI offline en main**; no requería un parche adicional. El objetivo de validación Runtime y la preparación completa para producción continúan **NO ACREDITADOS**. La siguiente acción útil es ejecutar la batería autenticada de Preview/Runtime cuando exista una sesión autorizada, manteniendo AEAT aislada y sin efectos económicos o comunicaciones reales.
+
+
+## Addendum de verificación del HEAD vigente — 2027-01-02 00:30 CET
+
+**HEAD vivo de `main`:** `0edc1c8dda6db8f92b2084cf3191dfe504035f50` (commit `docs(ops): record TPV interface implementation closeout (#2406)`).
+
+Se repitió la lectura de los contratos sobre el HEAD vigente. Los blobs observados fueron:
+
+- `src/backend/tpv/tpvMemberRolesCore.js`: `7b2bf575654456e4eb25d0cdeae3b0cdef4281c8`.
+- `src/backend/staff.js`: `25c2cc65f2f87d83c7cd1ed6120e95cadf5d3514`.
+- `src/backend/security.js`: `f4980050d2963f870529887d7f7ebbf65fccb9f5`.
+- `src/backend/tests/staff.identity.contract.test.mjs`: `45b74360ac6dedf8264299997f0da25ee677ae7e`.
+- `src/backend/tests/tpv.member-roles.core.test.mjs`: `d1816dfbeeb43176a35172a2caf95dea66920011`.
+- `src/backend/tests/tpv.member-role-auth.integration.test.mjs`: `b257276518d133ef4664b5a1cd43ab84c0694161`.
+- `src/backend/tests/tpv.authenticated-bootstrap.contract.test.mjs`: `f5138551760ee96080a1b82d3328a13c86a94cb7`.
+- `src/backend/tpv/tpvContext.js`: `f4252f342019b5ccb137920efba0665511f1a668`.
+
+La comparación GitHub entre el HEAD revisado originalmente (`51976ce7d88b104996ea5d42e441dbb0b602cd28`) y el HEAD actual (`0edc1c8dda6db8f92b2084cf3191dfe504035f50`) devuelve `ahead_by=3`; ninguno de los archivos de código o tests de identidad/roles anteriores aparece en los cambios de ese intervalo. Por tanto, el cierre técnico previo sigue aplicando sin modificaciones funcionales en esta área.
+
+### CI vigente
+
+Los workflows asociados al push del HEAD `0edc1c8dda6db8f92b2084cf3191dfe504035f50` se consultaron en GitHub y constan como `completed / success`:
+
+- Backend offline quality gates: run `53216140662`.
+- Documentation quality: run `53216140700`.
+
+Esto confirma CI offline del HEAD actual; no convierte las pruebas en validación Runtime Wix ni E2E.
+
+### Dictamen actualizado
+
+- **Código de identidad/roles:** ya implementado; sin parche adicional necesario.
+- **Pruebas contractuales:** presentes en el HEAD actual; CI offline del HEAD actual en verde.
+- **Runtime Wix / Preview, Bookings E2E, persistencia tenant, pagos/hardware y publicación:** continúan NO ACREDITADOS en esta intervención.
+- **Frontera respetada:** sin cambios en AEAT, SharePoint/M365, `bookingCore.js`, `data.js`, `#htmlTPV.txt`, workflows, CMS, reservas, pagos, notificaciones ni publicación.

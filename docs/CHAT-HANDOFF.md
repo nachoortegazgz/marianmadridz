@@ -1,9 +1,40 @@
-# HANDOFF OPERATIVO — 2027-01-02 · main 0edc1c8
+# HANDOFF OPERATIVO — 2027-01-02 · MAIN 2ce94c3
 
 ## Reentrada verificada
-- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`, HEAD `0edc1c8dda6db8f92b2084cf3191dfe504035f50`.
-- PR abiertas: 0. PR #2405 y #2406 integradas.
-- CI: PR #2406 con Backend/platform-guards/Documentation SUCCESS sobre su head; post-merge main Backend y Documentation SUCCESS. Platform guards no corre en push de cambios solo documentales por el filtro de paths. El commit-status endpoint del HEAD muestra solo Markdown local links=success.
+- Repositorio nachoortegazgz/marianmadridz, rama main, HEAD 2ce94c30db118e473c544adf7d3c82037ea12246 (PR #2412 integrada).
+- CI PR #2412: Backend, Wix platform guards y Documentation SUCCESS sobre 54902cdc8f1c5eedbd5751b2a51e64e7404d8a78.
+- Wix Draft; CMS compartido; miembro QA APPROVED, roles TPV y ACL de página no verificados.
+- TPV #2400 retry navegación integrado (Runtime NOT RUN); #2405 CSS responsive integrado (visual Preview NOT RUN); TPV-09 offline no equivale a Runtime.
+- SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration SIMULACRO/QA; no writer Runtime.
+- AEAT fail-closed. RELEASE NO-GO. No reset CajaActual, Bookings writes, cobros, notificaciones, Graph writers, jobs ni remisiones AEAT.
+
+## Próxima acción concreta
+Operador en Wix Editor autenticado: ejecutar wix-preview-readonly-battery.yml con expected_site_state=draft; revisar artefacto, navegación TPV, ACL/roles y capturas responsive 1366×768 y 1100×640. No ejecutar workflow TPV write ni publicar.
+
+---
+
+# HANDOFF OPERATIVO — 2027-01-02 · MAIN 54e09f4
+
+## Reentrada verificada
+- Repositorio nachoortegazgz/marianmadridz, rama main, HEAD 54e09f413344663821cd6dfaaf788c48e19644b0.
+- Grafos de trazabilidad y matriz E2E reconciliados con Wix Draft por el commit 54e09f4; auditoría live 2027-01-02 integrada.
+- Wix Draft; CMS compartido; miembro QA APPROVED, roles personalizados TPV y ACL de página no verificados.
+- TPV #2400 retry navegación integrado (Runtime NOT RUN), #2405 CSS responsive integrado (visual Preview NOT RUN), TPV-09 offline no equivale a Runtime.
+- SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration SIMULACRO/QA; no writer.
+- AEAT fail-closed: TEST_EXTERNAL, escrituras fiscales TPV false, comunicaciones externas false, aprobación producción false.
+- RELEASE NO-GO. No reset CajaActual, Bookings writes, cobros, notificaciones, Graph writers, jobs ni remisiones AEAT.
+
+## Próxima acción concreta
+Operador en Wix Editor con sesión autenticada: ejecutar wix-preview-readonly-battery.yml con expected_site_state=draft; revisar artefacto, navegación TPV, ACL/roles y capturas responsive 1366×768 y 1100×640. No ejecutar workflow TPV write ni publicar.
+
+---
+
+# HANDOFF OPERATIVO — 2027-01-02 · main 6f9a0bc
+
+## Reentrada verificada
+- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`, HEAD `6f9a0bc973da68f214271c4159624fa914ba399f`.
+- PR abiertas: 0. PR #2405 y #2406 integradas; HEAD posterior es un commit documental de identidad TPV.
+- CI: PR #2406 con Backend/platform-guards/Documentation SUCCESS sobre su head; post-merge main Backend/Documentation SUCCESS. En el HEAD actual, Backend run 53216914545 y Documentation run 53216914441 SUCCESS. Platform guards no corre en push de cambios solo documentales por el filtro de paths. El commit-status endpoint del HEAD muestra solo Markdown local links=success.
 - Wix MetaSite continúa Draft. CMS es compartido; no hay autorización para reset ni E2E de escritura.
 - SharePoint marian@: 2027/01 vacía; 2026/12 con 3 elementos; listas MM_Integration con registros SIMULACRO/QA. ACL carpeta Integrantes read. No se alteró nada.
 - AEAT sigue fail-closed en código: TEST_EXTERNAL, escrituras TPV=false, comunicaciones externas=false, PRODUCTION_APPROVED=false.
@@ -13,6 +44,7 @@
 - A2 bootstrap canónico CajaActual: integrado; lock, singleton fijo, Date dinámico, importes cero/CERRADA y read-back. No sustituir el singleton real compartido.
 - A3 TPV-09: test persistente offline con apertura real WebMethod, tres cobros secuenciales, read-back y cierre Z; no Runtime Wix.
 - Responsive TPV #2405 integrado, CSS-only. Layout contractual desde 1100×640; validación visual Preview pendiente.
+- Identidad/roles: código y tests contractuales ya presentes en main; asignaciones efectivas del miembro QA y ACL nativa de página siguen sin verificar.
 - Issues abiertas relevantes: #525, #290, #416, #523, #520, #1210, #1204, #2254, #2236, #1616, #1918, #522 y #2255.
 
 ## Bloqueos / no expuesto

@@ -1,10 +1,45 @@
-# Addendum de revalidación — 2027-01-02 · main 0edc1c8
+# CORTE VIGENTE — 2027-01-02 · main 2ce94c3
 
-**Baseline verificado en GitHub:** `main@0edc1c8dda6db8f92b2084cf3191dfe504035f50`. La búsqueda de PR abiertas devuelve **0**. PR #2405 (layout responsive TPV) y #2406 (cierre documental) están fusionadas; #2406 creó el HEAD actual.
+**HEAD verificado:** main@2ce94c30db118e473c544adf7d3c82037ea12246 (merge squash PR #2412). El estado funcional/tenant se mantiene como se verificó en la auditoría live de 3c36fbb y se reconciliaron los grafos/matriz E2E en 54e09f4. Este encabezado corrige el puntero de STATE-NOW tras integrar PR #2412.
 
-**CI exacta:** PR #2405 pasó Backend, Wix platform guards y Documentation sobre `279288d30dc0839a772b437b61e3b85e6e05a522` (runs 53215733262, 53215733240 y 53215733252). PR #2406 pasó los tres checks sobre `65e8eaed0482fa7e857b378964b61d39d38886f8` (53215981346, 53215981347 y 53215981377). Tras el merge, en `main@0edc1c8...`, Backend run 53216140662 y Documentation run 53216140700 finalizaron SUCCESS. Wix platform guards no se disparó en push porque el commit posterior fue solo documentación y el workflow limita paths de push a código/tests/scripts/workflow; su run PR #2406 sí fue SUCCESS. El endpoint de commit statuses del HEAD expone únicamente `Markdown local links=success`; no declarar los tres contextos de status publicados en el HEAD de main.
+- PR #2412 integrada; CI en su SHA de head 54902cdc8f1c5eedbd5751b2a51e64e7404d8a78: Backend offline quality gates, Wix platform guards y Documentation quality SUCCESS.
+- Post-merge main: Documentation quality run 53218199495 estaba QUEUED al redactar. Al ser un cambio solo documental, no se observó trigger push de Wix platform guards ni backend en el corte. No atribuir esos checks al SHA 2ce94c3 sin evidencia.
+- Wix Draft, CMS compartido; miembro QA APPROVED, roles TPV personalizados y ACL de página no verificados. No publicar ni ejecutar E2E de escritura.
+- TPV #2400 retry de navegación integrado (Runtime NOT RUN); #2405 CSS responsive integrado (visual Preview NOT RUN); TPV-09 offline con dobles locales, no Runtime.
+- CajaActual bootstrap canónico implementado en código, pero no ejecutar sobre singleton compartido. Reset Estado Cero PR #2402 es evidencia fechada; hacer read-back antes de cualquier operación futura.
+- SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration con SIMULACRO/QA; writer Runtime no ejecutado.
+- AEAT fail-closed: TEST_EXTERNAL, escrituras fiscales TPV false, comunicaciones externas false, aprobación producción false; módulos oficiales sin cambios.
+- RELEASE NO-GO. Mantener Bookings writes, cobros reales, notificaciones, automatizaciones, jobs, Graph writers y remisiones AEAT bloqueados.
 
-**Código TPV inspeccionado en main:** A1 (#2400) está integrado y tiene tests de navegación; Runtime Preview autenticado no se ha repetido. A2: `initializeTpvCaja()` usa lock, singleton fijo, `new Date()`, bootstrap canónico a cero/CERRADA, no sustituye un singleton existente y exige read-back; `docs/ESQUEMA_CMS.md` declara CajaActual revisión 24/87 campos y documenta el constructor canónico. A3: `tpv-09-persistent-sequential.integration.test.mjs` ejecuta `abrirSesionCaja`, tres cobros secuenciales por WebMethod con read-back de venta/pago/movimiento y cierre Z; prueba offline con dobles locales, no Runtime Wix. Issues #1918 y #522 siguen abiertas.
+**Siguiente acción:** operador en Wix Editor autenticado ejecuta batería read-only con expected_site_state=draft; revisa artefacto y navegación TPV; después captura visual 1366×768 y 1100×640 y verifica ACL/roles. No ejecutar workflow TPV write ni publicar.
+
+---
+
+# CORTE VIGENTE — 2027-01-02 · main 54e09f4
+
+**HEAD verificado:** main@54e09f413344663821cd6dfaaf788c48e19644b0. La matriz E2E y los grafos ya incluyen la revalidación Draft mediante el commit 54e09f4; este addendum actualiza el puntero de estado que seguía en 6f9a0bc. Fuente live principal: [Revalidación live y handoff operativo — 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md).
+
+- **RELEASE NO-GO.** Wix Draft, Editor clásico, Velo activo; CMS compartido con LIVE. No reservas/cancelaciones E2E, reset CajaActual, cobros reales, notificaciones, automatizaciones, jobs, SharePoint writers ni AEAT.
+- Miembro QA figura APPROVED; roles personalizados TPV y ACL de página no verificados.
+- TPV #2400 retry navegación integrado (Runtime autenticado NOT RUN); #2405 CSS responsive integrado (visual Preview NOT RUN); TPV-09 es offline con dobles locales, no Runtime.
+- CajaActual bootstrap canónico está implementado con lock, singleton fijo y read-back; no se ha ejecutado en tenant ni sustituye un singleton existente. Evidencia histórica de reset PR #2402 no sustituye un read-back inmediato.
+- SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration con SIMULACRO/QA; ACL de carpetas examinadas sin cambios; writer Runtime no ejecutado.
+- AEAT en main: TEST_EXTERNAL, escrituras fiscales TPV false, comunicaciones externas false, aprobación producción false; módulos oficiales intactos.
+- El commit 54e09f4 actualiza grafos y matriz E2E con Draft. Backend push run 53217832970 SUCCESS; Documentation run 53217832943 SUCCESS y status Markdown local links SUCCESS. Consultar resultado del backend antes de atribuir CI completo al HEAD. Wix platform guards no se observó en push documental.
+
+**Siguiente acción:** operador desde Wix Editor autenticado ejecuta batería read-only con expected_site_state=draft y revisa artefacto; después captura visual TPV en 1366×768 y 1100×640 y verifica ACL/roles. No ejecutar el workflow TPV write ni publicar.
+
+**Esta sesión:** actualización documental únicamente; sin escrituras Wix/CMS/M365 ni efectos económicos/externos.
+
+---
+
+# Addendum de revalidación — 2027-01-02 · main 6f9a0bc
+
+**Baseline verificado en GitHub:** `main@6f9a0bc973da68f214271c4159624fa914ba399f`. La búsqueda de PR abiertas devuelve **0**. PR #2405 (layout responsive TPV) y #2406 (cierre documental) están fusionadas. El HEAD actual es un commit documental posterior que refresca evidencia de identidad TPV; su propio addendum menciona el padre `0edc1c8...`, no el HEAD posterior, por lo que este addendum prevalece para la referencia de rama.
+
+**CI exacta:** PR #2405 pasó Backend, Wix platform guards y Documentation sobre `279288d30dc0839a772b437b61e3b85e6e05a522` (runs 53215733262, 53215733240 y 53215733252). PR #2406 pasó los tres checks sobre `65e8eaed0482fa7e857b378964b61d39d38886f8` (53215981346, 53215981347 y 53215981377). Post-merge `main@0edc1c8...`: Backend 53216140662 y Documentation 53216140700 SUCCESS. En el HEAD actual `6f9a0bc973da68f214271c4159624fa914ba399f`: Backend 53216914545 y Documentation 53216914441 SUCCESS. Wix platform guards no se disparó en push porque los commits posteriores fueron solo documentación y el workflow limita paths de push a código/tests/scripts/workflow; sus runs PR sí fueron SUCCESS. El endpoint de commit statuses del HEAD actual expone únicamente `Markdown local links=success`; no declarar los tres contextos de status publicados en main.
+
+**Código TPV inspeccionado en main:** A1 (#2400) está integrado y tiene tests de navegación; Runtime Preview autenticado no se ha repetido. A2: `initializeTpvCaja()` usa lock, singleton fijo, `new Date()`, bootstrap canónico a cero/CERRADA, no sustituye un singleton existente y exige read-back; `docs/ESQUEMA_CMS.md` declara CajaActual revisión 24/87 campos y documenta el constructor canónico. A3: `tpv-09-persistent-sequential.integration.test.mjs` ejecuta `abrirSesionCaja`, tres cobros secuenciales por WebMethod con read-back de venta/pago/movimiento y cierre Z; prueba offline con dobles locales, no Runtime Wix. Issues #1918 y #522 siguen abiertas. La implementación de identidad/roles y sus tests contractuales siguen presentes en main; el commit documental actual no cambia ese código.
 
 **Wix — lectura actual:** MetaSite `188bed94-177c-4bc9-a9f0-35080d874f3e` sigue en **Draft**, Editor clásico, Velo activo, EUR/Europe-Madrid; Bookings, Members Area, Payments, Stores V3 e Invoices V1 están instalados. El miembro QA por email existe y figura APPROVED. La consulta de miembros no devuelve roles; la búsqueda de documentación Wix no identificó un endpoint de lectura para los dos roles TPV personalizados. Roles efectivos, ACL de páginas y sincronización Editor↔GitHub quedan sin certificar. No se accedió a Wix Editor/Preview ni se publicó.
 
