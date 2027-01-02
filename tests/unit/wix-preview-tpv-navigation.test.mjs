@@ -40,7 +40,7 @@ test("Wix Preview TPV navigation falls back to Más only when direct TPV is not 
     const result = await navigateExternalPreviewToTpv({
         targetPage,
         clickPreviewText: async (page, pattern, label, timeout) => {
-            calls.push({ page, label, timeout, pattern: String(pattern) });
+            calls.push({ page, label, timeout, pattern });
             if (calls.length === 1) throw missingItem("TPV");
         },
         waitForTpvFrame: async () => expectedFrame,
@@ -48,6 +48,9 @@ test("Wix Preview TPV navigation falls back to Más only when direct TPV is not 
     });
 
     assert.deepEqual(calls.map(({ label }) => label), ["TPV", "Más...", "TPV"]);
+    assert.equal(calls[1].pattern.test("Más..."), true);
+    assert.equal(calls[1].pattern.test("Más…"), true);
+    assert.equal(calls[1].pattern.test("Más"), true); // Bare “Más” remains an accepted Wix label.
     assert.equal(calls[0].timeout, 2500);
     assert.equal(directFailure.code, "WIX_PREVIEW_MENU_ITEM_NOT_FOUND");
     assert.equal(directFailure.label, "TPV");
