@@ -364,7 +364,7 @@ Este addendum prevalece únicamente para el estado GitHub/CI de este corte; no r
 
 **PR #2417:** permanece abierta; API de PR/patch devuelve 0 archivos mientras la rama tiene seis commits divergentes. No fusionar hasta reconciliar el diff. Informe completo: [auditoría profunda TPV y decisión E2E](audits/2027-01-02-tpv-deep-e2e-audit.md).
 
-**Esta sesión:** solo lectura externa y documentación versionada en rama aislada. Sin mutaciones Wix/CMS/M365, efectos económicos ni publicación.
+**Corte anterior a la revalidación LIVE:** solo lectura externa y documentación versionada en rama aislada, sin mutaciones Wix/CMS/M365 ni efectos económicos. La sesión de 2027-01-02 añade después dos PATCH condicionales y verificados a ServiciosCatalogo, documentados en `audits/2027-01-02-live-wix-mvp-readback.md`; no publica el sitio ni altera reservas/pagos.
 
 
 # LIVE WIX READBACK — 2027-01-02 · MVP correction and acceptance gates
