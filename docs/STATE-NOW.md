@@ -1,3 +1,27 @@
+# CORTE VIGENTE — 2027-01-02 · main 367d4ec
+
+**HEAD verificado:** `main@367d4ec9efb336d0a7714bef2f522538a81e9667` (squash merge PR #2424). PR abiertas: **0**.
+
+## CI post-merge exacta
+- Backend offline quality gates run [53238311261](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53238311261): **SUCCESS** sobre `367d4ec9efb336d0a7714bef2f522538a81e9667`. Pasaron sincronización package/lockfile, sintaxis runners, Layer 1, Layer 2, suite offline completa, tests P0 modificados, verificaciones Wix eCommerce Cart/Transactions/TPV SDK y ESLint.
+- Wix platform guards run [53238311083](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53238311083): **SUCCESS** sobre el mismo SHA; guardas de plataforma y enlaces Markdown correctos.
+- La corrección #2424 limita la correlación persistida de claims de webhook a `bookingId` y `orderId`; el test rechaza persistir email/nombre. No se detectó otro defecto demostrable en el diff de esa PR. Esto no equivale a auditoría integral de todo el repositorio.
+
+## TPV, pago simulado y Runtime
+- El test unitario/offline de pagos parciales cubre selección de intent, confirmación externa, idempotencia/replay, parciales secuenciales y saldo pendiente. La suite offline pasó en Actions. Es simulación local con dobles; no es una operación en Wix Runtime ni prueba de conciliación real con Wix Payments.
+- El workflow `.github/workflows/wix-preview-readonly-battery.yml` es explícitamente **read-only**: no crea ventas/pagos, no escribe anotaciones CMS ni agenda. El workflow `wix-published-site-runtime.yml` también es anónimo y read-only.
+- Wix confirmó el sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Editor clásico, Velo activo. El Test Site `?rc=test-site` comparte CMS LIVE; no es aislamiento de datos. No ejecutar anotaciones, reservas, pagos ni escrituras TPV contra ese tenant hasta disponer de aislamiento verificable y gates autorizados.
+- La conexión GitHub disponible no expone `workflow_dispatch`; no se ha podido iniciar la batería Preview desde esta sesión. No existe artefacto de runtime Playwright ni read-back de anotaciones. **Runtime E2E = NOT RUN**, no PASS.
+
+## AEAT y efectos
+- `src/backend/internalConfig.js` fija `ENVIRONMENT_MODE=TEST_EXTERNAL`, `PRODUCTION_APPROVED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false`. Se mantiene el aislamiento; no se modificó código oficial AEAT/VeriFactu/SIF/QR ni se invocó remisión.
+- No se hicieron escrituras CMS, reservas, agenda, CajaActual, ventas, pagos, movimientos, devoluciones, arqueos/cierres, notificaciones, automatizaciones, jobs ni writers SharePoint.
+- **Resultado:** CI offline post-merge PASS; pago simulado solo offline PASS; Runtime E2E con anotaciones y pago simulado en tenant **BLOCKED / NOT RUN** por Draft + CMS compartido + ausencia de workflow dispatch/sesión Preview. Release sigue **NO-GO** para aceptación Runtime.
+
+**Desbloqueo mínimo:** proporcionar ejecución manual de `wix-preview-readonly-battery.yml` con sesión Preview válida para lectura. Para pruebas de escritura y pago simulado con anotaciones, primero habilitar un entorno CMS/Payments aislado y un workflow específico que use un proveedor de pago simulado sin llamadas a Wix Payments ni writers AEAT; revisar el diff y aprobar explícitamente esos efectos antes de ejecutarlo.
+
+---
+
 # CORTE VIGENTE — 2027-01-02 · main 43ecf65
 
 **HEAD verificado:** `main@43ecf6595104282b13c6cb9883f1c854094afd64` (squash merge PR #2416). Este addendum reconcilia el estado vivo anterior; los cortes históricos que siguen debajo conservan valor cronológico, no prevalecen sobre este encabezado.
