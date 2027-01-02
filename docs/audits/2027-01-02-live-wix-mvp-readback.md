@@ -1,0 +1,115 @@
+# Live Wix MVP readback — 2027-01-02
+
+## Baseline and boundary
+
+- Repository: `nachoortegazgz/marianmadridz`, branch `main`, baseline SHA `7d0cb71f70db01739e4ddfcb0d1b9a34ecf78281`.
+- Wix Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`.
+- Tenant readback: Wix Editor Classic, Velo enabled, site context `Draft`, timezone `Europe/Madrid`, currency EUR.
+- The Draft does not isolate CMS or Wix Apps. No create/cancel/reschedule bookings, no payments/refunds, no notifications, no jobs/automations, no SharePoint writes, no external writers and no AEAT remissions were executed.
+- Two conditional partial writes were made to the Wix CMS service catalogue, described below. No native Bookings service, customer booking, ledger, cash session or fiscal record was changed.
+
+## Verified catalogue and F1/F2 contracts
+
+Read-only comparison of Wix Bookings Services V2 and CMS:
+
+- Native Bookings services: 94.
+- CMS `ServiciosCatalogo` service rows: 94; 1 additional `PRICING_PLAN` row.
+- Native service IDs: 94/94 found in CMS; no missing IDs, orphan IDs or duplicate service IDs.
+- Dual F1 rows: 24; linked F2 native services and F2 CMS rows: 24/24 found.
+- After the two CMS corrections, **24/24 dual pairs pass**:
+  - F1 native duration equals `phase1Duration`.
+  - F1 `phase2Duration` equals linked F2 CMS `totalDuration`.
+  - Linked F2 CMS `phase1Duration` and `totalDuration` equal native F2 duration.
+  - F1 `totalDuration = phase1Duration + exposureDuration + phase2Duration`.
+  - F2 is a simple service, CMS `clientHidden=true`, native `hidden=true`, `NO_FEE`, online payment disabled.
+  - F1 and F2 resource sets are identical and non-empty.
+- Wix returns `onlineBooking.enabled=true` for the hidden F2 services. Official Services V2 schema defines `hidden` as hiding the service from Wix Bookings pages and widgets. The public catalogue and resolver also reject CMS `clientHidden=true`; the onlineBooking flag alone is not a public exposure test.
+
+## Tenant corrections applied
+
+Both writes used Wix Data PATCH with conditions on the exact previously observed values and immediate readback.
+
+1. F1 `Alisado Espejo Premium`, CMS item `0bdadf61-15ad-4ea0-96cd-45f85943e249`:
+   - `phase2Duration`: 55 → 85.
+   - `totalDuration`: 120 → 150.
+   - Preserved F1 duration 45, exposure 20, linked F2 ID, price, tax, staff and all other fields.
+   - Result HTTP 200; readback confirmed 45 + 20 + 85 = 150.
+
+2. F2 `F2-Alisado Espejo Premium`, CMS item `fa18a626-ca8e-4f05-a2ae-80bed960353a`:
+   - `phase1Duration`: 45 → 85.
+   - `exposureDuration`: 20 → 0.
+   - `phase2Duration`: 85 → 0.
+   - `totalDuration`: 150 → 85.
+   - Preserved simple-service nature, `allowCombine=false`, `clientHidden=true`, price 0, online payment false, in-person payment true and linked fields.
+   - Result HTTP 200; readback confirmed simple F2 duration 85.
+
+These corrections align the linked F2 DTO consumed by `reservas.web.js` with the native Bookings duration. The resolver compares F1 `phase2Duration` with the linked F2 DTO `totalDuration`; before the correction, the linked F2 DTO resolved to 45 minutes and the F1 expected 55, while native F2 had already been changed to 85. That was a reproducible service-resolution failure, not merely a display discrepancy.
+
+## Availability probe after correction
+
+Read-only Bookings V2 availability query for Alisado F1/F2 on 2027-01-04, Europe/Madrid:
+
+- F1: 118 slots, 45 minutes.
+- F2: 110 slots, 85 minutes.
+- 97 exact F1-end + 20-minute F2-start candidates shared the same resource.
+- No resource mismatches among those 97 candidates.
+
+No booking was created. This validates native availability pairing for that service/date, not the complete booking transaction.
+
+## Existing future reservations requiring owner decision
+
+Four existing dual pairs for Alisado were created before the native F2 service was changed to 85 minutes. Two are past; two are future and remain confirmed with 55-minute F2 booking intervals:
+
+- 2027-01-07: F2 13:10–14:05 local; its current native service is 85 minutes.
+- 2027-01-08: F2 11:45–12:40 local; its current native service is 85 minutes.
+
+Read-only availability queries return a same-resource F2 slot starting immediately at each old 55-minute end (14:05 and 12:40 local respectively). This means the native availability engine currently permits another F2 booking while the business may still need the remaining 30 minutes of the 85-minute service.
+
+The records are `CONFIRMED`, payment status `NOT_PAID`, and their CMS `recordNature` is missing. They must not be assumed to be test records. No booking was altered and no customer was notified. **MVP acceptance for this service remains blocked** until the owner decides whether these two existing bookings are valid 55-minute exceptions or should be extended/rescheduled to 85 minutes. Any change may affect customer schedules and notifications and requires explicit approval.
+
+## Current reservation projections
+
+Read-only reconciliation of `CitasF2` against Bookings Reader V2:
+
+- 25 CMS rows, 25 unique booking IDs, 25/25 native bookings found.
+- Native statuses: 20 CONFIRMED, 5 CANCELED; CMS booking statuses match.
+- All selected payment options are OFFLINE. Native payment statuses: 18 NOT_PAID and 7 UNDEFINED; backend normalization maps UNDEFINED + OFFLINE to NOT_PAID, matching the CMS projection.
+- `recordNature`: 23 missing, 1 `qa-evidence`, 1 `SYNTHETIC_TEST`. No record was reclassified based on dates, names or status.
+
+Six dual pair groups are present in the projection. All six have exactly one F1 and one F2, same resource, and the configured gap (20 minutes for Alisado, 40 minutes for Balayage). The two future Alisado pairs above retain their earlier 55-minute F2 intervals.
+
+## TPV and cash baseline
+
+Read-only Wix CMS readback:
+
+- `CajaActual`: exactly one singleton, `cashRegisterStatus=CERRADA`, opening/cash/expected/counted balances all 0 EUR, no open/close timestamp, no last operation, POS integration `NO_ENVIADO`, ticket sync `NO_ENVIADO`.
+- `MovimientosCaja`: 0 rows.
+- `TransaccionesTPV`: 0 rows.
+- `HistoricoCierresZ`: 0 rows.
+
+This is a clean zero-state baseline, not evidence that a sale, sequential partial payment, refund, X count, Z close or reconciliation has passed at Runtime.
+
+## ControlOperativo observation
+
+The first 100 returned rows include 6 records with root `status=ACTIVE`: 3 RATE_LIMIT entries with expired `expiresAt` and 3 SYSTEM_FLAG entries without `expiresAt`. No records were retired or modified. Their payloads and intended state must be reviewed before cleanup; no cleanup job was run.
+
+## Acceptance and next gates
+
+**PASS**
+- 94/94 service IDs reconcile between CMS and Bookings.
+- 24/24 F1/F2 configuration contracts pass after the two CMS patches.
+- 97 same-resource availability pairs pass exact 20-minute gap for the representative Alisado date.
+- 25/25 CitasF2 booking IDs resolve to native Bookings records with matching booking status and normalized payment state.
+- CajaActual is closed and zero; financial ledgers and Z history are empty.
+
+**BLOCKED / NOT PROVEN**
+- Resolve the two future Alisado bookings with old 55-minute F2 intervals.
+- Create F1 and backend F2 in Wix Runtime, verify atomicity/compensation, cancellation and rescheduling of the pair.
+- TPV end-to-end sales, sequential partial tenders, refunds, X/Z close and readback reconciliation.
+- RBAC/ACL checks with real anonymous/member/staff identities.
+- Wix Editor code synchronization to repository SHA.
+- SharePoint Graph read/write/readback and permissions.
+- Public UI and legal-content acceptance.
+- Isolated test environment is not established; Editor Draft shares CMS/Wix Apps with the site.
+
+**Release decision: NO-GO.** CI/offline PASS does not equal Runtime acceptance. AEAT/SIF/VeriFactu/QR source code and fiscal ledgers were not modified; AEAT remains isolated. No cobros/capturas, notifications, automations, jobs, SharePoint writers or remissions were activated.
