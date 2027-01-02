@@ -1914,23 +1914,36 @@ async function _findControlledDualRescheduleJournal(
         if (!phase) continue;
 
         const status = _safeTrim(payload.status).toUpperCase();
-        const targetStart = _toDateSafe(
-            phase === "f1" ? payload.targetF1Start : payload.targetF2Start
+        // The journal writer persists targetF1/targetF2 as Madrid-local wall
+        // times and selectedResourceId. Do not read synthetic aliases or parse
+        // a local wall time as UTC: that would shift the target by the timezone.
+        const target = payload[phase === "f1" ? "targetF1" : "targetF2"] || {};
+        const normalizeJournalLocalDate = (value) => {
+            const raw = _safeTrim(value);
+            if (!raw) return "";
+            if (/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(raw)) {
+                const parsed = _toDateSafe(raw);
+                return parsed ? getMadridLocalStringNoZ(parsed) : "";
+            }
+            return raw.replace(/\\.\\d{1,3}$/, "");
+        };
+        const expectedStart = normalizeJournalLocalDate(target.localStartDate);
+        const expectedEnd = normalizeJournalLocalDate(target.localEndDate);
+        const expectedResourceId = _safeTrim(
+            payload.selectedResourceId || payload.resourceId
         );
-        const targetEnd = _toDateSafe(
-            phase === "f1" ? payload.targetF1End : payload.targetF2End
-        );
-        const expectedResourceId = _safeTrim(payload.resourceId);
         const expectedServiceId = _safeTrim(
-            phase === "f1" ? payload.f1ServiceId : payload.f2ServiceId
+            target.serviceId ||
+            (phase === "f1" ? payload.f1ServiceId : payload.f2ServiceId)
         );
         const targetMatches = Boolean(
-            targetStart && targetEnd &&
-            targetStart.getTime() === startDate.getTime() &&
-            targetEnd.getTime() === endDate.getTime() &&
+            expectedStart &&
+            expectedEnd &&
             expectedResourceId &&
-            expectedResourceId === _safeTrim(resourceId) &&
             expectedServiceId &&
+            expectedStart === getMadridLocalStringNoZ(startDate) &&
+            expectedEnd === getMadridLocalStringNoZ(endDate) &&
+            expectedResourceId === _safeTrim(resourceId) &&
             expectedServiceId === _safeTrim(serviceId)
         );
         if (!targetMatches) continue;
