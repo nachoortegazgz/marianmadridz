@@ -312,7 +312,7 @@ test("TPV-09 persists zero bootstrap, sequential tenders, cash movements, X/Z in
         );
         // Move the deterministic clock to the next Madrid business day and prove
         // that the next session opens from an explicitly declared zero fund.
-        t.mock.timers.setTime(new Date("2027-01-03T10:00:00.000Z"));
+        t.mock.timers.setTime(new Date("2027-01-03T10:00:00.000Z").getTime());
         const nextDayKey = new Intl.DateTimeFormat("en-CA", {
             timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",
         }).formatToParts(new Date()).reduce((result, part) => {
