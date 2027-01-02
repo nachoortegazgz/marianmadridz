@@ -6,6 +6,12 @@ function cleanText(value, maxLength = 120) {
     return String(value ?? "").trim().slice(0, maxLength);
 }
 
+function sameIdentityId(left, right) {
+    const a = cleanText(left, 128).toLowerCase();
+    const b = cleanText(right, 128).toLowerCase();
+    return Boolean(a && b && a === b);
+}
+
 async function resolveOperatorDisplayMapping(identity, traceId) {
     const identityType = identity?.identityKind || identity?.subjectType;
     const subjectId = cleanText(identity?.subjectId, 128);
@@ -22,8 +28,8 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
         const directory = await listStaff(traceId);
         const matches = directory.filter((staff) => (
             identityType === "MEMBER"
-                ? staff.memberId === subjectId
-                : staff.wixUserId === subjectId
+                ? sameIdentityId(staff.memberId, subjectId)
+                : sameIdentityId(staff.wixUserId, subjectId)
         ));
         if (matches.length !== 1) {
             const status = matches.length > 1 ? "AMBIGUOUS" : "UNMAPPED";
@@ -35,6 +41,8 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
                 });
             }
             return {
+                // MEMBER token subjectId remains authoritative. Never correlate by
+                // displayName: Bookings names may differ or memberId may be absent.
                 memberId: identityType === "MEMBER" ? subjectId : null,
                 staffMemberId: null,
                 operatorDisplayName: null,
@@ -45,6 +53,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
         const staff = matches[0];
         const displayName = cleanText(staff.displayName);
         return {
+            // Identity ID, not Bookings displayName, is the source of truth.
             memberId: identityType === "MEMBER" ? subjectId : null,
             staffMemberId: cleanText(staff.staffMemberId, 128) || null,
             operatorDisplayName: displayName || null,
