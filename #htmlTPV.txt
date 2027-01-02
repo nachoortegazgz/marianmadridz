@@ -632,6 +632,248 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 }
 
 
+
+/* Retail POS modular-grid adaptation, inspired by the Domestika reference.
+   Presentation only: existing DOM, IDs, handlers, bridge and business logic remain untouched. */
+:root {
+  --bg: #e8ebee;
+  --surface: #f7f8f9;
+  --line: #cbd1d6;
+  --ink: #20272d;
+  --muted: #64717b;
+  --brand: #4b9b68;
+  --danger: #dc5558;
+  --ok: #48a36d;
+  --radius: 5px;
+}
+body {
+  background: #e8ebee;
+  color: #20272d;
+  font-family: "Avenir Next", Avenir, "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0;
+}
+.shell { max-width: 1800px; }
+.top {
+  background: #30373d;
+  border-color: #242a2f;
+  border-radius: 4px;
+  min-height: 54px;
+  padding: 7px 16px;
+  box-shadow: 0 2px 8px rgba(20,28,34,.18);
+}
+.top .brand strong {
+  font: 700 16px/1.2 "Avenir Next", Avenir, Arial, sans-serif;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.top .logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  background: #e1e5e8;
+  color: #30373d;
+  border: 0;
+  box-shadow: none;
+}
+.bar {
+  min-height: 42px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #f1f3f5;
+  box-shadow: none;
+}
+.field {
+  min-height: 38px;
+  border-radius: 3px;
+  border-color: #c8cfd4;
+  background: #fff;
+}
+.btn {
+  min-height: 42px;
+  border-radius: 4px;
+  border-color: #c5ccd1;
+  background: #e9edef;
+  color: #263039;
+  box-shadow: none;
+  font-weight: 650;
+}
+.btn:hover:not(:disabled) {
+  transform: none;
+  box-shadow: inset 0 0 0 1px rgba(48,55,61,.12);
+  background: #fff;
+}
+.btn.primary,
+.tabs .btn.active,
+.payment-methods .btn.active {
+  background: #4b9b68;
+  border-color: #3d8959;
+  color: #fff;
+  box-shadow: none;
+}
+.btn.primary:hover:not(:disabled) { background: #3e895a; }
+.btn.danger {
+  background: #e35b5e;
+  color: #fff;
+  border-color: #d34b50;
+}
+.btn.warning {
+  background: #e9edef;
+  color: #263039;
+  border-color: #c5ccd1;
+}
+.grid {
+  gap: 8px;
+  align-items: stretch;
+}
+.panel {
+  background: #f2f4f5;
+  border: 1px solid #cbd1d6;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(30,40,48,.08);
+  padding: 10px;
+}
+.panel h2 {
+  color: #35414a;
+  font: 700 13px/1.25 "Avenir Next", Avenir, Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #d5dade;
+  margin-bottom: 8px;
+}
+.catalog-item {
+  background: #e6eaed;
+  border-color: #d0d6da;
+  border-radius: 3px;
+  min-height: 44px;
+  padding: 8px 10px;
+}
+.catalog-item:hover { background: #fff; transform: none; }
+.catalog-item .price { color: #3d8758; }
+.ticket-line {
+  background: #fff;
+  border: 1px solid #d9dfe3;
+  border-radius: 3px;
+}
+.totals {
+  border-top: 1px solid #cbd1d6;
+  padding-top: 8px;
+}
+.totals .total {
+  color: #151b20;
+  font: 800 26px/1.1 "Avenir Next", Avenir, Arial, sans-serif;
+}
+.operations-grid {
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 7px;
+}
+.operations-grid .btn {
+  min-height: 52px;
+  background: #4b9b68;
+  border-color: #3c8959;
+  color: #fff;
+}
+.operations-grid .btn.danger { background: #e35b5e; border-color: #d34b50; }
+.operation-icon { width: 22px; height: 22px; stroke: currentColor; }
+.numeric-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 5px;
+}
+.numeric-key {
+  min-height: 38px;
+  border-radius: 50%;
+  border: 1px solid #c7ced3;
+  background: #dce1e4;
+  color: #20272d;
+  font-weight: 750;
+}
+.numeric-key-secondary { background: #cbd2d7; }
+.numeric-key-clear { background: #e35b5e; color: #fff; }
+.bottom-bar .btn { border-radius: 4px; }
+#bookingBalancesPanel { background: #e1e6e9; }
+#bookingBalancesList {
+  max-height: 100%;
+  overflow-y: auto;
+}
+@media (min-width: 1200px) and (min-height: 680px) {
+  html, body { height: 100%; overflow: hidden; }
+  body { min-height: 0; padding: 8px 10px; }
+  .shell {
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto auto minmax(0,1fr) auto;
+    gap: 7px;
+    overflow: hidden;
+  }
+  .top, .bar { margin: 0; }
+  .grid {
+    min-height: 0;
+    height: 100%;
+    grid-template-columns: minmax(205px,.78fr) minmax(390px,1.55fr) minmax(260px,.92fr);
+    grid-template-rows: minmax(0,.92fr) minmax(0,1.08fr);
+    overflow: hidden;
+  }
+  .grid > div { display: contents !important; }
+  .grid > div:first-child > .panel:first-child {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+  }
+  #bookingBalancesPanel {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .operations-panel {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 0;
+  }
+  .grid > div:last-child > .panel:first-child {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+  }
+  .grid > div:last-child > .panel:nth-child(2) {
+    grid-column: 3;
+    grid-row: 2;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .catalog-list, .ticket-lines { min-height: 0; max-height: none; }
+  .grid > div:first-child > .panel:first-child,
+  .grid > div:last-child > .panel:first-child,
+  .operations-panel { overflow: hidden; }
+  .catalog-list, .ticket-lines { overflow-y: auto; }
+  #bookingBalancesList { flex: 1 1 auto; min-height: 0; }
+  .operations-grid .btn { min-height: clamp(42px,6.4vh,58px); }
+  .payment-methods { gap: 5px; }
+  .payment-methods .btn { min-height: 38px; padding: 6px; }
+  .payment-input, .quick-cash { margin-bottom: 7px; }
+  .numeric-key { min-height: clamp(30px,4.7vh,42px); }
+  .bottom-bar { margin: 0; }
+  .bottom-bar .btn { min-height: 38px; }
+}
+@media (min-width: 800px) and (max-width: 1199px) {
+  .grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .grid > div { display: contents !important; }
+  .grid > div:first-child > .panel:first-child { grid-column: 1; }
+  #bookingBalancesPanel { grid-column: 1; }
+  .operations-panel { grid-column: 1; }
+  .grid > div:last-child > .panel:first-child { grid-column: 2; grid-row: 1; }
+  .grid > div:last-child > .panel:nth-child(2) { grid-column: 2; grid-row: 2; }
+}
+@media (max-width: 799px) {
+  .grid { grid-template-columns: minmax(0,1fr); }
+  .grid > div { display: flex !important; }
+  .panel h2 { font-size: 13px; }
+  .operations-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+
 </style>
 
   <!-- Responsive device adaptation: constrain media and form controls without overriding widget layout or action sizing. -->
