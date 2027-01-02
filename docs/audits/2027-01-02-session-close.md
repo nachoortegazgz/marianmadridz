@@ -50,3 +50,10 @@ Reentrada desde chats del proyecto y sincronización F0 con GitHub y Wix. Se rev
 Se cruzaron las 19 alertas `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` con Bookings Reader V2 por bookingId y coincidencia exacta del email de contacto con la cuenta de prueba aprobada. Resultado: 15/19 coinciden; sus alertas se anotaron con `payload.data.recordNature=PRUEBA`. Read-back: 15/15 marcadas, 4/4 alertas de identidades distintas sin marcar y 19/19 alertas permanecen OPEN.
 
 La anotación modifica únicamente metadatos de clasificación del payload de ControlOperativo. No prueba ausencia de movimiento real de dinero, no resuelve conciliación y no autoriza cerrar alertas. No se modificaron reservas, pedidos, pagos, CajaActual, MovimientosCaja, ledger ni estado fiscal.
+
+
+## CajaActual — read-back actual 2027-01-02
+
+La lectura Wix Data V2 confirma un singleton `CajaActual` (`SINGLE_ITEM_ID`, `singletonKey=CAJA_PRINCIPAL`) en `cashRegisterStatus=CERRADA`. Importes de apertura, cash/card/Bizum/POS/otros, ventas, último movimiento, contado, esperado y diferencia: 0. `lastOperationType=INITIAL_STATE`, `lastOperationStatus=NONE`, `lastOperationPaymentMethod=NONE`, `cashMovementId=null`, `paymentStatus=NOT_APPLICABLE`, `posPaymentStatus=NOT_APPLICABLE`. Colecciones `MovimientosCaja`, `TransaccionesTPV` e `HistoricoCierresZ`: 0 filas.
+
+Esta lectura supersede como estado actual los snapshots históricos de 2026-12-24 (0 filas) y la referencia previa a 300 EUR pendiente. No se realizó ningún write. El issue #525 permanece abierto porque no hay prueba Runtime de concurrencia, fencing, recuperación y read-back de dos escritores reales.
