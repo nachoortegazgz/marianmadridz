@@ -15,6 +15,12 @@ on:
       - src/backend/aeatSchemaRegistry.js
       - src/backend/aeatRecordBuilder.js
       - src/backend/tests/aeatRecordBuilder.contract.test.mjs
+      - src/backend/aeatTpvEmission.js
+      - src/backend/aeatTpvEmissionCore.js
+      - src/backend/aeatWixAdapter.js
+      - src/backend/aeatFiscalLedger.js
+      - src/backend/aeatQr.js
+      - src/backend/tests/aeatTpvEmission.contract.test.mjs
       - src/backend/aeatFiscalLedger.js
       - src/backend/fiscal/ublEn16931Builder.js
       - src/backend/tests/ublEn16931Builder.test.mjs
@@ -34,6 +40,12 @@ on:
       - src/backend/aeatSchemaRegistry.js
       - src/backend/aeatRecordBuilder.js
       - src/backend/tests/aeatRecordBuilder.contract.test.mjs
+      - src/backend/aeatTpvEmission.js
+      - src/backend/aeatTpvEmissionCore.js
+      - src/backend/aeatWixAdapter.js
+      - src/backend/aeatFiscalLedger.js
+      - src/backend/aeatQr.js
+      - src/backend/tests/aeatTpvEmission.contract.test.mjs
       - src/backend/aeatFiscalLedger.js
       - src/backend/tests/aeatFiscalLedger.test.mjs
       - src/backend/fiscal/ublEn16931Builder.js
@@ -65,6 +77,34 @@ jobs:
         run: python scripts/validate_aeat_xsd_bundle.py
       - name: Verify pinned OASIS UBL 2.1 XSD bundle offline
         run: python scripts/validate_ubl_xsd_bundle.py
+      - name: Generate XML from real TPV TEST_EXTERNAL emission and ledger flow
+        run: AEAT_TPV_XSD_BRIDGE_XML_PATH="$RUNNER_TEMP/aeat-tpv-emission.xml" node --no-warnings --loader ./src/backend/tests/loader.mjs --test src/backend/tests/aeatTpvEmission.contract.test.mjs
+      - name: Validate real TPV emission XML against pinned official AEAT XSD
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from services.aeat_validator.schema_registry import AEAT_SCHEMA_BUNDLE_SHA256, AEAT_SCHEMA_SET_VERSION
+          from services.aeat_validator.validator import validate_xml
+          path = Path(os.environ["RUNNER_TEMP"]) / "aeat-tpv-emission.xml"
+          if not path.is_file():
+              raise SystemExit("AEAT_TPV_XSD_BRIDGE_XML_MISSING")
+          result = validate_xml(
+              path.read_bytes(),
+              "REGISTRO_ALTA",
+              schema_version=AEAT_SCHEMA_SET_VERSION,
+              schema_digest_sha256=AEAT_SCHEMA_BUNDLE_SHA256,
+          )
+          print({
+              "status": result["status"],
+              "schemaKey": result.get("schemaKey"),
+              "schemaVersion": result["schemaVersion"],
+              "payloadXmlSha256": result["payloadXmlSha256"],
+              "errors": result["errors"],
+          })
+          if result["status"] != "PASS":
+              raise SystemExit("AEAT_TPV_XSD_BRIDGE_VALIDATION_FAILED")
+          PY
       - name: Run validator contract tests
         run: python -m unittest discover -s services/aeat_validator/tests -v
       - name: Run gateway security tests

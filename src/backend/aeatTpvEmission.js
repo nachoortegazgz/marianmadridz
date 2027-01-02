@@ -45,8 +45,14 @@ function buildRecipient(record) {
     return { taxId, legalName, validated: true };
 }
 
-export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
-    if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true) {
+export function createAeatTpvEmissionService({
+    fiscalWritesEnabled = AEAT_TPV_FISCAL_WRITES_ENABLED,
+    readIssuerConfig = getFiscalIssuerConfig,
+    appendFiscalRecord = appendAeatFiscalRecordFromBuilder,
+    now = () => new Date(),
+} = {}) {
+    return async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
+    if (fiscalWritesEnabled !== true) {
         return deferred("AEAT_TPV_FISCAL_WRITES_DISABLED", traceId);
     }
     const id = String(saleRecord?._id || "").trim();
@@ -76,14 +82,14 @@ export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
 
     let config;
     try {
-        config = await getFiscalIssuerConfig(traceId);
+        config = await readIssuerConfig(traceId);
     } catch (error) {
         return skippedMissingIssuerConfig(error?.code, traceId, id);
     }
 
-    const generatedAt = new Date().toISOString();
+    const generatedAt = now().toISOString();
     try {
-        const result = await appendAeatFiscalRecordFromBuilder({
+        const result = await appendFiscalRecord({
             transactionId: id,
             recordType: "ALTA",
             seriesYear: date.seriesYear,
@@ -203,4 +209,7 @@ export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
         });
         return deferred(errorCode, traceId);
     }
+    };
 }
+
+export const appendAeatFiscalRecordForTpvSale = createAeatTpvEmissionService();
