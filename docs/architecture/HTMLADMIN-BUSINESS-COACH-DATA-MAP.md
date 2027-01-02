@@ -298,3 +298,15 @@ La sección Radar oficial de `#htmlAdmin` aplica una política de actualización
 - No se crea una colección CMS ni se habilita un job Wix. La periodicidad depende de que el widget esté abierto; no se ejecuta en segundo plano cuando el sitio está cerrado.
 
 **Criterios de aceptación:** sin duplicados por URL canónica; caducidad ordinaria efectiva; importantes pendientes visibles tras caducar; acción accesible para marcar como vista; refresco no solapado; pausa en pestaña oculta; recuperación automática al volver; fallo de red sin borrar la caché local.
+
+## 11. Implementación de tarjetas didácticas — 2027-01-02
+
+La rama `feat/business-coach-learning-cards-20270102` incorpora la primera capa visual de la arquitectura descrita:
+
+- `#htmlAdmin.txt`: navegación a TOPS, Finanzas y Marketing; comparativa gráfica de ventas TPV; tarjetas de ranking y de finanzas/marketing con estado explícito de fuente pendiente; seis lecciones introductorias.
+- `src/backend/tests/htmlComponents.source-contract.test.mjs`: contrato para las nuevas secciones, estados no disponibles, gráfica y renderizado seguro.
+- `docs/audits/2027-01-02-business-coach-educational-cards.md`: detalle de alcance, fuentes y límites.
+
+Esta capa visual reutiliza el DTO comercial existente (`current`, `previous`, `changePercent`, `includedCount`, `excludedCount`). No añade nuevos lectores de reservas, clientes, campañas, productos o costes. Los TOPS que carecen de fuente se presentan como objetivos de análisis, nunca como rankings reales.
+
+**Estado de aceptación:** cambio de código en rama; CI pendiente sobre el SHA final; Wix Runtime/Preview NOT RUN; ninguna escritura o cambio de configuración del tenant. La arquitectura sigue sujeta a los criterios de privacidad, cobertura, F1/F2, costes y no duplicidad descritos en las secciones anteriores.
