@@ -1324,7 +1324,7 @@ test("TPV WebMethods authorize Wix members by server roles and collaborators by 
     assert.doesNotMatch(access, /findStaffByMemberIdentity/);
     assert.match(security, /TPV_MEMBER_ROLE_LOOKUP_FAILED/);
     assert.match(operatorContext, /import \{ listStaff \} from "backend\/staff"/);
-    assert.match(operatorContext, /identityType === "MEMBER"[\s\S]*?sameIdentityId\(staff\.memberId, subjectId\)[\s\S]*?sameIdentityId\(staff\.wixUserId, subjectId\)/);
+    assert.match(operatorContext, /identityType === "MEMBER"[\s\S]*?staff\.memberId === subjectId[\s\S]*?staff\.wixUserId === subjectId/);
     assert.doesNotMatch(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF|queryItems|wql\.eq/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
