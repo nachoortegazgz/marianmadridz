@@ -217,6 +217,30 @@ test("claim recovery rejects legacy nested lease and attempt fields", async () =
     assert.equal(row.payload.attempt, 3);
     assert.ok(row.payload.leaseExpiresAt instanceof Date);
 });
+test("claim persists only allowlisted related booking/order IDs for failure recovery", async () => {
+    const acquired = await acquireWebhookEventClaim({
+        eventId: "synthetic-correlated-event",
+        eventType: EVENT_TYPE,
+        traceId: "worker-correlated",
+        now: BASE_TIME,
+        relatedEntityIds: {
+            bookingId: "booking-test-123",
+            orderId: "order-test-456",
+            customerEmail: "must-not-be-stored@example.invalid",
+            displayName: "Must not be stored",
+        },
+    });
+    assert.equal(acquired.status, "ACQUIRED");
+    const row = (wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) || [])
+        .find((item) => item.controlType === "WEBHOOK_CLAIM");
+    assert.deepEqual(row.payload, {
+        eventType: EVENT_TYPE,
+        bookingId: "booking-test-123",
+        orderId: "order-test-456",
+    });
+    assert.equal(JSON.stringify(row.payload).includes("@"), false);
+});
+
 test("claim requires a stable event identity and traceId fencing token", async () => {
     await assert.rejects(
         acquireWebhookEventClaim({ eventId: "", eventType: EVENT_TYPE, traceId: "worker" }),
