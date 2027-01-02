@@ -25,6 +25,8 @@
 
 ## Auditorías vigentes — 2027-01-02
 
+- [Business Coach — tarjetas didácticas para dirección de peluquería](audits/2027-01-02-business-coach-educational-cards.md) — tarjetas TOPS, finanzas, marketing, gráficas y aprendizaje para nivel principiante; pendientes CI y Runtime.
+
 - [Readback live Wix MVP — 2027-01-02](audits/2027-01-02-live-wix-mvp-readback.md) — catálogo 94/94, 24 contratos duales, anotaciones QA, 19 alertas financieras, automatizaciones protegidas, estado TPV y gates de aceptación.
 - [Cierre de sesión y handoff — 2027-01-02](audits/2027-01-02-session-close.md) — PR/CI integradas, bloqueo Runtime, próximos P0 y límites de seguridad.
 - [Revalidación live y handoff operativo — 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md) — HEAD/PR/CI, A1–A3 TPV, Wix Draft/QA, SharePoint partitions/ACL/listas y bloqueos Runtime.
