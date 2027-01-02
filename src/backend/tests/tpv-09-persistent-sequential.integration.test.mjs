@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mocks, wixDataMock } from "./loader.mjs";
 import { getItem, CONSISTENCY } from "../dataAccess.js";
 import { BUSINESS_COLLECTIONS, TPV_COLLECTIONS } from "../internalConfig.js";
+import { assertTpvPaymentMethodsSupported } from "../tpv/tpvSalePreparationCore.js";
 import { latestOpenTpvSession, queryTpvRecords } from "../tpv/tpvRepository.js";
 import { abrirSesionCaja } from "../tpv/tpvCaja.web.js";
 
@@ -162,6 +163,14 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
         assert.equal(prematureClose.status, "ERROR");
         assert.equal(prematureClose.error?.code, "TPV_PENDING_SALES_PREVENT_CLOSE");
 
+        assert.throws(
+            () => assertTpvPaymentMethodsSupported([
+                { medioPago: "EFECTIVO" },
+                { medioPago: "TARJETA" },
+            ]),
+            (error) => error?.message === "TPV_PAYMENT_BATCH_UNSUPPORTED",
+        );
+
         const tenders = [
             { method: "EFECTIVO", amount: 30, paymentIntentId: "11111111-1111-4111-8111-111111111111", cashReceivedConfirmed: true },
             { method: "TARJETA", amount: 50, paymentIntentId: "22222222-2222-4222-8222-222222222222", externalReference: "PRUEBA-TARJETA-09", externalPaymentConfirmed: true },
@@ -256,6 +265,27 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
         assert.equal(cajaReadback.length, 1);
         assert.equal(cajaReadback[0].cashRegisterStatus, "CERRADA");
         assert.equal(cajaReadback[0].conceptOperations?.tpvRuntime?.sessionId, sessionId);
+
+        // TPV v3 Ticket Z is stored in the canonical MovimientosCaja physical ledger.
+        // HistoricoCierresZ is legacy-only and its writer is denied by dataAccess policy.
+        const physicalLedger = wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || [];
+        const persistedTicketZ = physicalLedger.filter((row) =>
+            row.movementType === "TPV_TICKET_Z" && (row.payloadFiscal?.ledgerRecord?.sessionId || row.sessionId) === sessionId
+        );
+        assert.equal(persistedTicketZ.length, 1);
+        assert.equal(persistedTicketZ[0].payloadFiscal?.ledgerRecord?.closed ?? persistedTicketZ[0].closed, true);
+        assert.equal(persistedTicketZ[0].payloadFiscal?.ledgerRecord?.reportId ?? persistedTicketZ[0].reportId, closeRecords[0].reportId);
+        assert.equal(
+            (wixDataMock._store.get(BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z) || []).length,
+            0,
+            "legacy HistoricoCierresZ must remain unwritten by TPV v3",
+        );
+        assert.equal(
+            (wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) || [])
+                .filter((row) => row.controlType === "TPV_AUDIT_EVENT" && row.payload?.status === "PENDING_RECONCILIATION")
+                .length,
+            0,
+        );
     } finally {
         resetMocks();
     }
