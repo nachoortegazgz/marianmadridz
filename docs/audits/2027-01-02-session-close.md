@@ -7,14 +7,14 @@ Reentrada desde chats del proyecto y sincronización F0 con GitHub y Wix. Se rev
 - Main al cierre de esta auditoría: `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
 - PR #2436 integrada con plan oficial AEAT/VeriFactu. Post-merge Backend offline y Documentation quality SUCCESS en SHA `ddbd835294bc29427eff9221aac675be4fe1e33e`.
 - PR #2438 integrada con evidencia de anotaciones QA y gate de reschedule dual. Documentation quality SUCCESS en SHA `2f5e7b14923b5214f7e1799382093beaccdb6af0`; Backend offline run `53243622300` estaba IN_PROGRESS al redactar este documento y debe revalidarse.
-- PR #2439 no integrada. Sus checks del head `26e6d2ef0052708f0ae36deb5a867196617e8a5f` terminaron SUCCESS, pero revisión identificó que el estado activo del journal suprime un evento sin comparar el destino esperado. Riesgo: una modificación nativa concurrente podría quedar sin alerta. Se dejó comentario en PR #2439 y se retuvo el merge.
+- PR #2440 no integrada. En head `ba58b2624f4f5a46c659598555d694a02c3020fa`, platform-guards y Markdown local links SUCCESS; Backend quality gates seguía IN_PROGRESS en la última lectura. La revisión identificó que un journal activo suprime un evento sin comparar el destino esperado; una modificación nativa concurrente podría quedar sin alerta. Se añadió comentario técnico al PR y se retuvo el merge.
 - Wix GetSiteContext: Draft, Editor clásico, Velo activo; Bookings, Payments, Stores Catalog V3, Members Area e Invoices V1.
 - Evidencia documental de CitasF2: 22/25 filas coincidentes por identidad nativa exacta marcadas PRUEBA, read-back 22/22, total 25; 3 filas no modificadas.
 - Dos parejas futuras de Alisado continúan con F2 de 55 min, frente a 85 min del catálogo. No se modificaron reservas.
 - Se mantienen 19 excepciones CANCELED/PAID sin proyección, 19 alertas OPEN; 7 automatizaciones ACTIVE; 2 alertas de privacidad SharePoint y 2 alertas Z abiertas.
 
 ## Hallazgos / deuda
-1. Correlación de reschedule: PR #2439 requiere comprobar destino por fase, recurso y servicio para journals activos, más test negativo.
+1. Correlación de reschedule: PR #2440 requiere comprobar destino por fase, recurso y servicio para journals activos, más test negativo.
 2. Operaciones financieras históricas: faltan clasificación y conciliación para órdenes y reservas no correlacionadas; no inventar ledger ni canal.
 3. Caja: siguen abiertos P0 de CAS/singleton y compensaciones (#525, #416).
 4. Webhooks/automatizaciones: claims atómicos y contención/run history (#290, #520).
@@ -26,10 +26,10 @@ Reentrada desde chats del proyecto y sincronización F0 con GitHub y Wix. Se rev
 ## Criterios de cierre
 - [x] Estado GitHub y Wix reconsultado.
 - [x] PR #2436 y #2438 integradas.
-- [x] PR #2439 revisada y retenida por defecto concreto.
+- [x] PR #2440 revisada y retenida por defecto concreto.
 - [x] Evidencia y siguiente acción documentadas.
-- [ ] Backend offline post-merge de #2438 confirmado sobre SHA exacto (run estaba IN_PROGRESS).
-- [ ] PR #2439 corregida, testeada y fusionada.
+- [x] Backend offline post-merge de #2438 confirmado SUCCESS en run `53243622300` sobre SHA exacto.
+- [ ] PR #2440 corregida, testeada y fusionada.
 - [ ] Runtime/E2E, conciliación financiera y aceptación operativa completadas.
 
 ## Decisión
