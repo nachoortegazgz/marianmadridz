@@ -71,3 +71,17 @@ export function validateWixPreviewUrl(value) {
     }
     return url;
 }
+
+export function isAllowedTpvParentOrigin(value, runtimeTarget) {
+    if (runtimeTarget === "published" || runtimeTarget === "test-site") {
+        return isAllowedPublishedSiteOrigin(value);
+    }
+    if (runtimeTarget !== "preview") return false;
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" &&
+            url.hostname === WIX_PREVIEW_HOST &&
+            url.port === "" && !url.username && !url.password &&
+            url.origin === "https://" + WIX_PREVIEW_HOST;
+    } catch { return false; }
+}
