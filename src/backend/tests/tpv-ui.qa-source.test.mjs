@@ -462,3 +462,20 @@ test("TPV exposes numeric keypad and catalog discovery without client-side role/
     assert.match(controller, /Backend WebMethods independently authorize MEMBER TPV roles/);
     assert.match(controller, /connected Bookings Staff record and configured website role/);
 });
+
+
+test("TPV session controls place opening, manual X and manual Z together in the session bar", async () => {
+    const html = await read("#htmlTPV.txt");
+    const sessionBar = html.split('<div class="bar session-bar"')[1]?.split("</div>")[0] || "";
+    assert.match(sessionBar, /class="session-actions"[^>]*aria-label="Operaciones manuales de caja"/);
+    assert.match(sessionBar, /id="openCash"/);
+    assert.match(sessionBar, /id="ticketX"/);
+    assert.match(sessionBar, /id="ticketZ"/);
+    assert.doesNotMatch(html, /Barra inferior: Control X y Cierre Z/);
+    assert.match(html, /operationalStatus === "ABIERTA"/);
+    assert.match(html, /state\.session\?\.canOpenSession === true/);
+    assert.match(html, /state\.busy \|\| isOpen \|\| !canOpenSession/);
+    assert.match(html, /function refreshCashState\(\)/);
+    assert.match(html, /TICKET_X/);
+    assert.match(html, /TICKET_Z/);
+});
