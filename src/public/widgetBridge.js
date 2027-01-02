@@ -64,6 +64,43 @@ const DEFAULT_ALLOWED_TYPES = Object.freeze(Object.values(MESSAGE_TYPES));
 const textEncoder = typeof TextEncoder === "function" ? new TextEncoder() : null;
 
 function safeObject(value) { return value && typeof value === "object" && !Array.isArray(value) ? value : {}; }
+
+/**
+ * Convert a message payload to a strict structured-clone-safe JSON value.
+ * Reject unsupported values instead of silently dropping fields or allowing
+ * postMessage to throw a browser DataCloneError.
+ */
+export function sanitizePostMessageValue(value, seen = new WeakSet()) {
+    if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+    if (typeof value === "number") {
+        if (!Number.isFinite(value)) throw Object.assign(new TypeError("WIDGET_MESSAGE_NOT_SERIALIZABLE"), { code: "WIDGET_MESSAGE_NOT_SERIALIZABLE" });
+        return value;
+    }
+    if (typeof value !== "object") {
+        throw Object.assign(new TypeError("WIDGET_MESSAGE_NOT_SERIALIZABLE"), { code: "WIDGET_MESSAGE_NOT_SERIALIZABLE" });
+    }
+    if (seen.has(value)) {
+        throw Object.assign(new TypeError("WIDGET_MESSAGE_CIRCULAR_REFERENCE"), { code: "WIDGET_MESSAGE_CIRCULAR_REFERENCE" });
+    }
+    if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) throw Object.assign(new TypeError("WIDGET_MESSAGE_DATE_INVALID"), { code: "WIDGET_MESSAGE_DATE_INVALID" });
+        return value.toISOString();
+    }
+    if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+        throw Object.assign(new TypeError("WIDGET_MESSAGE_NOT_SERIALIZABLE"), { code: "WIDGET_MESSAGE_NOT_SERIALIZABLE" });
+    }
+    seen.add(value);
+    try {
+        if (Array.isArray(value)) return value.map((item) => sanitizePostMessageValue(item, seen));
+        const output = {};
+        for (const [key, child] of Object.entries(value)) {
+            output[key] = sanitizePostMessageValue(child, seen);
+        }
+        return output;
+    } finally {
+        seen.delete(value);
+    }
+}
 function safeType(value) { return String(value ?? "").trim().toUpperCase().slice(0, MAX_TYPE_LENGTH); }
 function safeMessageId(value) {
     const n = String(value ?? "").trim();
@@ -277,7 +314,14 @@ export function createWidgetBridge(widgetElement, options = {}) {
         }
         const correlationId = safeMessageId(messageId) || nextMessageId();
         const outboundBridgeId = usePeerBridgeId && peerBridgeId ? peerBridgeId : bridgeId;
-        const message = Object.freeze({ type: normalizedType, payload: safeObject(payload), messageId: correlationId, requestId: correlationId, version: PROTOCOL_VERSION, bridgeId: outboundBridgeId });
+        const message = Object.freeze(sanitizePostMessageValue({
+            type: normalizedType,
+            payload: safeObject(payload),
+            messageId: correlationId,
+            requestId: correlationId,
+            version: PROTOCOL_VERSION,
+            bridgeId: outboundBridgeId
+        }));
         if (estimateBytes(message) > MAX_MESSAGE_BYTES) { const e = new Error(WIDGET_ERROR_CODE.MESSAGE_TOO_LARGE); e.code = WIDGET_ERROR_CODE.MESSAGE_TOO_LARGE; throw e; }
         widgetElement.postMessage(message); return message.messageId;
     }
