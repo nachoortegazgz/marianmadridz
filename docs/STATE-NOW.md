@@ -278,3 +278,20 @@ Este addendum prevalece únicamente para el estado GitHub/CI de este corte; no r
 **Superficie pública:** la web publicada sigue accesible aunque el sitio en Editor figure Draft. La lectura web mostró el bloque Members `Bobby Fitness Studio` y la página legal contiene marcadores `[Rellenar con otras]`, NIF/email de plantilla y enlace ODR retirado. No se editó ni publicó la web; los datos legales reales requieren validación del titular.
 
 **Release:** **NO-GO**. No se hicieron escrituras Wix CMS, cobros/capturas, reservas, notificaciones, automatizaciones, jobs, SharePoint Graph, remisiones AEAT ni cambios ACL. CI PASS no equivale a Runtime/E2E PASS.
+
+
+# REVALIDACIÓN TPV PROFUNDA — 2027-01-02 · auditoría E2E
+
+**Baseline GitHub:** `main@ce25dd2f1fb214c7b29b6ba0a7c30394100e17f3`. Backend offline quality gates run [53227751595](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53227751595) y Wix platform guards run [53227751616](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53227751616): ambos `completed/success`. Backend job completó Layer 1, Layer 2, suite offline, P0 tests, SDK Wix y ESLint. **No equivale a Runtime.**
+
+**Wix API:** Site `188bed94-177c-4bc9-a9f0-35080d874f3e` sigue Draft; Editor clásico, Velo activo, Bookings, Payments, Stores V3, Members Area e Invoices V1 instalados. El Draft no aísla CMS ni Wix Apps.
+
+**Resultado:** `RELEASE NO-GO`; E2E de escritura BLOCKED. La política QA establece CMS LIVE compartido con Published; Test Site y Wix Apps no son sandbox aislado. Los workflows TPV disponibles son read-only salvo `wix-preview-controlled-tpv-write-e2e.yml`, que requiere confirmaciones separadas de ventana de caja, CMS/Wix Apps LIVE, cliente QA, automatizaciones, notificaciones y efectos externos. La conexión GitHub no expone `workflow_dispatch`; no se ejecutó. No se hicieron escrituras, ventas, movimientos, devoluciones, reservas, pagos, cierres ni remisiones.
+
+**Contrato auditado:** `TransaccionesTPV` intención comercial; `MovimientosCaja` ledger físico; `CajaActual` proyección/singleton; `ControlOperativo` locks/idempotencia/auditoría; `HistoricoCierresZ` legacy. Pagos V1 EFECTIVO/TARJETA/BIZUM; tarjeta/Bizum manuales/externos no equivalen a liquidación PSP; no batch de varios medios en una llamada. AEAT permanece TEST_EXTERNAL, escrituras fiscales false, comunicaciones false y PRODUCTION_APPROVED false según estado versionado previo; módulos oficiales no tocados.
+
+**Gap:** la anotación `human_annotation` del workflow se incorpora al run-name, no se persiste en CMS ni se lee de vuelta. No crear colección QA ni writer paralelo. La anotación persistente deberá usar writer canónico y correlación/read-back, con contrato y tests.
+
+**PR #2417:** permanece abierta; API de PR/patch devuelve 0 archivos mientras la rama tiene seis commits divergentes. No fusionar hasta reconciliar el diff. Informe completo: [auditoría profunda TPV y decisión E2E](audits/2027-01-02-tpv-deep-e2e-audit.md).
+
+**Esta sesión:** solo lectura externa y documentación versionada en rama aislada. Sin mutaciones Wix/CMS/M365, efectos económicos ni publicación.
