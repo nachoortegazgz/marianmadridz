@@ -191,3 +191,12 @@ La AEAT publica WSDL/XSD de pruebas y producción separados. Para VERI*FACTU, el
 - No se ejecutó remisión a AEAT, no se desplegó infraestructura, no se activó cron ni se modificó código AEAT en esta actualización documental.
 
 **Estado:** plan detallado integrado en la rama documental; campaña externa NOT RUN; Release fiscal NO-GO.
+
+
+### Gate operativo y puente offline TPV → Veri*Factu XML → XSD (2027-01-02)
+
+- `scripts/ops/pre-cutover-gate.mjs` no define una habilitación de escritura AEAT para `TEST_EXTERNAL`. Su condición expresa es la inversa: en cualquier evaluación estricta de cutover exige `AEAT_TPV_FISCAL_WRITES_ENABLED = false` y devuelve `AEAT_TPV_FISCAL_WRITES_NOT_DISABLED` si no se cumple. También exige `PRODUCTION_APPROVED=false` y `DEFAULT_ENVIRONMENT=TEST_EXTERNAL` con `ALLOWED_ENVIRONMENTS=["TEST_EXTERNAL"]`.
+- La SSOT operativa vigente mantiene `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false` y `PRODUCTION_APPROVED=false`. Por tanto, no se autoriza habilitar el writer de producción ni el append operativo de Wix CMS en esta fase.
+- Para validar el contrato de emisión sin abrir el writer operativo, `createAeatTpvEmissionService()` permite inyectar dependencias únicamente en el test. La prueba CI inyecta `fiscalWritesEnabled=true`, un emisor/SIF sintético de QA y el ledger real ejecutado sobre el adaptador offline Wix Data. No modifica `AEAT_ENVIRONMENT_CONFIG` ni el gate de cutover.
+- La prueba invoca el flujo real de emisión TPV, genera `RegistroAlta` mediante `aeatRecordBuilder`, incorpora QR `PREVERIFACTU`, persiste ledger/outbox en memoria y valida los bytes XML contra el bundle XSD AEAT oficial fijado por digest `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`.
+- El outbox permanece `PENDING` sin intentos de entrega. No se llama a gateway, SOAP, `fetch`, remisión AEAT ni servicios externos. Esta evidencia acredita contrato local + validez XSD, no aceptación por AEAT ni habilitación fiscal de producción.
