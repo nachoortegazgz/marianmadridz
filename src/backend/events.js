@@ -60,6 +60,7 @@ import { orders, orderTransactions } from "@wix/ecom";
 import { bookings, extendedBookings } from "@wix/bookings";
 import { auth } from "@wix/essentials";
 import { resolveCompletedRefunds } from "backend/refundTransactions";
+import { DUAL_RESCHEDULE_STATUS } from "backend/booking/dualRescheduleJournal";
 import { getFiscalIssuerConfig } from "backend/secretAccess";
 import { runWithWebhookEventClaim, getWebhookEventClaimId } from "backend/webhookEventClaims";
 import { _invalidateCachesInternal } from "backend/reservas.web.js";
@@ -1870,6 +1871,72 @@ async function _upsertDualCancellationFlag(pairToken, traceId, triggerBookingId,
  * repair alert for its sibling; never move the sibling without availability
  * validation and the dual-reschedule journal/lock protocol.
  */
+const CONTROLLED_DUAL_RESCHEDULE_ACTIVE_STATUSES = new Set([
+    DUAL_RESCHEDULE_STATUS.IN_PROGRESS,
+    DUAL_RESCHEDULE_STATUS.F1_IN_PROGRESS,
+    DUAL_RESCHEDULE_STATUS.F1_DONE,
+    DUAL_RESCHEDULE_STATUS.F2_IN_PROGRESS,
+    DUAL_RESCHEDULE_STATUS.F2_DONE,
+    DUAL_RESCHEDULE_STATUS.CMS_PROJECTED,
+]);
+
+async function _findControlledDualRescheduleJournal(
+    pairToken,
+    bookingId,
+    startDate,
+    endDate,
+    resourceId,
+    serviceId
+) {
+    const normalizedPairToken = _safeTrim(pairToken);
+    const normalizedBookingId = _safeTrim(bookingId);
+    if (!normalizedPairToken || !normalizedBookingId) return null;
+
+    const result = await dalQuery(CONTROL_OPERATIVO_COL)
+        .eq("eventType", "DUAL_RESCHEDULE_JOURNAL")
+        .descending("_createdDate")
+        .limit(100)
+        .find(STRONG_READ);
+    const rows = result?.items || [];
+
+    for (const row of rows) {
+        const payload = row?.payload || {};
+        if (
+            _safeTrim(payload.operationType) !== "DUAL_RESCHEDULE" ||
+            _safeTrim(payload.pairToken) !== normalizedPairToken
+        ) continue;
+
+        const phase = _safeTrim(payload.f1BookingId) === normalizedBookingId
+            ? "f1"
+            : _safeTrim(payload.f2BookingId) === normalizedBookingId
+                ? "f2"
+                : "";
+        if (!phase) continue;
+
+        const status = _safeTrim(payload.status).toUpperCase();
+        if (CONTROLLED_DUAL_RESCHEDULE_ACTIVE_STATUSES.has(status)) return row;
+        if (status !== DUAL_RESCHEDULE_STATUS.COMPLETED) continue;
+
+        // A completed journal only suppresses a delayed event for the exact
+        // slot it committed. A later native reschedule must still raise an alert.
+        const expected = payload.result?.[phase] || {};
+        const expectedStart = _toDateSafe(expected.slotStart);
+        const expectedEnd = _toDateSafe(expected.slotEnd);
+        const expectedResourceId = _safeTrim(payload.resourceId);
+        const expectedServiceId = _safeTrim(
+            phase === "f1" ? payload.f1ServiceId : payload.f2ServiceId
+        );
+        if (
+            expectedStart && expectedEnd &&
+            expectedStart.getTime() === startDate.getTime() &&
+            expectedEnd.getTime() === endDate.getTime() &&
+            (!expectedResourceId || expectedResourceId === _safeTrim(resourceId)) &&
+            (!expectedServiceId || expectedServiceId === _safeTrim(serviceId))
+        ) return row;
+    }
+    return null;
+}
+
 async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
     const traceId = makeTraceId("whook-reschedule");
     try {
@@ -1993,36 +2060,68 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
 
         const pairToken = _safeTrim(currentCita.pairToken || currentCita.meta?.pairToken);
         let pairRepairRequired = false;
+        let controlledDualRescheduleJournal = null;
         let pairedBookingIds = [bookingId];
         if (pairToken) {
+            try {
+                controlledDualRescheduleJournal = await _findControlledDualRescheduleJournal(
+                    pairToken,
+                    bookingId,
+                    startDate,
+                    endDate,
+                    resourceId,
+                    serviceId
+                );
+            } catch (journalError) {
+                // A failed journal lookup must not suppress the native mismatch alert.
+                log.warn("DUAL_RESCHEDULE_JOURNAL_LOOKUP_FAILED", {
+                    bookingId,
+                    pairToken,
+                    traceId,
+                    errorCode: journalError?.code || null,
+                });
+            }
+
             const pairResult = await dalQuery(CITAS_COL)
                 .eq(BOOKING_FIELDS.PAIR_TOKEN, pairToken)
                 .limit(3)
                 .find(STRONG_READ);
             const pairRows = pairResult?.items || [];
             pairedBookingIds = _normalizeBookingIds(pairRows.map((row) => row.bookingId));
-            pairRepairRequired = true;
-            const alert = await notifyOperationalAlert({
-                alertType: "DUAL_BOOKING_NATIVE_RESCHEDULE_MISMATCH",
-                severity: "CRITICAL",
-                message: "A native Wix Members reschedule changed one phase of a dual booking; reconcile the sibling through the controlled dual-reschedule flow.",
-                data: {
-                    pairToken,
+
+            if (!controlledDualRescheduleJournal) {
+                pairRepairRequired = true;
+                const alert = await notifyOperationalAlert({
+                    alertType: "DUAL_BOOKING_NATIVE_RESCHEDULE_MISMATCH",
+                    severity: "CRITICAL",
+                    message: "A native Wix Members reschedule changed one phase of a dual booking; reconcile the sibling through the controlled dual-reschedule flow.",
+                    data: {
+                        pairToken,
+                        bookingId,
+                        pairedBookingId: pairedBookingIds.find((id) => id !== bookingId) || null,
+                        pairRowCount: pairRows.length,
+                        eventId,
+                        newStart: startDate.toISOString(),
+                        newEnd: endDate.toISOString(),
+                        actionRequired: "RECONCILE_SIBLING_WITH_DUAL_RESCHEDULE_JOURNAL",
+                    },
+                    traceId,
+                    entityId: pairToken,
+                    source: "WIX_BOOKINGS_RESCHEDULE_WEBHOOK",
+                    dedupeKey: "DUAL_NATIVE_RESCHEDULE_" + pairToken + "_" + bookingId,
+                });
+                if (alert.failed) {
+                    throw new Error("DUAL_RESCHEDULE_REPAIR_ALERT_FAILED");
+                }
+            } else {
+                log.info("CONTROLLED_DUAL_RESCHEDULE_EVENT_RECONCILED", {
                     bookingId,
-                    pairedBookingId: pairedBookingIds.find((id) => id !== bookingId) || null,
-                    pairRowCount: pairRows.length,
+                    pairToken,
+                    journalId: controlledDualRescheduleJournal._id || null,
+                    journalStatus: controlledDualRescheduleJournal.payload?.status || null,
                     eventId,
-                    newStart: startDate.toISOString(),
-                    newEnd: endDate.toISOString(),
-                    actionRequired: "RECONCILE_SIBLING_WITH_DUAL_RESCHEDULE_JOURNAL",
-                },
-                traceId,
-                entityId: pairToken,
-                source: "WIX_BOOKINGS_RESCHEDULE_WEBHOOK",
-                dedupeKey: "DUAL_NATIVE_RESCHEDULE_" + pairToken + "_" + bookingId,
-            });
-            if (alert.failed) {
-                throw new Error("DUAL_RESCHEDULE_REPAIR_ALERT_FAILED");
+                    traceId,
+                });
             }
         }
 
@@ -2032,6 +2131,8 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
                 bookingId,
                 pairToken: pairToken || null,
                 pairRepairRequired,
+                controlledDualReschedule: Boolean(controlledDualRescheduleJournal),
+                dualRescheduleJournalId: controlledDualRescheduleJournal?._id || null,
                 bookingIds: pairedBookingIds,
                 revision: incomingRevision,
             });
@@ -2041,6 +2142,7 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
             bookingId,
             pairToken: pairToken || null,
             pairRepairRequired,
+            controlledDualReschedule: Boolean(controlledDualRescheduleJournal),
             eventId,
             traceId,
         });
@@ -2048,6 +2150,8 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
             status: "OK",
             bookingId,
             pairRepairRequired,
+            controlledDualReschedule: Boolean(controlledDualRescheduleJournal),
+            dualRescheduleJournalId: controlledDualRescheduleJournal?._id || null,
             bookingIds: pairedBookingIds,
             updated: updateResult.updated,
         };
