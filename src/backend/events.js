@@ -1921,11 +1921,11 @@ async function _findControlledDualRescheduleJournal(
         const normalizeJournalLocalDate = (value) => {
             const raw = _safeTrim(value);
             if (!raw) return "";
-            if (/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(raw)) {
+            if (/(?:Z|[+-]\d{2}:\d{2})$/i.test(raw)) {
                 const parsed = _toDateSafe(raw);
                 return parsed ? getMadridLocalStringNoZ(parsed) : "";
             }
-            return raw.replace(/\\.\\d{1,3}$/, "");
+            return raw.replace(/\.\d{1,3}$/, "");
         };
         const expectedStart = normalizeJournalLocalDate(target.localStartDate);
         const expectedEnd = normalizeJournalLocalDate(target.localEndDate);
