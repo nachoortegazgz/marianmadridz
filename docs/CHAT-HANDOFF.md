@@ -1,3 +1,31 @@
+# HANDOFF OPERATIVO — 2027-01-02 · MAIN 5405216
+
+## Baseline confirmado
+- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`.
+- HEAD: `54052160a78ddb64f024eb9a4a11af15e9fcf110`.
+- PR #2436 (plan oficial VeriFactu) y #2438 (evidencia QA PRUEBA / reschedule gate) integradas.
+- PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Checks sobre el head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`: Backend quality gates, platform-guards y Markdown local links SUCCESS. Incluye correlación exacta del target F1/F2, recurso y servicio, pruebas positivas/negativas y normalización de offsets Europe/Madrid.
+- PR #2441 (handoff documental basado en el main anterior) queda supersedida por esta actualización basada en el main nuevo; no fusionar la rama antigua.
+- Post-merge CI de `main@5405216` aún debe revalidarse; no confundir los checks de PR con CI post-merge.
+- Wix: Draft, Editor clásico, Velo activo; Bookings/Payments/Stores V3/Members/Invoices V1 instalados.
+- RELEASE NO-GO. Runtime/E2E y aislamiento de CMS no acreditados.
+
+## Estado de pruebas y anotaciones
+- CitasF2: 22/25 filas de identidad de test exacta marcadas `recordNature=PRUEBA`; read-back 22/22 y total 25 conservado.
+- Dos parejas Alisado futuras están PRUEBA, pero F2 sigue en 55 min frente a 85 min catálogo. No tocar slots hasta validar método dual controlado y evento correlacionado.
+- 19 casos CANCELED/PAID sin proyección y 19 alertas OPEN; clasificación financiera pendiente. Seis pedidos POS (5 PAID, 1 FULLY_REFUNDED), cuatro pedidos y 13 reservas sin pedido no clasificados. No inferir ni crear asientos.
+- Siete automatizaciones ACTIVE protegidas; dos alertas de privacidad SharePoint y dos alertas Z nocturnas abiertas.
+
+## Próxima acción concreta
+PR #2440 contiene la correlación contra el payload real del journal y el test negativo en head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`; siguiente paso: consultar los tres checks de ese SHA, revisar el diff final y fusionar solo con SUCCESS. Después continuar con P0 de caja/compensaciones/webhook/automatizaciones en modo read-only y resolver aislamiento Wix antes de Runtime E2E.
+
+## Prohibiciones vigentes
+No publicar Wix, no mutar reservas F1/F2 por separado, no ejecutar cobros/capturas/devoluciones, no alterar CajaActual/ledgers, no activar automatizaciones/jobs/notificaciones, no escribir SharePoint, no remitir AEAT. El plan VeriFactu permanece documental y fail-closed.
+
+Detalle: [STATE-NOW](STATE-NOW.md) y [cierre de sesión 2027-01-02](audits/2027-01-02-session-close.md).
+
+---
+
 # HANDOFF OPERATIVO — 2027-01-02 · MAIN 2ce94c3
 
 ## Reentrada verificada
