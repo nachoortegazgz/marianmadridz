@@ -43,3 +43,23 @@ El widget muestra el código y el `traceId` disponibles, y no reintenta en bucle
 - No se cambia `Permissions.SiteMember`, `resolveTpvContext`, `requireStaffCollaboratorAccess`, los permisos de escritura ni las reglas fiscales.
 - La capa responsive adapta el contenido al viewport del iframe; no puede cambiar por sí sola el ancho/alto del elemento exterior que el Editor Classic almacena para escritorio y móvil.
 - Este cambio en Git no sincroniza el Editor Wix ni publica el Runtime. La validación final requiere probar el HTML Component en Preview y en el sitio publicado con una cuenta Staff vinculada y autorizada.
+
+
+## Adaptación visual modular tipo retail POS
+
+La capa CSS final de `#htmlTPV.txt` adopta una retícula modular inspirada en el proyecto de referencia [Interfaz de usuario para terminal de punto de venta (TPV), Domestika](https://www.domestika.org/es/projects/98659-interfaz-de-usuario-para-terminal-de-punto-de-venta-tpv): cabecera oscura, superficies gris claro, módulos compactos, catálogo central, operaciones en mosaico verde/rojo y teclado numérico táctil. Es una implementación propia de los principios de distribución, no una copia de recursos gráficos ni del código del autor.
+
+El cambio es CSS-only. Conserva íntegros DOM, IDs, atributos, handlers, bridge, mensajes, controladores, WebMethods y reglas de negocio. En escritorio amplio distribuye reservas, catálogo, operaciones, ticket y pago en una retícula de tres columnas; tablet y móvil vuelven al flujo adaptable en una o dos columnas. Las listas extensas mantienen scroll interno.
+
+**Validación:** el contrato estático comprueba el nuevo skin, breakpoints, IDs de cobro/cierre y ausencia de cambios en el destino seguro del bridge. Esto no acredita renderizado visual Runtime. El HTML Component debe sincronizarse manualmente en Wix Editor Classic y comprobarse en Preview a 1366×768 y 1100×640 antes de publicación.
+
+
+## Plantilla adjunta: composición retail POS Marian Madrid
+
+Se añade `#mm-blueprint-pos-layout` al final de `#htmlTPV.txt`. La composición sigue la plantilla visual aportada: marco compacto, cabecera superior, zona lateral izquierda para contexto de cliente/reservas, catálogo en el centro y mosaico de operaciones en la derecha. El ticket queda bajo el catálogo y el pago bajo las operaciones. Se usan exclusivamente colores de marca Marian Madrid (grafito, blanco cálido, gris piedra y oro `#b08d57`, con rojo reservado a acciones de riesgo). La plantilla azul se usa como referencia de distribución, no como paleta.
+
+El DOM y los IDs originales permanecen en su sitio. La retícula asigna paneles mediante CSS Grid sin mover nodos, sustituir listeners ni alterar el bridge, los WebMethods o las operaciones. En pantallas amplias el área de trabajo queda en tres zonas y dos filas; tablet reorganiza a dos columnas y móvil vuelve a flujo vertical con scroll normal. En laptop de poca altura el panel principal prioriza scroll interno en sus listas y paneles, no scroll de página.
+
+Se incorpora `mm-tpv-button-help`: delegación de `pointerover` y `focusin` añade una descripción contextual como `title` y `aria-description` solo cuando faltan. Se conservan los títulos ya definidos. La ayuda no dispara ni sustituye acciones.
+
+**Validación añadida:** tests de contrato estático para composición, breakpoints, IDs funcionales y ayuda contextual. No equivalen a una prueba visual Runtime; se debe revisar Preview Wix en 1366×768, 1280×720 y 390×844, incluyendo hover y foco de teclado.

@@ -1,12 +1,17 @@
-# Addendum de consolidación — 2027-01-02 · main 2ce94c3
+# CORTE VIGENTE — 2027-01-02 · main 2ce94c3
 
-**HEAD verificado:** `main@2ce94c30db118e473c544adf7d3c82037ea12246`, commit documental PR #2412. PR #2408 (auditoría live y handoff), #2410 (matriz E2E y grafos) y #2412 (punteros de estado) están fusionadas. PR #2409, #2411 y #2413 se cerraron sin merge por solapamiento/divergencia; los cambios útiles se conservaron en las PR integradas o en esta actualización final.
+**HEAD verificado:** main@2ce94c30db118e473c544adf7d3c82037ea12246 (merge squash PR #2412). El estado funcional/tenant se mantiene como se verificó en la auditoría live de 3c36fbb y se reconciliaron los grafos/matriz E2E en 54e09f4. Este encabezado corrige el puntero de STATE-NOW tras integrar PR #2412.
 
-**CI del HEAD actual:** Backend offline quality gates push run 53218199559 **SUCCESS**; Documentation quality run 53218199495 **SUCCESS**; commit status `Markdown local links=success`. Wix platform guards no se disparó en push porque PR #2412 solo cambió documentación. No afirmar que platform-guards tenga status en este SHA. PR #2408 y #2410 tuvieron Backend, platform-guards y Documentation SUCCESS sobre sus SHA de PR; el detalle está en el acta de auditoría.
+- PR #2412 integrada; CI en su SHA de head 54902cdc8f1c5eedbd5751b2a51e64e7404d8a78: Backend offline quality gates, Wix platform guards y Documentation quality SUCCESS.
+- Post-merge main: Documentation quality run 53218199495 estaba QUEUED al redactar. Al ser un cambio solo documental, no se observó trigger push de Wix platform guards ni backend en el corte. No atribuir esos checks al SHA 2ce94c3 sin evidencia.
+- Wix Draft, CMS compartido; miembro QA APPROVED, roles TPV personalizados y ACL de página no verificados. No publicar ni ejecutar E2E de escritura.
+- TPV #2400 retry de navegación integrado (Runtime NOT RUN); #2405 CSS responsive integrado (visual Preview NOT RUN); TPV-09 offline con dobles locales, no Runtime.
+- CajaActual bootstrap canónico implementado en código, pero no ejecutar sobre singleton compartido. Reset Estado Cero PR #2402 es evidencia fechada; hacer read-back antes de cualquier operación futura.
+- SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration con SIMULACRO/QA; writer Runtime no ejecutado.
+- AEAT fail-closed: TEST_EXTERNAL, escrituras fiscales TPV false, comunicaciones externas false, aprobación producción false; módulos oficiales sin cambios.
+- RELEASE NO-GO. Mantener Bookings writes, cobros reales, notificaciones, automatizaciones, jobs, Graph writers y remisiones AEAT bloqueados.
 
-**Estado funcional sin cambios:** Wix continúa Draft; CMS compartido con LIVE; miembro QA APPROVED, roles TPV efectivos y ACL de páginas no verificados. A1 (#2400) integrado con tests offline, Runtime navegación NOT RUN. A2 bootstrap CajaActual canónico implementado en código, sin reset/ejecución en tenant. A3 TPV-09 es integración offline con tres cobros secuenciales/read-back/cierre Z, no Runtime. TPV #2405 CSS-only integrado, validación visual Preview pendiente. SharePoint lectura marian@: 2027/01 vacía, 2026/12 con 3 elementos, listas MM_Integration con SIMULACRO/QA; sin writers ni cambios ACL. AEAT sigue TEST_EXTERNAL, escrituras TPV/comunicaciones externas/producción deshabilitadas.
-
-**Decisión:** RELEASE **NO-GO**. No resetear CajaActual, no ejecutar E2E con escritura ni publicar. Siguiente acción única: operador en Wix Editor con sesión autenticada ejecuta batería read-only en Draft y registra navegación TPV, ACL/roles y capturas responsive 1366×768 y 1100×640.
+**Siguiente acción:** operador en Wix Editor autenticado ejecuta batería read-only con expected_site_state=draft; revisa artefacto y navegación TPV; después captura visual 1366×768 y 1100×640 y verifica ACL/roles. No ejecutar workflow TPV write ni publicar.
 
 ---
 

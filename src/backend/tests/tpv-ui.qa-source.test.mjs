@@ -406,3 +406,23 @@ test("TPV production UI has no payment simulator and records only confirmed offl
     assert.match(nativeCommerce, /userDefinedName: \{ custom: config\.custom \}/);
     assert.match(nativeCommerce, /does not collect or authorize money|never charges money/);
 });
+
+
+test("TPV catalog search, category exploration and individual ticket removal stay wired", async () => {
+    const html = await read("%23htmlTPV.txt");
+    const script = html.split("<script>")[1]?.split("</script>")[0] || "";
+    assert.doesNotThrow(() => new Script(script));
+    assert.match(html, /id="catalogSearch"[^>]*type="search"/);
+    assert.match(html, /id="catalogCategoryTree"[^>]*aria-label="Explorar catálogo por categorías"/);
+    assert.match(script, /function catalogCategoryPath\(item\)/);
+    assert.match(script, /function applyCatalogFilters\(\)/);
+    assert.match(script, /name\.includes\(query\) \|\| description\.includes\(query\)/);
+    assert.match(script, /path\.startsWith\(category \+ " \/ "\)/);
+    assert.match(script, /\$\("catalogSearch"\)\.addEventListener\("input"/);
+    assert.match(script, /remove\.dataset\.action = "remove"/);
+    assert.match(script, /remove\.setAttribute\("aria-label", "Eliminar "/);
+    assert.match(script, /else if \(btn\.dataset\.action === "remove"\) \{\s*state\.items\.splice\(idx, 1\);/);
+    assert.match(html, /\.ticket-line \.ticket-remove/);
+    assert.match(html, /@media \(min-width:800px\) and \(max-width:1199px\) and \(orientation:landscape\)/);
+    assert.match(html, /grid-template-columns:minmax\(155px,\.72fr\) minmax\(290px,1\.35fr\) minmax\(190px,\.9fr\)/);
+});
