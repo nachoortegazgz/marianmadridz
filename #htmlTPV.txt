@@ -1955,7 +1955,7 @@ body {
 :root{--bg:#f7f6f3;--surface:#fff;--line:#e6e2dc;--ink:#282522;--muted:#77716a;--brand:#b08d57;--mm-pos-accent:#b08d57;--mm-pos-accent-dark:#8d6c39}
 html,body,#tpvApp,#tpvApp *{font-family:"Avenir Next","Avenir","Avenir LT Std",Arial,sans-serif;font-weight:300}
 body{background:#f7f6f3;color:#282522}
-#tpvApp h1,#tpvApp h2,#tpvApp h3,#tpvApp .btn,#tpvApp .tabs button,#tpvApp .category-filter,#tpvApp .catalog-item-name,#tpvApp .price,#tpvApp .operation-tile{text-transform:uppercase;letter-spacing:.045em}
+#tpvApp{text-transform:uppercase}\n#tpvApp h1,#tpvApp h2,#tpvApp h3,#tpvApp .btn,#tpvApp .tabs button,#tpvApp .category-filter,#tpvApp .catalog-item-name,#tpvApp .price,#tpvApp .operation-tile{text-transform:uppercase;letter-spacing:.045em}
 #tpvApp h2{font-size:clamp(11px,1vw,14px);font-weight:400;letter-spacing:.12em;color:#65543e;border-bottom:1px solid #e8dfd1;padding-bottom:7px}
 #tpvApp .btn{font-size:11px;font-weight:400;border-radius:4px;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
 #tpvApp .btn.primary{background:#b08d57;border-color:#967344;color:#fff}
@@ -1977,7 +1977,7 @@ body{background:#f7f6f3;color:#282522}
 #tpvApp .catalog-search-label .field{font-size:12px}
 #tpvApp .catalog-category-tree{max-height:58px;overflow:auto}
 #tpvApp .category-filter{font-size:9px;font-weight:400;text-transform:uppercase;letter-spacing:.045em;border-radius:3px;background:#f2eee8;border-color:#e1d8ca;color:#65543e}
-#tpvApp .category-filter.active{background:#b08d57;border-color:#967344;color:#fff}
+#tpvApp .category-filter.active{background:#b08d57;border-color:#967344;color:#fff}\n#tpvApp .category-filter[data-depth="1"]{margin-left:10px}\n#tpvApp .category-filter[data-depth="2"]{margin-left:20px}\n#tpvApp .category-filter[data-depth="3"]{margin-left:30px}
 #tpvApp .operation-tile{background:#f2eee8;border-color:#ded5c8;color:#756044}
 #tpvApp .operation-tile:hover:not(:disabled){background:#e8dfd1;border-color:#b08d57;box-shadow:0 2px 7px rgba(50,40,25,.12);transform:translateY(-1px)}
 #tpvApp .operation-icon{width:21px;height:21px;stroke:currentColor}
@@ -3562,6 +3562,7 @@ body{background:#f7f6f3;color:#282522}
         button.type = "button";
         button.className = "category-filter" + (state.catalogCategory === path ? " active" : "");
         button.dataset.category = path;
+        button.dataset.depth = String(path.split(" / ").length - 1);
         button.textContent = path;
         tree.appendChild(button);
       });
