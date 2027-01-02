@@ -426,3 +426,39 @@ test("TPV catalog search, category exploration and individual ticket removal sta
     assert.match(html, /@media \(min-width:800px\) and \(max-width:1199px\) and \(orientation:landscape\)/);
     assert.match(html, /grid-template-columns:minmax\(155px,\.72fr\) minmax\(290px,1\.35fr\) minmax\(190px,\.9fr\)/);
 });
+
+
+test("TPV Marian brand visual layer uses Avenir light, uppercase labels and one-column commercial catalog rows", async () => {
+    const html = await read("%23htmlTPV.txt");
+    const script = html.split("<script>")[1]?.split("</script>")[0] || "";
+    assert.match(html, /id="mm-tpv-final-visual-system"/);
+    assert.match(html, /font-family:"Avenir Next","Avenir","Avenir LT Std",Arial,sans-serif;font-weight:300/);
+    assert.match(html, /#tpvApp h1,#tpvApp h2,#tpvApp h3[\s\S]*?text-transform:uppercase/);
+    assert.match(html, /#tpvApp \.catalog-list\{display:flex!important;flex-direction:column!important/);
+    assert.match(script, /className = "catalog-item-heading"/);
+    assert.match(script, /className = "catalog-item-name"/);
+    assert.match(script, /className = "catalog-item-category"/);
+    assert.match(script, /className = "catalog-item-description"/);
+    assert.match(script, /className = "catalog-item-duration"/);
+    assert.match(html, /data-tpv-help="true"/);
+    assert.match(html, /button\[data-tpv-help="true"\]:hover::after/);
+    assert.match(html, /cashIn: "Registra una entrada de efectivo/);
+    assert.match(html, /cashOut: "Registra una salida de efectivo/);
+    assert.match(html, /refund: "Inicia el flujo autorizado de devolución/);
+});
+
+test("TPV exposes numeric keypad and catalog discovery without client-side role/member/staff filtering", async () => {
+    const html = await read("%23htmlTPV.txt");
+    const controller = await read("src/public/tpvPageController.js");
+    assert.match(html, /id="numericPadPanel"/);
+    assert.match(html, /id="numericPad"[^>]*aria-label="Teclado numérico del importe"/);
+    for (const digit of ["0","1","2","3","4","5","6","7","8","9"]) {
+        assert.match(html, new RegExp('data-payment-key="' + digit + '"'));
+    }
+    assert.match(html, /id="catalogSearch"[^>]*type="search"/);
+    assert.match(html, /id="catalogCategoryTree"/);
+    assert.doesNotMatch(html, /roleFilter|memberRoleFilter|bookingsStaffFilter|filterByMemberId|allowedMemberIds/);
+    assert.match(controller, /const contextStatus = "SUCCESS"/);
+    assert.match(controller, /Backend WebMethods independently authorize MEMBER TPV roles/);
+    assert.match(controller, /connected Bookings Staff record and configured website role/);
+});
