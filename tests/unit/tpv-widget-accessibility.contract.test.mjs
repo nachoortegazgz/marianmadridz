@@ -74,3 +74,13 @@ test("TPV Z-count inputs remain associated with their visible payment-method lab
         /<label class="status">\$\{esc\(method\.label\)\}[\s\S]*?<input id="zCount_\$\{method\.key\}"/
     );
 });
+
+test("TPV final visual system CSS uses real rule boundaries, not escaped newline text", () => {
+    const start = widget.indexOf('<style id="mm-tpv-final-visual-system">');
+    const end = widget.indexOf("</style>", start);
+    assert.ok(start >= 0 && end > start, "final visual system style block must exist");
+    const css = widget.slice(start, end);
+    assert.equal(css.includes("\\n"), false, "CSS must not contain literal backslash-n text between selectors");
+    assert.ok(css.includes("#tpvApp{text-transform:uppercase}\n#tpvApp h1"), "the global uppercase rule and heading rule must be separate CSS rules");
+    assert.ok(css.includes("#tpvApp .category-filter.active{background:#b08d57;border-color:#967344;color:#fff}\n#tpvApp .category-filter[data-depth=\"1\"]"), "category depth rules must be separate CSS rules");
+});
