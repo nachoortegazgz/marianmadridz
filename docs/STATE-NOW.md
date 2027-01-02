@@ -5,8 +5,8 @@
 ## Reentrada y trabajo integrado
 - PR #2436 integrada: plan oficial de integración/pruebas VeriFactu; merge commit `ddbd835294bc29427eff9221aac675be4fe1e33e`. CI post-merge exacta: Documentation quality run [53243160101](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160101) SUCCESS; Backend offline quality gates run [53243160064](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160064) SUCCESS.
 - PR #2438 integrada: evidencia de anotaciones QA y gate seguro de reschedule dual; merge commit actual `2f5e7b14923b5214f7e1799382093beaccdb6af0`. Documentation quality run [53243622381](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622381) SUCCESS. Backend offline quality gates run [53243622300](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622300) SUCCESS, completado 2027-01-02 03:44:13Z sobre el SHA exacto `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
-- PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Checks sobre head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`: Backend quality gates, platform-guards y Markdown local links SUCCESS. La corrección correlaciona target start/end, recurso y servicio de fase; añade tests de target discrepante, journal completado y offset horario. CI post-merge de `main@5405216` pendiente de confirmar.
-- La PR documental #2441 se ha supersedido porque su base quedó detrás tras integrar #2440. Esta actualización se prepara desde el nuevo `main@5405216`.
+- PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Su head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a` pasó Backend offline quality gates run [53243942635], Wix platform guards run [53243942630] y Documentation quality run [53243942629]: **SUCCESS**. La correlación usa el payload real del writer, target de fase, recurso/servicio y normalización Europe/Madrid; tests activos exactos/discrepantes y journals completados.
+- La PR documental #2441 (base anterior) se cerró sin merge por quedar divergida; PR #2442 se prepara desde el nuevo main.
 
 ## Evidencia QA anotada en Wix
 - En `CitasF2`, 22 de 25 filas se vincularon al cliente de prueba por coincidencia exacta con el email de la reserva nativa; 22/22 quedaron marcadas `recordNature=PRUEBA`.
@@ -25,7 +25,7 @@
 **RELEASE / MVP: NO-GO.** CI offline PASS no sustituye Runtime/E2E, aislamiento, ACL, conciliación financiera/fiscal ni aceptación operativa. No publicar Wix ni habilitar efectos reales.
 
 ## Próxima sesión — orden de ejecución
-1. Revalidar PR #2440 y sus checks del SHA final; fusionar solo tras SUCCESS de Backend offline quality gates, Wix platform guards y Documentation quality. Después continuar con P0 financieros y de automatización en modo read-only.
+1. Continuar con P0 financieros y de automatización (#525, #416, #523, #290, #520) en modo read-only; no ejecutar writers ni reconciliaciones mutativas hasta tener evidencia y autorización.
 2. Verificar de forma read-only el estado real de automatizaciones y su contención; no cambiar su estado.
 3. Resolver P0 de integridad/conciliación financiera (#525, #416, #523, #290, #520) con evidencia de productores, readers y estado real; no crear compensaciones ni ledger artificial.
 4. Resolver lifecycle dual F1/F2 y pago Cart V2 (#1210, #1204, #1212) en entorno no productivo verdaderamente aislado; nunca mutar solo F1 o F2.
