@@ -43,3 +43,10 @@ Reentrada desde chats del proyecto y sincronización F0 con GitHub y Wix. Se rev
 3. Atacar P0 #525/#416/#290/#520 en modo read-only antes de cualquier mutación.
 4. Resolver aislamiento CMS y Runtime Preview autenticado antes de reservas o TPV write.
 
+
+
+## Anotación de identidad en alertas financieras — 2027-01-02
+
+Se cruzaron las 19 alertas `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` con Bookings Reader V2 por bookingId y coincidencia exacta del email de contacto con la cuenta de prueba aprobada. Resultado: 15/19 coinciden; sus alertas se anotaron con `payload.data.recordNature=PRUEBA`. Read-back: 15/15 marcadas, 4/4 alertas de identidades distintas sin marcar y 19/19 alertas permanecen OPEN.
+
+La anotación modifica únicamente metadatos de clasificación del payload de ControlOperativo. No prueba ausencia de movimiento real de dinero, no resuelve conciliación y no autoriza cerrar alertas. No se modificaron reservas, pedidos, pagos, CajaActual, MovimientosCaja, ledger ni estado fiscal.
