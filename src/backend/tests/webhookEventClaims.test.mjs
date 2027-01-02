@@ -226,6 +226,7 @@ test("claim persists only allowlisted related booking/order IDs for failure reco
         relatedEntityIds: {
             bookingId: "booking-test-123",
             orderId: "order-test-456",
+            entityId: "entity-test-789",
             customerEmail: "must-not-be-stored@example.invalid",
             displayName: "Must not be stored",
         },
@@ -235,8 +236,10 @@ test("claim persists only allowlisted related booking/order IDs for failure reco
         .find((item) => item.controlType === "WEBHOOK_CLAIM");
     assert.deepEqual(row.payload, {
         eventType: EVENT_TYPE,
+        receivedAt: BASE_TIME,
         bookingId: "booking-test-123",
         orderId: "order-test-456",
+        entityId: "entity-test-789",
     });
     assert.equal(JSON.stringify(row.payload).includes("@"), false);
 });
