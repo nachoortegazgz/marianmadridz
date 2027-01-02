@@ -31,7 +31,8 @@ test("AEAT TPV fiscal ledger/outbox writer is fail-closed for MVP", async () => 
 
 test("AEAT TPV writer uses the elevated secrets reader and defers unavailable configuration", async () => {
     const source = await readFile(sourceUrl, "utf8");
-    assert.match(source, /getFiscalIssuerConfig\(traceId\)/);
+    assert.match(source, /readIssuerConfig = getFiscalIssuerConfig/);
+    assert.match(source, /readIssuerConfig\(traceId\)/);
     assert.match(source, /AEAT_FISCAL_CONFIG_UNAVAILABLE/);
     assert.doesNotMatch(source, /CONFIG_SISTEMA_FISCAL|MapaStaff|getItem\(/);
 });
