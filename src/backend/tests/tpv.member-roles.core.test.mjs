@@ -56,9 +56,9 @@ test("TPV role resolution fails closed when Wix returns malformed role objects",
  
 test("TPV MEMBER operator attribution is ID-based and does not depend on Bookings displayName", async () => {
     const source = await readFile(new URL("../tpv/tpvOperatorContext.js", import.meta.url), "utf8");
-    assert.ok(source.includes("function sameIdentityId(left, right)"));
-    assert.ok(source.includes("sameIdentityId(staff.memberId, subjectId)"));
-    assert.ok(source.includes("sameIdentityId(staff.wixUserId, subjectId)"));
+    assert.ok(source.includes('identityType === "MEMBER"'));
+    assert.ok(source.includes("staff.memberId === subjectId"));
+    assert.ok(source.includes("staff.wixUserId === subjectId"));
     assert.ok(source.includes('memberId: identityType === "MEMBER" ? subjectId : null'));
     assert.ok(source.includes("operatorDisplayName: displayName || null"));
     assert.equal(source.includes("staff.displayName === subjectId"), false);
