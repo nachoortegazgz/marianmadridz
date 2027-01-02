@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
     resolveTpvMemberRole,
     isTpvMemberAuthorizedRole,
@@ -50,4 +51,15 @@ test("TPV role resolution fails closed when Wix returns malformed role objects",
     const malformed = { get title() { throw new Error("WIX_ROLE_UNAVAILABLE"); } };
     assert.equal(resolveTpvMemberRole([malformed]), null);
     assert.equal(resolveTpvMemberRole(null), null);
+});
+
+ 
+test("TPV MEMBER operator attribution is ID-based and does not depend on Bookings displayName", async () => {
+    const source = await readFile(new URL("../tpv/tpvOperatorContext.js", import.meta.url), "utf8");
+    assert.ok(source.includes('identityType === "MEMBER"'));
+    assert.ok(source.includes("staff.memberId === subjectId"));
+    assert.ok(source.includes("staff.wixUserId === subjectId"));
+    assert.ok(source.includes('memberId: identityType === "MEMBER" ? subjectId : null'));
+    assert.ok(source.includes("operatorDisplayName: displayName || null"));
+    assert.equal(source.includes("staff.displayName === subjectId"), false);
 });

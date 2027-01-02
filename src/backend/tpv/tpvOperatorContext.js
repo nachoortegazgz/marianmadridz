@@ -35,6 +35,8 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
                 });
             }
             return {
+                // MEMBER token subjectId remains authoritative. Never correlate by
+                // displayName: Bookings names may differ or memberId may be absent.
                 memberId: identityType === "MEMBER" ? subjectId : null,
                 staffMemberId: null,
                 operatorDisplayName: null,
@@ -45,6 +47,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
         const staff = matches[0];
         const displayName = cleanText(staff.displayName);
         return {
+            // Identity ID, not Bookings displayName, is the source of truth.
             memberId: identityType === "MEMBER" ? subjectId : null,
             staffMemberId: cleanText(staff.staffMemberId, 128) || null,
             operatorDisplayName: displayName || null,

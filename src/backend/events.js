@@ -4339,6 +4339,8 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
     const relatedEntityIds = {
         orderId: _safeTrim(order?._id || order?.id) || null,
         bookingId: _safeTrim(booking?._id || booking?.id) || null,
+        entityId: _safeTrim(eventPayload?.entity?._id || eventPayload?.entity?.id ||
+            booking?._id || booking?.id || order?._id || order?.id) || null,
     };
     return runWithWebhookEventClaim({
         eventId,
