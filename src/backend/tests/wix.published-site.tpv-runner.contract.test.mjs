@@ -5,6 +5,7 @@ import {
     validatePublishedSiteUrl,
     validateWixPreviewUrl,
     isAllowedPublishedSiteOrigin,
+    isAllowedTpvParentOrigin,
 } from "../../../scripts/published-site-url-guard.mjs";
 
 const runnerUrl = new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url);
@@ -241,4 +242,24 @@ test("Authenticated TPV Test-Site route skips public probes while Wix is Draft",
     assert.equal((workflow.match(/if: env\.WIX_TPV_EXPECTED_SITE_STATE == 'published'/g) || []).length, 5);
     assert.match(workflow, /SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed/);
     assert.match(workflow, /Use wix-preview-readonly-battery.yml for authenticated TPV checks against Wix Editor external_preview/);
+});
+
+test("TPV parent-origin handshake allows exact Wix Editor Preview only for preview runtime", () => {
+    const preview = "https://nachoortegazgz-marianmadrid.editor.wix.com";
+    assert.equal(isAllowedTpvParentOrigin(preview, "preview"), true);
+    for (const value of [
+        "http://nachoortegazgz-marianmadrid.editor.wix.com",
+        "https://nachoortegazgz-marianmadrid.editor.wix.com:8443",
+        "https://user:pass@nachoortegazgz-marianmadrid.editor.wix.com",
+        "https://evil.example",
+        "https://marianmadrid.es",
+        "https://www.marianmadrid.es",
+        "https://nachoortegazgz-marianmadrid.editor.wix.com.evil.example",
+    ]) assert.equal(isAllowedTpvParentOrigin(value, "preview"), false, value);
+    assert.equal(isAllowedTpvParentOrigin("https://www.marianmadrid.es", "published"), true);
+    assert.equal(isAllowedTpvParentOrigin("https://marianmadrid.es", "test-site"), true);
+    assert.equal(isAllowedTpvParentOrigin(preview, "published"), false);
+    assert.equal(isAllowedTpvParentOrigin(preview, "test-site"), false);
+    assert.equal(isAllowedTpvParentOrigin("https://evil.example", "published"), false);
+    assert.equal(isAllowedTpvParentOrigin("https://evil.example", "test-site"), false);
 });
