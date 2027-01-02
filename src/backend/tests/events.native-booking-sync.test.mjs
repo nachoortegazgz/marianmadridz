@@ -1953,9 +1953,9 @@ test("EVENT-BOOKING-RESCHEDULE-06 completed dual-reschedule journal suppresses o
       booking: {
         id: BOOKING_ID,
         revision: 4,
-        startDate: "2026-11-12T11:00:00",
-        endDate: "2026-11-12T11:30:00",
-        bookedEntity: { slot: { serviceId: SERVICE_ID, scheduleId: SCHEDULE_ID, resource: { id: RESOURCE_ID, scheduleId: SCHEDULE_ID } } },
+        startDate: "2026-11-10T11:00:00",
+        endDate: "2026-11-10T11:30:00",
+        bookedEntity: { slot: { serviceId: SERVICE_ID, scheduleId: SCHEDULE_ID, resource: { id: "different-resource", scheduleId: SCHEDULE_ID } } },
       },
     },
   });
