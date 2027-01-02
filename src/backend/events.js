@@ -1237,6 +1237,20 @@ async function _readPaidOrderTenderComposition(orderId, totalMinor) {
         const userDefinedName = methodName?.userDefinedName || {};
         const predefined = _safeTrim(userDefinedName?.predefined || methodName?.predefined).toUpperCase();
         const custom = _safeTrim(userDefinedName?.custom).toUpperCase();
+        const methodLabels = [
+            details?.paymentMethod,
+            methodName?.siteLanguageName,
+            methodName?.buyerLanguageName,
+            predefined,
+            custom,
+        ].map((value) => _safeTrim(value).toUpperCase()).filter(Boolean);
+        const manualTenderLabels = new Set([
+            "CASH",
+            "OTHER PAYMENT METHOD",
+            "TARJETA · TPV EXTERNO",
+            "BIZUM · EXTERNO",
+        ]);
+        const hasManualTenderLabel = methodLabels.some((label) => manualTenderLabels.has(label));
         let tender = "";
 
         if (details.offlinePayment === true) {
@@ -1248,6 +1262,16 @@ async function _readPaidOrderTenderComposition(orderId, totalMinor) {
                 return { ok: false, reasonCode: "ORDER_OFFLINE_PAYMENT_METHOD_UNSUPPORTED", paymentCount: payments.length };
             }
         } else {
+            // A gateway reference alone does not prove a Wix Payments tender.
+            // Wix may return manual labels (Cash / Other Payment Method) with
+            // offlinePayment=false; fail closed instead of fiscalizing them online.
+            if (hasManualTenderLabel) {
+                return {
+                    ok: false,
+                    reasonCode: "ORDER_ONLINE_MANUAL_TENDER_LABEL_CONFLICT",
+                    paymentCount: payments.length,
+                };
+            }
             const gatewayTransactionId = _safeTrim(details?.gatewayTransactionId || "");
             if (!gatewayTransactionId) {
                 return { ok: false, reasonCode: "ORDER_ONLINE_PAYMENT_GATEWAY_REFERENCE_MISSING", paymentCount: payments.length };
