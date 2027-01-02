@@ -1,3 +1,29 @@
+# Handoff — Business Coach educativo · 2027-01-02
+
+## Estado confirmado
+
+- Implementación integrada en `main`: `77133db7fb441777e14aa6a64f5a146a7dd45635` vía PR #2444.
+- Widget afectado: `#htmlAdmin.txt`. La navegación incluye Resumen, TOPS, Finanzas, Marketing, Actualidad, Aprende, Ideas y Fuentes; las áreas operativas Caja, Fiscal y Documentos permanecen separadas.
+- UI: tarjetas didácticas con estado de fuente; gráfica de barras para comparar ventas TPV brutas de dos periodos de 30 días; seis lecciones introductorias.
+- Seguridad de presentación: valores dinámicos mediante DOM `textContent` y anchuras de barra acotadas; sin `innerHTML` para los datos de la gráfica.
+- CI PR head `eb1ffc361d6311b3bf67d8e64fefeb229fbe2352`: Backend, platform guards y Documentation SUCCESS.
+- CI post-merge para `main@77133db7...`: pendiente en el momento de este handoff.
+
+## Límites operativos
+
+- El widget aún no está sincronizado ni inspeccionado en Wix Editor/Preview. El sitio continúa en Draft; no afirmar que el cambio esté visible en Runtime.
+- Los TOPS son tarjetas de análisis futuro, no rankings ya calculados. No mostrar ingresos de reservas online, ventas Stores, clientes recurrentes, ocupación o campañas hasta implementar y probar sus lectores.
+- No calcular margen, beneficio, punto de equilibrio, rentabilidad por hora, CAC o ROI sin costes, horas, gastos y atribución validados.
+- No cambiar AEAT/Veri*Factu, caja, TPV, reservas, precios, CMS, notificaciones ni automatizaciones en este lote.
+
+## Siguiente trabajo recomendado
+
+1. Confirmar CI post-merge del SHA `77133db7...`.
+2. Preparar lectores de reporting solo lectura: Bookings V2 con F1 como unidad comercial y F2 excluida del recuento; líneas de ventas y productos; recurrencia agregada; capacidad ofertada; costes y gastos; atribución de campañas.
+3. Para cada nuevo KPI, exigir fuente, periodo, denominador, cobertura, exclusiones y prueba de privacidad antes de activarlo.
+4. Cuando la ruta de sincronización GitHub → Editor esté verificada, revisar el diff exacto de `#htmlAdmin.txt` y ejecutar inspección visual autenticada en Preview; no publicar sin autorización independiente.
+
+---
 # HANDOFF OPERATIVO — 2027-01-02 · MAIN 5405216
 
 ## Baseline confirmado
