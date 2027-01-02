@@ -4,7 +4,7 @@
 - Repositorio: `nachoortegazgz/marianmadridz`, rama `main`.
 - HEAD: `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
 - PR #2436 (plan oficial VeriFactu) y #2438 (evidencia QA PRUEBA / reschedule gate) integradas.
-- PR #2440 (correlación de eventos de reschedule dual) abierta. Head `ba58b2624f4f5a46c659598555d694a02c3020fa`: platform-guards y Markdown local links SUCCESS; Backend quality gates seguía IN_PROGRESS en la última lectura. No fusionar: el handler suprime cualquier evento para el mismo pairToken/bookingId mientras el journal está activo, sin verificar slot/recurso/servicio destino. Se añadió comentario técnico al PR; falta test negativo y correlación exacta de fase.
+- PR #2440 (correlación de eventos de reschedule dual) abierta. Head actual `9eef1b527f5ef3a6aca150382227df9e7e9077d6`: incorpora correlación exacta de target start/end, recurso y servicio para journals activos y completados, y test negativo de evento fuera del target. Los tres checks (Backend quality gates, platform-guards, Markdown local links) están IN_PROGRESS en la última lectura; no fusionar hasta SUCCESS sobre este head.
 - Wix: Draft, Editor clásico, Velo activo; Bookings/Payments/Stores V3/Members/Invoices V1 instalados.
 - RELEASE NO-GO. Runtime/E2E y aislamiento de CMS no acreditados.
 
@@ -15,7 +15,7 @@
 - Siete automatizaciones ACTIVE protegidas; dos alertas de privacidad SharePoint y dos alertas Z nocturnas abiertas.
 
 ## Próxima acción concreta
-Corregir primero PR #2440: correlacionar eventos activos con el destino exacto de F1/F2, recurso y servicio; añadir test negativo para evento discrepante, ejecutar Backend/platform-guards/docs sobre el SHA final y fusionar solo si todos pasan. Después continuar con P0 de caja/compensaciones/webhook/automatizaciones en modo read-only y resolver aislamiento Wix antes de Runtime E2E.
+PR #2440 ya contiene la correlación exacta y el test negativo en head `9eef1b527f5ef3a6aca150382227df9e7e9077d6`; siguiente paso: esperar/consultar los tres checks de ese SHA, revisar el diff final y fusionar solo con SUCCESS. Después continuar con P0 de caja/compensaciones/webhook/automatizaciones en modo read-only y resolver aislamiento Wix antes de Runtime E2E.
 
 ## Prohibiciones vigentes
 No publicar Wix, no mutar reservas F1/F2 por separado, no ejecutar cobros/capturas/devoluciones, no alterar CajaActual/ledgers, no activar automatizaciones/jobs/notificaciones, no escribir SharePoint, no remitir AEAT. El plan VeriFactu permanece documental y fail-closed.
