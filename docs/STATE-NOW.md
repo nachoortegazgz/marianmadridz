@@ -1,3 +1,42 @@
+# CORTE VIGENTE — 2027-01-02 · main 5405216
+
+**HEAD verificado:** `main@54052160a78ddb64f024eb9a4a11af15e9fcf110` (PR #2440 integrada). Este encabezado prevalece sobre todos los cortes históricos que siguen debajo.
+
+## Reentrada y trabajo integrado
+- PR #2436 integrada: plan oficial de integración/pruebas VeriFactu; merge commit `ddbd835294bc29427eff9221aac675be4fe1e33e`. CI post-merge exacta: Documentation quality run [53243160101](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160101) SUCCESS; Backend offline quality gates run [53243160064](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160064) SUCCESS.
+- PR #2438 integrada: evidencia de anotaciones QA y gate seguro de reschedule dual; merge commit actual `2f5e7b14923b5214f7e1799382093beaccdb6af0`. Documentation quality run [53243622381](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622381) SUCCESS. Backend offline quality gates run [53243622300](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622300) SUCCESS, completado 2027-01-02 03:44:13Z sobre el SHA exacto `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
+- PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Checks sobre head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`: Backend quality gates, platform-guards y Markdown local links SUCCESS. La corrección correlaciona target start/end, recurso y servicio de fase; añade tests de target discrepante, journal completado y offset horario. CI post-merge de `main@5405216` pendiente de confirmar.
+- La PR documental #2441 se ha supersedido porque su base quedó detrás tras integrar #2440. Esta actualización se prepara desde el nuevo `main@5405216`.
+
+## Evidencia QA anotada en Wix
+- En `CitasF2`, 22 de 25 filas se vincularon al cliente de prueba por coincidencia exacta con el email de la reserva nativa; 22/22 quedaron marcadas `recordNature=PRUEBA`.
+- Read-back registrado: 25 filas antes/después; solo cambió `recordNature` en las 22 filas elegibles; 3 filas no se tocaron. Esta operación de anotación ya ocurrió y está documentada en PR #2438.
+- Dos parejas futuras de Alisado están marcadas PRUEBA, pero mantienen sus slots nativos anteriores; F2 sigue en 55 min frente a 85 min de la definición actual. No se modificaron reservas. No ejecutar reschedule de una sola fase: el evento nativo puede activar reparación de pareja. El método Velo controlado requiere Runtime autenticado y validación de journal/evento.
+- La auditoría documental vigente mantiene 19 reservas históricas CANCELED/PAID sin proyección CitasF2 y 19 alertas OPEN; seis pedidos correlacionados son POS (5 PAID, 1 FULLY_REFUNDED), cuatro pedidos y 13 reservas sin pedido continúan sin clasificación financiera demostrada. No fabricar ledger ni inferir canal/naturaleza.
+- Siete automatizaciones Wix preinstaladas permanecen ACTIVE y protegidas contra cambios; dos alertas de privacidad SharePoint y dos alertas de revisión nocturna Z siguen OPEN.
+
+## Wix / entorno / límites
+- Wix GetSiteContext confirma sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Editor clásico, Velo activo, Wix Bookings, Payments, Stores Catalog V3, Members Area e Invoices V1.
+- Draft no demuestra aislamiento. El CMS/Test Site se ha descrito como compartido con LIVE en evidencia previa; no ejecutar escrituras de QA, reschedules, caja ni pagos hasta volver a verificar aislamiento de tenant.
+- No se ejecutó Runtime E2E, Preview autenticado, checkout, reschedule, TPV write, pagos/capturas, notificaciones, automatizaciones, jobs, SharePoint writer ni remisión AEAT en esta sesión.
+- AEAT continúa en frontera fail-closed según código/documentación: TEST_EXTERNAL; comunicaciones externas y escrituras fiscales TPV deshabilitadas; producción no aprobada. No se tocó código oficial SIF/VeriFactu/QR.
+
+## Decisión de entrega
+**RELEASE / MVP: NO-GO.** CI offline PASS no sustituye Runtime/E2E, aislamiento, ACL, conciliación financiera/fiscal ni aceptación operativa. No publicar Wix ni habilitar efectos reales.
+
+## Próxima sesión — orden de ejecución
+1. Revalidar PR #2440 y sus checks del SHA final; fusionar solo tras SUCCESS de Backend offline quality gates, Wix platform guards y Documentation quality. Después continuar con P0 financieros y de automatización en modo read-only.
+2. Verificar de forma read-only el estado real de automatizaciones y su contención; no cambiar su estado.
+3. Resolver P0 de integridad/conciliación financiera (#525, #416, #523, #290, #520) con evidencia de productores, readers y estado real; no crear compensaciones ni ledger artificial.
+4. Resolver lifecycle dual F1/F2 y pago Cart V2 (#1210, #1204, #1212) en entorno no productivo verdaderamente aislado; nunca mutar solo F1 o F2.
+5. Validar Runtime Preview autenticado y ACL/privacidad (#2254, #1616, #2236, #2255) antes de E2E de escritura.
+6. Reconciliar inventario de colecciones Wix y contratos AEAT, sin crear duplicados; la discrepancia histórica 42/45 y schemas/permisos actuales debe cerrarse con read-back del tenant.
+7. Mantener el plan VeriFactu como NO-GO hasta asesoría fiscal/mapeo, infraestructura mTLS, certificado y autorización independiente para remisiones de prueba oficiales.
+
+**Evidencia de esta sesión:** [PR #2436](https://github.com/nachoortegazgz/marianmadridz/pull/2436) · [PR #2438](https://github.com/nachoortegazgz/marianmadridz/pull/2438) · [PR #2440](https://github.com/nachoortegazgz/marianmadridz/pull/2440).
+
+---
+
 # CORTE VIGENTE — 2027-01-02 · main bfd4207
 
 **HEAD verificado:** `main@bfd420713f48c0c34d0d3c3ee235e58d41081d97`. PR #2428–#2431 integradas. La actualización documental #2432 quedó desfasada por el avance concurrente de main y se sustituye por esta revisión sincronizada.
