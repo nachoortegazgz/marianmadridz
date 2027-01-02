@@ -1177,3 +1177,18 @@ test("TPV operation controls use accessible icon tiles without changing their wi
     assert.match(html, /id="ticketX"[^>]*aria-label="Control X"/);
     assert.match(html, /id="ticketZ"[^>]*aria-label="Cierre Z"/);
 });
+
+test("TPV retail modular-grid skin is presentation-only and preserves the established UI contract", async () => {
+    const html = await source("#htmlTPV.txt");
+    assert.match(html, /Retail POS modular-grid adaptation/);
+    assert.match(html, /grid-template-columns: minmax\(205px,\.78fr\) minmax\(390px,1\.55fr\) minmax\(260px,\.92fr\)/);
+    assert.match(html, /#bookingBalancesPanel\s*\{[\s\S]*?grid-row: 1 \/ span 2/);
+    assert.match(html, /\.operations-panel\s*\{[\s\S]*?grid-column: 3/);
+    assert.match(html, /@media \(max-width: 799px\)/);
+    assert.match(html, /id="paymentAmount"/);
+    assert.match(html, /id="saveSale"/);
+    assert.match(html, /id="ticketX"/);
+    assert.match(html, /id="ticketZ"/);
+    assert.match(html, /function resolveParentOrigin/);
+    assert.doesNotMatch(html, /window\.parent\.postMessage\([^;]*,\s*["']\*["']\)/);
+});
