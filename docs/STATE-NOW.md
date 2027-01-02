@@ -1,3 +1,23 @@
+# CORTE VIGENTE — 2027-01-02 · main 990fabf
+
+**HEAD verificado:** `main@990fabfe175cba52460801d7b9def75fb26026c5` (squash merge PR #2426). PR abiertas: **0** en la última lectura.
+
+## Integración y CI exacta
+- PR #2426 [fix(ci): prevent cancelling active booking QA runs](https://github.com/nachoortegazgz/marianmadridz/pull/2426): mergeada con `expected_head_sha=b2d9e7410d34431d977628a9a6c51f0aeb0a5b91`; merge commit `990fabfe175cba52460801d7b9def75fb26026c5`. El cambio evita cancelar una ejecución de QA Bookings activa. Checks sobre su head: Backend quality gates run [53239897047](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53239897047), Wix platform guards [53239897079](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53239897079) y Documentation quality [53239897101](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53239897101): **SUCCESS**.
+- CI post-merge exacta de `main@990fabfe175cba52460801d7b9def75fb26026c5`: Backend offline quality gates run [53240124241](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53240124241): **SUCCESS**. Completó Layer 1, Layer 2, suite offline completa, tests P0 modificados, verificaciones Wix Cart/Transactions/TPV SDK y ESLint. El paso de publicar commit status fue **SKIPPED**, no PASS; el job y workflow concluyeron SUCCESS.
+- El cambio de autorización TPV de PR #2361 ya está integrado en `f180100b310f8b4175271b2bfede1f3b16ab8090`: identidad Bookings conserva IDs con estado DISCONNECTED/PENDING; MEMBER autoriza mediante roles Wix y OWNER/STAFF por UUID; USER exige coincidencia exacta de wixUserId y rol website permitido, sin gate CONNECTED. Tests/checks de su head `da886633e3558ce1c4877d4fca2c304b910d634b`: Backend [53068882589](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53068882589), Wix platform guards [53068882595](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53068882595) y Documentation quality [53068882624](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53068882624): **SUCCESS**.
+- La evidencia anterior de #2424 y su CI permanece en el corte histórico inmediatamente inferior; no se atribuye al nuevo SHA.
+
+## Límite de aceptación Runtime y despliegue
+- CI offline de código: **PASS** en el SHA indicado. Esto no acredita Runtime Wix, sincronización Git→Editor, autenticación Preview, Bookings E2E, TPV E2E, pagos ni conciliación Wix Payments.
+- La última evidencia canónica disponible mantiene el sitio en Draft y advierte que el Test Site comparte CMS LIVE. No ejecutar escrituras de QA, reservas ni operaciones de TPV en ese plano compartido. No tocar CajaActual ni registros económicos.
+- AEAT continúa aislada según el corte anterior: TEST_EXTERNAL, comunicaciones externas deshabilitadas, escrituras fiscales TPV deshabilitadas y PRODUCTION_APPROVED=false. No se modificó código AEAT oficial.
+- No se ha publicado Wix ni se ha desplegado este commit al tenant. **RELEASE: NO-GO** hasta verificar Preview/Runtime, entorno de datos aislado, identidad/ACL, flujos E2E con read-back y conciliación, y aceptación operativa.
+
+**Siguiente paso seguro:** ejecutar manualmente la batería Wix Preview **read-only** con sesión autenticada y revisar el artefacto. Para E2E con escritura, primero acreditar aislamiento CMS/Payments y contención de automatizaciones/notificaciones; no habilitar el workflow de escritura mientras falte esa evidencia.
+
+---
+
 # CORTE VIGENTE — 2027-01-02 · main 367d4ec
 
 **HEAD verificado:** `main@367d4ec9efb336d0a7714bef2f522538a81e9667` (squash merge PR #2424). PR abiertas: **0**.
