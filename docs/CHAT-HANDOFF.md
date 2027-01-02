@@ -1,10 +1,10 @@
-# HANDOFF OPERATIVO — 2027-01-02 · MAIN 2f5e7b1
+# HANDOFF OPERATIVO — 2027-01-02 · MAIN 5405216
 
 ## Baseline confirmado
 - Repositorio: `nachoortegazgz/marianmadridz`, rama `main`.
-- HEAD: `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
+- HEAD: `54052160a78ddb64f024eb9a4a11af15e9fcf110`.
 - PR #2436 (plan oficial VeriFactu) y #2438 (evidencia QA PRUEBA / reschedule gate) integradas.
-- PR #2440 (correlación de eventos de reschedule dual) abierta. Head actual `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`: correlación contra el payload real del writer (`targetF1/targetF2.localStartDate/localEndDate`, `selectedResourceId`, `target*.serviceId`) con normalización Europe/Madrid; pruebas positivas y negativas. Backend run 53243942635 y Wix platform guards 53243942630 pendientes/queued; Documentation run 53243942629 pending. No fusionar hasta SUCCESS de los tres.
+- PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Checks de su head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`: Backend 53243942635, Wix platform guards 53243942630 y Documentation 53243942629 SUCCESS. El fix compara el evento con el payload real del journal, recurso/servicio y hora local Europe/Madrid; tests positivos y negativos.
 - Wix: Draft, Editor clásico, Velo activo; Bookings/Payments/Stores V3/Members/Invoices V1 instalados.
 - RELEASE NO-GO. Runtime/E2E y aislamiento de CMS no acreditados.
 
@@ -15,7 +15,7 @@
 - Siete automatizaciones ACTIVE protegidas; dos alertas de privacidad SharePoint y dos alertas Z nocturnas abiertas.
 
 ## Próxima acción concreta
-PR #2440 contiene la correlación contra el payload real del journal y el test negativo en head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`; siguiente paso: consultar los tres checks de ese SHA, revisar el diff final y fusionar solo con SUCCESS. Después continuar con P0 de caja/compensaciones/webhook/automatizaciones en modo read-only y resolver aislamiento Wix antes de Runtime E2E.
+PR #2440 está integrada en main. Siguiente paso: verificar la CI post-merge de `54052160a78ddb64f024eb9a4a11af15e9fcf110` (Backend run 53244087760 y Wix platform guards run 53244087818); después continuar con P0 de caja/compensaciones/webhook/automatizaciones en modo read-only y resolver aislamiento Wix antes de Runtime E2E.
 
 ## Prohibiciones vigentes
 No publicar Wix, no mutar reservas F1/F2 por separado, no ejecutar cobros/capturas/devoluciones, no alterar CajaActual/ledgers, no activar automatizaciones/jobs/notificaciones, no escribir SharePoint, no remitir AEAT. El plan VeriFactu permanece documental y fail-closed.
