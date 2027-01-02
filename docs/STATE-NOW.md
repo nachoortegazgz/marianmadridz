@@ -1,3 +1,43 @@
+# CORTE VIGENTE — 2027-01-02 · main 5405216
+
+**HEAD verificado:** `main@54052160a78ddb64f024eb9a4a11af15e9fcf110` (PR #2440 integrada). Este encabezado prevalece sobre todos los cortes históricos que siguen debajo.
+
+## Reentrada y trabajo integrado
+- PR #2436 integrada: plan oficial de integración/pruebas VeriFactu; merge commit `ddbd835294bc29427eff9221aac675be4fe1e33e`. CI post-merge exacta: Documentation quality run [53243160101](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160101) SUCCESS; Backend offline quality gates run [53243160064](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160064) SUCCESS.
+- PR #2438 integrada: evidencia de anotaciones QA y gate seguro de reschedule dual; merge commit actual `2f5e7b14923b5214f7e1799382093beaccdb6af0`. Documentation quality run [53243622381](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622381) SUCCESS. Backend offline quality gates run [53243622300](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622300) SUCCESS, completado 2027-01-02 03:44:13Z sobre el SHA exacto `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
+- PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Su head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a` pasó Backend offline quality gates run [53243942635], Wix platform guards run [53243942630] y Documentation quality run [53243942629]: **SUCCESS**. La correlación usa el payload real del writer, target de fase, recurso/servicio y normalización Europe/Madrid; tests activos exactos/discrepantes y journals completados.
+- La PR documental #2441 (base anterior) se cerró sin merge por quedar divergida; PR #2442 se prepara desde el nuevo main.
+
+## Evidencia QA anotada en Wix
+- En `CitasF2`, 22 de 25 filas se vincularon al cliente de prueba por coincidencia exacta con el email de la reserva nativa; 22/22 quedaron marcadas `recordNature=PRUEBA`.
+- Read-back registrado: 25 filas antes/después; solo cambió `recordNature` en las 22 filas elegibles; 3 filas no se tocaron. Esta operación de anotación ya ocurrió y está documentada en PR #2438.
+- Alisado: la familia nueva `Alisado Espejo Premium` está alineada (Bookings F1 45 min, F2 oculta 85 min; catálogo 45+20+85=150). La familia legacy `Terapia de Alisado Espejo Premium` también está alineada internamente (F1 45, F2 oculta 55; catálogo 45+20+55=120). Las dos parejas futuras PRUEBA usan la familia nueva, pero sus reservas existentes conservan F1 50/55 min y F2 55 min; el gap F1.end→F2.start es 20 min exactos. No se modificaron slots. Coexisten dos familias con duraciones comerciales distintas; decisión del propietario pendiente sobre conservar ambas o retirar/migrar la legacy. Los PATCH del nuevo catálogo pueden ser visibles en LIVE porque Draft no aísla CMS; no revertir ni repetir sin autorización.
+- La auditoría documental vigente mantiene 19 reservas históricas CANCELED/PAID sin proyección CitasF2 y 19 alertas OPEN; seis pedidos correlacionados son POS (5 PAID, 1 FULLY_REFUNDED), cuatro pedidos y 13 reservas sin pedido continúan sin clasificación financiera demostrada. No fabricar ledger ni inferir canal/naturaleza.
+- Siete automatizaciones Wix preinstaladas permanecen ACTIVE y protegidas contra cambios; dos alertas de privacidad SharePoint y dos alertas de revisión nocturna Z siguen OPEN.
+
+## Wix / entorno / límites
+- Dos PATCH condicionales sobre `ServiciosCatalogo` actualizaron la familia nueva Alisado F1/F2 para alinearla con los servicios nativos Bookings (F1 45 + 20 exposición + F2 85 = 150; F2 simple 85). La familia legacy permanece F1 45/F2 55 = 120 y también coincide con sus servicios nativos. Los PATCH pueden ser visibles en LIVE porque Draft no aísla CMS/Wix Apps. El propietario debe decidir si ambas familias comerciales deben coexistir; no revertir, ocultar ni repetir escrituras sin autorización.
+- Wix GetSiteContext confirma sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Editor clásico, Velo activo, Wix Bookings, Payments, Stores Catalog V3, Members Area e Invoices V1.
+- Draft no demuestra aislamiento. El CMS/Test Site se ha descrito como compartido con LIVE en evidencia previa; no ejecutar escrituras de QA, reschedules, caja ni pagos hasta volver a verificar aislamiento de tenant.
+- No se ejecutó Runtime E2E, Preview autenticado, checkout, reschedule, TPV write, pagos/capturas, notificaciones, automatizaciones, jobs, SharePoint writer ni remisión AEAT en esta sesión.
+- AEAT continúa en frontera fail-closed según código/documentación: TEST_EXTERNAL; comunicaciones externas y escrituras fiscales TPV deshabilitadas; producción no aprobada. No se tocó código oficial SIF/VeriFactu/QR.
+
+## Decisión de entrega
+**RELEASE / MVP: NO-GO.** CI offline PASS no sustituye Runtime/E2E, aislamiento, ACL, conciliación financiera/fiscal ni aceptación operativa. No publicar Wix ni habilitar efectos reales.
+
+## Próxima sesión — orden de ejecución
+1. Revisión del propietario sobre los dos PATCH de catálogo F1/F2 documentados en `audits/2027-01-02-live-wix-mvp-readback.md`; decidir conservarlos o corregirlos tras evaluar impacto LIVE. No escribir/revertir sin autorización.
+2. Verificar de forma read-only el estado real de automatizaciones y su contención; no cambiar su estado.
+3. Resolver P0 de integridad/conciliación financiera (#523, #416, #525, #290, #520) con evidencia de proveedores/banco/caja y pruebas Runtime aisladas; no crear compensaciones ni ledger artificial.
+4. Resolver lifecycle dual F1/F2 y pago Cart V2 (#1210, #1204, #1212) en entorno no productivo verdaderamente aislado; nunca mutar solo F1 o F2.
+5. Validar Runtime Preview autenticado y ACL/privacidad (#2254, #1616, #2236, #2255) antes de E2E de escritura.
+6. Reconciliar inventario de colecciones Wix y contratos AEAT, sin crear duplicados; la discrepancia histórica 42/45 y schemas/permisos actuales debe cerrarse con read-back del tenant.
+7. Mantener el plan VeriFactu como NO-GO hasta asesoría fiscal/mapeo, infraestructura mTLS, certificado y autorización independiente para remisiones de prueba oficiales.
+
+**Evidencia de esta sesión:** [PR #2436](https://github.com/nachoortegazgz/marianmadridz/pull/2436) · [PR #2438](https://github.com/nachoortegazgz/marianmadridz/pull/2438) · [PR #2440](https://github.com/nachoortegazgz/marianmadridz/pull/2440).
+
+---
+
 # CORTE VIGENTE — 2027-01-02 · main bfd4207
 
 **HEAD verificado:** `main@bfd420713f48c0c34d0d3c3ee235e58d41081d97`. PR #2428–#2431 integradas. La actualización documental #2432 quedó desfasada por el avance concurrente de main y se sustituye por esta revisión sincronizada.
@@ -416,9 +456,23 @@ See [live Wix MVP readback](audits/2027-01-02-live-wix-mvp-readback.md) for exac
 
 **Wix live state:** two conditional CMS service-catalogue patches align Alisado F1/F2 to 45 + 20 + 85 = 150 minutes and simple F2 = 85 minutes. All 24 dual catalogue contracts pass; 97 same-resource availability pairs passed on the representative date. Two future Alisado bookings still have the prior 55-minute F2 interval; do not extend/reschedule or notify without owner approval.
 
-**Financial and safety blockers:** 19 historical CANCELED/PAID bookings remain without CitasF2 projections and with 19 OPEN alerts. Six correlated orders are all POS (5 PAID, 1 FULLY_REFUNDED); #10032/#10033 are synthetic QA per owner confirmation, four orders and 13 bookings without orders remain financially unclassified. No ledger entries were manufactured. Seven preinstalled Wix automations remain ACTIVE and protected from status changes. Two SharePoint privacy-review alerts and two nightly Z manual-review alerts remain OPEN. No SharePoint writer, payment, notification, job activation or AEAT remission was initiated.
+**Financial and safety blockers:** 19 historical CANCELED/PAID bookings remain without CitasF2 projections and all 19 alerts remain OPEN. Exact native contact-email matching identified 15/19 as the approved test-client identity; their alert payloads now carry `payload.data.recordNature=PRUEBA`. Four non-test alerts remain unmarked. This identity marker does not prove that no funds moved and does not resolve reconciliation. Six correlated orders are all POS (5 PAID, 1 FULLY_REFUNDED); #10032/#10033 are synthetic QA per owner confirmation, four orders and 13 bookings without orders remain financially unclassified. No ledger entries were manufactured. Seven preinstalled Wix automations remain ACTIVE and protected from status changes. Two SharePoint privacy-review alerts and two nightly Z manual-review alerts remain OPEN. No SharePoint writer, payment, notification, job activation or AEAT remission was initiated.
 
 **Release decision: NO-GO.** CI/offline PASS is not Wix Runtime/E2E acceptance. Remaining gates and exact evidence are in [the live Wix MVP readback](audits/2027-01-02-live-wix-mvp-readback.md).
 
 
-**QA annotations and dual-reschedule gate:** 22/25 CitasF2 rows were matched to the approved test-client identity by exact native booking email and marked `recordNature=PRUEBA`; read-back confirms 22/22 marked and 25 total rows unchanged. No native booking, slot, payment or ledger field changed. The two future Alisado pairs are now explicitly PRUEBA but remain at their prior F2 duration of 55 min. Direct REST reschedule was not executed: the native reschedule event handler marks dual pairs `pairRepairRequired`; the controlled Velo dual-reschedule method must be validated in Wix Runtime before changing either phase.
+**QA annotations and dual-reschedule gate:** 22/25 CitasF2 rows were matched to the approved test-client identity by exact native booking email and marked `recordNature=PRUEBA`; read-back confirms 22/22 marked and 25 total rows unchanged. No native booking, slot, payment or ledger field changed. The two future Alisado pairs are now explicitly PRUEBA but remain at their prior F2 duration of 55 min. Direct one-phase REST reschedule was not executed. PR #2440 now correlates Booking Rescheduled events to the controlled journal's exact phase target, resource and service; completed events also require the committed result to match, while uncorrelated/mismatched events still raise the repair alert. The controlled Velo method still requires authenticated Wix Runtime and availability validation before either phase is changed.
+
+
+**Additional QA classification:** 15/19 financial-review alerts matched the approved test-client email exactly and were annotated `payload.data.recordNature=PRUEBA`; read-back 15/15. The other 4 remain unmarked; all 19 alerts remain OPEN. No booking, order, payment, cash or ledger fields changed.
+
+
+**CajaActual live read-back (2027-01-02):** Wix Data V2 confirms one `SINGLE_ITEM_ID` singleton (`singletonKey=CAJA_PRINCIPAL`) with `cashRegisterStatus=CERRADA`, all opening/payment/total/count/expected/difference amounts zero, `lastOperationType=INITIAL_STATE`, `lastOperationStatus=NONE`, and no `cashMovementId`. `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=0`. This supersedes older snapshots (0 rows / 300 EUR pending) as the current tenant state. Read-only; no writer executed. Runtime concurrency acceptance remains open.
+
+
+## Servicio Alisado — comparación de familias y reservas existentes (2027-01-02)
+
+- Nueva `Alisado Espejo Premium`: Bookings F1 45 min (`fc05f4c9-f118-4a07-bde3-a972c7b08a49`), F2 oculta 85 min (`4b68d8c8-ca2f-42b8-a6a9-a40b514b950f`); CMS 45+20+85=150 y F2=85.
+- Legacy `Terapia de Alisado Espejo Premium`: Bookings F1 45 min (`bf38879e-c4bc-4620-9979-e03c5df9f0cd`), F2 oculta 55 min (`eed43902-8818-4e89-b050-a2c585df23d0`); CMS 45+20+55=120 y F2=55.
+- Ambas familias están alineadas con sus servicios nativos. Las dos reservas futuras PRUEBA usan la familia nueva, pero preservan duraciones de reserva anteriores (F1 observado 50/55 min y F2 55 min); F1.end→F2.start es exactamente 20 min en ambas. No se tocaron slots.
+- Pendiente decisión del propietario sobre mantener ambas ofertas (150 vs 120 min) o retirar/migrar la legacy. Los PATCH CMS pueden afectar LIVE; no revertir ni ocultar sin autorización.

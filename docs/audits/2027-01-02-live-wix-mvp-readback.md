@@ -27,6 +27,9 @@ Read-only comparison of Wix Bookings Services V2 and CMS:
 
 ## Tenant corrections applied
 
+**Control de impacto:** estas dos escrituras CMS se realizaron bajo la afirmación previa de que el sitio era un entorno QA aislado. La revalidación posterior demuestra que el estado Draft no constituye aislamiento de CMS/Wix Apps. Por tanto, hasta que el propietario confirme el alcance, deben tratarse como cambios potencialmente visibles para el catálogo usado por actividad LIVE. No se ha ejecutado rollback ni otro PATCH; la decisión requiere revisión del propietario.
+
+
 Both writes used Wix Data PATCH with conditions on the exact previously observed values and immediate readback.
 
 1. F1 `Alisado Espejo Premium`, CMS item `0bdadf61-15ad-4ea0-96cd-45f85943e249`:
@@ -193,3 +196,33 @@ Post-write read-back: 22/22 exact test-client rows have `recordNature=PRUEBA`; 0
 The two future Alisado F1/F2 pairs are among these exact test-client records and are now explicitly PRUEBA, but their native slots remain unchanged: F2 is still 55 minutes against the current 85-minute service definition. Wix Reschedule Booking V2 supports `participantNotification.notifyParticipants=false`, but the Booking Rescheduled event is still emitted. The current `events.js` handler marks a paired reschedule as `pairRepairRequired=true` and creates `DUAL_BOOKING_NATIVE_RESCHEDULE_MISMATCH`; therefore a direct one-phase REST reschedule was not executed. The controlled `rescheduleDualBookings` Velo webMethod uses the journal/lock protocol, but its interaction with the event handler must be validated in Wix Runtime before changing either phase. The available Wix connector does not invoke that Velo webMethod directly.
 
 No booking slot, participant notification, payment, cash, ledger or AEAT effect was performed in this annotation step.
+
+
+## Post-merge update — controlled dual-reschedule event correlation (PR #2440)
+
+PR #2440 is merged in `main@54052160a78ddb64f024eb9a4a11af15e9fcf110`. The Booking Rescheduled handler now correlates an event to `DUAL_RESCHEDULE_JOURNAL` by pairToken and phase bookingId. Active journal events are suppressed only when local phase start/end, selected resource and phase service match the journal target. Completed events additionally require the persisted result slot to match. A stale or mismatched journal does not suppress a later native reschedule; lookup failure retains the critical alert path. Contract tests cover matching active target, mismatched active target, completed exact slot and resource mismatch. Backend quality gates, Wix platform guards and Markdown local links passed on PR head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`.
+
+This is code/CI evidence only, not Wix Runtime acceptance. No booking was rescheduled in the PR or during this verification. The two future Alisado F2 bookings remain at 55 minutes; the controlled Velo method, availability validation, native persistence and sibling consistency still require authenticated Runtime E2E in an isolated tenant.
+
+
+## Post-merge read-only CajaActual state — 2027-01-02
+
+Current Wix Data V2 read-back confirms one `CajaActual` singleton (`SINGLE_ITEM_ID`, `singletonKey=CAJA_PRINCIPAL`) with `cashRegisterStatus=CERRADA`; all opening, cash/card/Bizum/POS/other, sales-count, last-operation, counted, expected and difference amounts are zero. `lastOperationType=INITIAL_STATE`, `lastOperationStatus=NONE`, `lastOperationPaymentMethod=NONE`, `cashMovementId=null`, payment statuses `NOT_APPLICABLE`. `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=0`.
+
+This read-only observation supersedes older snapshots as the current tenant state. It confirms the singleton is at ESTADO CERO; it does not validate Runtime concurrency, sale writes, reconciliation or close-Z behavior. No writer was invoked.
+
+
+## Comparación de familias de servicio Alisado — 2027-01-02
+
+La lectura conjunta de `ServiciosCatalogo` y Bookings Services V2 confirma dos familias distintas, ambas alineadas internamente:
+
+| Familia | Bookings F1 | Bookings F2 | Catálogo F1 | Catálogo F2 |
+|---|---:|---:|---:|---:|
+| Alisado Espejo Premium (nueva) | 45 min, visible | 85 min, oculta | 45 + 20 exposición + 85 = 150 min | 85 min |
+| Terapia de Alisado Espejo Premium (legacy) | 45 min, visible | 55 min, oculta | 45 + 20 exposición + 55 = 120 min | 55 min |
+
+IDs nativos verificados: nueva F1 `fc05f4c9-f118-4a07-bde3-a972c7b08a49`, F2 `4b68d8c8-ca2f-42b8-a6a9-a40b514b950f`; legacy F1 `bf38879e-c4bc-4620-9979-e03c5df9f0cd`, F2 `eed43902-8818-4e89-b050-a2c585df23d0`.
+
+Las dos parejas futuras PRUEBA (7 y 8 de enero) usan la familia nueva. Las reservas existentes conservan sus duraciones originales (F1 observado 50/55 min y F2 55 min), pero el hueco F1.end→F2.start es 20 min exactos en ambas. Los cambios de duración del servicio no reescriben reservas ya creadas. No se cambió ningún slot.
+
+**Desviación pendiente:** coexisten dos ofertas con nombres próximos y totales diferentes (150 vs 120 min). Los dos PATCH condicionales previos actualizaron la familia nueva para que coincida con Bookings; Draft no aísla CMS, así que esos valores pueden afectar LIVE. No ocultar, revertir ni migrar la familia legacy ni reprogramar reservas existentes sin decisión explícita del propietario.
