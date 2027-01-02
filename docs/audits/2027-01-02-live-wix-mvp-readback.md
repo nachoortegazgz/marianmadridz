@@ -182,3 +182,14 @@ Current recovery controls: 0 records in `PENDING`, `PENDING_RECOVERY` or `RETRYI
 ## Current release boundary
 
 The CMS catalogue corrections are verified, and repository CI has passed for the merged tender guard. However, Wix remains Draft, the 7 preinstalled automations remain ACTIVE and protected from status changes, two future Alisado bookings retain shorter F2 intervals, the 19 canceled/paid financial exceptions remain unresolved, SharePoint privacy review and nightly Z alerts remain open, and no Wix Runtime E2E has been executed. **Release remains NO-GO.**
+
+
+## QA annotation and controlled reschedule gate — 2027-01-02
+
+A read-only join of all 25 `CitasF2` rows to Bookings Reader V2 identified 22 records whose native booking contact email exactly equals the project-approved test account. All 22 were missing `recordNature`. They are now marked `recordNature=PRUEBA` through Wix Data V2 partial patches (1 initial patch + 21 remaining patches).
+
+Post-write read-back: 22/22 exact test-client rows have `recordNature=PRUEBA`; 0 remain unmarked; collection row count remains 25. Only `recordNature` changed. No native booking, slot, payment, cash, fiscal, notification or customer fields changed. The other 3 CitasF2 rows were not patched.
+
+The two future Alisado F1/F2 pairs are among these exact test-client records and are now explicitly PRUEBA, but their native slots remain unchanged: F2 is still 55 minutes against the current 85-minute service definition. Wix Reschedule Booking V2 supports `participantNotification.notifyParticipants=false`, but the Booking Rescheduled event is still emitted. The current `events.js` handler marks a paired reschedule as `pairRepairRequired=true` and creates `DUAL_BOOKING_NATIVE_RESCHEDULE_MISMATCH`; therefore a direct one-phase REST reschedule was not executed. The controlled `rescheduleDualBookings` Velo webMethod uses the journal/lock protocol, but its interaction with the event handler must be validated in Wix Runtime before changing either phase. The available Wix connector does not invoke that Velo webMethod directly.
+
+No booking slot, participant notification, payment, cash, ledger or AEAT effect was performed in this annotation step.
