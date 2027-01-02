@@ -43,3 +43,12 @@ El widget muestra el código y el `traceId` disponibles, y no reintenta en bucle
 - No se cambia `Permissions.SiteMember`, `resolveTpvContext`, `requireStaffCollaboratorAccess`, los permisos de escritura ni las reglas fiscales.
 - La capa responsive adapta el contenido al viewport del iframe; no puede cambiar por sí sola el ancho/alto del elemento exterior que el Editor Classic almacena para escritorio y móvil.
 - Este cambio en Git no sincroniza el Editor Wix ni publica el Runtime. La validación final requiere probar el HTML Component en Preview y en el sitio publicado con una cuenta Staff vinculada y autorizada.
+
+
+## Adaptación visual modular tipo retail POS
+
+La capa CSS final de `#htmlTPV.txt` adopta una retícula modular inspirada en el proyecto de referencia [Interfaz de usuario para terminal de punto de venta (TPV), Domestika](https://www.domestika.org/es/projects/98659-interfaz-de-usuario-para-terminal-de-punto-de-venta-tpv): cabecera oscura, superficies gris claro, módulos compactos, catálogo central, operaciones en mosaico verde/rojo y teclado numérico táctil. Es una implementación propia de los principios de distribución, no una copia de recursos gráficos ni del código del autor.
+
+El cambio es CSS-only. Conserva íntegros DOM, IDs, atributos, handlers, bridge, mensajes, controladores, WebMethods y reglas de negocio. En escritorio amplio distribuye reservas, catálogo, operaciones, ticket y pago en una retícula de tres columnas; tablet y móvil vuelven al flujo adaptable en una o dos columnas. Las listas extensas mantienen scroll interno.
+
+**Validación:** el contrato estático comprueba el nuevo skin, breakpoints, IDs de cobro/cierre y ausencia de cambios en el destino seguro del bridge. Esto no acredita renderizado visual Runtime. El HTML Component debe sincronizarse manualmente en Wix Editor Classic y comprobarse en Preview a 1366×768 y 1100×640 antes de publicación.
