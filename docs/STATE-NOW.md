@@ -364,4 +364,17 @@ Este addendum prevalece únicamente para el estado GitHub/CI de este corte; no r
 
 **PR #2417:** permanece abierta; API de PR/patch devuelve 0 archivos mientras la rama tiene seis commits divergentes. No fusionar hasta reconciliar el diff. Informe completo: [auditoría profunda TPV y decisión E2E](audits/2027-01-02-tpv-deep-e2e-audit.md).
 
-**Esta sesión:** solo lectura externa y documentación versionada en rama aislada. Sin mutaciones Wix/CMS/M365, efectos económicos ni publicación.
+**Corte anterior a la revalidación LIVE:** solo lectura externa y documentación versionada en rama aislada, sin mutaciones Wix/CMS/M365 ni efectos económicos. La sesión de 2027-01-02 añade después dos PATCH condicionales y verificados a ServiciosCatalogo, documentados en `audits/2027-01-02-live-wix-mvp-readback.md`; no publica el sitio ni altera reservas/pagos.
+
+
+# LIVE WIX READBACK — 2027-01-02 · MVP correction and acceptance gates
+
+See [live Wix MVP readback](audits/2027-01-02-live-wix-mvp-readback.md) for exact evidence, conditional CMS corrections, the 24-pair validation, the two future bookings requiring owner decision, TPV zero-state and remaining release gates.
+
+**Current decision: RELEASE NO-GO.** The F1/F2 CMS/native duration drift for Alisado was corrected and all 24 dual catalogue contracts now pass. Two future Alisado bookings retain 55-minute F2 intervals while the service is now 85 minutes; the availability engine offers same-resource slots immediately after those old ends. Do not modify those bookings or send notifications without explicit owner approval. TPV Runtime E2E and the isolated test boundary remain unproven.
+
+**Ampliación de conciliación nativa:** el rango 2026-12-01 a 2027-01-31 contiene 40 reservas nativas: 20 CONFIRMED, 18 CANCELED y 2 CREATED. Quince no tienen proyección CitasF2 (13 canceladas y 2 CREATED); los dos CREATED son un candidato F1/F2 Balayage sin pairToken ni pedido eCommerce, pasado y no clasificable como prueba. No se cancelaron ni se backfillearon. `ComplementosCatalogo` tiene 71 IDs; 34 están referenciados por Bookings y 37 no, sin campo `active`; no se borraron. Wix Orders APPROVED del periodo consultado: 0, transacciones: 0.
+
+**Bloqueo financiero P0 revalidado:** las 19 reservas del issue #523 siguen `CANCELED/PAID`, sin proyección CitasF2 y con 19 alertas abiertas. Se identifican 6 pedidos eCommerce relacionados: 5 PAID y 1 FULLY_REFUNDED; #10032/#10033 son QA sintéticos confirmados, los otros 4 pedidos y 13 reservas sin pedido siguen sin clasificación financiera. No se generaron movimientos ni asientos. Los controles PENDING_RECOVERY ya no aparecen (0); 5 compensaciones figuran COMPLETED. Mantener el bloqueo hasta contrastar fondos con proveedor/banco/caja.
+
+**Automatizaciones:** 166 inventariadas; 7 activas verificadas individualmente, todas preinstaladas con `disableStatusChange=true` y acciones de email/notificación. No se desactivaron ni dispararon. Impiden pruebas E2E que puedan emitir comunicaciones.
