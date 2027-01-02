@@ -233,3 +233,41 @@ test("Preview navigation keeps the TPV candidate from the failed lookup snapshot
     assert.equal(hasPreviewCandidateLabel(failureSnapshot, "Más..."), true);
     assert.equal(hasPreviewCandidateLabel({ frames: [] }, "TPV"), false);
 });
+
+
+test("Wix Preview retries a visible TPV candidate before considering Más", async () => {
+    const calls = [];
+    const expectedFrame = {};
+    let visibleChecks = 0;
+    const result = await navigateExternalPreviewToTpv({
+        targetPage: {},
+        clickPreviewText: async (_page, _pattern, label, timeout) => {
+            calls.push({ label, timeout });
+            if (calls.length === 1) throw missingItem("TPV");
+            assert.equal(label, "TPV");
+        },
+        isDirectItemVisible: async () => { visibleChecks += 1; return true; },
+        waitForTpvFrame: async () => expectedFrame,
+    });
+    assert.deepEqual(calls, [
+        { label: "TPV", timeout: 2500 },
+        { label: "TPV", timeout: 10000 },
+    ]);
+    assert.equal(visibleChecks, 1);
+    assert.equal(result, expectedFrame);
+});
+
+test("Wix Preview keeps authentication failures strict and never falls back to Más", async () => {
+    const authError = Object.assign(new Error("WIX_PREVIEW_AUTH_REQUIRED"), {
+        code: "WIX_PREVIEW_AUTH_REQUIRED",
+        label: "TPV",
+    });
+    const calls = [];
+    await assert.rejects(() => navigateExternalPreviewToTpv({
+        targetPage: {},
+        clickPreviewText: async (_page, _pattern, label) => { calls.push(label); throw authError; },
+        isDirectItemVisible: async () => true,
+        waitForTpvFrame: async () => ({}),
+    }), (error) => error === authError);
+    assert.deepEqual(calls, ["TPV"]);
+});
