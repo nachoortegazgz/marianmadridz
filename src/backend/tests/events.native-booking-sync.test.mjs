@@ -1816,3 +1816,152 @@ test("EVENT-PAYMENT-16 manual Cash and Other Payment Method labels never become 
     assert.equal(alert.payload?.data?.reasonCode, "ORDER_ONLINE_MANUAL_TENDER_LABEL_CONFLICT");
   }
 });
+
+
+test("EVENT-BOOKING-RESCHEDULE-05 controlled dual-reschedule journal suppresses the native mismatch alert", async () => {
+  wixDataMock._reset();
+  wixDataMock._store.set("CitasF2", [
+    seedCita({
+      revision: 3,
+      paymentStatus: "PAID",
+      bookingStatus: "CONFIRMED",
+      meta: { pairToken: PAIR_TOKEN, customSaga: true },
+    }),
+    seedCita({
+      _id: "cita-row-f2",
+      bookingId: F2_BOOKING_ID,
+      bookingType: "DUAL_F2",
+      revision: 3,
+      paymentStatus: "PAID",
+      bookingStatus: "CONFIRMED",
+      meta: { pairToken: PAIR_TOKEN, customSaga: true, linkedF1BookingId: BOOKING_ID },
+    }),
+  ]);
+  wixDataMock._store.set("ControlOperativo", [{
+    _id: "dual-reschedule-journal-active",
+    controlType: IC.CONTROL_TYPE.SYSTEM_FLAG,
+    eventType: "DUAL_RESCHEDULE_JOURNAL",
+    status: "OPEN",
+    payload: {
+      operationType: "DUAL_RESCHEDULE",
+      pairToken: PAIR_TOKEN,
+      f1BookingId: BOOKING_ID,
+      f2BookingId: F2_BOOKING_ID,
+      status: "F1_IN_PROGRESS",
+    },
+  }]);
+
+  const result = await events.wixBookings_onBookingRescheduled({
+    metadata: { id: "controlled-dual-reschedule-event-05" },
+    data: {
+      booking: {
+        id: BOOKING_ID,
+        _id: BOOKING_ID,
+        revision: 4,
+        startDate: "2026-11-10T11:00:00",
+        endDate: "2026-11-10T11:30:00",
+        bookedEntity: {
+          slot: {
+            serviceId: SERVICE_ID,
+            scheduleId: SCHEDULE_ID,
+            startDate: "2026-11-10T11:00:00",
+            endDate: "2026-11-10T11:30:00",
+            resource: { id: RESOURCE_ID, scheduleId: SCHEDULE_ID },
+          },
+        },
+      },
+    },
+  });
+
+  assert.equal(result.status, "OK", JSON.stringify(result));
+  assert.equal(result.pairRepairRequired, false);
+  assert.equal(result.controlledDualReschedule, true);
+  assert.equal(result.dualRescheduleJournalId, "dual-reschedule-journal-active");
+  const alerts = (wixDataMock._store.get("ControlOperativo") || []).filter(
+    row => row.eventType === "DUAL_BOOKING_NATIVE_RESCHEDULE_MISMATCH"
+  );
+  assert.equal(alerts.length, 0);
+  const f1 = (wixDataMock._store.get("CitasF2") || []).find(row => row.bookingId === BOOKING_ID);
+  assert.equal(f1.revision, 4);
+});
+
+test("EVENT-BOOKING-RESCHEDULE-06 completed dual-reschedule journal suppresses only its exact slot", async () => {
+  const seedPair = () => [
+    seedCita({
+      revision: 3,
+      paymentStatus: "PAID",
+      bookingStatus: "CONFIRMED",
+      meta: { pairToken: PAIR_TOKEN, customSaga: true },
+    }),
+    seedCita({
+      _id: "cita-row-f2",
+      bookingId: F2_BOOKING_ID,
+      bookingType: "DUAL_F2",
+      revision: 3,
+      paymentStatus: "PAID",
+      bookingStatus: "CONFIRMED",
+      meta: { pairToken: PAIR_TOKEN, customSaga: true, linkedF1BookingId: BOOKING_ID },
+    }),
+  ];
+  const completedJournal = {
+    _id: "dual-reschedule-journal-completed",
+    controlType: IC.CONTROL_TYPE.SYSTEM_FLAG,
+    eventType: "DUAL_RESCHEDULE_JOURNAL",
+    status: "OPEN",
+    payload: {
+      operationType: "DUAL_RESCHEDULE",
+      pairToken: PAIR_TOKEN,
+      f1BookingId: BOOKING_ID,
+      f2BookingId: F2_BOOKING_ID,
+      resourceId: RESOURCE_ID,
+      f1ServiceId: SERVICE_ID,
+      f2ServiceId: SERVICE_ID,
+      status: "COMPLETED",
+      result: {
+        f1: { bookingId: BOOKING_ID, slotStart: "2026-11-10T10:00:00.000Z", slotEnd: "2026-11-10T10:30:00.000Z" },
+        f2: { bookingId: F2_BOOKING_ID, slotStart: "2026-11-10T10:50:00.000Z", slotEnd: "2026-11-10T11:20:00.000Z" },
+      },
+    },
+  };
+
+  wixDataMock._reset();
+  wixDataMock._store.set("CitasF2", seedPair());
+  wixDataMock._store.set("ControlOperativo", [completedJournal]);
+  const matching = await events.wixBookings_onBookingRescheduled({
+    metadata: { id: "controlled-dual-reschedule-event-06a" },
+    data: {
+      booking: {
+        id: BOOKING_ID,
+        revision: 4,
+        startDate: "2026-11-10T11:00:00",
+        endDate: "2026-11-10T11:30:00",
+        bookedEntity: { slot: { serviceId: SERVICE_ID, scheduleId: SCHEDULE_ID, resource: { id: RESOURCE_ID, scheduleId: SCHEDULE_ID } } },
+      },
+    },
+  });
+  assert.equal(matching.controlledDualReschedule, true);
+  assert.equal((wixDataMock._store.get("ControlOperativo") || []).filter(
+    row => row.eventType === "DUAL_BOOKING_NATIVE_RESCHEDULE_MISMATCH"
+  ).length, 0);
+
+  wixDataMock._reset();
+  wixDataMock._store.set("CitasF2", seedPair());
+  wixDataMock._store.set("ControlOperativo", [completedJournal]);
+  const laterNativeChange = await events.wixBookings_onBookingRescheduled({
+    metadata: { id: "native-reschedule-after-completed-dual-event-06b" },
+    data: {
+      booking: {
+        id: BOOKING_ID,
+        revision: 4,
+        startDate: "2026-11-10T11:00:00",
+        endDate: "2026-11-10T11:30:00",
+        bookedEntity: { slot: { serviceId: SERVICE_ID, scheduleId: SCHEDULE_ID, resource: { id: "22222222-2222-4222-8222-222222222222", scheduleId: SCHEDULE_ID } } },
+      },
+    },
+  });
+  assert.equal(laterNativeChange.controlledDualReschedule, false);
+  assert.equal(laterNativeChange.pairRepairRequired, true);
+  assert.equal((wixDataMock._store.get("ControlOperativo") || []).filter(
+    row => row.eventType === "DUAL_BOOKING_NATIVE_RESCHEDULE_MISMATCH"
+  ).length, 1);
+});
