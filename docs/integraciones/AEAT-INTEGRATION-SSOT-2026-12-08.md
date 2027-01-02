@@ -159,3 +159,35 @@ El inventario completo de valores PRUEBA y de datos reales a recopilar está en 
 - Se retira `LOCAL_FIXTURE/PRUEBA_ONLY` de `src/backend/aeatRecordBuilder.js`. El builder operativo solo admite `TEST_EXTERNAL` y exige snapshot fiscal canónico reconciliado, identidad fiscal y SIF válidos.
 - Se elimina `buildAeatLocalRemittanceXml` del backend. El XML golden de PRUEBA permanece como fixture estático de CI y sigue sujeto a validación XSD; no se genera ni se transmite desde el runtime.
 - La capacidad de remisión externa sigue fuera del MVP: no se habilita relay, firma, job, envío AEAT ni producción fiscal. Esta corrección elimina únicamente la rama local de desarrollo del código desplegable.
+
+
+---
+
+## 9. Addendum de vigencia normativa y plan oficial de pruebas — 2027-01-02
+
+Este addendum prevalece sobre cualquier fecha anterior del documento y remite al plan detallado [AEAT-PLAN-OFICIAL-PRUEBAS-2027-01-02.md](./AEAT-PLAN-OFICIAL-PRUEBAS-2027-01-02.md).
+
+### Calendario actualizado
+
+La FAQ oficial AEAT para desarrolladores, versión 1.4 de 14-12-2026, incorpora el RDL 43/2026 y sitúa el plazo de adaptación de los obligados tributarios del artículo 3.1 del RD 1007/2023 en el 06-10-2028, por remisión al plazo de 24 meses del RD 238/2026 y la entrada en vigor de la Orden HAC/1028/2026 el 06-10-2026. Quedan superadas las fechas 01-01-2027 / 01-07-2027 de versiones previas. La fecha y aplicabilidad concreta deben confirmarse con asesoría. El plazo para productores/comercializadores de SIF es un régimen separado y no se debe confundir con el calendario de usuarios.
+
+Fuentes:
+- [FAQ AEAT desarrolladores v1.4 (14-12-2026)](https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/FAQs-Desarrolladores.pdf)
+- [RDL 43/2026, BOE](https://www.boe.es/eli/es/rdl/2026/11/24/43)
+- [RD 238/2026, BOE](https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295)
+- [Orden HAC/1028/2026 — noticia AEAT y cómputo de plazos](https://www3.agenciatributaria.gob.es/Sede/todas-noticias/2026/octubre/7/solucion-publica-facturacion-electronica.html)
+
+### Herramientas oficiales y diferenciación de pruebas
+
+La AEAT publica WSDL/XSD de pruebas y producción separados. Para VERI*FACTU, el WSDL de pruebas es `https://prewww2.aeat.es/static_files/common/internet/dep/aplicaciones/es/aeat/tikeV1.0/cont/ws/SistemaFacturacion.wsdl`; sus puertos de prueba dirigen al SOAP `prewww1.aeat.es` (certificado de usuario) o `prewww10.aeat.es` (certificado de sello). Operaciones VERI*FACTU: `RegFactuSistemaFacturacion` y `ConsultaFactuSistemaFacturacion`. No confundir estos servicios con SPFE: el Portal de Pruebas Externas enlazado desde la sede presenta también servicios de Solución Pública de Facturación Electrónica B2B, que no acreditan por sí mismos pruebas VERI*FACTU.
+
+### Estado de implementación / frontera
+
+- El bundle oficial local continúa fijado como `AEAT-TikeV1.0` con digest `56D33F23B948216D3158ACC29F495EBE498747D9FAA4DC658E421EF0FDF40512`; requiere comparación periódica con el catálogo oficial vigente antes de cada campaña.
+- El validador offline, el builder XML, el builder SOAP, el QR URL builder y el gateway/worker constan en código; su presencia no acredita servicio desplegado, mTLS real, Wix Runtime ni aceptación AEAT.
+- `src/backend/internalConfig.js` en la base auditada mantiene `TEST_EXTERNAL`, `PRODUCTION_APPROVED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
+- El gateway README registra que Render no se desplegó por `need_payment_info`, que no se cargó certificado cliente, que no se probó mTLS, que las colecciones AEAT Wix no estaban disponibles en el corte documentado y que el cron permanece apagado.
+- Hay una discrepancia documental que requiere read-back actual: el dossier técnico aportado en esta conversación identifica 45 colecciones e incluye `AeatFiscalLedger`/`AeatFiscalOutbox`, mientras `services/aeat_gateway/README.md` describe una lectura anterior de 42 colecciones sin ellas. No crear colecciones ni ejecutar writers hasta resolverlo mediante API Wix actual, incluyendo revisión, campos, índices y permisos.
+- No se ejecutó remisión a AEAT, no se desplegó infraestructura, no se activó cron ni se modificó código AEAT en esta actualización documental.
+
+**Estado:** plan detallado integrado en la rama documental; campaña externa NOT RUN; Release fiscal NO-GO.
