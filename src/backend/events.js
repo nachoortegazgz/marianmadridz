@@ -1914,24 +1914,40 @@ async function _findControlledDualRescheduleJournal(
         if (!phase) continue;
 
         const status = _safeTrim(payload.status).toUpperCase();
-        if (CONTROLLED_DUAL_RESCHEDULE_ACTIVE_STATUSES.has(status)) return row;
-        if (status !== DUAL_RESCHEDULE_STATUS.COMPLETED) continue;
-
-        // A completed journal only suppresses a delayed event for the exact
-        // slot it committed. A later native reschedule must still raise an alert.
-        const expected = payload.result?.[phase] || {};
-        const expectedStart = _toDateSafe(expected.slotStart);
-        const expectedEnd = _toDateSafe(expected.slotEnd);
+        const targetStart = _toDateSafe(
+            phase === "f1" ? payload.targetF1Start : payload.targetF2Start
+        );
+        const targetEnd = _toDateSafe(
+            phase === "f1" ? payload.targetF1End : payload.targetF2End
+        );
         const expectedResourceId = _safeTrim(payload.resourceId);
         const expectedServiceId = _safeTrim(
             phase === "f1" ? payload.f1ServiceId : payload.f2ServiceId
         );
+        const targetMatches = Boolean(
+            targetStart && targetEnd &&
+            targetStart.getTime() === startDate.getTime() &&
+            targetEnd.getTime() === endDate.getTime() &&
+            expectedResourceId &&
+            expectedResourceId === _safeTrim(resourceId) &&
+            expectedServiceId &&
+            expectedServiceId === _safeTrim(serviceId)
+        );
+        if (!targetMatches) continue;
+
+        // Active journals must match the exact intended phase slot, resource
+        // and service. A completed journal additionally requires its committed
+        // result to match, so stale journals cannot suppress later native edits.
+        if (CONTROLLED_DUAL_RESCHEDULE_ACTIVE_STATUSES.has(status)) return row;
+        if (status !== DUAL_RESCHEDULE_STATUS.COMPLETED) continue;
+
+        const committed = payload.result?.[phase] || {};
+        const committedStart = _toDateSafe(committed.slotStart);
+        const committedEnd = _toDateSafe(committed.slotEnd);
         if (
-            expectedStart && expectedEnd &&
-            expectedStart.getTime() === startDate.getTime() &&
-            expectedEnd.getTime() === endDate.getTime() &&
-            (!expectedResourceId || expectedResourceId === _safeTrim(resourceId)) &&
-            (!expectedServiceId || expectedServiceId === _safeTrim(serviceId))
+            committedStart && committedEnd &&
+            committedStart.getTime() === startDate.getTime() &&
+            committedEnd.getTime() === endDate.getTime()
         ) return row;
     }
     return null;
