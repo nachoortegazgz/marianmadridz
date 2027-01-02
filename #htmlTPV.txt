@@ -56,6 +56,15 @@ body {
 .dot.ok { background: var(--ok); }
 .dot.error { background: var(--danger); }
 .session-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.session-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
+.session-actions .btn { min-height:42px; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.session-actions .operation-icon { width:18px; height:18px; flex:none; }
+.session-actions #openCash { min-width:150px; }
+@media (max-width:640px) {
+  .session-actions { width:100%; margin-left:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .session-actions .btn { min-width:0; width:100%; padding:9px 7px; font-size:12px; }
+  .session-actions #openCash { min-width:0; }
+}
 .session-bar .field { min-width: 180px; }
 .field {
   padding: 10px 12px;
@@ -2030,7 +2039,11 @@ body{background:#f7f6f3;color:#282522}
     <span id="operatorLabel" class="status">Operador: —</span>
     <span id="cashTime" class="status">Hora: —</span>
 
-    <button type="button" id="openCash" class="btn primary">Abrir caja</button>
+    <div class="session-actions" role="group" aria-label="Operaciones manuales de caja">
+      <button type="button" id="openCash" class="btn primary">Abrir caja</button>
+      <button type="button" id="ticketX" class="btn warning operation-tile close-action" aria-label="Control X" title="Control X · Consulta informativa"><svg class="operation-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 2 5-7"/><path d="M16 6h3v3"/></svg><span>Control X</span></button>
+      <button type="button" id="ticketZ" class="btn danger operation-tile close-action" aria-label="Cierre Z" title="Cierre Z · Cierre definitivo de sesión"><svg class="operation-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M6 6V4h12v2M7 6v14h10V6"/><path d="M10 11h4M10 15h4"/></svg><span>Cierre Z</span></button>
+    </div>
   </div>
 
   <!-- Contenido principal -->
@@ -2192,11 +2205,7 @@ body{background:#f7f6f3;color:#282522}
     </div>
   </div>
 
-  <!-- Barra inferior: Control X y Cierre Z -->
-  <div class="bottom-bar">
-    <button type="button" id="ticketX" class="btn warning operation-tile close-action" aria-label="Control X" title="Control X · Consulta informativa"><svg class="operation-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 2 5-7"/><path d="M16 6h3v3"/></svg><span class="sr-only">Control X</span></button>
-    <button type="button" id="ticketZ" class="btn danger operation-tile close-action" aria-label="Cierre Z" title="Cierre Z · Cierre definitivo de sesión"><svg class="operation-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M6 6V4h12v2M7 6v14h10V6"/><path d="M10 11h4M10 15h4"/></svg><span class="sr-only">Cierre Z</span></button>
-  </div>
+
 
 </div>
 
