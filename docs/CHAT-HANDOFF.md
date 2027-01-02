@@ -8,13 +8,13 @@
 - PR #2441 (handoff documental basado en el main anterior) queda supersedida por esta actualización basada en el main nuevo; no fusionar la rama antigua.
 - Post-merge CI de `main@5405216`: Backend offline quality gates run 53244087760 SUCCESS; Wix platform guards run 53244087818 SUCCESS.
 - Wix: Draft, Editor clásico, Velo activo; Bookings/Payments/Stores V3/Members/Invoices V1 instalados.
-- Riesgo de catálogo: dos PATCH condicionales CMS de Alisado F1/F2 se aplicaron bajo la afirmación previa de QA aislado; Draft no aísla CMS/Wix Apps. Requieren decisión del propietario sobre posible impacto LIVE; no revertir ni repetir sin autorización.
+- Riesgo de catálogo: dos PATCH CMS actualizaron la familia nueva Alisado para alinearla con Bookings F1 45/F2 85; la familia legacy sigue F1 45/F2 55 y también está alineada. Draft no aísla CMS/Wix Apps, por lo que los cambios pueden ser visibles en LIVE. Falta decisión del propietario sobre coexistencia de ambas ofertas; no revertir, ocultar ni repetir sin autorización.
 - CajaActual: 1 singleton CAJA_PRINCIPAL, CERRADA/ESTADO CERO (todos los importes, contadores y diferencia 0; INITIAL_STATE/NONE; sin cashMovementId). MovimientosCaja, TransaccionesTPV e HistoricoCierresZ: 0. Solo read-back; no prueba Runtime.
 - RELEASE NO-GO. Runtime/E2E y aislamiento de CMS no acreditados.
 
 ## Estado de pruebas y anotaciones
 - CitasF2: 22/25 filas de identidad de test exacta marcadas `recordNature=PRUEBA`; read-back 22/22 y total 25 conservado.
-- Dos parejas Alisado futuras están PRUEBA, pero F2 sigue en 55 min frente a 85 min catálogo. PR #2440 ya corrige la correlación de eventos con el journal y el destino exacto; no tocar slots hasta validar en Wix Runtime el método dual controlado, disponibilidad y persistencia de ambas fases.
+- Dos parejas Alisado futuras PRUEBA usan la familia nueva (F1 45/F2 85 en Bookings y CMS), pero sus reservas existentes conservan F1 50/55 y F2 55 min; F1.end→F2.start mantiene el gap de 20 min. PR #2440 corrige correlación de eventos con journal/destino exacto; no tocar slots hasta Runtime E2E y decisión del propietario sobre migrar reservas existentes.
 - 19 casos CANCELED/PAID sin proyección y 19 alertas OPEN; clasificación financiera pendiente. Coincidencia exacta de email con cuenta test: 15/19 alertas marcadas `payload.data.recordNature=PRUEBA` (read-back 15/15); 4 no-test sin marcar. El marcador no demuestra ausencia de fondos ni cierra alertas. Seis pedidos POS (5 PAID, 1 FULLY_REFUNDED), cuatro pedidos y 13 reservas sin pedido no clasificados. No inferir ni crear asientos.
 - Siete automatizaciones ACTIVE protegidas; dos alertas de privacidad SharePoint y dos alertas Z nocturnas abiertas.
 
