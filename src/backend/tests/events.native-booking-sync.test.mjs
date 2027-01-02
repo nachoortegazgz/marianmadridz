@@ -1811,6 +1811,8 @@ test("EVENT-PAYMENT-16 manual Cash and Other Payment Method labels never become 
     assert.equal(result.tenderReviewRequired, true);
     assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
     const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
-    assert.ok(controls.some(row => row.eventType === "ECOM_ORDER_TENDER_FISCAL_REVIEW_REQUIRED"));
+    const alert = controls.find(row => row.eventType === "ECOM_ORDER_TENDER_FISCAL_REVIEW_REQUIRED");
+    assert.ok(alert);
+    assert.equal(alert.payload?.data?.reasonCode, "ORDER_ONLINE_MANUAL_TENDER_LABEL_CONFLICT");
   }
 });
