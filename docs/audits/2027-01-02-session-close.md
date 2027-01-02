@@ -36,8 +36,8 @@ Reentrada desde chats del proyecto y sincronización F0 con GitHub y Wix. Se rev
 **MVP / RELEASE NO-GO.** Este cierre no declara el sitio operativo ni el TPV/Bookings funcional en Runtime. CI y anotaciones CMS documentadas no equivalen a aceptación E2E. No hay despliegue Wix en este cierre.
 
 ## Reentrada próxima sesión
-1. Consultar el run `53243622300` y confirmar conclusión sobre SHA `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
-2. Corregir PR #2439 y revalidar checks del SHA nuevo.
+1. Corregir PR #2440: correlación exacta de eventos para journals activos y test negativo de slot/recurso/servicio discrepante; revalidar checks del SHA final.
+2. Revalidar checks de PR #2441 sobre su último head y fusionar la documentación cuando estén verdes.
 3. Atacar P0 #525/#416/#290/#520 en modo read-only antes de cualquier mutación.
 4. Resolver aislamiento CMS y Runtime Preview autenticado antes de reservas o TPV write.
 
