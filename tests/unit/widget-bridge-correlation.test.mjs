@@ -60,3 +60,42 @@ for (const correlationField of ["messageId", "requestId"]) {
         bridge.destroy();
     });
 }
+
+
+test("widget bridge sanitizes dates and rejects functions before postMessage", () => {
+    const outbound = [];
+    const widget = {
+        onMessage() { return () => {}; },
+        postMessage(message) { outbound.push(message); },
+    };
+    const bridge = createWidgetBridge(widget, {
+        component: "serializableTest",
+        transport: "wix-html-component",
+    });
+    bridge.postMessage({ createdAt: new Date("2027-01-02T00:00:00.000Z") });
+    assert.equal(outbound.length, 1);
+    assert.equal(outbound[0].payload.createdAt, "2027-01-02T00:00:00.000Z");
+    assert.throws(
+        () => bridge.postMessage({ callback: () => "not cloneable" }),
+        { code: "WIDGET_MESSAGE_NOT_SERIALIZABLE" }
+    );
+    assert.equal(outbound.length, 1);
+    bridge.destroy();
+});
+
+test("widget bridge rejects cyclic payloads before invoking the transport", () => {
+    const outbound = [];
+    const widget = {
+        onMessage() { return () => {}; },
+        postMessage(message) { outbound.push(message); },
+    };
+    const bridge = createWidgetBridge(widget, {
+        component: "serializableTest",
+        transport: "wix-html-component",
+    });
+    const cyclic = {};
+    cyclic.self = cyclic;
+    assert.throws(() => bridge.postMessage(cyclic), { code: "WIDGET_MESSAGE_CIRCULAR_REFERENCE" });
+    assert.equal(outbound.length, 0);
+    bridge.destroy();
+});
