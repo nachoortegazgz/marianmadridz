@@ -4,9 +4,9 @@
 
 ## Reentrada y trabajo integrado
 - PR #2436 integrada: plan oficial de integración/pruebas VeriFactu; merge commit `ddbd835294bc29427eff9221aac675be4fe1e33e`. CI post-merge exacta: Documentation quality run [53243160101](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160101) SUCCESS; Backend offline quality gates run [53243160064](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243160064) SUCCESS.
-- PR #2438 integrada: evidencia de anotaciones QA y gate seguro de reschedule dual; merge commit actual `2f5e7b14923b5214f7e1799382093beaccdb6af0`. Documentation quality run [53243622381](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622381) SUCCESS. Backend offline quality gates run [53243622300](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622300) estaba IN_PROGRESS en el corte; no atribuir PASS hasta comprobar su conclusión.
-- PR #2439 permanece abierta: correlación de eventos de reschedule dual con journal. Sus checks del head `26e6d2ef0052708f0ae36deb5a867196617e8a5f` terminaron SUCCESS (Backend quality gates, platform-guards y Markdown local links), pero revisión detectó un defecto de lógica: un journal activo suprime el mismatch solo por pairToken/bookingId/estado, sin comparar el slot/recurso/servicio del evento con el destino previsto. Se dejó comentario de revisión; **NO MERGE** hasta validar la correlación activa contra targetF1/targetF2 y añadir test de evento discrepante.
-- No hay otras PR abiertas observadas en la lectura actual. PR #2439 es el único pendiente.
+- PR #2438 integrada: evidencia de anotaciones QA y gate seguro de reschedule dual; merge commit actual `2f5e7b14923b5214f7e1799382093beaccdb6af0`. Documentation quality run [53243622381](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622381) SUCCESS. Backend offline quality gates run [53243622300](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53243622300) SUCCESS, completado 2027-01-02 03:44:13Z sobre el SHA exacto `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
+- PR #2440 permanece abierta: correlación de eventos de reschedule dual con journal. Head `ba58b2624f4f5a46c659598555d694a02c3020fa`: platform-guards y Markdown local links SUCCESS; Backend quality gates IN_PROGRESS en la última lectura. La revisión detecta que un journal activo suprime mismatch solo por pairToken/bookingId/estado, sin comparar slot/recurso/servicio del evento con el destino previsto. Se añadió comentario técnico al PR; **NO MERGE** hasta correlacionar el objetivo exacto de la fase activa y añadir test negativo.
+- PR #2441 (este handoff documental) también está abierta; checks Backend quality gates IN_PROGRESS, platform-guards y Markdown local links SUCCESS sobre head `905cdfbb4aa7237a93899da194d8fd3b2db0ad8d`.
 
 ## Evidencia QA anotada en Wix
 - En `CitasF2`, 22 de 25 filas se vincularon al cliente de prueba por coincidencia exacta con el email de la reserva nativa; 22/22 quedaron marcadas `recordNature=PRUEBA`.
@@ -33,7 +33,7 @@
 6. Reconciliar inventario de colecciones Wix y contratos AEAT, sin crear duplicados; la discrepancia histórica 42/45 y schemas/permisos actuales debe cerrarse con read-back del tenant.
 7. Mantener el plan VeriFactu como NO-GO hasta asesoría fiscal/mapeo, infraestructura mTLS, certificado y autorización independiente para remisiones de prueba oficiales.
 
-**Evidencia de esta sesión:** [PR #2436](https://github.com/nachoortegazgz/marianmadridz/pull/2436) · [PR #2438](https://github.com/nachoortegazgz/marianmadridz/pull/2438) · [PR #2439](https://github.com/nachoortegazgz/marianmadridz/pull/2439).
+**Evidencia de esta sesión:** [PR #2436](https://github.com/nachoortegazgz/marianmadridz/pull/2436) · [PR #2438](https://github.com/nachoortegazgz/marianmadridz/pull/2438) · [PR #2440](https://github.com/nachoortegazgz/marianmadridz/pull/2440) · [PR #2441](https://github.com/nachoortegazgz/marianmadridz/pull/2441).
 
 ---
 
