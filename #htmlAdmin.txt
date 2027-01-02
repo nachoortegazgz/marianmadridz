@@ -117,6 +117,25 @@
     .coach-section-head p{margin-top:4px;color:var(--muted);font-size:12px}
     .coach-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
     .coach-kpi{padding:14px;border:1px solid var(--line);border-radius:11px;background:#fbfcfd}
+    .coach-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px}
+    .coach-info-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:15px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(160deg,#fff 0%,#faf9f6 100%)}
+    .coach-info-card .card-topline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .coach-info-card .card-tag{color:var(--accent-ink);font-size:9px;font-weight:900;letter-spacing:.08em}
+    .coach-info-card .card-state{padding:3px 7px;border-radius:999px;background:var(--warning-soft);color:#78531e;font-size:8px;font-weight:900;white-space:nowrap}
+    .coach-info-card h4{color:#293744;font-size:13px;line-height:1.35}
+    .coach-info-card p{color:var(--muted);font-size:11px;line-height:1.5}
+    .coach-info-card .card-benefit{margin-top:auto;padding-top:7px;border-top:1px solid var(--line);color:#34404d;font-size:10.5px;font-weight:700}
+    .coach-chart-card{margin-top:13px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfcfd}
+    .coach-chart-card h4{margin-bottom:4px;color:#293744;font-size:13px}
+    .coach-chart-card>p{margin-bottom:10px;color:var(--muted);font-size:10.5px}
+    .coach-chart-row{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;align-items:center;gap:9px;margin:9px 0;font-size:10px}
+    .coach-chart-row>span{color:var(--muted);font-weight:800}
+    .coach-chart-row>strong{text-align:right;color:#34404d;font-size:11px}
+    .coach-chart-track{height:12px;overflow:hidden;border-radius:999px;background:#e9edf0}
+    .coach-chart-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#9a7a4e,#d5bd98);transition:width .25s ease}
+    .coach-chart-fill.previous{background:#aeb8c2}
+    .coach-chart-foot{margin-top:8px;color:var(--muted);font-size:10px;line-height:1.45}
+    @media(max-width:480px){.coach-chart-row{grid-template-columns:82px minmax(0,1fr) 76px;gap:6px}.coach-chart-row>strong{font-size:10px}}
     .coach-kpi span{display:block;color:var(--muted);font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
     .coach-kpi strong{display:block;margin:7px 0 3px;color:#34404d;font-family:var(--font-serif);font-size:20px;font-weight:500}
     .coach-kpi small{display:block;color:var(--muted);font-size:10.5px;line-height:1.4}
@@ -311,6 +330,44 @@ body, body * {
           <article class="coach-kpi"><span>Tendencia</span><strong id="coachTrendValue">—</strong><small id="coachTrendNote">Comparación con los 30 días anteriores.</small></article>
         </div>
         <p class="coach-note" id="coachDataQuality">Consultando ventas TPV conciliadas. La rentabilidad, ocupación y devoluciones netas seguirán separadas hasta validar sus fuentes.</p>
+        <div class="coach-chart-card" id="coachSalesChart" aria-label="Comparación de ventas brutas de dos periodos de 30 días">
+          <h4>¿Estamos vendiendo más o menos?</h4>
+          <p>Compara las ventas TPV confirmadas de los últimos 30 días con los 30 días anteriores. No equivale al beneficio.</p>
+          <div class="coach-chart-row"><span>Periodo anterior</span><div class="coach-chart-track"><div class="coach-chart-fill previous" id="coachSalesPreviousBar"></div></div><strong id="coachSalesPreviousValue">—</strong></div>
+          <div class="coach-chart-row"><span>Últimos 30 días</span><div class="coach-chart-track"><div class="coach-chart-fill" id="coachSalesCurrentBar"></div></div><strong id="coachSalesCurrentValue">—</strong></div>
+          <p class="coach-chart-foot" id="coachSalesChartNote">La gráfica aparecerá cuando el backend confirme ambos periodos completos.</p>
+        </div>
+      </section>
+
+      <section class="coach-section" id="coachTops">
+        <div class="coach-section-head"><div><h3>Los TOPS que harán crecer el salón</h3><p>Rankings que queremos convertir en decisiones. Solo aparecerán posiciones reales cuando la fuente esté completa y conciliada.</p></div><span class="badge">Datos del negocio</span></div>
+        <div class="coach-card-grid">
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">TOP SERVICIOS</span><span class="card-state">FUENTE PENDIENTE</span></div><h4>¿Qué servicios se venden más?</h4><p>Ordenaremos los servicios por ventas completadas, no por el precio que aparece en el catálogo.</p><div class="card-benefit">Beneficio: enfocar agenda, promoción y formación en la demanda real.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">TOP CLIENTELA</span><span class="card-state">FUENTE PENDIENTE</span></div><h4>¿Qué clientas vuelven?</h4><p>Mediremos recurrencia y frecuencia con datos agregados, sin mostrar nombres ni datos personales.</p><div class="card-benefit">Beneficio: mejorar fidelización y recuperar visitas.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">TOP PRODUCTOS</span><span class="card-state">FUENTE PENDIENTE</span></div><h4>¿Qué productos tienen más salida?</h4><p>Separaremos unidades vendidas, importe y margen cuando exista coste de compra validado.</p><div class="card-benefit">Beneficio: comprar mejor y reducir stock inmovilizado.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">TOP HORARIOS</span><span class="card-state">FUENTE PENDIENTE</span></div><h4>¿Cuándo hay más demanda?</h4><p>Compararemos reservas F1 válidas con la capacidad realmente disponible.</p><div class="card-benefit">Beneficio: organizar turnos y reducir huecos improductivos.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">TOP CAMPAÑAS</span><span class="card-state">SIN ATRIBUCIÓN</span></div><h4>¿Qué campaña consigue reservas?</h4><p>Relacionaremos origen, consultas, reservas y ventas antes de atribuir resultados a una campaña.</p><div class="card-benefit">Beneficio: invertir en acciones que atraen clientela rentable.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">TOP OPORTUNIDADES</span><span class="card-state">ANÁLISIS PENDIENTE</span></div><h4>¿Dónde está la mejora más sencilla?</h4><p>Priorizaremos oportunidades por evidencia, impacto posible, coste y esfuerzo.</p><div class="card-benefit">Beneficio: actuar primero donde más compensa.</div></article>
+        </div>
+      </section>
+
+      <section class="coach-section" id="coachFinance">
+        <div class="coach-section-head"><div><h3>Finanzas sin complicaciones</h3><p>Aprende a distinguir ventas, cobros, caja, costes y beneficio.</p></div><span class="badge">Escuela financiera</span></div>
+        <div class="coach-card-grid">
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">MARGEN</span><span class="card-state">NO CALCULABLE</span></div><h4>¿Cuánto queda de cada servicio?</h4><p>Ingresos menos productos, consumibles y otros costes variables atribuibles. Faltan costes validados.</p><div class="card-benefit">Beneficio: identificar servicios que aportan más contribución.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">PUNTO DE EQUILIBRIO</span><span class="card-state">NO CALCULABLE</span></div><h4>¿Cuánto hay que vender para cubrir gastos?</h4><p>Necesita gastos fijos y margen de contribución. No se estimará con datos incompletos.</p><div class="card-benefit">Beneficio: conocer el mínimo de ventas necesario.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">TESORERÍA</span><span class="card-state">FUENTES POR UNIR</span></div><h4>¿Hay dinero disponible para pagar?</h4><p>Separa saldo de caja, cobros pendientes, pagos y obligaciones futuras.</p><div class="card-benefit">Beneficio: anticipar tensiones de liquidez.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">RENTABILIDAD POR HORA</span><span class="card-state">NO CALCULABLE</span></div><h4>¿Qué aporta cada hora de trabajo?</h4><p>Requiere costes laborales y horas efectivamente trabajadas, no solo duración teórica.</p><div class="card-benefit">Beneficio: mejorar precios, agenda y capacidad.</div></article>
+        </div>
+      </section>
+
+      <section class="coach-section" id="coachMarketing">
+        <div class="coach-section-head"><div><h3>Marketing que se puede medir</h3><p>No basta con tener visitas o seguidores: queremos saber qué genera consultas y reservas.</p></div><span class="badge">Crecimiento</span></div>
+        <div class="coach-card-grid">
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">EMBUDO</span><span class="card-state">TRAZABILIDAD PENDIENTE</span></div><h4>De visita web a reserva</h4><p>Mediremos visitas, consultas, inicio de reserva y reserva completada con ventanas comparables.</p><div class="card-benefit">Beneficio: localizar dónde se pierden posibles clientas.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">COSTE POR CLIENTE</span><span class="card-state">NO CALCULABLE</span></div><h4>¿Cuánto cuesta captar una clienta?</h4><p>Necesita inversión de campaña y nuevas clientas atribuidas con criterios consistentes.</p><div class="card-benefit">Beneficio: controlar el coste de captación.</div></article>
+          <article class="coach-info-card"><div class="card-topline"><span class="card-tag">REPUTACIÓN LOCAL</span><span class="card-state">FUENTE PENDIENTE</span></div><h4>¿Qué dicen las clientas?</h4><p>Seguiremos reseñas, valoración y temas repetidos sin publicar respuestas automáticamente.</p><div class="card-benefit">Beneficio: mejorar confianza y experiencia de servicio.</div></article>
+        </div>
       </section>
 
       <div class="coach-columns">
@@ -356,14 +413,13 @@ body, body * {
           <div class="coach-section-head">
             <div><h3>Aprende en 5 minutos</h3><p>Conceptos de gestión explicados con ejemplos sencillos.</p></div>
           </div>
-          <div class="coach-learning">
-            <article class="coach-learning-card">
-              <span class="tag">Gestión comercial</span>
-              <h4>¿Qué es el ticket medio?</h4>
-              <p>Es el importe medio de cada venta completada. Ayuda a entender cuánto compra cada cliente en una visita; no mide por sí solo el beneficio.</p>
-              <p><strong>Fórmula:</strong> ventas confirmadas ÷ número de tickets confirmados.</p>
-              <ul><li>Ejemplo didáctico: 1.200 € en 30 tickets = 40 € por ticket.</li><li>Para mejorarlo, primero identifica qué servicios complementarios aportan valor real.</li></ul>
-            </article>
+          <div class="coach-card-grid">
+            <article class="coach-learning-card"><span class="tag">01 · VENTAS</span><h4>Ticket medio</h4><p>Es lo que se vende, de media, en cada ticket. No es el beneficio.</p><p><strong>Fórmula:</strong> ventas confirmadas ÷ tickets confirmados.</p><ul><li>Ejemplo: 1.200 € ÷ 30 tickets = 40 €.</li><li>Decisión: revisar servicios complementarios útiles, sin forzar ventas.</li></ul></article>
+            <article class="coach-learning-card"><span class="tag">02 · FINANZAS</span><h4>Ventas no son beneficio</h4><p>La venta es el importe vendido. El beneficio aparece después de descontar todos los costes e impuestos aplicables.</p><ul><li>Ejemplo: vender 100 € no significa ganar 100 €.</li><li>Decisión: conocer costes antes de cambiar precios.</li></ul></article>
+            <article class="coach-learning-card"><span class="tag">03 · AGENDA</span><h4>Ocupación</h4><p>Indica qué parte de las horas disponibles se ha reservado. Una agenda llena no siempre es rentable.</p><ul><li>Fórmula: minutos reservados ÷ minutos ofertados.</li><li>Decisión: detectar horas valle y ajustar disponibilidad.</li></ul></article>
+            <article class="coach-learning-card"><span class="tag">04 · CLIENTES</span><h4>Recurrencia</h4><p>Mide cuántas clientas vuelven dentro de un periodo definido.</p><ul><li>Ejemplo: volver a reservar tras una visita.</li><li>Decisión: mejorar seguimiento y experiencia, respetando preferencias.</li></ul></article>
+            <article class="coach-learning-card"><span class="tag">05 · MARKETING</span><h4>Conversión</h4><p>Es el porcentaje de personas que completan la acción que buscamos, como reservar.</p><ul><li>Fórmula: reservas ÷ visitas o consultas elegibles.</li><li>Decisión: mejorar la página o el proceso donde se pierden reservas.</li></ul></article>
+            <article class="coach-learning-card"><span class="tag">06 · CAJA</span><h4>Caja no es rentabilidad</h4><p>La caja refleja dinero disponible en un momento. No sustituye una cuenta de resultados.</p><ul><li>Decisión: separar cobros, ventas, gastos y obligaciones.</li><li>Evita gastar dinero que corresponde a pagos futuros.</li></ul></article>
           </div>
         </section>
 
@@ -911,6 +967,31 @@ body, body * {
         });
       }
 
+      function renderCoachSalesChart(data) {
+        const previous = data?.previous || {};
+        const current = data?.current || {};
+        const previousMinor = Number(previous.grossSalesMinor);
+        const currentMinor = Number(current.grossSalesMinor);
+        const valid = Number.isSafeInteger(previousMinor) && previousMinor >= 0 &&
+          Number.isSafeInteger(currentMinor) && currentMinor >= 0;
+        const previousBar = $('coachSalesPreviousBar');
+        const currentBar = $('coachSalesCurrentBar');
+        if (!valid) {
+          previousBar.style.width = '0%';
+          currentBar.style.width = '0%';
+          $('coachSalesPreviousValue').textContent = '—';
+          $('coachSalesCurrentValue').textContent = '—';
+          $('coachSalesChartNote').textContent = 'No hay dos periodos completos y comparables para construir la gráfica.';
+          return;
+        }
+        const maximum = Math.max(previousMinor, currentMinor, 1);
+        previousBar.style.width = String(Math.max(0, Math.min(100, previousMinor / maximum * 100))) + '%';
+        currentBar.style.width = String(Math.max(0, Math.min(100, currentMinor / maximum * 100))) + '%';
+        $('coachSalesPreviousValue').textContent = money(previousMinor / 100);
+        $('coachSalesCurrentValue').textContent = money(currentMinor / 100);
+        $('coachSalesChartNote').textContent = 'Importes brutos TPV confirmados. No descuentan devoluciones ni incluyen reservas online o pedidos ajenos al TPV.';
+      }
+
       function renderCoachOverview(data) {
         const current = data?.current || {};
         if (data?.status !== 'AVAILABLE' ||
@@ -921,8 +1002,10 @@ body, body * {
           coachAverageValue.textContent = '—';
           coachTrendValue.textContent = '—';
           coachDataQuality.textContent = 'El backend no ha confirmado una lectura completa. No se muestran cifras parciales.';
+          renderCoachSalesChart(null);
           return;
         }
+        renderCoachSalesChart(data);
         coachRevenueValue.textContent = money(Number(current.grossSalesMinor) / 100);
         coachTicketsValue.textContent = String(current.ticketCount);
         coachAverageValue.textContent = current.averageTicketMinor == null
