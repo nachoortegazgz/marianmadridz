@@ -1,3 +1,15 @@
+# Addendum de sesión — Business Coach educativo · 2027-01-02
+
+- `main` HEAD verificado: `77133db7fb441777e14aa6a64f5a146a7dd45635` (PR #2444, squash merge).
+- PR #2444: `feat(coach): add beginner-friendly business insight cards`, integrada. PR #2443 cerrada como supersedida tras actualizar la base a `main` actual.
+- Cambios: tarjetas TOPS, finanzas, marketing, gráfica de comparación de ventas TPV, seis lecciones CEO para nivel principiante y test de contrato HTML.
+- CI de PR #2444 sobre head `eb1ffc361d6311b3bf67d8e64fefeb229fbe2352`: Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, tests cambiados, SDK Wix y ESLint); Wix platform guards SUCCESS; Documentation quality SUCCESS.
+- CI post-merge en `main@77133db7...`: Backend offline, Wix platform guards y Documentation quality iniciados; resultados post-merge aún pendientes en este corte.
+- Alcance tenant: Wix sigue Draft. No se sincronizó ni publicó `#htmlAdmin.txt` en Editor Wix; Runtime/Preview NOT RUN. No hubo escrituras CMS, reservas, caja, pagos, campañas, notificaciones, automatizaciones, SharePoint ni AEAT.
+- Los rankings de servicios, clientela, productos, horarios y campañas siguen pendientes de lectores fiables. Margen, beneficio, punto muerto, CAC y ROI siguen no calculables hasta validar costes, gastos y atribución.
+- Próximo paso: cerrar verificación CI post-merge y planificar lectores de reporting Bookings V2, clientela agregada, líneas de venta/producto, costes y atribución; no habilitar cifras que carezcan de fuente y cobertura.
+
+---
 # CORTE VIGENTE — 2027-01-02 · main 5405216
 
 **HEAD verificado:** `main@54052160a78ddb64f024eb9a4a11af15e9fcf110` (PR #2440 integrada). Este encabezado prevalece sobre todos los cortes históricos que siguen debajo.
