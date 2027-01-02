@@ -4180,10 +4180,17 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
     const eventId = _safeTrim(eventPayload?.metadata?.id || "");
     if (!eventId) throw new Error("WIX_EVENT_METADATA_ID_REQUIRED");
     const traceId = makeTraceId("webhook-claim");
+    const order = _getNativeWixOrder(eventPayload) || {};
+    const booking = eventPayload?.data?.booking || eventPayload?.entity || {};
+    const relatedEntityIds = {
+        orderId: _safeTrim(order?._id || order?.id) || null,
+        bookingId: _safeTrim(booking?._id || booking?.id) || null,
+    };
     return runWithWebhookEventClaim({
         eventId,
         eventType,
         traceId,
+        relatedEntityIds,
         handler: async () => {
             const result = await handler(eventPayload);
 
