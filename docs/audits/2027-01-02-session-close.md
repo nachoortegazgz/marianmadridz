@@ -7,14 +7,14 @@ Reentrada desde chats del proyecto y sincronización F0 con GitHub y Wix. Se rev
 - Main al cierre de esta auditoría: `54052160a78ddb64f024eb9a4a11af15e9fcf110`.
 - PR #2436 integrada con plan oficial AEAT/VeriFactu. Post-merge Backend offline y Documentation quality SUCCESS en SHA `ddbd835294bc29427eff9221aac675be4fe1e33e`.
 - PR #2438 integrada con evidencia de anotaciones QA y gate de reschedule dual. Documentation quality SUCCESS en SHA `2f5e7b14923b5214f7e1799382093beaccdb6af0`; Backend offline run `53243622300` terminó SUCCESS sobre el SHA exacto `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
-- PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Checks sobre el head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`: Backend quality gates, Wix platform guards y Markdown local links SUCCESS. La corrección correlaciona target start/end, recurso y servicio de fase en journals activos/completados, con pruebas negativas y cobertura de offsets Europe/Madrid. Post-merge CI de `main@5405216` sigue pendiente de confirmación.
+- PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Checks de su head: Backend 53243942635, Wix platform guards 53243942630 y Documentation 53243942629 SUCCESS. Post-merge main: Backend run 53244087760 SUCCESS; Wix platform guards run 53244087818 SUCCESS.
 - Wix GetSiteContext: Draft, Editor clásico, Velo activo; Bookings, Payments, Stores Catalog V3, Members Area e Invoices V1.
 - Evidencia documental de CitasF2: 22/25 filas coincidentes por identidad nativa exacta marcadas PRUEBA, read-back 22/22, total 25; 3 filas no modificadas.
 - Dos parejas futuras de Alisado continúan con F2 de 55 min, frente a 85 min del catálogo. No se modificaron reservas.
 - Se mantienen 19 excepciones CANCELED/PAID sin proyección, 19 alertas OPEN; 7 automatizaciones ACTIVE; 2 alertas de privacidad SharePoint y 2 alertas Z abiertas.
 
 ## Hallazgos / deuda
-1. Correlación de reschedule: PR #2440 requiere comprobar destino por fase, recurso y servicio para journals activos, más test negativo.
+1. Correlación de reschedule: corregida e integrada en PR #2440; CI de su head y CI post-merge de main SUCCESS. Runtime Wix sigue sin ejecutarse.
 2. Operaciones financieras históricas: faltan clasificación y conciliación para órdenes y reservas no correlacionadas; no inventar ledger ni canal.
 3. Caja: siguen abiertos P0 de CAS/singleton y compensaciones (#525, #416).
 4. Webhooks/automatizaciones: claims atómicos y contención/run history (#290, #520).
@@ -31,14 +31,14 @@ Reentrada desde chats del proyecto y sincronización F0 con GitHub y Wix. Se rev
 - [x] Backend offline post-merge de #2438 confirmado SUCCESS en run `53243622300` sobre SHA exacto.
 - [x] Defecto de correlación de journal activo corregido en PR #2440; tres checks SUCCESS sobre head final.
 - [x] PR #2440 fusionada en `main@5405216`.
-- [ ] CI post-merge de `main@5405216` confirmada.
+- [x] CI post-merge de `main@5405216` confirmada: Backend 53244087760 y Wix platform guards 53244087818 SUCCESS.
 - [ ] Runtime/E2E, conciliación financiera y aceptación operativa completadas.
 
 ## Decisión
 **MVP / RELEASE NO-GO.** Este cierre no declara el sitio operativo ni el TPV/Bookings funcional en Runtime. CI y anotaciones CMS documentadas no equivalen a aceptación E2E. No hay despliegue Wix en este cierre.
 
 ## Reentrada próxima sesión
-1. Confirmar CI post-merge de `main@54052160a78ddb64f024eb9a4a11af15e9fcf110`.
+1. Continuar con P0 #525/#416/#523/#290/#520 en modo read-only; resolver aislamiento Wix y Runtime Preview autenticado antes de cualquier E2E de escritura.
 2. Completar y fusionar el handoff documental desde la base actualizada.
 3. Atacar P0 #525/#416/#290/#520 en modo read-only antes de cualquier mutación.
 4. Resolver aislamiento CMS y Runtime Preview autenticado antes de reservas o TPV write.
