@@ -12,7 +12,7 @@
 
 ## Estado de pruebas y anotaciones
 - CitasF2: 22/25 filas de identidad de test exacta marcadas `recordNature=PRUEBA`; read-back 22/22 y total 25 conservado.
-- Dos parejas Alisado futuras están PRUEBA, pero F2 sigue en 55 min frente a 85 min catálogo. No tocar slots hasta validar método dual controlado y evento correlacionado.
+- Dos parejas Alisado futuras están PRUEBA, pero F2 sigue en 55 min frente a 85 min catálogo. PR #2440 ya corrige la correlación de eventos con el journal y el destino exacto; no tocar slots hasta validar en Wix Runtime el método dual controlado, disponibilidad y persistencia de ambas fases.
 - 19 casos CANCELED/PAID sin proyección y 19 alertas OPEN; clasificación financiera pendiente. Coincidencia exacta de email con cuenta test: 15/19 alertas marcadas `payload.data.recordNature=PRUEBA` (read-back 15/15); 4 no-test sin marcar. El marcador no demuestra ausencia de fondos ni cierra alertas. Seis pedidos POS (5 PAID, 1 FULLY_REFUNDED), cuatro pedidos y 13 reservas sin pedido no clasificados. No inferir ni crear asientos.
 - Siete automatizaciones ACTIVE protegidas; dos alertas de privacidad SharePoint y dos alertas Z nocturnas abiertas.
 
