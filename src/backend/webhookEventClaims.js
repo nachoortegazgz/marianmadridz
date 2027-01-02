@@ -28,7 +28,7 @@ const MAX_EVENT_ID_LENGTH = 512;
 function normalizeRelatedEntityIds(value = {}) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return {};
     const normalized = {};
-    for (const field of ["bookingId", "orderId"]) {
+    for (const field of ["bookingId", "orderId", "entityId"]) {
         const id = String(value[field] ?? "").trim().slice(0, 128);
         if (id && !/^(?:unknown|null|undefined)$/i.test(id)) normalized[field] = id;
     }
@@ -116,7 +116,7 @@ export async function acquireWebhookEventClaim({
         version: 1,
         attempts: 1,
         expiresAt,
-        payload: { eventType: type, ...safeRelatedEntityIds },
+        payload: { eventType: type, receivedAt: clock, ...safeRelatedEntityIds },
     };
 
     try {
@@ -181,6 +181,7 @@ export async function acquireWebhookEventClaim({
         const attempts = previousAttempts + 1;
         const nextPayload = {
             ...(existing.payload || {}),
+            receivedAt: existing.payload?.receivedAt || clock,
             ...safeRelatedEntityIds,
         };
         const recovered = await compareAndSwap(previous, [
