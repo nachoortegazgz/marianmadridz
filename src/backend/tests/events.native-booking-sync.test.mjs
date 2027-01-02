@@ -1757,3 +1757,60 @@ test("EVENT-WEBHOOK-CLAIM-01 successful no-op eCommerce delivery still writes an
   );
 });
 
+
+
+test("EVENT-PAYMENT-16 manual Cash and Other Payment Method labels never become WIX_PAYMENTS when offlinePayment is false", async () => {
+  const labels = ["Cash", "Other Payment Method"];
+
+  for (const [index, label] of labels.entries()) {
+    wixDataMock._reset();
+    const orderId = "78787878-7878-4787-8787-78787878787" + index;
+    const eventId = "evt-online-manual-tender-label-016-" + index;
+    const order = {
+      _id: orderId,
+      paymentStatus: "PAID",
+      channelInfo: { type: "WEB" },
+      currency: "EUR",
+      priceSummary: { total: { amount: "45.50" }, totalPrice: { amount: "45.50" } },
+      lineItems: [{
+        catalogReference: {
+          appId: IC.WIX_CATALOG_APP_IDS.STORES,
+          catalogItemId: "89898989-8989-4898-8989-898989898989",
+        },
+        quantity: 1,
+        totalPriceAfterTax: { amount: "45.50" },
+      }],
+    };
+    activeOrder = order;
+    activeOrderTransactions = {
+      orderId,
+      payments: [{
+        id: "manual-labelled-online-payment-" + index,
+        status: "APPROVED",
+        amount: { amount: "45.50" },
+        regularPaymentDetails: {
+          offlinePayment: false,
+          paymentMethod: label,
+          paymentMethodName: {
+            siteLanguageName: label,
+            buyerLanguageName: label,
+          },
+          gatewayTransactionId: "gateway-manual-label-" + index,
+        },
+      }],
+      refunds: [],
+    };
+
+    const result = await events.wixEcom_onOrderPaymentStatusUpdated({
+      metadata: { id: eventId },
+      data: { order, previousPaymentStatus: "PARTIALLY_PAID" },
+    });
+
+    assert.equal(result.fiscalStatus, "MANUAL_REVIEW_REQUIRED");
+    assert.equal(result.automaticFiscalWrite, false);
+    assert.equal(result.tenderReviewRequired, true);
+    assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
+    const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
+    assert.ok(controls.some(row => row.eventType === "ECOM_ORDER_TENDER_FISCAL_REVIEW_REQUIRED"));
+  }
+});
