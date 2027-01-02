@@ -1848,7 +1848,7 @@ test("EVENT-BOOKING-RESCHEDULE-05 controlled dual-reschedule journal suppresses 
       f1BookingId: BOOKING_ID,
       f2BookingId: F2_BOOKING_ID,
       selectedResourceId: RESOURCE_ID,
-      targetF1: { serviceId: SERVICE_ID, localStartDate: "2026-11-10T11:00:00", localEndDate: "2026-11-10T11:30:00" },
+      targetF1: { serviceId: SERVICE_ID, localStartDate: "2026-11-10T11:00:00+01:00", localEndDate: "2026-11-10T11:30:00+01:00" },
       targetF2: { serviceId: SERVICE_ID, localStartDate: "2026-11-10T11:50:00", localEndDate: "2026-11-10T12:20:00" },
       status: "F1_IN_PROGRESS",
     },
