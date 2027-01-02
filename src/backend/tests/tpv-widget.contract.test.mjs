@@ -1168,7 +1168,11 @@ test("TPV operation controls use accessible icon tiles without changing their wi
         assert.match(button[0], /class="[^"]*operation-tile/);
         assert.match(button[0], /aria-label="[^"]+"/);
         assert.match(button[0], /<svg class="operation-icon"/);
-        assert.match(button[0], /<span class="sr-only">/);
+        if (id === "ticketX" || id === "ticketZ") {
+            assert.match(button[0], /<span>(?:Control X|Cierre Z)<\/span>/);
+        } else {
+            assert.match(button[0], /<span class="sr-only">/);
+        }
     }
     assert.match(html, /id="behance-retail-pos-layout"/);
     assert.match(html, /id="cashIn"[^>]*aria-label="Cobro por otro concepto/);
