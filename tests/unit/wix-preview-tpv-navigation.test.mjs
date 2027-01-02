@@ -96,7 +96,7 @@ test("Wix Preview TPV navigation does not hide ambiguous or unrelated navigation
         waitForTpvFrame: async () => ({}),
     }), (error) => error === unexpected);
 
-    assert.deepEqual(calls, ["TPV"]);
+    assert.deepEqual(calls, ["TPV", "TPV"]);
 });
 
 
