@@ -6,7 +6,7 @@
 - PR #2436 (plan oficial VeriFactu) y #2438 (evidencia QA PRUEBA / reschedule gate) integradas.
 - PR #2440 integrada por squash en `54052160a78ddb64f024eb9a4a11af15e9fcf110`. Checks sobre el head `fefe62d90b6e843fc7ff35e8dc0c9e6b5fae283a`: Backend quality gates, platform-guards y Markdown local links SUCCESS. Incluye correlación exacta del target F1/F2, recurso y servicio, pruebas positivas/negativas y normalización de offsets Europe/Madrid.
 - PR #2441 (handoff documental basado en el main anterior) queda supersedida por esta actualización basada en el main nuevo; no fusionar la rama antigua.
-- Post-merge CI de `main@5405216` aún debe revalidarse; no confundir los checks de PR con CI post-merge.
+- Post-merge CI de `main@5405216`: Backend offline quality gates run 53244087760 SUCCESS; Wix platform guards run 53244087818 SUCCESS.
 - Wix: Draft, Editor clásico, Velo activo; Bookings/Payments/Stores V3/Members/Invoices V1 instalados.
 - RELEASE NO-GO. Runtime/E2E y aislamiento de CMS no acreditados.
 
@@ -17,7 +17,7 @@
 - Siete automatizaciones ACTIVE protegidas; dos alertas de privacidad SharePoint y dos alertas Z nocturnas abiertas.
 
 ## Próxima acción concreta
-PR #2440 ya está integrada. Próxima acción: verificar CI post-merge de `main@54052160a78ddb64f024eb9a4a11af15e9fcf110`, fusionar este handoff documental y después continuar con P0 de caja/compensaciones/webhook/automatizaciones en modo read-only. Resolver aislamiento Wix antes de Runtime E2E.
+PR #2440 está integrada y la CI post-merge de main terminó SUCCESS. Próxima acción: fusionar este handoff documental cuando pasen sus tres checks y después continuar con P0 de caja/compensaciones/webhook/automatizaciones en modo read-only. Resolver aislamiento Wix antes de Runtime E2E.
 
 ## Prohibiciones vigentes
 No publicar Wix, no mutar reservas F1/F2 por separado, no ejecutar cobros/capturas/devoluciones, no alterar CajaActual/ledgers, no activar automatizaciones/jobs/notificaciones, no escribir SharePoint, no remitir AEAT. El plan VeriFactu permanece documental y fail-closed.
