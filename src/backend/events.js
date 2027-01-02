@@ -2142,15 +2142,6 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
                 if (alert.failed) {
                     throw new Error("DUAL_RESCHEDULE_REPAIR_ALERT_FAILED");
                 }
-            } else {
-                log.info("CONTROLLED_DUAL_RESCHEDULE_EVENT_RECONCILED", {
-                    bookingId,
-                    pairToken,
-                    journalId: controlledDualRescheduleJournal._id || null,
-                    journalStatus: controlledDualRescheduleJournal.payload?.status || null,
-                    eventId,
-                    traceId,
-                });
             }
         }
 
@@ -2167,14 +2158,20 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
             });
         }
 
-        log.warn("NATIVE_BOOKING_RESCHEDULED_RECONCILED", {
+        const logContext = {
             bookingId,
             pairToken: pairToken || null,
             pairRepairRequired,
             controlledDualReschedule: Boolean(controlledDualRescheduleJournal),
+            dualRescheduleJournalId: controlledDualRescheduleJournal?._id || null,
             eventId,
             traceId,
-        });
+        };
+        if (controlledDualRescheduleJournal) {
+            log.info("CONTROLLED_DUAL_RESCHEDULE_EVENT_RECONCILED", logContext);
+        } else {
+            log.warn("NATIVE_BOOKING_RESCHEDULED_RECONCILED", logContext);
+        }
         return {
             status: "OK",
             bookingId,
