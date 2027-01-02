@@ -270,11 +270,11 @@ test("TPV-09 persists three sequential tenders through the real WebMethod and cl
         // HistoricoCierresZ is legacy-only and its writer is denied by dataAccess policy.
         const physicalLedger = wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || [];
         const persistedTicketZ = physicalLedger.filter((row) =>
-            row.movementType === "TPV_TICKET_Z" && row.sessionId === sessionId
+            row.movementType === "TPV_TICKET_Z" && (row.payloadFiscal?.ledgerRecord?.sessionId || row.sessionId) === sessionId
         );
         assert.equal(persistedTicketZ.length, 1);
-        assert.equal(persistedTicketZ[0].closed, true);
-        assert.equal(persistedTicketZ[0].reportId, closeRecords[0].reportId);
+        assert.equal(persistedTicketZ[0].payloadFiscal?.ledgerRecord?.closed ?? persistedTicketZ[0].closed, true);
+        assert.equal(persistedTicketZ[0].payloadFiscal?.ledgerRecord?.reportId ?? persistedTicketZ[0].reportId, closeRecords[0].reportId);
         assert.equal(
             (wixDataMock._store.get(BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z) || []).length,
             0,
