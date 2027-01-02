@@ -1951,6 +1951,49 @@ body {
   }
 </style>
 
+<style id="mm-tpv-final-visual-system">
+:root{--bg:#f7f6f3;--surface:#fff;--line:#e6e2dc;--ink:#282522;--muted:#77716a;--brand:#b08d57;--mm-pos-accent:#b08d57;--mm-pos-accent-dark:#8d6c39}
+html,body,#tpvApp,#tpvApp *{font-family:"Avenir Next","Avenir","Avenir LT Std",Arial,sans-serif;font-weight:300}
+body{background:#f7f6f3;color:#282522}
+#tpvApp h1,#tpvApp h2,#tpvApp h3,#tpvApp .btn,#tpvApp .tabs button,#tpvApp .category-filter,#tpvApp .catalog-item-name,#tpvApp .price,#tpvApp .operation-tile{text-transform:uppercase;letter-spacing:.045em}
+#tpvApp h2{font-size:clamp(11px,1vw,14px);font-weight:400;letter-spacing:.12em;color:#65543e;border-bottom:1px solid #e8dfd1;padding-bottom:7px}
+#tpvApp .btn{font-size:11px;font-weight:400;border-radius:4px;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+#tpvApp .btn.primary{background:#b08d57;border-color:#967344;color:#fff}
+#tpvApp .btn.primary:hover:not(:disabled){background:#967344}
+#tpvApp .panel,#tpvApp .top,#tpvApp .bar{border-radius:5px;border-color:#e4ded5;box-shadow:0 2px 9px rgba(40,34,25,.045)}
+#tpvApp .field{font-family:"Avenir Next","Avenir",Arial,sans-serif;font-weight:300;border-radius:4px}
+#tpvApp .catalog-list{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:0;max-height:none;min-height:90px;overflow:auto;border-top:1px solid #e9e4dc}
+#tpvApp .catalog-item{width:100%;min-height:52px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;padding:8px 10px;border:0;border-bottom:1px solid #e9e4dc;border-radius:0;background:#fff;text-align:left;box-shadow:none}
+#tpvApp .catalog-item:hover{background:#f6f1e8;border-color:#d6c5a8;box-shadow:inset 3px 0 #b08d57}
+#tpvApp .catalog-item:focus-visible{outline:2px solid #b08d57;outline-offset:-2px}
+#tpvApp .catalog-item-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+#tpvApp .catalog-item-name{font-size:12px;line-height:1.3;font-weight:400;color:#302b25}
+#tpvApp .catalog-item .price{flex:0 0 auto;color:#967344;font-size:13px;font-weight:400;white-space:nowrap}
+#tpvApp .catalog-item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;color:#81796f;font-size:10px;line-height:1.35}
+#tpvApp .catalog-item-category{color:#967344;font-size:9px;letter-spacing:.08em}
+#tpvApp .catalog-item-description{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tpvApp .catalog-item-duration{white-space:nowrap}
+#tpvApp .catalog-search-label{font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:400;color:#71695f}
+#tpvApp .catalog-search-label .field{font-size:12px}
+#tpvApp .catalog-category-tree{max-height:58px;overflow:auto}
+#tpvApp .category-filter{font-size:9px;font-weight:400;text-transform:uppercase;letter-spacing:.045em;border-radius:3px;background:#f2eee8;border-color:#e1d8ca;color:#65543e}
+#tpvApp .category-filter.active{background:#b08d57;border-color:#967344;color:#fff}
+#tpvApp .operation-tile{background:#f2eee8;border-color:#ded5c8;color:#756044}
+#tpvApp .operation-tile:hover:not(:disabled){background:#e8dfd1;border-color:#b08d57;box-shadow:0 2px 7px rgba(50,40,25,.12);transform:translateY(-1px)}
+#tpvApp .operation-icon{width:21px;height:21px;stroke:currentColor}
+#tpvApp .numeric-pad-panel{background:#f2eee8;border-color:#ded5c8;border-radius:5px}
+#tpvApp .numeric-pad-heading h3{font-size:11px;font-weight:400;text-transform:uppercase;letter-spacing:.1em;color:#65543e}
+#tpvApp .numeric-key{border-radius:4px;font-family:"Avenir Next","Avenir",Arial,sans-serif;font-weight:300;background:#fff;border-color:#ded5c8;color:#302b25}
+#tpvApp .numeric-key:hover:not(:disabled){background:#e8dfd1;border-color:#b08d57;color:#302b25}
+#tpvApp .numeric-key-secondary{background:#e8dfd1}
+#tpvApp .numeric-key-clear{background:#f0e9df;color:#65543e}
+#tpvApp button[data-tpv-help="true"]{position:relative}
+#tpvApp button[data-tpv-help="true"]:hover::after,#tpvApp button[data-tpv-help="true"]:focus-visible::after{content:attr(aria-description);position:absolute;z-index:1000;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);width:max-content;max-width:min(260px,70vw);padding:7px 9px;border-radius:4px;background:#302b25;color:#fff;font:300 10px/1.35 "Avenir Next","Avenir",Arial,sans-serif;text-transform:none;letter-spacing:0;white-space:normal;box-shadow:0 3px 12px rgba(0,0,0,.18);pointer-events:none}
+#tpvApp button:disabled{opacity:.42;cursor:not-allowed}
+@media(min-width:800px) and (orientation:landscape){#tpvApp .catalog-list{flex:1 1 auto;min-height:0;max-height:none}#tpvApp .catalog-item{min-height:44px;padding:6px 9px}#tpvApp .catalog-item-name{font-size:11px}#tpvApp .catalog-item .price{font-size:12px}#tpvApp .catalog-item-meta{font-size:9px}}
+@media(prefers-reduced-motion:reduce){#tpvApp *,#tpvApp *::before,#tpvApp *::after{transition:none!important;animation:none!important}}
+</style>
+
 </head>
 <body>
 <div class="shell" id="tpvApp">
@@ -3559,13 +3602,39 @@ body {
       element.type = "button";
       element.className = "catalog-item";
       element.dataset.index = String(index);
+      const heading = document.createElement("span");
+      heading.className = "catalog-item-heading";
       const name = document.createElement("span");
+      name.className = "catalog-item-name";
       name.textContent = String(item.concepto || "Artículo");
       const price = document.createElement("span");
       price.className = "price";
       price.textContent = priceLabel;
-      element.setAttribute("aria-label", String(item.concepto || "Artículo") + " · " + priceLabel);
-      element.append(name, price);
+      heading.append(name, price);
+      const metadata = document.createElement("span");
+      metadata.className = "catalog-item-meta";
+      const category = document.createElement("span");
+      category.className = "catalog-item-category";
+      category.textContent = catalogCategoryPath(item);
+      metadata.appendChild(category);
+      const descriptionText = String(item.descripcion || "").trim();
+      if (descriptionText) {
+        const description = document.createElement("span");
+        description.className = "catalog-item-description";
+        description.textContent = descriptionText;
+        metadata.appendChild(description);
+      }
+      const duration = Number(item.duracionMinutos ?? item.duracion);
+      if (Number.isFinite(duration) && duration > 0) {
+        const durationLabel = document.createElement("span");
+        durationLabel.className = "catalog-item-duration";
+        durationLabel.textContent = duration + " MIN";
+        metadata.appendChild(durationLabel);
+      }
+      element.setAttribute("aria-label", String(item.concepto || "Artículo") + " · " +
+        catalogCategoryPath(item) + " · " + priceLabel +
+        (descriptionText ? " · " + descriptionText : ""));
+      element.append(heading, metadata);
       list.appendChild(element);
     });
     list.querySelectorAll(".catalog-item").forEach((element) => {
