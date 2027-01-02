@@ -1,3 +1,29 @@
+# CORTE VIGENTE — 2027-01-02 · main 43ecf65
+
+**HEAD verificado:** `main@43ecf6595104282b13c6cb9883f1c854094afd64` (squash merge PR #2416). Este addendum reconcilia el estado vivo anterior; los cortes históricos que siguen debajo conservan valor cronológico, no prevalecen sobre este encabezado.
+
+## GitHub y CI verificados en este corte
+- PR abiertas: **0** (búsqueda `is:pr is:open`).
+- PR #2416 integrada por squash en `43ecf6595104282b13c6cb9883f1c854094afd64`; PR #2417 cerrada sin merge porque el compare `main...head` devolvía `files=[]`, `changed_files=0`, `additions=0`, `deletions=0` y la rama estaba divergida. La decisión y evidencia quedaron comentadas en la PR.
+- CI post-merge exacta de `main@43ecf659...`: Backend offline quality gates run [53228551494](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53228551494) **SUCCESS**; Documentation quality run [53228551491](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53228551491) **SUCCESS**. El job Backend completó Layer 1, Layer 2, suite offline, P0, SDK Wix y ESLint. El paso de publicar commit status fue SKIPPED; no convertirlo en PASS ni inferir un status requerido.
+- Wix platform guards: no se observó run post-merge para este SHA (los cambios integrados fueron documentales). No atribuirle PASS en el SHA de main; los checks PR de #2416/#2417 no sustituyen ese dato.
+- La rama `main` se leyó como protegida por endpoint de branches, pero `protection.enabled=false` y required status checks vacíos. No afirmar que existan branch protection rules efectivas.
+
+## Wix Runtime y aceptación E2E
+- Lectura Wix actual: sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` sigue **Draft**, Editor clásico, Velo activo; Bookings, Payments, Stores Catalog V3, Members Area e Invoices V1 instalados.
+- El workflow `.github/workflows/wix-preview-readonly-battery.yml` requiere `workflow_dispatch`, una URL exacta de Editor Preview y el secret `WIX_TPV_STORAGE_STATE_JSON` para TPV autenticada. El job Bookings público está configurado para `expected_site_state=draft` como SKIPPED. El workflow TPV sandbox/Test Site también es read-only, pero `?rc=test-site` comparte CMS LIVE.
+- La conexión GitHub disponible en esta sesión no expone una acción `workflow_dispatch`; no se ha despachado la batería. No hay artefacto de Playwright ni evidencia de sesión Preview autenticada. Por tanto **Runtime E2E = NOT RUN**, no PASS.
+- No se ejecutaron mutaciones CMS, reservas, ventas, pagos, movimientos, devoluciones, arqueos/cierres, notificaciones, automatizaciones, jobs, SharePoint writers ni remisiones AEAT. No se publicó Wix.
+- La frontera de seguridad sigue vigente: no ejecutar workflow de escritura TPV, resetear `CajaActual` ni tratar `rc=test-site` como sandbox. La anotación humana del workflow de escritura tampoco está acreditada como persistida/read-back en CMS.
+
+## Estado de entrega
+- **GitHub integración documental:** PASS para checks post-merge disponibles; cero PR abiertas.
+- **Wix Runtime autenticado / navegación TPV / Bookings:** NOT RUN.
+- **E2E con persistencia, read-back y conciliación:** BLOCKED por falta de dispatch/sesión autenticada y entorno CMS aislado; ningún efecto económico ejecutado.
+- **RELEASE: NO-GO.** Siguiente desbloqueo concreto: ejecutar manualmente `wix-preview-readonly-battery.yml` desde GitHub Actions con `expected_site_state=draft`, URL canónica Preview y secret de sesión almacenado en GitHub Environment; revisar artefactos anonimizados. Después realizar capturas visuales/ACL según el handoff. No habilitar writes.
+
+---
+
 # CORTE VIGENTE — 2027-01-02 · main 2ce94c3
 
 **HEAD verificado:** main@2ce94c30db118e473c544adf7d3c82037ea12246 (merge squash PR #2412). El estado funcional/tenant se mantiene como se verificó en la auditoría live de 3c36fbb y se reconciliaron los grafos/matriz E2E en 54e09f4. Este encabezado corrige el puntero de STATE-NOW tras integrar PR #2412.
