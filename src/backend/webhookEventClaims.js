@@ -25,6 +25,16 @@ const COLLECTION = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const DEFAULT_LEASE_MS = 10 * 60 * 1000;
 const MAX_EVENT_ID_LENGTH = 512;
 
+function normalizeRelatedEntityIds(value = {}) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const normalized = {};
+    for (const field of ["bookingId", "orderId"]) {
+        const id = String(value[field] ?? "").trim().slice(0, 128);
+        if (id && !/^(?:unknown|null|undefined)$/i.test(id)) normalized[field] = id;
+    }
+    return normalized;
+}
+
 function claimError(code) {
     const error = new Error("WEBHOOK_EVENT_CLAIM_ERROR");
     error.code = code;
@@ -81,6 +91,7 @@ export async function acquireWebhookEventClaim({
     traceId,
     now,
     leaseMs,
+    relatedEntityIds,
 }) {
     const id = String(eventId ?? "").trim();
     const type = String(eventType ?? "").trim().toUpperCase();
@@ -93,6 +104,7 @@ export async function acquireWebhookEventClaim({
     const leaseDuration = normalizeLeaseMs(leaseMs);
     const claimId = await getWebhookEventClaimId(id, type);
     const expiresAt = new Date(clock.getTime() + leaseDuration);
+    const safeRelatedEntityIds = normalizeRelatedEntityIds(relatedEntityIds);
     const initial = {
         _id: claimId,
         controlType: CONTROL_TYPE.WEBHOOK_CLAIM,
@@ -104,7 +116,7 @@ export async function acquireWebhookEventClaim({
         version: 1,
         attempts: 1,
         expiresAt,
-        payload: { eventType: type },
+        payload: { eventType: type, ...safeRelatedEntityIds },
     };
 
     try {
@@ -167,7 +179,10 @@ export async function acquireWebhookEventClaim({
             throw claimError("WEBHOOK_CLAIM_ATTEMPTS_INVALID");
         }
         const attempts = previousAttempts + 1;
-        const nextPayload = existing.payload || {};
+        const nextPayload = {
+            ...(existing.payload || {}),
+            ...safeRelatedEntityIds,
+        };
         const recovered = await compareAndSwap(previous, [
             { fieldPath: "status", action: "SET_FIELD", value: WEBHOOK_CLAIM_STATUS.IN_PROGRESS },
             { fieldPath: "traceId", action: "SET_FIELD", value: claimTraceId },
@@ -246,10 +261,16 @@ export async function runWithWebhookEventClaim({
     eventId,
     eventType,
     traceId,
+    relatedEntityIds,
     handler,
 }) {
     if (typeof handler !== "function") throw claimError("WEBHOOK_CLAIM_HANDLER_REQUIRED");
-    const acquisition = await acquireWebhookEventClaim({ eventId, eventType, traceId });
+    const acquisition = await acquireWebhookEventClaim({
+        eventId,
+        eventType,
+        traceId,
+        relatedEntityIds,
+    });
     if (acquisition.status === "COMPLETED") {
         return { status: "OK", duplicate: true };
     }
