@@ -98,7 +98,7 @@ Revalidation of the 19 booking IDs tracked by issue #523:
 - 0/19 have a matching `CitasF2` projection.
 - 19 corresponding `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` alert records remain `OPEN`.
 - 6 have an eCommerce order line matching the booking ID: #10034 (18.15 EUR PAID), #10033 (18.15 EUR FULLY_REFUNDED), #10032 (92.45 EUR PAID), #10030 (18.15 EUR PAID), #10018 (204.50 EUR PAID), #10017 (14.00 EUR PAID). Therefore 5 orders are currently PAID, 1 is fully refunded, and 13 bookings have no matching eCommerce order.
-- #10032 and #10033 are already classified by the owner as synthetic QA in issue #972. #10034, #10030, #10018 and #10017 remain unclassified and require owner/provider evidence. The 13 bookings without an order also require source-of-funds evidence; 11 have selectedPaymentOption UNDEFINED and 2 ONLINE.
+- #10032 and #10033 are already classified by the owner as synthetic QA in issue #972. #10034, #10030, #10018 and #10017 remain unclassified and require owner/provider evidence. The 13 bookings without an order also require source-of-funds evidence; all 13 have selectedPaymentOption UNDEFINED.
 - `MovimientosCaja` and `TransaccionesTPV` have no matching source entries. No movements, refunds, invoices, journal entries or CitasF2 projections were created.
 - Current `ControlOperativo` contains 0 records with status PENDING/PENDING_RECOVERY/RETRYING and 0 `FISCAL_LEDGER` controls; 5 `COMPENSATION` controls are COMPLETED. The historical recovery queue described by #416 is no longer present in that form, but the 19 financial review alerts remain open.
 
