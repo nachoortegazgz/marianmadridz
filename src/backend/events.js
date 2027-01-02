@@ -1880,7 +1880,7 @@ const CONTROLLED_DUAL_RESCHEDULE_ACTIVE_STATUSES = new Set([
     DUAL_RESCHEDULE_STATUS.CMS_PROJECTED,
 ]);
 
-async function _findControlledDualRescheduleJournal(pairToken, bookingId, startDate, endDate) {
+async function _findControlledDualRescheduleJournal(pairToken, bookingId, startDate, endDate, resourceId, serviceId) {
     const normalizedPairToken = _safeTrim(pairToken);
     const normalizedBookingId = _safeTrim(bookingId);
     if (!normalizedPairToken || !normalizedBookingId) return null;
@@ -1914,10 +1914,16 @@ async function _findControlledDualRescheduleJournal(pairToken, bookingId, startD
         const expected = payload.result?.[phase] || {};
         const expectedStart = _toDateSafe(expected.slotStart);
         const expectedEnd = _toDateSafe(expected.slotEnd);
+        const expectedResourceId = _safeTrim(payload.resourceId);
+        const expectedServiceId = _safeTrim(
+            phase === "f1" ? payload.f1ServiceId : payload.f2ServiceId
+        );
         if (
             expectedStart && expectedEnd &&
             expectedStart.getTime() === startDate.getTime() &&
-            expectedEnd.getTime() === endDate.getTime()
+            expectedEnd.getTime() === endDate.getTime() &&
+            (!expectedResourceId || expectedResourceId === _safeTrim(resourceId)) &&
+            (!expectedServiceId || expectedServiceId === _safeTrim(serviceId))
         ) return row;
     }
     return null;
@@ -2054,7 +2060,9 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
                     pairToken,
                     bookingId,
                     startDate,
-                    endDate
+                    endDate,
+                    resourceId,
+                    serviceId
                 );
             } catch (journalError) {
                 // A failed journal lookup must not suppress the native mismatch alert.
