@@ -25,6 +25,8 @@
 
 ## Auditorías vigentes — 2027-01-02
 
+- [Business Coach — tarjetas didácticas para dirección de peluquería](audits/2027-01-02-business-coach-educational-cards.md) — tarjetas TOPS, finanzas, marketing, gráficas y aprendizaje para nivel principiante; pendientes CI y Runtime.
+
 - [Revalidación live y handoff operativo — 2027-01-02](audits/2027-01-02-live-revalidation-and-handoff.md) — HEAD/PR/CI, A1–A3 TPV, Wix Draft/QA, SharePoint partitions/ACL/listas y bloqueos Runtime.
 
 ## Auditorías vigentes — 2027-01-01
