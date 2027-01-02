@@ -151,3 +151,34 @@ The first 100 returned rows include 6 records with root `status=ACTIVE`: 3 RATE_
 - Isolated test environment is not established; Editor Draft shares CMS/Wix Apps with the site.
 
 **Release decision: NO-GO.** CI/offline PASS does not equal Runtime acceptance. AEAT/SIF/VeriFactu/QR source code and fiscal ledgers were not modified; AEAT remains isolated. No cobros/capturas, notifications, automations, jobs, SharePoint writers or remissions were activated.
+
+
+## Subsequent repository integrations and tender safety — 2027-01-02
+
+Repository state after the tenant readback:
+
+- Current `main`: `9d3c394af7b8d04a70015ed0f160d7b312713cba`; no open PRs at the time of this addendum.
+- PR #2428 (live Wix readback, canonical F2 visibility and acceptance gates) merged as `a26d1e01fce35b339f8ad0b262a49a1104b9c5be`. PR-head documentation, Wix guards and backend checks passed; merge tree matched the tested PR tree.
+- PR #2429 (manual tender label guard) merged as `dd50c148da9fa372d1c9b62036f78ecc8a7e0ed8`. Backend offline quality gates SUCCESS (PR run 53241719365), Wix platform guards SUCCESS (53241719375), documentation quality SUCCESS (53241719421); main push backend SUCCESS (53241897266) and Wix platform guards SUCCESS (53241897296).
+- PR #2430 (Wix Preview menu ellipsis matching) merged as `9d3c394af7b8d04a70015ed0f160d7b312713cba`. Backend offline quality gates, Wix platform guards and documentation quality passed on PR head `2fc4fcc9079394acd698a6d127c64f0075549984`; merge tree matches the tested PR tree. Main push backend check for `9d3c394` was still in progress at the time of this addendum.
+
+### Tender guard scope
+
+PR #2429 normalizes Wix tender labels from `paymentMethod`, `siteLanguageName`, `buyerLanguageName` and user-defined names. When Wix says `offlinePayment=false` but the label is manual/external (`Cash`, `Other Payment Method`, external card or Bizum), the WEB payment resolver fails closed with `ORDER_ONLINE_MANUAL_TENDER_LABEL_CONFLICT` and routes to manual review rather than assuming `WIX_PAYMENTS`. Tests cover Cash and Other Payment Method with a gateway reference present.
+
+Important scope qualification: the six historical orders linked to the 19 canceled/paid bookings are all channel `POS`. The current handler routes non-WEB orders to manual review before this tender parser. Therefore those six historical POS orders do **not** prove an actual WEB-channel misclassification occurred. The new guard is defensive for the WEB path if Wix emits the same manual-label/online-flag combination. No historical POS order, payment, refund or ledger was changed. The Wix Editor code synchronization to this GitHub main SHA remains unverified; this repository change is not claimed as deployed Runtime behavior.
+
+### Remaining operational alerts
+
+Current read-only `ControlOperativo` alert inventory: 24 records, 23 OPEN and 1 RESOLVED:
+
+- 19 OPEN `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` (financial P0 detailed above).
+- 2 OPEN `SHAREPOINT_SYNC_FAILED / SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED` for orders and bookings. The sync fails closed before upload/cursor advancement; no SharePoint Graph writer was enabled.
+- 2 OPEN `NIGHTLY_Z_CLOSING_MANUAL_REQUIRED` for 2026-12-27 and 2026-12-28. The nightly process is observational and does not create Z closures; no closure was fabricated.
+- 1 `ORDER_CREATED_RECONCILIATION_REQUIRED` alert is RESOLVED.
+
+Current recovery controls: 0 records in `PENDING`, `PENDING_RECOVERY` or `RETRYING`; 0 `FISCAL_LEDGER` controls; 5 `CANCEL_BOOKING` compensation controls are COMPLETED and refer to other booking IDs, not the historical #10032/#10033 records. This does not resolve the 19 financial alerts or establish their source-of-funds reconciliation.
+
+## Current release boundary
+
+The CMS catalogue corrections are verified, and repository CI has passed for the merged tender guard. However, Wix remains Draft, the 7 preinstalled automations remain ACTIVE and protected from status changes, two future Alisado bookings retain shorter F2 intervals, the 19 canceled/paid financial exceptions remain unresolved, SharePoint privacy review and nightly Z alerts remain open, and no Wix Runtime E2E has been executed. **Release remains NO-GO.**
