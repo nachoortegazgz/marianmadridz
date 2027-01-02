@@ -67,16 +67,32 @@ Read-only availability queries return a same-resource F2 slot starting immediate
 
 The records are `CONFIRMED`, payment status `NOT_PAID`, and their CMS `recordNature` is missing. They must not be assumed to be test records. No booking was altered and no customer was notified. **MVP acceptance for this service remains blocked** until the owner decides whether these two existing bookings are valid 55-minute exceptions or should be extended/rescheduled to 85 minutes. Any change may affect customer schedules and notifications and requires explicit approval.
 
-## Current reservation projections
+## Current reservation projections and native population
 
 Read-only reconciliation of `CitasF2` against Bookings Reader V2:
 
 - 25 CMS rows, 25 unique booking IDs, 25/25 native bookings found.
-- Native statuses: 20 CONFIRMED, 5 CANCELED; CMS booking statuses match.
-- All selected payment options are OFFLINE. Native payment statuses: 18 NOT_PAID and 7 UNDEFINED; backend normalization maps UNDEFINED + OFFLINE to NOT_PAID, matching the CMS projection.
+- Full native Bookings Reader query for `startDate` 2026-12-01 through 2027-01-31 returned 40 bookings: 20 CONFIRMED, 18 CANCELED, 2 CREATED.
+- 15 native bookings in that window have no `CitasF2` projection: 13 CANCELED and 2 CREATED. All 15 have no eCommerce order/transactions. The canceled records show no paid state (NOT_PAID, UNDEFINED or EXEMPT).
+- The two unprojected CREATED records are a Balayage F1/F2-shaped candidate: same resource, F1 75 minutes, F2 50 minutes, exact 40-minute gap, created seconds apart on 2026-12-29 for 2026-12-30. They have no CMS pairToken/projection, no eCommerce order, are OFFLINE/UNDEFINED, and do not match the approved test-client identity. They are past and CREATED bookings do not block availability, but their origin/pair relationship is unproven. Do not classify them as tests or cancel them without review.
+- The 13 unprojected CANCELED bookings likewise remain historical native records; no projection backfill or cleanup was attempted.
+- In the 25 projected rows, native statuses are 20 CONFIRMED and 5 CANCELED; CMS booking statuses match.
+- All 25 projected bookings selected OFFLINE. Native payment statuses: 18 NOT_PAID and 7 UNDEFINED; backend normalization maps UNDEFINED + OFFLINE to NOT_PAID, matching the CMS projection.
 - `recordNature`: 23 missing, 1 `qa-evidence`, 1 `SYNTHETIC_TEST`. No record was reclassified based on dates, names or status.
 
 Six dual pair groups are present in the projection. All six have exactly one F1 and one F2, same resource, and the configured gap (20 minutes for Alisado, 40 minutes for Balayage). The two future Alisado pairs above retain their earlier 55-minute F2 intervals.
+
+## ComplementosCatalogo alignment
+
+- CMS `ComplementosCatalogo`: 71 rows, 71 unique addon IDs, no duplicate IDs.
+- Native Bookings services reference 34 unique add-on IDs; all 34 exist in CMS.
+- 37 CMS add-on IDs are not referenced by native Bookings add-on groups; the collection has no `active` field.
+- TPV documentation explicitly says this CMS collection is not a sale-price authority; product/variant prices come from Wix Stores Catalog V3 and booking add-ons from native Bookings.
+- No add-on was deleted, activated or exposed. The 37 unreferenced rows remain a catalog-governance decision, not a proven sellable defect.
+
+## eCommerce order baseline
+
+Read-only Search Orders query for APPROVED orders created 2026-12-01 through 2027-01-02 returned 0 orders and 0 associated transactions. This supports the empty TPV financial ledger for that period but does not prove that all non-approved/pending order states are absent or that a live sale has been reconciled.
 
 ## TPV and cash baseline
 
