@@ -8,6 +8,7 @@
 - PR #2441 (handoff documental basado en el main anterior) queda supersedida por esta actualización basada en el main nuevo; no fusionar la rama antigua.
 - Post-merge CI de `main@5405216`: Backend offline quality gates run 53244087760 SUCCESS; Wix platform guards run 53244087818 SUCCESS.
 - Wix: Draft, Editor clásico, Velo activo; Bookings/Payments/Stores V3/Members/Invoices V1 instalados.
+- CajaActual: 1 singleton CAJA_PRINCIPAL, CERRADA/ESTADO CERO (todos los importes, contadores y diferencia 0; INITIAL_STATE/NONE; sin cashMovementId). MovimientosCaja, TransaccionesTPV e HistoricoCierresZ: 0. Solo read-back; no prueba Runtime.
 - RELEASE NO-GO. Runtime/E2E y aislamiento de CMS no acreditados.
 
 ## Estado de pruebas y anotaciones
