@@ -874,6 +874,43 @@ body {
   .operations-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 
+/* TPV template refinement — fixed landscape POS proportions and compact controls. */
+.catalog-search-label{display:flex;flex-direction:column;gap:4px;margin:0 0 7px;color:var(--muted);font-size:12px;font-weight:700}
+.catalog-search-label .field{width:100%;min-height:34px;padding:7px 10px}
+.catalog-category-tree{display:flex;flex-wrap:wrap;gap:4px;max-height:72px;overflow:auto;margin:0 0 7px;padding:2px}
+.category-filter{flex:0 0 auto;min-height:27px;padding:4px 8px;border:1px solid #cbd1d6;border-radius:3px;background:#e9edef;color:#35414a;font:600 11px/1.2 "Avenir Next",Avenir,Arial,sans-serif;cursor:pointer}
+.category-filter:hover,.category-filter:focus-visible{background:#fff;border-color:#4b9b68;outline-offset:2px}
+.category-filter.active{background:#4b9b68;border-color:#3d8959;color:#fff}
+.ticket-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto 30px;align-items:center;gap:7px}
+.ticket-line>span:first-child{min-width:0;overflow-wrap:anywhere}
+.ticket-line .ticket-remove{width:28px;height:28px;border:1px solid #d34b50;border-radius:3px;background:#e35b5e;color:#fff;font-size:21px;line-height:1;cursor:pointer}
+.ticket-line .ticket-remove:hover{background:#c83e43}
+.ticket-line .ticket-remove:focus-visible{outline:3px solid rgba(220,85,88,.28);outline-offset:2px}
+@media (min-width:800px) and (max-width:1199px) and (orientation:landscape){
+html,body{height:100%;overflow:hidden}body{min-height:0;padding:6px}
+.shell{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:5px;overflow:hidden}
+.top,.bar{margin:0}.top{min-height:42px;padding:5px 10px}.top .logo{width:28px;height:28px}.top .brand strong{font-size:13px}
+.bar{min-height:34px;padding:4px 7px}.session-bar{gap:5px 8px}.session-bar .field,.field{min-height:30px;padding:5px 7px;font-size:12px}
+.btn{min-height:32px;padding:6px 8px;font-size:11px}
+.grid{display:grid;min-height:0;height:100%;grid-template-columns:minmax(155px,.72fr) minmax(290px,1.35fr) minmax(190px,.9fr);grid-template-rows:minmax(0,.95fr) minmax(0,1.05fr);gap:5px;overflow:hidden}
+.grid>div{display:contents!important}.grid>div:first-child>.panel:first-child{grid-column:2;grid-row:1}
+#bookingBalancesPanel{grid-column:1;grid-row:1/span 2}.operations-panel{grid-column:3;grid-row:1}
+.grid>div:last-child>.panel:first-child{grid-column:2;grid-row:2}.grid>div:last-child>.panel:nth-child(2){grid-column:3;grid-row:2;overflow-y:auto}
+.panel{min-height:0;overflow:hidden;padding:6px}.panel h2{font-size:11px;margin-bottom:5px;padding-bottom:4px}
+.catalog-list,.ticket-lines{min-height:0;max-height:none;overflow:auto}.catalog-item{min-height:31px;padding:5px 7px;font-size:11px}
+.catalog-search-label{font-size:10px;margin-bottom:3px}.catalog-search-label .field{min-height:28px}
+.catalog-category-tree{max-height:48px;margin-bottom:3px}.category-filter{min-height:22px;padding:3px 5px;font-size:9px}
+.ticket-line{min-height:30px;padding:4px 5px;gap:4px;font-size:10px}.ticket-line .qty button{width:23px;height:23px;font-size:15px}
+.ticket-line .ticket-remove{width:23px;height:23px;font-size:17px}
+.totals{gap:3px;padding-top:5px}.totals .total{font-size:20px;padding-top:5px}
+.operations-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.operations-grid .btn{min-height:clamp(28px,5vh,40px);padding:3px}
+.operation-icon{width:17px;height:17px}.payment-methods{gap:3px;margin-bottom:5px}.payment-methods .btn{min-height:28px;padding:3px;font-size:9px}
+.payment-input,.quick-cash{gap:4px;margin-bottom:5px}.numeric-key{min-height:clamp(23px,3.8vh,31px);font-size:11px}
+.bottom-bar{margin:0;gap:4px}.bottom-bar .btn{min-height:29px}#bookingBalancesPanel .status{font-size:10px}
+#bookingBalancesList{min-height:0;overflow:auto}
+}
+@media (min-width:1200px) and (min-height:680px){.catalog-search-label{font-size:11px}.catalog-category-tree{max-height:58px}}
+
 </style>
 
   <!-- Responsive device adaptation: constrain media and form controls without overriding widget layout or action sizing. -->
@@ -1967,6 +2004,12 @@ body {
           <button id="tabProductos" class="btn" type="button" aria-pressed="false">Productos</button>
           <button id="tabPersonalizada" class="btn" type="button" disabled title="Pendiente de clasificación fiscal y autorización de descuentos">Tarifa personalizada</button>
         </div>
+        <label class="catalog-search-label" for="catalogSearch">Buscar servicios y productos
+          <input id="catalogSearch" class="field" type="search" maxlength="120" placeholder="Nombre del servicio o producto…" autocomplete="off" aria-controls="catalogList">
+        </label>
+        <nav id="catalogCategoryTree" class="catalog-category-tree" aria-label="Explorar catálogo por categorías">
+          <button type="button" class="category-filter active" data-category="">Todas las categorías</button>
+        </nav>
         <div id="catalogList" class="catalog-list" role="group" aria-label="Artículos del catálogo" aria-live="polite" aria-busy="false">
           <p>Esperando catálogo…</p>
         </div>
@@ -2387,6 +2430,9 @@ body {
     session: null,
     bootstrap: null,
     catalogKind: "SERVICES",
+    catalogItems: [],
+    catalogSearch: "",
+    catalogCategory: "",
     items: [],
     payments: [],
     paymentInvalidated: false,
@@ -3436,12 +3482,67 @@ body {
     addCatalogLine(item, item.precioMinor);
   }
 
+  function catalogCategoryPath(item) {
+    const raw = String(item.categoria || item.tipoProducto || "").trim();
+    return raw ? raw.split(/[>/|]/).map((part) => part.trim()).filter(Boolean).join(" / ") : "Sin categoría";
+  }
+
+  function applyCatalogFilters() {
+    const query = state.catalogSearch.trim().toLocaleLowerCase("es");
+    const category = state.catalogCategory;
+    const filtered = state.catalogItems.filter((item) => {
+      const name = String(item.concepto || "").toLocaleLowerCase("es");
+      const description = String(item.descripcion || "").toLocaleLowerCase("es");
+      const path = catalogCategoryPath(item);
+      const matchesName = !query || name.includes(query) || description.includes(query);
+      const matchesCategory = !category || path === category || path.startsWith(category + " / ");
+      return matchesName && matchesCategory;
+    });
+    renderCatalogItems(filtered);
+  }
+
   function renderCatalog(items) {
+    state.catalogItems = Array.isArray(items) ? items : [];
+    state.catalogSearch = $("catalogSearch")?.value || "";
+    const tree = $("catalogCategoryTree");
+    if (tree) {
+      tree.replaceChildren();
+      const all = document.createElement("button");
+      all.type = "button";
+      all.className = "category-filter" + (!state.catalogCategory ? " active" : "");
+      all.dataset.category = "";
+      all.textContent = "Todas las categorías";
+      tree.appendChild(all);
+      const paths = [...new Set(state.catalogItems.map(catalogCategoryPath))].sort((a, b) => a.localeCompare(b, "es"));
+      paths.forEach((path) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "category-filter" + (state.catalogCategory === path ? " active" : "");
+        button.dataset.category = path;
+        button.textContent = path;
+        tree.appendChild(button);
+      });
+      tree.onclick = (event) => {
+        const button = event.target.closest("button[data-category]");
+        if (!button) return;
+        state.catalogCategory = button.dataset.category || "";
+        tree.querySelectorAll("button[data-category]").forEach((node) =>
+          node.classList.toggle("active", node.dataset.category === state.catalogCategory)
+        );
+        applyCatalogFilters();
+      };
+    }
+    applyCatalogFilters();
+  }
+
+  function renderCatalogItems(items) {
     const list = $("catalogList");
     list.replaceChildren();
     if (!Array.isArray(items) || !items.length) {
       const empty = document.createElement("p");
-      empty.textContent = "No hay elementos disponibles.";
+      empty.textContent = state.catalogItems.length
+        ? "No hay artículos que coincidan con la búsqueda o categoría."
+        : "No hay elementos disponibles.";
       list.appendChild(empty);
       return;
     }
@@ -3476,6 +3577,11 @@ body {
       };
     });
   }
+
+  $("catalogSearch").addEventListener("input", (event) => {
+    state.catalogSearch = String(event.target.value || "").slice(0, 120);
+    applyCatalogFilters();
+  });
 
   async function loadCatalog(kind) {
     state.catalogKind = kind === "PRODUCTS" ? "PRODUCTS" : "SERVICES";
@@ -3999,8 +4105,17 @@ body {
         plus.textContent = "+";
         quantity.append(minus, count, plus);
         const total = document.createElement("span");
+        total.className = "ticket-line-total";
         total.textContent = displayTotal;
-        row.append(name, quantity, total);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "ticket-remove";
+        remove.dataset.action = "remove";
+        remove.dataset.idx = String(i);
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Eliminar " + String(displayName || "artículo") + " del ticket");
+        remove.title = "Eliminar artículo del ticket";
+        row.append(name, quantity, total, remove);
         container.appendChild(row);
       });
       container.querySelectorAll("button[data-action]").forEach((btn) => {
@@ -4011,6 +4126,8 @@ body {
           else if (btn.dataset.action === "minus") {
             state.items[idx].qty--;
             if (state.items[idx].qty <= 0) state.items.splice(idx, 1);
+          } else if (btn.dataset.action === "remove") {
+            state.items.splice(idx, 1);
           }
           renderTicket();
           refreshSaleQuote();
