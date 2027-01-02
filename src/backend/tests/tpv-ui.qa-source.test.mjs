@@ -465,7 +465,7 @@ test("TPV exposes numeric keypad and catalog discovery without client-side role/
 
 
 test("TPV session controls place opening, manual X and manual Z together in the session bar", async () => {
-    const html = await read("#htmlTPV.txt");
+    const html = await read("%23htmlTPV.txt");
     const sessionBar = html.split('<div class="bar session-bar"')[1]?.split("</div>")[0] || "";
     assert.match(sessionBar, /class="session-actions"[^>]*aria-label="Operaciones manuales de caja"/);
     assert.match(sessionBar, /id="openCash"/);
