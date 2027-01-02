@@ -1,3 +1,29 @@
+# HANDOFF OPERATIVO — 2027-01-02 · MAIN 2f5e7b1
+
+## Baseline confirmado
+- Repositorio: `nachoortegazgz/marianmadridz`, rama `main`.
+- HEAD: `2f5e7b14923b5214f7e1799382093beaccdb6af0`.
+- PR #2436 (plan oficial VeriFactu) y #2438 (evidencia QA PRUEBA / reschedule gate) integradas.
+- PR #2439 (correlación de eventos de reschedule dual) abierta. Checks del SHA `26e6d2ef0052708f0ae36deb5a867196617e8a5f`: Backend, platform-guards y Markdown local links SUCCESS. No fusionar: se detectó supresión demasiado amplia para journals activos; el evento debe coincidir con destino de fase/recurso/servicio. Comentario de revisión añadido.
+- Wix: Draft, Editor clásico, Velo activo; Bookings/Payments/Stores V3/Members/Invoices V1 instalados.
+- RELEASE NO-GO. Runtime/E2E y aislamiento de CMS no acreditados.
+
+## Estado de pruebas y anotaciones
+- CitasF2: 22/25 filas de identidad de test exacta marcadas `recordNature=PRUEBA`; read-back 22/22 y total 25 conservado.
+- Dos parejas Alisado futuras están PRUEBA, pero F2 sigue en 55 min frente a 85 min catálogo. No tocar slots hasta validar método dual controlado y evento correlacionado.
+- 19 casos CANCELED/PAID sin proyección y 19 alertas OPEN; clasificación financiera pendiente. Seis pedidos POS (5 PAID, 1 FULLY_REFUNDED), cuatro pedidos y 13 reservas sin pedido no clasificados. No inferir ni crear asientos.
+- Siete automatizaciones ACTIVE protegidas; dos alertas de privacidad SharePoint y dos alertas Z nocturnas abiertas.
+
+## Próxima acción concreta
+Corregir primero PR #2439 para que el webhook suprima mismatch solo cuando el evento coincide con el destino exacto del journal activo de F1/F2, recurso y servicio; añadir test de discrepancia, ejecutar Backend/platform-guards/docs sobre el SHA final y fusionar. Después continuar con P0 de caja/compensaciones/webhook/automatizaciones en modo read-only y resolver aislamiento Wix antes de Runtime E2E.
+
+## Prohibiciones vigentes
+No publicar Wix, no mutar reservas F1/F2 por separado, no ejecutar cobros/capturas/devoluciones, no alterar CajaActual/ledgers, no activar automatizaciones/jobs/notificaciones, no escribir SharePoint, no remitir AEAT. El plan VeriFactu permanece documental y fail-closed.
+
+Detalle: [STATE-NOW](STATE-NOW.md) y [cierre de sesión 2027-01-02](audits/2027-01-02-session-close.md).
+
+---
+
 # HANDOFF OPERATIVO — 2027-01-02 · MAIN 2ce94c3
 
 ## Reentrada verificada
