@@ -90,6 +90,28 @@ Six dual pair groups are present in the projection. All six have exactly one F1 
 - TPV documentation explicitly says this CMS collection is not a sale-price authority; product/variant prices come from Wix Stores Catalog V3 and booking add-ons from native Bookings.
 - No add-on was deleted, activated or exposed. The 37 unreferenced rows remain a catalog-governance decision, not a proven sellable defect.
 
+## Historical canceled/paid bookings — P0 financial integrity
+
+Revalidation of the 19 booking IDs tracked by issue #523:
+
+- 19/19 still exist in Bookings Reader V2 as `CANCELED / PAID`.
+- 0/19 have a matching `CitasF2` projection.
+- 19 corresponding `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` alert records remain `OPEN`.
+- 6 have an eCommerce order line matching the booking ID: #10034 (18.15 EUR PAID), #10033 (18.15 EUR FULLY_REFUNDED), #10032 (92.45 EUR PAID), #10030 (18.15 EUR PAID), #10018 (204.50 EUR PAID), #10017 (14.00 EUR PAID). Therefore 5 orders are currently PAID, 1 is fully refunded, and 13 bookings have no matching eCommerce order.
+- #10032 and #10033 are already classified by the owner as synthetic QA in issue #972. #10034, #10030, #10018 and #10017 remain unclassified and require owner/provider evidence. The 13 bookings without an order also require source-of-funds evidence; 11 have selectedPaymentOption UNDEFINED and 2 ONLINE.
+- `MovimientosCaja` and `TransaccionesTPV` have no matching source entries. No movements, refunds, invoices, journal entries or CitasF2 projections were created.
+- Current `ControlOperativo` contains 0 records with status PENDING/PENDING_RECOVERY/RETRYING and 0 `FISCAL_LEDGER` controls; 5 `COMPENSATION` controls are COMPLETED. The historical recovery queue described by #416 is no longer present in that form, but the 19 financial review alerts remain open.
+
+**Release blocker:** do not mark the bookings unpaid, recreate projections, close alerts or manufacture ledger entries. Resolve the four unclassified Wix orders and the 13 bookings without eCommerce orders against provider settlement/bank/cash evidence. Keep #523 and financial release blocked.
+
+## Wix automation safety gate
+
+- Automations V2 query returned 166 automations across 2 pages.
+- 7 active candidates were individually verified with Get Automation; all 7 are PREINSTALLED. Each has `settings.disableStatusChange=true`; two are also readonly. Their actions include email and Wix notifications.
+- No application-origin automation was active in the verified active set.
+- No automation was changed, triggered, validated for activation or deactivated. The preinstalled protections were not bypassed.
+- These active automations prevent safe E2E flows that would emit member/email/notification triggers. Keep QA away from those trigger paths until Wix-supported containment or a truly isolated site is available.
+
 ## eCommerce order baseline
 
 Read-only Search Orders query for APPROVED orders created 2026-12-01 through 2027-01-02 returned 0 orders and 0 associated transactions. This supports the empty TPV financial ledger for that period but does not prove that all non-approved/pending order states are absent or that a live sale has been reconciled.
