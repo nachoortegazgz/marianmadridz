@@ -378,3 +378,19 @@ See [live Wix MVP readback](audits/2027-01-02-live-wix-mvp-readback.md) for exac
 **Bloqueo financiero P0 revalidado:** las 19 reservas del issue #523 siguen `CANCELED/PAID`, sin proyección CitasF2 y con 19 alertas abiertas. Se identifican 6 pedidos eCommerce relacionados: 5 PAID y 1 FULLY_REFUNDED; #10032/#10033 son QA sintéticos confirmados, los otros 4 pedidos y 13 reservas sin pedido siguen sin clasificación financiera. No se generaron movimientos ni asientos. Los controles PENDING_RECOVERY ya no aparecen (0); 5 compensaciones figuran COMPLETED. Mantener el bloqueo hasta contrastar fondos con proveedor/banco/caja.
 
 **Automatizaciones:** 166 inventariadas; 7 activas verificadas individualmente, todas preinstaladas con `disableStatusChange=true` y acciones de email/notificación. No se desactivaron ni dispararon. Impiden pruebas E2E que puedan emitir comunicaciones.
+
+
+# CURRENT SESSION CONTINUITY — 2027-01-02 · repository and tenant status
+
+**Current GitHub main:** `9d3c394af7b8d04a70015ed0f160d7b312713cba`. PRs #2428, #2429 and #2430 are merged. No open PRs existed at the start of this documentation addendum. The earlier historical note that PR #2417 remained open is superseded by this current PR inventory.
+
+- #2428 merged live Wix readback, canonical F2 visibility and release gates (`a26d1e01...`).
+- #2429 merged the defensive manual-tender-label guard (`dd50c148...`). PR backend offline suite, Wix guards and docs checks passed; main push backend and Wix guards passed.
+- #2430 merged the Wix Preview ellipsis matching fix (`9d3c394...`). PR backend offline suite, Wix guards and docs checks passed. Main push backend run 53242106370 was still in progress at the time of this note.
+- The GitHub changes are not proven synchronized to Wix Editor. Site remains Draft.
+
+**Wix live state:** two conditional CMS service-catalogue patches align Alisado F1/F2 to 45 + 20 + 85 = 150 minutes and simple F2 = 85 minutes. All 24 dual catalogue contracts pass; 97 same-resource availability pairs passed on the representative date. Two future Alisado bookings still have the prior 55-minute F2 interval; do not extend/reschedule or notify without owner approval.
+
+**Financial and safety blockers:** 19 historical CANCELED/PAID bookings remain without CitasF2 projections and with 19 OPEN alerts. Six correlated orders are all POS (5 PAID, 1 FULLY_REFUNDED); #10032/#10033 are synthetic QA per owner confirmation, four orders and 13 bookings without orders remain financially unclassified. No ledger entries were manufactured. Seven preinstalled Wix automations remain ACTIVE and protected from status changes. Two SharePoint privacy-review alerts and two nightly Z manual-review alerts remain OPEN. No SharePoint writer, payment, notification, job activation or AEAT remission was initiated.
+
+**Release decision: NO-GO.** CI/offline PASS is not Wix Runtime/E2E acceptance. Remaining gates and exact evidence are in [the live Wix MVP readback](audits/2027-01-02-live-wix-mvp-readback.md).
