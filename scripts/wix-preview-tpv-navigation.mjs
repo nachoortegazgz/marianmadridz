@@ -53,11 +53,23 @@ export async function navigateExternalPreviewToTpv({
         if (error?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND" || error?.label !== "TPV") {
             throw error;
         }
+        // A Preview snapshot can report TPV as a visible candidate while the
+        // first semantic lookup races iframe hydration. Retry the direct item
+        // before considering the secondary "Más..." navigation.
         if (await isDirectItemVisible(targetPage)) {
-            const visibleError = new Error("WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE: TPV is rendered but no actionable control was located.");
-            visibleError.code = "WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE";
-            visibleError.label = "TPV";
-            throw visibleError;
+            try {
+                await clickPreviewText(targetPage, /^TPV$/i, "TPV", Math.max(directLookupTimeoutMs, 10000));
+            } catch (retryError) {
+                if (retryError?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND" || retryError?.label !== "TPV") {
+                    throw retryError;
+                }
+                const visibleError = new Error("WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE: TPV is rendered but no actionable control was located.");
+                visibleError.code = "WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE";
+                visibleError.label = "TPV";
+                visibleError.cause = retryError;
+                throw visibleError;
+            }
+            return waitForTpvFrame(targetPage, frameTimeoutMs);
         }
         await onDirectLookupFailure(error);
         let openedMore = false;
