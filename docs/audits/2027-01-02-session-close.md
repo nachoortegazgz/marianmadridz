@@ -57,3 +57,19 @@ La anotación modifica únicamente metadatos de clasificación del payload de Co
 La lectura Wix Data V2 confirma un singleton `CajaActual` (`SINGLE_ITEM_ID`, `singletonKey=CAJA_PRINCIPAL`) en `cashRegisterStatus=CERRADA`. Importes de apertura, cash/card/Bizum/POS/otros, ventas, último movimiento, contado, esperado y diferencia: 0. `lastOperationType=INITIAL_STATE`, `lastOperationStatus=NONE`, `lastOperationPaymentMethod=NONE`, `cashMovementId=null`, `paymentStatus=NOT_APPLICABLE`, `posPaymentStatus=NOT_APPLICABLE`. Colecciones `MovimientosCaja`, `TransaccionesTPV` e `HistoricoCierresZ`: 0 filas.
 
 Esta lectura supersede como estado actual los snapshots históricos de 2026-12-24 (0 filas) y la referencia previa a 300 EUR pendiente. No se realizó ningún write. El issue #525 permanece abierto porque no hay prueba Runtime de concurrencia, fencing, recuperación y read-back de dos escritores reales.
+
+
+## Comparación de familias de servicio Alisado — 2027-01-02
+
+La lectura conjunta de `ServiciosCatalogo` y Bookings Services V2 confirma dos familias distintas, ambas alineadas internamente:
+
+| Familia | Bookings F1 | Bookings F2 | Catálogo F1 | Catálogo F2 |
+|---|---:|---:|---:|---:|
+| Alisado Espejo Premium (nueva) | 45 min, visible | 85 min, oculta | 45 + 20 exposición + 85 = 150 min | 85 min |
+| Terapia de Alisado Espejo Premium (legacy) | 45 min, visible | 55 min, oculta | 45 + 20 exposición + 55 = 120 min | 55 min |
+
+IDs nativos verificados: nueva F1 `fc05f4c9-f118-4a07-bde3-a972c7b08a49`, F2 `4b68d8c8-ca2f-42b8-a6a9-a40b514b950f`; legacy F1 `bf38879e-c4bc-4620-9979-e03c5df9f0cd`, F2 `eed43902-8818-4e89-b050-a2c585df23d0`.
+
+Las dos parejas futuras PRUEBA (7 y 8 de enero) usan la familia nueva. Las reservas existentes conservan sus duraciones originales (F1 observado 50/55 min y F2 55 min), pero el hueco F1.end→F2.start es 20 min exactos en ambas. Los cambios de duración del servicio no reescriben reservas ya creadas. No se cambió ningún slot.
+
+**Desviación pendiente:** coexisten dos ofertas con nombres próximos y totales diferentes (150 vs 120 min). Los dos PATCH condicionales previos actualizaron la familia nueva para que coincida con Bookings; Draft no aísla CMS, así que esos valores pueden afectar LIVE. No ocultar, revertir ni migrar la familia legacy ni reprogramar reservas existentes sin decisión explícita del propietario.
