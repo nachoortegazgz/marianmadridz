@@ -282,9 +282,15 @@ export const abrirSesionCaja = webMethod(
             // Reconcile the structurally unverified singleton only after operator
             // authorization and request validation, under the canonical projection lock.
             try {
-                // A successful reconciliation already verifies the canonical singleton by read-back.
-                // Bootstrap is needed only when the fixed CajaActual singleton is absent.
-                await reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId });
+                // Canonical bootstrap and an already-open/closed canonical session are
+                // valid states, not legacy projections. Reconciliation is only for the
+                // explicitly classified legacy-unverified singleton.
+                const cajaSnapshot = await readTpvCajaSnapshot();
+                if (cajaSnapshot.projectionStatus === "LEGACY_UNVERIFIED") {
+                    await reconcileUnverifiedCajaActual(traceId, {
+                        actorId: operator.actorId || operator.operatorId,
+                    });
+                }
             } catch (error) {
                 const code = String(error?.code || error?.message || "");
                 if (code !== "TPV_CASH_REGISTER_NOT_PRESEEDED") throw error;
