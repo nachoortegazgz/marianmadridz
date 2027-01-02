@@ -1,3 +1,28 @@
+# CORTE VIGENTE — 2027-01-02 · main 9d3c394
+
+**HEAD verificado:** `main@9d3c394af7b8d04a70015ed0f160d7b312713cba`. PR abiertas: **0** en la última lectura.
+
+## Integración y CI exacta
+- PR #2428 [docs(audit): record live Wix MVP corrections and blockers](https://github.com/nachoortegazgz/marianmadridz/pull/2428) integrada en `a26d1e01fce35b339f8ad0b262a49a1104b9c5be`. Registra la lectura Wix del catálogo/Bookings, las correcciones CMS condicionales documentadas y los bloqueos financieros/automatizaciones; no implica aceptación Runtime.
+- PR #2430 [fix(preview): match Wix Preview menu ellipsis labels](https://github.com/nachoortegazgz/marianmadridz/pull/2430) integrada por squash en `9d3c394af7b8d04a70015ed0f160d7b312713cba`. Corregidos los patrones regex sobreescapados que impedían reconocer «Más...» / «More...»; se mantiene compatibilidad con «Más» sin puntos y con la elipsis Unicode. Se añadieron aserciones de regresión.
+- Checks de PR #2430 sobre su head exacto `2fc4fcc9079394acd698a6d127c64f0075549984`: Backend quality gates, Wix platform guards y Markdown local links: **SUCCESS**.
+- CI post-merge exacta de `main@9d3c394af7b8d04a70015ed0f160d7b312713cba`: Backend offline quality gates run [53242106370](https://github.com/nachoortegazgz/marianmadridz/actions/runs/53242106370): **SUCCESS**. Layer 1, Layer 2, suite offline completa, tests P0, verificaciones Wix Cart/Transactions/TPV SDK y ESLint completados. El paso de publicar commit status fue **SKIPPED**, no PASS.
+- No se observan PR abiertas en la última lectura. No atribuir Wix platform guards post-merge al SHA de main: se verificaron como check de PR #2430, no como workflow independiente post-merge.
+
+## Runtime Preview / TPV — resultado y límites
+- El informe recibido de la batería TPV read-only (commit del runner `ab0e129567eaaaef227d5110be512df31f805aee`) terminó **FAIL** en `tpv-page-navigation`: `WIX_PREVIEW_MENU_ITEM_NOT_FOUND` para «Más...». La navegación no llegó a identificar la página TPV (`tpvPageIdentity=NOT_VERIFIED`).
+- Ese mismo informe declara `authenticatedBrowser=false`, cinco cookies expiradas, `qa001=NOT_CONFIGURED`, `businessWebMethodsInvoked=0` y ningún pago, devolución, ticket Z ni hardware invocado. No es un fallo funcional probado de la TPV ni una prueba E2E completada.
+- La causa de código del selector («Más...» / «More...») se corrigió en PR #2430 y pasó CI. **No se ha repetido la ejecución Runtime después del arreglo**; la autenticación Preview y la navegación real siguen sin verificarse.
+- El informe sigue clasificando el plano CMS nativo de Editor Preview como no aislado/verificado y Wix Apps como compartidas con LIVE. El sitio Draft no acredita aislamiento. No realizar escrituras QA, reservas ni operaciones TPV hasta verificar técnicamente el aislamiento y los gates de efectos externos.
+
+## Aceptación y release
+- CI offline de código: **PASS** en el SHA actual indicado.
+- Runtime Preview autenticado, TPV E2E, persistencia/read-back, Bookings E2E y conciliación Wix Payments: **NOT VERIFIED / NOT RUN**.
+- AEAT continúa aislada según la configuración canónica previa; no se modificó código AEAT oficial ni se invocaron remisiones.
+- No se publicó Wix ni se desplegó el commit al tenant. **RELEASE: NO-GO** hasta completar Runtime autenticado, verificar aislamiento, ejecutar E2E autorizado y conciliar operaciones.
+
+---
+
 # CORTE VIGENTE — 2027-01-02 · main 990fabf
 
 **HEAD verificado:** `main@990fabfe175cba52460801d7b9def75fb26026c5` (squash merge PR #2426). PR abiertas: **0** en la última lectura.
