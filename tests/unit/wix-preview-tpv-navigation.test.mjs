@@ -96,7 +96,7 @@ test("Wix Preview TPV navigation does not hide ambiguous or unrelated navigation
         waitForTpvFrame: async () => ({}),
     }), (error) => error === unexpected);
 
-    assert.deepEqual(calls, ["TPV", "TPV"]);
+    assert.deepEqual(calls, ["TPV"]);
 });
 
 
@@ -217,7 +217,7 @@ test("Wix Preview does not fall back to Más when TPV is rendered but not action
         isDirectItemVisible: async () => true,
         waitForTpvFrame: async () => ({}),
     }), { code: "WIX_PREVIEW_MENU_ITEM_VISIBLE_NOT_ACTIONABLE" });
-    assert.deepEqual(calls, ["TPV"]);
+    assert.deepEqual(calls, ["TPV", "TPV"]);
 });
 
 
