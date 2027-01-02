@@ -16,6 +16,7 @@
 - Siete automatizaciones Wix preinstaladas permanecen ACTIVE y protegidas contra cambios; dos alertas de privacidad SharePoint y dos alertas de revisión nocturna Z siguen OPEN.
 
 ## Wix / entorno / límites
+- El readback de catálogo documenta dos PATCH condicionales sobre `ServiciosCatalogo` para Alisado F1/F2 (F1 phase2 55→85 y total 120→150; F2 phase1 45→85, exposure 20→0, phase2 85→0 y total 150→85). Se ejecutaron bajo la declaración previa de aislamiento de QA; evidencia posterior confirma que Draft no aísla CMS/Wix Apps. Tratar esos cambios como potencialmente visibles para actividad LIVE hasta decisión del propietario. No revertir ni repetir escrituras sin autorización; no se modificaron servicios nativos de Bookings.
 - Wix GetSiteContext confirma sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Editor clásico, Velo activo, Wix Bookings, Payments, Stores Catalog V3, Members Area e Invoices V1.
 - Draft no demuestra aislamiento. El CMS/Test Site se ha descrito como compartido con LIVE en evidencia previa; no ejecutar escrituras de QA, reschedules, caja ni pagos hasta volver a verificar aislamiento de tenant.
 - No se ejecutó Runtime E2E, Preview autenticado, checkout, reschedule, TPV write, pagos/capturas, notificaciones, automatizaciones, jobs, SharePoint writer ni remisión AEAT en esta sesión.
@@ -25,9 +26,9 @@
 **RELEASE / MVP: NO-GO.** CI offline PASS no sustituye Runtime/E2E, aislamiento, ACL, conciliación financiera/fiscal ni aceptación operativa. No publicar Wix ni habilitar efectos reales.
 
 ## Próxima sesión — orden de ejecución
-1. Continuar con P0 financieros y de automatización (#525, #416, #523, #290, #520) en modo read-only; no ejecutar writers ni reconciliaciones mutativas hasta tener evidencia y autorización.
+1. Revisión del propietario sobre los dos PATCH de catálogo F1/F2 documentados en `audits/2027-01-02-live-wix-mvp-readback.md`; decidir conservarlos o corregirlos tras evaluar impacto LIVE. No escribir/revertir sin autorización.
 2. Verificar de forma read-only el estado real de automatizaciones y su contención; no cambiar su estado.
-3. Resolver P0 de integridad/conciliación financiera (#525, #416, #523, #290, #520) con evidencia de productores, readers y estado real; no crear compensaciones ni ledger artificial.
+3. Resolver P0 de integridad/conciliación financiera (#523, #416, #525, #290, #520) con evidencia de proveedores/banco/caja y pruebas Runtime aisladas; no crear compensaciones ni ledger artificial.
 4. Resolver lifecycle dual F1/F2 y pago Cart V2 (#1210, #1204, #1212) en entorno no productivo verdaderamente aislado; nunca mutar solo F1 o F2.
 5. Validar Runtime Preview autenticado y ACL/privacidad (#2254, #1616, #2236, #2255) antes de E2E de escritura.
 6. Reconciliar inventario de colecciones Wix y contratos AEAT, sin crear duplicados; la discrepancia histórica 42/45 y schemas/permisos actuales debe cerrarse con read-back del tenant.
