@@ -23,7 +23,7 @@ defaults:
 
 concurrency:
   group: wix-booking-editor-preview-qa-e2e-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   booking-editor-preview-qa-e2e:
