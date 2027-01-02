@@ -102,6 +102,75 @@ recordNature:TEXT, fixtureId:TEXT, environment:TEXT, commitSha:TEXT, testRunId:T
 
 **Estado cero canónico TPV:** el constructor compartido `buildCanonicalTpvCajaBootstrap()` (exportado también por `tpvRepository.js` y usado por `initializeTpvCaja()`) escribe importes y contadores a `0`, `cashRegisterStatus=CERRADA` (enum operativo vigente; no `CLOSED`), `snapshotSource` y metadatos de runtime en `conceptOperations.tpvRuntime`. `recordTimestamp`, `_updatedDate`, `lastOperationAt` y `operationDateHour` reciben el mismo `Date` dinámico de bootstrap; la operación inicial se representa como `SIN_OPERACION` / `INITIAL_STATE` / `NONE`. El esquema físico actual sí declara `fixtureId`, `environment`, `commitSha` y `testRunId` como metadatos opcionales de QA. El constructor canónico no los rellena: un singleton creado por bootstrap no queda clasificado como PRUEBA por defecto. `recordNature` existe en el esquema, pero el bootstrap no lo asigna porque el contrato lo reserva para clasificaciones de naturaleza explícitas.
 
+**Contrato verificable del estado cero (plantilla del builder, no escritura CMS):**
+
+```json
+{
+  "_id": "SINGLE_ITEM_ID",
+  "singletonKey": "CAJA_PRINCIPAL",
+  "cashRegisterStatus": "CERRADA",
+  "openedAt": null,
+  "closedAt": null,
+  "openingCashAmount": 0,
+  "openingCardAmount": 0,
+  "openingBizumAmount": 0,
+  "openingOtherAmount": 0,
+  "cashAmount": 0,
+  "cardAmount": 0,
+  "bizumAmount": 0,
+  "otherAmount": 0,
+  "expectedCash": 0,
+  "countedCash": 0,
+  "difference": 0,
+  "salesCount": 0,
+  "cashMovementId": null,
+  "lastOperationId": "SIN_OPERACION",
+  "lastOperationType": "INITIAL_STATE",
+  "lastOperationAmount": 0,
+  "lastOperationPaymentMethod": "NONE",
+  "lastOperationStatus": "NONE",
+  "amountReceived": 0,
+  "changeReturned": 0,
+  "paymentStatus": "NOT_APPLICABLE",
+  "paymentBreakdown": {},
+  "posIntegrationStatus": "NO_ENVIADO",
+  "ticketSyncStatus": "NO_ENVIADO",
+  "posPaymentStatus": "NOT_APPLICABLE",
+  "posAmount": 0,
+  "posCurrency": "EUR",
+  "netPrice": 0,
+  "discountAmount": 0,
+  "roundingAmount": 0,
+  "taxableBaseTotal": 0,
+  "appliedTax": 0,
+  "taxTotal": 0,
+  "ticketTotal": 0,
+  "lineItems": {},
+  "conceptQuantities": {},
+  "sequenceCounters": {},
+  "ticketSequence": 0,
+  "snapshotSource": "TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE",
+  "conceptOperations": {
+    "tpvRuntime": {
+      "sourceType": "TPV_RUNTIME_POLICY.SOURCE_TYPE",
+      "siteId": "TPV_RUNTIME_POLICY.SITE_ID",
+      "ledgerVersion": "TPV_RUNTIME_POLICY.LEDGER_VERSION",
+      "schemaVersion": "TPV_RUNTIME_POLICY.SCHEMA_VERSION",
+      "sessionId": null
+    }
+  },
+  "traceId": "PRUEBA-ESTADO-CERO-20270102-000001",
+  "recordTimestamp": "now.toISOString()",
+  "lastOperationAt": "now.toISOString()",
+  "operationDateHour": "now.toISOString()",
+  "_updatedDate": "now.toISOString()"
+}
+```
+
+La cadena de estado operativo del contrato TPV es `CERRADA` (no `CLOSED`): `tpvCaja.web.js`, `tpvCierresCore.js`, `tpvUtils.js` y las pruebas de integridad usan el enum español. El estado cero no equivale a una apertura: fondo físico declarado 0 €, sin sesión, sin movimientos y sin venta.
+
+**Aplicación segura:** no ejecutar `initializeTpvCaja()` sobre un singleton existente. El método solo inserta cuando el singleton está ausente; si existe, lo valida y lo conserva. Para una CajaActual existente, cualquier reset requiere migración administrativa explícita, backup íntegro, identificación positiva del fixture y conciliación de ledgers bajo lock/CAS. El singleton LIVE observado con 300 € queda excluido y no se modifica.
+
 ### CitasF2 — CITAS_F2
 Revisión física Wix Data API 63 · 30 campos · 24 items observados el 2026-12-31 · permisos de colección ADMIN para read/insert/update/remove. El campo `dateYmd` es físicamente DATETIME, aunque su contrato lógico de entrada sea YYYY-MM-DD.
 
