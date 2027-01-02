@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { buildCanonicalTpvCajaBootstrap } from "../tpv/tpvCajaReconciliationCore.js";
+import { assertTpvCajaIntegrity, getTpvRuntimeState } from "../tpv/tpvUtils.js";
+import { TPV_RUNTIME_POLICY } from "../internalConfig.js";
 import { readFile } from "node:fs/promises";
 
 const repositoryUrl = new URL("../tpv/tpvRepository.js", import.meta.url);
@@ -76,4 +79,48 @@ test("TPV physical projection preserves fiscal sequence counters and fiscal read
     assert.match(fiscalAggregator, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
     assert.match(cajas, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
     assert.match(eventLog, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
+});
+
+
+test("canonical CajaActual bootstrap is a complete zero-state projection with one dynamic timestamp", () => {
+    const now = new Date("2027-01-02T11:30:45.123Z");
+    const state = buildCanonicalTpvCajaBootstrap({
+        _id: "SINGLE_ITEM_ID",
+        singletonKey: "CAJA_PRINCIPAL",
+        traceId: "PRUEBA-ESTADO-CERO-20270102-000001",
+        now,
+    });
+    const runtime = getTpvRuntimeState(state);
+    for (const field of [
+        "openingCashAmount", "openingCardAmount", "openingBizumAmount", "openingOtherAmount",
+        "cashAmount", "cardAmount", "bizumAmount", "otherAmount", "expectedCash",
+        "countedCash", "difference", "salesCount", "lastOperationAmount", "amountReceived",
+        "changeReturned", "posAmount", "netPrice", "discountAmount", "roundingAmount",
+        "taxableBaseTotal", "appliedTax", "taxTotal", "ticketTotal", "ticketSequence",
+    ]) {
+        assert.equal(state[field], 0, field + " must start at zero");
+    }
+    assert.equal(state.cashRegisterStatus, "CERRADA");
+    assert.equal(state.snapshotSource, TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE);
+    assert.equal(state.lastOperationId, "SIN_OPERACION");
+    assert.equal(state.lastOperationType, "INITIAL_STATE");
+    assert.equal(state.lastOperationPaymentMethod, "NONE");
+    assert.equal(state.lastOperationStatus, "NONE");
+    assert.deepEqual(state.sequenceCounters, {});
+    assert.deepEqual(state.paymentBreakdown, {});
+    assert.deepEqual(state.lineItems, {});
+    assert.deepEqual(state.conceptQuantities, {});
+    assert.equal(state.openedAt, null);
+    assert.equal(state.closedAt, null);
+    assert.equal(state.cashMovementId, null);
+    assert.equal(state.lastOperationAt.getTime(), now.getTime());
+    assert.equal(state.operationDateHour.getTime(), now.getTime());
+    assert.equal(state.recordTimestamp.getTime(), now.getTime());
+    assert.equal(state._updatedDate.getTime(), now.getTime());
+    assert.equal(runtime.sourceType, TPV_RUNTIME_POLICY.SOURCE_TYPE);
+    assert.equal(runtime.siteId, TPV_RUNTIME_POLICY.SITE_ID);
+    assert.equal(runtime.ledgerVersion, TPV_RUNTIME_POLICY.LEDGER_VERSION);
+    assert.equal(runtime.schemaVersion, TPV_RUNTIME_POLICY.SCHEMA_VERSION);
+    assert.equal(runtime.sessionId, null);
+    assertTpvCajaIntegrity(state, { allowBootstrap: true });
 });
