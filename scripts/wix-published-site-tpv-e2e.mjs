@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
+import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isAllowedTpvParentOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
 import { validateTpvSharedCmsWriteAuthorization } from "./wix-tpv-write-authorization.mjs";
 import { navigateExternalPreviewToTpv as navigatePreviewToTpv, buildTpvPageUrl, assertPreviewContainerUrl, clickPreviewTextInFrames, hasPreviewCandidateLabel, collectVisiblePreviewCandidateLabels } from "./wix-preview-tpv-navigation.mjs";
 
@@ -342,9 +342,9 @@ async function resolveTpvParentOrigin(targetFrame) {
     const origin = resolution.immediateParentOrigin;
     report.parentOriginResolution = {
         ...resolution,
-        resolvedOrigin: isAllowedPublishedSiteOrigin(origin) ? origin : null,
+        resolvedOrigin: isAllowedTpvParentOrigin(origin, runtimeTarget) ? origin : null,
     };
-    assert.ok(isAllowedPublishedSiteOrigin(origin), "TPV_PARENT_ORIGIN_NOT_ALLOWED: " + JSON.stringify(resolution));
+    assert.ok(isAllowedTpvParentOrigin(origin, runtimeTarget), "TPV_PARENT_ORIGIN_NOT_ALLOWED: " + JSON.stringify(resolution));
     return origin;
 }
 async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
