@@ -464,3 +464,6 @@ See [live Wix MVP readback](audits/2027-01-02-live-wix-mvp-readback.md) for exac
 
 
 **Additional QA classification:** 15/19 financial-review alerts matched the approved test-client email exactly and were annotated `payload.data.recordNature=PRUEBA`; read-back 15/15. The other 4 remain unmarked; all 19 alerts remain OPEN. No booking, order, payment, cash or ledger fields changed.
+
+
+**CajaActual live read-back (2027-01-02):** Wix Data V2 confirms one `SINGLE_ITEM_ID` singleton (`singletonKey=CAJA_PRINCIPAL`) with `cashRegisterStatus=CERRADA`, all opening/payment/total/count/expected/difference amounts zero, `lastOperationType=INITIAL_STATE`, `lastOperationStatus=NONE`, and no `cashMovementId`. `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=0`. This supersedes older snapshots (0 rows / 300 EUR pending) as the current tenant state. Read-only; no writer executed. Runtime concurrency acceptance remains open.
