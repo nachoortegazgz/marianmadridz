@@ -696,7 +696,7 @@ test("Business Coach presents beginner-friendly cards and never fabricates unava
     assert.ok(adminHtml.includes(label), label + " must have an explicit card");
   }
   assert.match(adminHtml, /FUENTE PENDIENTE|SIN ATRIBUCIÓN|NO CALCULABLE/);
-  assert.match(adminHtml, /¿Qué es el ticket medio\?/);
+  assert.match(adminHtml, /<h4>Ticket medio<\/h4>/);
   assert.match(adminHtml, /Ventas no son beneficio/);
   assert.match(adminHtml, /function renderCoachSalesChart\(data\)/);
   assert.match(adminHtml, /coachSalesPreviousBar/);
