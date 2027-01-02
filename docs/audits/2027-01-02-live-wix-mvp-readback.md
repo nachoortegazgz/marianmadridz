@@ -210,3 +210,19 @@ This is code/CI evidence only, not Wix Runtime acceptance. No booking was resche
 Current Wix Data V2 read-back confirms one `CajaActual` singleton (`SINGLE_ITEM_ID`, `singletonKey=CAJA_PRINCIPAL`) with `cashRegisterStatus=CERRADA`; all opening, cash/card/Bizum/POS/other, sales-count, last-operation, counted, expected and difference amounts are zero. `lastOperationType=INITIAL_STATE`, `lastOperationStatus=NONE`, `lastOperationPaymentMethod=NONE`, `cashMovementId=null`, payment statuses `NOT_APPLICABLE`. `MovimientosCaja=0`, `TransaccionesTPV=0`, `HistoricoCierresZ=0`.
 
 This read-only observation supersedes older snapshots as the current tenant state. It confirms the singleton is at ESTADO CERO; it does not validate Runtime concurrency, sale writes, reconciliation or close-Z behavior. No writer was invoked.
+
+
+## Comparación de familias de servicio Alisado — 2027-01-02
+
+La lectura conjunta de `ServiciosCatalogo` y Bookings Services V2 confirma dos familias distintas, ambas alineadas internamente:
+
+| Familia | Bookings F1 | Bookings F2 | Catálogo F1 | Catálogo F2 |
+|---|---:|---:|---:|---:|
+| Alisado Espejo Premium (nueva) | 45 min, visible | 85 min, oculta | 45 + 20 exposición + 85 = 150 min | 85 min |
+| Terapia de Alisado Espejo Premium (legacy) | 45 min, visible | 55 min, oculta | 45 + 20 exposición + 55 = 120 min | 55 min |
+
+IDs nativos verificados: nueva F1 `fc05f4c9-f118-4a07-bde3-a972c7b08a49`, F2 `4b68d8c8-ca2f-42b8-a6a9-a40b514b950f`; legacy F1 `bf38879e-c4bc-4620-9979-e03c5df9f0cd`, F2 `eed43902-8818-4e89-b050-a2c585df23d0`.
+
+Las dos parejas futuras PRUEBA (7 y 8 de enero) usan la familia nueva. Las reservas existentes conservan sus duraciones originales (F1 observado 50/55 min y F2 55 min), pero el hueco F1.end→F2.start es 20 min exactos en ambas. Los cambios de duración del servicio no reescriben reservas ya creadas. No se cambió ningún slot.
+
+**Desviación pendiente:** coexisten dos ofertas con nombres próximos y totales diferentes (150 vs 120 min). Los dos PATCH condicionales previos actualizaron la familia nueva para que coincida con Bookings; Draft no aísla CMS, así que esos valores pueden afectar LIVE. No ocultar, revertir ni migrar la familia legacy ni reprogramar reservas existentes sin decisión explícita del propietario.
