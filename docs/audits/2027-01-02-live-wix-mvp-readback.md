@@ -27,6 +27,9 @@ Read-only comparison of Wix Bookings Services V2 and CMS:
 
 ## Tenant corrections applied
 
+**Control de impacto:** estas dos escrituras CMS se realizaron bajo la afirmación previa de que el sitio era un entorno QA aislado. La revalidación posterior demuestra que el estado Draft no constituye aislamiento de CMS/Wix Apps. Por tanto, hasta que el propietario confirme el alcance, deben tratarse como cambios potencialmente visibles para el catálogo usado por actividad LIVE. No se ha ejecutado rollback ni otro PATCH; la decisión requiere revisión del propietario.
+
+
 Both writes used Wix Data PATCH with conditions on the exact previously observed values and immediate readback.
 
 1. F1 `Alisado Espejo Premium`, CMS item `0bdadf61-15ad-4ea0-96cd-45f85943e249`:
