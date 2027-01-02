@@ -14,7 +14,7 @@ test("TPV HTML exposes the full UI without role/capability-based visibility filt
         .map((attributes) => attributes.match(/\bid=["']([^"']+)["']/i)?.[1])
         .filter(Boolean))];
 
-    assert.equal(buttonAttributes.length, 56);
+    assert.equal(buttonAttributes.length, 57, "includes the new catalog category navigation control");
     assert.equal(buttonIds.length, 33);
     assert.ok(buttonIds.includes("tabPersonalizada"));
     assert.match(html, /id="tabPersonalizada"[^>]*disabled/);
