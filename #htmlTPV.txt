@@ -182,12 +182,6 @@ body {
   gap: 8px;
 }
 .operations-grid .btn { width: 100%; }
-.bottom-bar {
-  margin-top: 14px;
-  display: flex; justify-content: space-between; gap: 12px;
-  flex-wrap: wrap;
-}
-.bottom-bar .btn { flex: 1; min-width: 160px; }
 /* Modales */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 100;
@@ -496,8 +490,6 @@ body {
 .quick-cash .btn { min-width: 76px; }
 .operations-grid { gap: 9px; }
 .operations-grid .btn { min-height: 50px; }
-.bottom-bar { gap: 10px; }
-.bottom-bar .btn { min-height: 52px; }
 #modalBackdrop { background: rgba(17,15,12,.62); backdrop-filter: blur(5px); }
 .modal {
   border: 1px solid rgba(185,154,98,.28);
@@ -534,8 +526,6 @@ body {
   .payment-methods .btn { flex: 1 1 30%; }
   .operations-grid { grid-template-columns: 1fr 1fr; }
   .operations-grid .btn { min-height: 48px; padding: 9px 8px; font-size: 14.667px; }
-  .bottom-bar { flex-direction: column; }
-  .bottom-bar .btn { width: 100%; }
   .modal { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -616,8 +606,6 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   .ticket-lines { max-height: min(42vh, 360px); }
   .ticket-line { flex-wrap: wrap; align-items: flex-start; }
   .ticket-line .qty { margin-left: auto; }
-  .bottom-bar { flex-direction: column; }
-  .bottom-bar .btn { width: 100%; min-width: 0; }
   .modal-backdrop { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
   .modal { width: 100%; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 15px; }
   .modal .actions { flex-wrap: wrap; }
@@ -799,7 +787,6 @@ body {
 }
 .numeric-key-secondary { background: #cbd2d7; }
 .numeric-key-clear { background: #e35b5e; color: #fff; }
-.bottom-bar .btn { border-radius: 4px; }
 #bookingBalancesPanel { background: #e1e6e9; }
 #bookingBalancesList {
   max-height: 100%;
@@ -864,8 +851,6 @@ body {
   .payment-methods .btn { min-height: 38px; padding: 6px; }
   .payment-input, .quick-cash { margin-bottom: 7px; }
   .numeric-key { min-height: clamp(30px,4.7vh,42px); }
-  .bottom-bar { margin: 0; }
-  .bottom-bar .btn { min-height: 38px; }
 }
 @media (min-width: 800px) and (max-width: 1199px) {
   .grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
@@ -914,8 +899,7 @@ html,body{height:100%;overflow:hidden}body{min-height:0;padding:6px}
 .totals{gap:3px;padding-top:5px}.totals .total{font-size:20px;padding-top:5px}
 .operations-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.operations-grid .btn{min-height:clamp(28px,5vh,40px);padding:3px}
 .operation-icon{width:17px;height:17px}.payment-methods{gap:3px;margin-bottom:5px}.payment-methods .btn{min-height:28px;padding:3px;font-size:9px}
-.payment-input,.quick-cash{gap:4px;margin-bottom:5px}.numeric-key{min-height:clamp(23px,3.8vh,31px);font-size:11px}
-.bottom-bar{margin:0;gap:4px}.bottom-bar .btn{min-height:29px}#bookingBalancesPanel .status{font-size:10px}
+.payment-input,.quick-cash{gap:4px;margin-bottom:5px}.numeric-key{min-height:clamp(23px,3.8vh,31px);font-size:11px}#bookingBalancesPanel .status{font-size:10px}
 #bookingBalancesList{min-height:0;overflow:auto}
 }
 @media (min-width:1200px) and (min-height:680px){.catalog-search-label{font-size:11px}.catalog-category-tree{max-height:58px}}
@@ -956,7 +940,6 @@ html,body{height:100%;overflow:hidden}body{min-height:0;padding:6px}
   #bookingBalancesList { max-height:clamp(90px,16vh,160px); overflow:auto; }
   .operations-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .payment-methods .btn { min-width:0; }
-  .bottom-bar { flex:0 0 auto; margin-top:8px; }
   .modal-backdrop { height:100dvh; overflow:hidden; }
   .modal { max-height:calc(100dvh - 32px); overflow:auto; }
   @media (max-width:1050px) {
@@ -975,8 +958,6 @@ html,body{height:100%;overflow:hidden}body{min-height:0;padding:6px}
     .tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
     .tabs .btn { width:100%; }
     .operations-grid { grid-template-columns:1fr; }
-    .bottom-bar { display:grid; grid-template-columns:1fr 1fr; }
-    .bottom-bar .btn { min-width:0; }
     .ticket-line { align-items:flex-start; flex-wrap:wrap; }
     .modal { width:100%; padding:16px; }
     .modal .actions { flex-direction:column-reverse; }
@@ -1193,8 +1174,6 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
 .numeric-key:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; }
 .operations-grid { gap: 8px; }
 .operations-grid .btn { min-height: 54px; }
-.bottom-bar { gap: 8px; }
-.bottom-bar .btn { min-height: 56px; }
 #modalBackdrop { background: rgba(18,25,31,.62); backdrop-filter: none; }
 .modal { border-radius: 8px; border-color: #cbd1d6; }
 .toast { border-radius: 6px; }
@@ -1275,22 +1254,7 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
   }
   #zExportMonthGroup span { flex:1 1 auto; }
   #zExportMonth { min-width:150px; }
-  .bottom-bar {
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:12px;
-  }
-  .bottom-bar .close-action {
-    min-height:68px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:12px;
-    border-radius:13px;
-  }
-  .bottom-bar .operation-icon { width:32px;height:32px; }
-  .operations-grid .operation-tile:focus-visible,
-  .bottom-bar .close-action:focus-visible {
+  .operations-grid .operation-tile:focus-visible{
     outline:3px solid rgba(185,154,98,.62);
     outline-offset:3px;
   }
@@ -1303,7 +1267,6 @@ body * { font-family: Arial, Helvetica, sans-serif !important; text-transform: n
     .operations-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
     #zExportMonthGroup { align-items:stretch; flex-direction:column; }
     #zExportMonth { width:100%; }
-    .bottom-bar { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
   /* Numeric keypad — premium Retail POS visual layer. Keeps existing markup and payment handlers. */
   .numeric-pad-panel {
@@ -1481,8 +1444,6 @@ body {
 .ticket-lines { flex: 1 1 auto; min-height: 54px; max-height: none; overflow-y: auto; margin-bottom: 8px; }
 .ticket-line { padding: 6px 8px; }
 .ticket-line .qty button { width: 28px; height: 28px; }
-.bottom-bar { margin-top: 10px; }
-.bottom-bar .btn { min-height: 38px; }
 @media (min-width: 1100px) and (min-height: 720px) {
   html, body { height: 100%; overflow: hidden; }
   body { height: 100dvh; padding: clamp(8px, 1.1vh, 14px) clamp(10px, 1.1vw, 18px); }
@@ -1517,7 +1478,6 @@ body {
   .grid .panel { min-height: 0; overflow: hidden; }
   .grid > div:first-child > .panel:first-child { min-height: 0; }
   .grid > div:last-child > .panel:last-child { overflow-y: auto; overscroll-behavior: contain; }
-  .bottom-bar { margin: 0; }
 }
 @media (min-width: 1100px) and (max-height: 719px) {
   body { padding: 8px 10px; }
@@ -1529,7 +1489,6 @@ body {
   .numeric-key { min-height: 30px !important; }
   .numeric-pad-panel { padding: 7px !important; }
   .ticket-lines { min-height: 38px; }
-  .bottom-bar { margin-top: 6px; }
 }
 @media (max-width: 1099px) {
   body { padding: 10px; }
@@ -1555,8 +1514,6 @@ body {
   .operations-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .operations-grid .btn { min-height: 44px !important; }
   .ticket-lines { max-height: min(42vh, 320px); }
-  .bottom-bar { flex-direction: row; }
-  .bottom-bar .btn { flex: 1; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn, .toast { transition: none !important; }
@@ -1657,9 +1614,6 @@ body {
   .grid > div:last-child > .panel:last-child .totals { padding-top:2px; }
   .grid > div:last-child > .panel:last-child .totals .row { font-size:10px; }
   #saveSale { min-height:31px !important; margin:2px 0 0 !important; padding:4px 8px; font-size:12px !important; }
-  .bottom-bar { min-height:0; height:42px; margin:0; gap:8px; }
-  .bottom-bar .close-action { min-height:42px; height:42px; padding:4px; border-radius:8px; }
-  .bottom-bar .operation-icon { width:20px; height:20px; }
 }
 @media (min-width:1100px) and (min-height:640px) and (max-height:699px) {
   /* Compact laptop viewport: preserve the complete work surface without page scrolling. */
@@ -1714,9 +1668,6 @@ body {
   .payment-row { font-size:8px; }
   .payment-row .btn { min-height:19px; padding:1px 3px; font-size:8px; }
   #saveSale { min-height:27px !important; margin:1px 0 0 !important; padding:3px 6px; font-size:11px !important; }
-  .bottom-bar { height:36px; gap:5px; }
-  .bottom-bar .close-action { min-height:36px; height:36px; padding:2px; }
-  .bottom-bar .operation-icon { width:17px; height:17px; }
 }
 @media (min-width:1100px) and (max-height:639px) {
   body { overflow:auto; }
@@ -1878,8 +1829,6 @@ body {
   }
   .numeric-key:hover:not(:disabled) { background:#d8c6a9 !important; }
   .numeric-key-clear { border-radius:4px; background:#e9e4dc !important; }
-  .bottom-bar { display:flex; gap:7px; margin-top:7px; }
-  .bottom-bar .btn { flex:1; min-height:38px; }
   #bookingBalancesList, .catalog-list, .ticket-lines { min-height:0; }
   #bookingBalancesPanel { display:flex; flex-direction:column; }
   #bookingBalancesList { flex:1 1 auto; overflow:auto; }
@@ -1933,7 +1882,6 @@ body {
     .numeric-key { min-height:clamp(30px,4.2vh,42px); }
     #saveSale { min-height:40px !important; margin-top:7px !important; font-size:15px !important; }
     .operations-grid .operation-tile { min-height:clamp(42px,5.6vh,56px); }
-    .bottom-bar { margin:0; }
   }
   @media (min-width:800px) and (max-width:1099px) {
     html, body { height:auto; min-height:100%; overflow:auto; }
